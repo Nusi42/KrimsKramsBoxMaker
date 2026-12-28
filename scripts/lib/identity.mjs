@@ -11,5 +11,11 @@ export const COMMIT_IDENTITY = Object.freeze({
   email: NO_REPLY,
 });
 
+/**
+ * The name of the creator as the page's about box shows it. The maintainer
+ * made this one spelling public; the guards let through no other.
+ */
+export const CREATOR = "Nusi㊷";
+
 /** The same as git writes it. */
 export const PUBLIC = `${COMMIT_IDENTITY.name} <${COMMIT_IDENTITY.email}>`;

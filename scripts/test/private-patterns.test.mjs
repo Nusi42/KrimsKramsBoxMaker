@@ -1,6 +1,7 @@
 // The private-data guard on made-up patterns only.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { CREATOR } from "../lib/identity.mjs";
 import { findPrivate, parsePatterns } from "../lib/private-patterns.mjs";
 
 const sets = [
@@ -17,6 +18,14 @@ test("a case-sensitive pattern keeps its case and skips path segments", () => {
   assert.equal(findPrivate("zorbo", sets, "a").length, 0);
   assert.equal(findPrivate("Shader/Zorbo/Steam", sets, "a").length, 0);
   assert.equal(findPrivate("a Zorbo b", sets, "a").length, 1);
+});
+
+test("the creator's name is allowed in its public spelling only", () => {
+  const plain = CREATOR.slice(0, -1);
+  const name = [parsePatterns(`\\b${plain}`, "x/p.txt")];
+  assert.equal(findPrivate(`Made by ${CREATOR}`, name, "a").length, 0);
+  for (const other of [plain, `${plain}42`, CREATOR.toLowerCase()])
+    assert.equal(findPrivate(`Made by ${other}`, name, "a").length, 1);
 });
 
 test("a login is allowed in its GitHub forms only", () => {

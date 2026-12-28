@@ -9,7 +9,7 @@ import path from "node:path";
 import { test } from "node:test";
 import zlib from "node:zlib";
 
-import { COMMIT_IDENTITY } from "../lib/identity.mjs";
+import { COMMIT_IDENTITY, CREATOR } from "../lib/identity.mjs";
 import { PATTERNS_ENV } from "../lib/private-patterns.mjs";
 import { needles, scanBytes, scanPaths, userNames, zipEntries } from "../lib/ship-scan.mjs";
 
@@ -82,6 +82,10 @@ test("the user name counts only as a whole word, and the public account is allow
   const own = needles({ paths: [], userNames: [COMMIT_IDENTITY.name.slice(0, 4)] });
   const url = Buffer.from(`https://github.com/${COMMIT_IDENTITY.name}/x ${COMMIT_IDENTITY.email}`);
   assert.deepEqual(scanBytes(url, "f", own), []);
+  assert.deepEqual(scanBytes(Buffer.from(`by ${CREATOR}`), "f", own), []);
+  assert.deepEqual(kinds(scanBytes(Buffer.from(`by ${CREATOR.slice(0, 4)}`), "f", own)), [
+    "user-name",
+  ]);
 });
 
 test("zips are unpacked, nested ones too, and a finding names the entry", () => {

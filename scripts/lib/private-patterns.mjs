@@ -15,6 +15,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { CREATOR } from "./identity.mjs";
 
 export const PATTERNS_ENV = "KRIMSKRAMSBOXMAKER_PRIVATE_PATTERNS";
 export const PATTERN_FILES = Object.freeze([
@@ -64,18 +65,20 @@ export function loadPatterns(env = process.env) {
 }
 
 /**
- * `text` with the GitHub forms of an account blanked out: its no-reply
- * address (and the login as the name before it) and github.com URLs. The
- * login is a pattern elsewhere; these are the forms it may take in public.
+ * `text` with the public forms of the maintainer's name blanked out: the
+ * GitHub no-reply address (and the login as the name before it), github.com
+ * URLs, and the creator's name exactly as the about box shows it. The name is
+ * a pattern elsewhere; these are the forms it may take in public.
  *
  * @param {string} text
  */
-export function maskGitHub(text) {
+export function maskPublic(text) {
   const blank = (m) => " ".repeat(m.length);
   return text
     .replace(/\b([\w-]+) <\d+\+\1@users\.noreply\.github\.com>/g, blank)
     .replace(/\d+\+[\w-]+@users\.noreply\.github\.com/g, blank)
-    .replace(/github\.com\/[\w./-]+/g, blank);
+    .replace(/github\.com\/[\w./-]+/g, blank)
+    .replaceAll(CREATOR, blank);
 }
 
 /**
@@ -87,7 +90,7 @@ export function maskGitHub(text) {
  */
 export function findPrivate(text, sets, where) {
   const found = [];
-  maskGitHub(text)
+  maskPublic(text)
     .split(/\r?\n/)
     .forEach((line, i) => {
       for (const { any, each } of sets) {

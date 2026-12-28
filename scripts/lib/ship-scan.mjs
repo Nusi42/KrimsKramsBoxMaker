@@ -7,7 +7,8 @@
 // A zip is unpacked (nested too), and so is a base64 `data:` URI.
 //
 // A finding names the file, the byte offset and the KIND of value, never the
-// value. The public GitHub account (scripts/lib/identity.mjs) is allowed.
+// value. The public GitHub account and the
+// creator's public name (scripts/lib/identity.mjs) are allowed.
 //
 // Tests: scripts/test/ship-scan.test.mjs.
 import fs from "node:fs";
@@ -15,7 +16,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 
 import { MIN_PATH_LENGTH, spellings } from "./machine-paths.mjs";
-import { COMMIT_IDENTITY } from "./identity.mjs";
+import { COMMIT_IDENTITY, CREATOR } from "./identity.mjs";
 
 /**
  * @typedef {{ kind: string, path: string, real?: string }} MachinePath
@@ -24,7 +25,7 @@ import { COMMIT_IDENTITY } from "./identity.mjs";
  */
 
 /** The strings that may ship although they contain a searched value. */
-export const ALLOWED = Object.freeze([COMMIT_IDENTITY.email, COMMIT_IDENTITY.name]);
+export const ALLOWED = Object.freeze([COMMIT_IDENTITY.email, COMMIT_IDENTITY.name, CREATOR]);
 
 /** ASCII lower case of every byte; other bytes stay. */
 function foldAscii(/** @type {Buffer} */ buf) {

@@ -90,7 +90,8 @@ pushed commit to this, in the hooks and in `npm run check`. It looks for:
   `~/.config/krimskramsboxmaker/private-patterns.txt`, or the files
   `KRIMSKRAMSBOXMAKER_PRIVATE_PATTERNS` names). The master and its work
   folders fail without any; a plain clone passes. Never copy a value from
-  them anywhere.
+  them anywhere. The GitHub account and the creator's name as the about box
+  shows it (`scripts/lib/identity.mjs`) are public and pass.
 
 A finding names the place and the kind, never the value. A push is read commit
 by commit, so what a later commit removed is still found. A secret that did
