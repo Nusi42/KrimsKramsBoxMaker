@@ -1,5 +1,3 @@
-# Written by Tauri's build.
-app/src-tauri/gen/
 # Written by the release notes run (docs/CREATE-RELEASE-NOTES.md).
 HISTORY.md
 # Local notes, never committed.

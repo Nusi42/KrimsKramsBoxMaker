@@ -1,6 +1,6 @@
 // The one identity every commit of the maintainer's checkouts carries:
 // GitHub's no-reply address, so no personal address or machine account name
-// reaches the history. Shipped files may name it too (scripts/lib/ship-scan.mjs).
+// reaches the history.
 
 /** GitHub's no-reply address of the maintainer's account. */
 const NO_REPLY = "167581605+Nusi42@users.noreply.github.com";

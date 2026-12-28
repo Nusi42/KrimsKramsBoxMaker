@@ -1,24 +1,15 @@
-// What differs between the web page and the desktop app: saving and opening.
+// Saving and opening files.
 import type { ZipEntry } from "../engine/zip.ts";
 import { h } from "./dom.ts";
 
-export const isDesktop = "__TAURI_INTERNALS__" in window;
-
-/** Saves a file where the user says; false when they cancel. */
-export async function saveFile(file: ZipEntry): Promise<boolean> {
-  if (isDesktop) {
-    const { invoke } = await import("@tauri-apps/api/core");
-    return invoke<boolean>("save", file.bytes, {
-      headers: { name: encodeURIComponent(file.name) },
-    });
-  }
+/** Hands a file to the browser's downloads. */
+export function saveFile(file: ZipEntry): void {
   const url = URL.createObjectURL(new Blob([file.bytes]));
   h("a", { href: url, download: file.name }).click();
   // The browser reads the file after this turn.
   setTimeout(() => {
     URL.revokeObjectURL(url);
   }, 60_000);
-  return true;
 }
 
 /** A file the user picks; undefined when they cancel. */

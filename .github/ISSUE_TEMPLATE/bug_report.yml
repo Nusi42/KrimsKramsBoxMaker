@@ -21,7 +21,7 @@ body:
     id: where
     attributes:
       label: Where does it run?
-      description: "The website, the offline file or the Windows app, with the browser and the system."
+      description: "The website or the offline file, with the browser and the system."
       placeholder: "Offline file, Firefox 140, Windows 11"
     validations:
       required: true

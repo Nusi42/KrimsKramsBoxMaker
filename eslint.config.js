@@ -1,5 +1,5 @@
-// Flat ESLint config. `tsc` owns types and clippy owns the Rust; ESLint is
-// here for what neither sees: a promise nobody awaits, a switch that misses a
+// Flat ESLint config. `tsc` owns types; ESLint is here
+// for what it does not see: a promise nobody awaits, a switch that misses a
 // case, an object printed as "[object Object]". Those rules read the types
 // (`projectService`), so they run on the files `tsconfig.json` includes; the
 // build scripts are plain JavaScript and get the base rules.

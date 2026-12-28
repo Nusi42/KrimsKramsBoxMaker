@@ -8,9 +8,8 @@
 //                                                commit's identity (commit-msg)
 //
 // Rules for files:
-// 1. Only text files of the kinds listed below, plus the app's own icons and
-//    the README's pictures.
-// 2. No file over 512 KiB, apart from the lock files.
+// 1. Only text files of the kinds listed below, plus the README's pictures.
+// 2. No file over 512 KiB, apart from the lock file.
 // 3. No match of the private patterns (scripts/lib/private-patterns.mjs), in a
 //    file's name or text. The patterns live outside the repository.
 
@@ -24,18 +23,11 @@ import {
 } from "./lib/private-patterns.mjs";
 
 const TEXT =
-  /\.(rs|ts|tsx|mjs|js|json|md|toml|html|css|txt|yml|yaml|svg|webmanifest|ps1|gitignore|gitattributes|prettierignore)$/i;
-// The app's icons, and the README's pictures (made by scripts/readme-shots.mjs).
-const ICONS = /^(app\/src-tauri\/icons|docs\/media)\/[^/]+\.(png|ico|icns)$/;
-const NAMED = new Set([
-  "LICENSE",
-  "Cargo.lock",
-  "package-lock.json",
-  "pre-commit",
-  "commit-msg",
-  "pre-push",
-]);
-const LOCKS = new Set(["Cargo.lock", "package-lock.json"]);
+  /\.(ts|tsx|mjs|js|json|md|html|css|txt|yml|yaml|svg|webmanifest|ps1|gitignore|gitattributes|prettierignore)$/i;
+// The README's pictures (made by scripts/readme-shots.mjs).
+const PICTURES = /^docs\/media\/[^/]+\.png$/;
+const NAMED = new Set(["LICENSE", "package-lock.json", "pre-commit", "commit-msg", "pre-push"]);
+const LOCKS = new Set(["package-lock.json"]);
 const MAX = 512 * 1024;
 
 /** git's answer as bytes: a staged file may be larger than node's own limit. */
@@ -70,7 +62,7 @@ if (at > 0) {
   for (const file of files) {
     const base = file.split("/").pop();
     problems.push(...privateIn(file, "(file name)").map((p) => `${file} ${p}`));
-    if (ICONS.test(file)) continue;
+    if (PICTURES.test(file)) continue;
     if (!TEXT.test(file) && !NAMED.has(base)) {
       problems.push(`${file}: not a kind of file this repository holds`);
       continue;

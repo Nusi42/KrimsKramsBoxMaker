@@ -22,8 +22,7 @@ import { fileURLToPath } from "node:url";
 
 import { isMaster, originOf } from "./checkout-role.mjs";
 
-/** The remote the master publishes to, the GitHub repository; the default of
- *  scripts/release/publish-release.ps1 too. */
+/** The remote the master publishes to, the GitHub repository. */
 export const PUBLIC_REMOTE = "github";
 
 /** The branch the master publishes. */

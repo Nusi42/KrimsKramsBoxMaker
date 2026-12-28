@@ -13,7 +13,7 @@ import { byId, h } from "./dom.ts";
 import { save, show } from "./maker.ts";
 import { freePlace, printList, toPlan, type Plan } from "./plan-model.ts";
 import { PlanView } from "./plan.ts";
-import { isDesktop, openFile, saveFile } from "./platform.ts";
+import { openFile, saveFile } from "./platform.ts";
 import { ITEMS, STARTS } from "./presets.ts";
 import { fromFile, State, toFile } from "./state.ts";
 import type { DIRECTIONS } from "./viewer.ts";
@@ -147,11 +147,9 @@ systemDark.addEventListener("change", () => {
 });
 
 button("store").addEventListener("click", () => {
-  act(async () => {
-    const bytes = new TextEncoder().encode(JSON.stringify(toFile(state.work), null, 2));
-    const name = state.work.planning ? "drawer-plan" : nameOf(state.work.design);
-    await saveFile({ name: `${name}.json`, bytes });
-  });
+  const bytes = new TextEncoder().encode(JSON.stringify(toFile(state.work), null, 2));
+  const name = state.work.planning ? "drawer-plan" : nameOf(state.work.design);
+  saveFile({ name: `${name}.json`, bytes });
 });
 button("open").addEventListener("click", () => {
   act(async () => {
@@ -170,7 +168,7 @@ button("open").addEventListener("click", () => {
 });
 button("share").addEventListener("click", () => {
   act(async () => {
-    const here = location.protocol.startsWith("http") && !isDesktop;
+    const here = location.protocol.startsWith("http");
     const page = here ? location.origin + location.pathname : HOME_PAGE;
     try {
       await navigator.clipboard.writeText(`${page}#${toHash(state.work.design)}`);
@@ -448,7 +446,7 @@ saveButton.addEventListener("click", () => {
         format.value as Format,
         planning ? "drawer-plan" : nameOf(design),
       );
-      await saveFile(file);
+      saveFile(file);
     } finally {
       saveButton.disabled = false;
     }
@@ -503,7 +501,6 @@ render();
 if (
   "serviceWorker" in navigator &&
   import.meta.env.PROD &&
-  !isDesktop &&
   isSecureContext &&
   location.protocol.startsWith("http")
 ) {

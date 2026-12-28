@@ -1,17 +1,11 @@
 import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 
-/** The version, from its one place. */
-function version(): string {
-  const found = /^version = "([^"]+)"$/m.exec(readFileSync("Cargo.toml", "utf8"))?.[1];
-  if (!found) throw new Error("no version in Cargo.toml");
-  return found;
-}
+const { version } = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
 
 /**
  * Puts the scripts and styles into index.html. That one file is the whole
- * program: the website, the file to open without a network, and the desktop
- * app's page.
+ * program: the website, and the file to open without a network.
  */
 function oneFile(): Plugin {
   return {
@@ -53,12 +47,12 @@ function oneFile(): Plugin {
   };
 }
 
-// The page lives in app/; Tauri serves its build from dist/.
+// The page lives in app/, its build in dist/.
 export default defineConfig({
   root: "app",
   base: "./",
   clearScreen: false,
-  define: { VERSION: JSON.stringify(version()) },
+  define: { VERSION: JSON.stringify(version) },
   plugins: [oneFile()],
   worker: { format: "iife" },
   build: {

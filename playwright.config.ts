@@ -1,7 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-// The tests open the built page (dist/) in Chromium: the app runs in a
-// Chromium WebView on Windows. The page is one file, so no server is needed
+// The tests open the built page (dist/) in Chromium. The page is one file, so no server is needed
 // and several checkouts can test at once.
 export default defineConfig({
   testDir: "tests",

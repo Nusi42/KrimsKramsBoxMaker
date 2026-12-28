@@ -11,11 +11,9 @@ sent anywhere.
 
 - **Website**: <https://nusi42.github.io/KrimsKramsBoxMaker/>. Once opened, it
   also works without a network.
-- **Offline file**: the `…_offline.html` of the
-  [latest release](https://github.com/Nusi42/KrimsKramsBoxMaker/releases/latest).
+- **Offline file**:
+  [KrimsKramsBoxMaker.html](https://github.com/Nusi42/KrimsKramsBoxMaker/releases/latest/download/KrimsKramsBoxMaker.html).
   One file, nothing to install: open it in a browser.
-- **Windows app**: the `…-setup.exe` of the same release. It is not signed, so
-  Windows SmartScreen warns the first time.
 
 ## What it makes
 
@@ -49,20 +47,18 @@ The dimensions and how they fit together: [docs/geometry.md](docs/geometry.md).
 
 ## Development
 
-Needs Node 24 or newer; the Windows app also needs Rust and the
-[Tauri prerequisites](https://tauri.app/start/prerequisites/).
+Needs Node 24 or newer.
 
 ```sh
 npm ci                            # also turns on the git hooks
 npx playwright install chromium   # once, for the page tests
 npm run dev                       # the page, at the address it prints
-npm run vite:build                # dist/index.html: website and offline file
-npm run tauri:dev                 # the Windows app
+npm run build                     # dist/index.html: website and offline file
 npm run check                     # every check there is
 ```
 
 `engine/` turns a design into solids and files and knows nothing of the page;
-`app/` is the page, `app/src-tauri/` the window around it. See
+`app/` is the page. See
 [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/releasing.md](docs/releasing.md).
 
 ## Credits

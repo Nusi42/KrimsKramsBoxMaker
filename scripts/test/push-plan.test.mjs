@@ -14,8 +14,6 @@ import {
   FULL_CHECK,
   LINEAR,
   MESSAGES,
-  PUBLIC_REMOTE,
-  PUBLISH_BRANCH,
   checkoutRole,
   isLocalUrl,
   isMasterUrl,
@@ -83,15 +81,6 @@ test("a work folder never pushes to a network remote, and is told the master's c
     assert.match(plan.refusal, /a work folder pushes only to a sibling work folder/);
     assert.ok(plan.refusal.includes(publishCommand("C:\\m")));
   }
-});
-
-test("release:publish pushes to the same remote and branch", () => {
-  const script = fs.readFileSync(
-    new URL("../release/publish-release.ps1", import.meta.url),
-    "utf8",
-  );
-  assert.equal(/\$Remote = "([^"]+)"/.exec(script)?.[1], PUBLIC_REMOTE);
-  assert.equal(/\$Branch = "([^"]+)"/.exec(script)?.[1], PUBLISH_BRANCH);
 });
 
 test("the master never pushes to a local path", () => {

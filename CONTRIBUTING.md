@@ -7,7 +7,7 @@ Thank you for helping.
 - Open an issue first for anything larger than a small fix, so the approach
   can be agreed on.
 - Set up as the README's "Development" says. `npm ci` turns on the git hooks.
-- Run `npm run check` before you push: types, lint, tests, clippy, the Rust tests,
+- Run `npm run check` before you push: types, lint, tests,
   the page tests in Chromium and the content guard. A change comes with its test and its doc
   (`docs/geometry.md` for the dimensions, the README for what a user sees).
 - Pull requests are squash-merged: the pull request title becomes the commit
@@ -58,7 +58,7 @@ every other push and names the command to use. Never push with
 ## What the repository holds
 
 Code and text only. The pre-commit hook (`scripts/check-clean.mjs`) refuses
-binary files other than the app's icons and the README's pictures, and files
+binary files other than the README's pictures, and files
 over 512 KiB. `scripts/readme-shots.mjs` makes the pictures
 (`npm run readme:media`). Models by others (STL, 3MF, STEP) do not belong
 here: tests make the shapes they need.
