@@ -126,7 +126,10 @@ foreach ($tag in $tags) {
   $releases += [pscustomobject]@{ Version = $Matches[1]; Range = $range; Date = [string](& git -C $RepoRoot log -1 --format=%as $tag) }
   $previous = $tag
 }
-if (-not $releases -and (Test-Path $HistoryPath) -and (Select-String -Path $HistoryPath -Pattern '^## v\d' -Quiet)) {
+# Without tags, only the entry of the release to come can be there: any other had one.
+$coming = Get-ReleaseVersion -Version (Get-AppVersion -Root $RepoRoot)
+$others = "^## v(?!$([regex]::Escape($coming))(\s|$))\d"
+if (-not $releases -and (Test-Path $HistoryPath) -and (Select-String -Path $HistoryPath -Pattern $others -Quiet)) {
   throw 'No release tags reachable, but HISTORY.md has entries - run: git fetch --tags'
 }
 
@@ -135,7 +138,6 @@ if (-not $All -and $missing.Count -gt 1) { $missing = @($missing[-1]) }
 foreach ($r in $missing) { Write-Entry $r.Version $r.Range 'new-entry' $r.Date }
 
 # The release being developed now.
-$coming = Get-ReleaseVersion -Version (Get-AppVersion -Root $RepoRoot)
 if (-not ($releases | Where-Object { $_.Version -eq $coming })) {
   $range = if ($previous) { "$previous..HEAD" } else { 'HEAD' }
   $status = if (Test-HasEntry $coming) { 'unreleased-extend' } else { 'new-entry' }
