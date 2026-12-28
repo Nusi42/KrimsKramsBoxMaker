@@ -47,6 +47,7 @@ export class Controls {
   private readonly open = new Map([
     ["Labels", false],
     ["Texts and pictures", false],
+    ["Filaments", false],
     ["Walls", false],
     ["Lid", false],
     ["Outside edge", false],
@@ -116,10 +117,14 @@ export class Controls {
       field.type === "set" ? this.drawing(key, field) : this.simple(key, field, id);
     const help =
       field.help === undefined ? [] : [h("p", { class: "help", id: `${id}-help` }, field.help)];
-    const wide = field.type === "set" || field.type === "text" || field.type === "lengths";
+    const wide =
+      field.type === "colours" ||
+      field.type === "set" ||
+      field.type === "text" ||
+      field.type === "lengths";
     const label = h(
-      field.type === "set" ? "span" : "label",
-      { for: field.type === "set" ? undefined : id },
+      field.type === "set" || field.type === "colours" ? "span" : "label",
+      { for: field.type === "set" || field.type === "colours" ? undefined : id },
       field.label,
     );
     const element = h(

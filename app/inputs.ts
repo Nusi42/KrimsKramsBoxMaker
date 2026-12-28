@@ -1,4 +1,6 @@
 // One control for each type of setting: how it is typed, checked and shown.
+import { parseColour } from "../engine/colour.ts";
+import { MAX_FILAMENTS } from "../engine/design.ts";
 import type { Field } from "../engine/fields.ts";
 import { formatLength, MM_PER_INCH, parseLength, type LengthUnit } from "../engine/units.ts";
 import { h } from "./dom.ts";
@@ -92,6 +94,10 @@ export class Inputs {
             this.put(key, value);
           },
         });
+      case "colour":
+        return this.colour(key, id, described);
+      case "colours":
+        return this.colours(key, field, id);
       case "number":
         return this.number(key, field, id, described);
     }
@@ -200,6 +206,88 @@ export class Inputs {
         button("+", "more", field.step),
       ),
       fill,
+    };
+  }
+
+  /** A colour typed as text or picked; `take` gets it, or "" when the text is emptied. */
+  private swatch(
+    id: string,
+    label: string | undefined,
+    described: string | undefined,
+    take: (colour: string) => void,
+  ) {
+    const text = this.typed(id, described, {
+      text: (v) => (typeof v.of[id] === "string" ? v.of[id] : ""),
+      read: (t) => (t.trim() === "" ? "" : parseColour(t)),
+      put: (value) => {
+        take(String(value));
+      },
+    });
+    text.control.inputMode = "text";
+    if (label !== undefined) text.control.setAttribute("aria-label", label);
+    const picker = h("input", { type: "color", "aria-label": `${label ?? "Colour"}: pick` });
+    picker.addEventListener("change", () => {
+      take(picker.value);
+    });
+    return {
+      control: h("span", { class: "swatch" }, picker, text.control),
+      fill: (colour: string, otherwise = "#ffffff") => {
+        text.fill({ of: { [id]: colour }, unit: this.shown.unit });
+        picker.value = colour === "" ? otherwise : colour;
+      },
+    };
+  }
+
+  private colour(key: string, id: string, described: string | undefined): Control {
+    const { control, fill } = this.swatch(id, undefined, described, (colour) => {
+      this.put(key, colour);
+    });
+    return {
+      control,
+      fill: (v) => {
+        fill(String(v.of[key]));
+      },
+    };
+  }
+
+  /** A list of colours to add to, change and take from. */
+  private colours(key: string, field: Simple, id: string): Control {
+    const list = h("ol", { class: "colours" });
+    const now = () => this.shown.of[key] as readonly string[];
+    const add = h("button", { type: "button", id }, "Add a filament");
+    add.addEventListener("click", () => {
+      const all = now();
+      this.put(key, [...all, all.length === 0 ? "#e8743b" : "#ffffff"]);
+      list.querySelector<HTMLInputElement>("li:last-child input[type=text]")?.focus();
+    });
+    return {
+      control: h(
+        "div",
+        { class: "filaments", role: "group", "aria-label": field.label },
+        list,
+        add,
+      ),
+      fill: (v) => {
+        const all = v.of[key] as readonly string[];
+        add.disabled = all.length >= MAX_FILAMENTS;
+        const rows = [...list.children].map((row) => (row as HTMLElement).dataset.colour);
+        if (rows.join() === all.join()) return;
+        list.replaceChildren(
+          ...all.map((colour, i) => {
+            const name = `Filament ${i + 1}`;
+            const { control, fill } = this.swatch(`${id}-${i}`, name, undefined, (to) => {
+              // Emptied, it goes.
+              this.put(key, to === "" ? now().toSpliced(i, 1) : now().toSpliced(i, 1, to));
+            });
+            fill(colour);
+            const remove = h("button", { type: "button", "aria-label": `Remove ${name}` }, "×");
+            remove.addEventListener("click", () => {
+              this.put(key, now().toSpliced(i, 1));
+            });
+            return h("li", { "data-colour": colour }, control, remove);
+          }),
+        );
+      },
     };
   }
 }

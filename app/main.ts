@@ -204,7 +204,7 @@ function takeHash(): void {
   if (location.hash === "") return;
   // Taken once; a later visit goes on with the work of this one.
   history.replaceState(null, "", location.pathname + location.search);
-  if (design) state.change({ design, planning: false, editing: undefined });
+  if (design) state.change({ design: state.equipped(design), planning: false, editing: undefined });
 }
 addEventListener("hashchange", takeHash);
 
@@ -250,11 +250,12 @@ starts.append(
   h("option", { value: "empty" }, "The standard settings"),
   ...STARTS.map((s, i) => h("option", { value: i }, s.label)),
 );
+const fresh = (values: Partial<Design>) => state.equipped(toDesign(values));
 starts.addEventListener("change", () => {
   const { kind } = state.work.design;
   const start = STARTS[Number(starts.value)];
-  if (starts.value === "empty") state.set(toDesign({ kind }));
-  else if (starts.value !== "" && start) state.set(toDesign({ kind: "bin", ...start.values }));
+  if (starts.value === "empty") state.set(fresh({ kind }));
+  else if (starts.value !== "" && start) state.set(fresh({ kind: "bin", ...start.values }));
   starts.value = "";
 });
 
@@ -277,7 +278,7 @@ const planView = new PlanView(box("plan"), {
     const { items: old } = state.work.plan;
     // The new bin is like the chosen one, or like the last.
     const like = (chosen === undefined ? undefined : old[chosen]) ?? old.at(-1);
-    const design = toDesign({ ...(like?.design ?? {}), kind: "bin", width, depth });
+    const design = state.equipped(toDesign({ ...(like?.design ?? {}), kind: "bin", width, depth }));
     chosen = old.length;
     changePlan({ items: [...old, { x, y, design }] });
   },
@@ -324,8 +325,8 @@ const planLength = (id: string, text: string, key: "width" | "depth" | "cove") =
 };
 const planWidth = planLength("plan-width", "Drawer: inside width", "width");
 const planDepth = planLength("plan-depth", "Drawer: inside depth", "depth");
-const planHalf = h("input", { type: "checkbox", id: "plan-half", role: "switch" });
 const planCove = planLength("plan-cove", "Drawer: radius of a rounded joint", "cove");
+const planHalf = h("input", { type: "checkbox", id: "plan-half", role: "switch" });
 planHalf.addEventListener("change", () => {
   changePlan({ half: planHalf.checked });
 });
@@ -359,8 +360,8 @@ box("plan-settings").append(
     { class: "rows" },
     planWidth.row,
     planDepth.row,
-    h("div", { class: "row" }, h("label", { for: "plan-half" }, "Half units"), planHalf),
     planCove.row,
+    h("div", { class: "row" }, h("label", { for: "plan-half" }, "Half units"), planHalf),
     h(
       "p",
       { class: "help" },
@@ -501,8 +502,8 @@ function render(): void {
     if (chosen !== undefined && chosen >= work.plan.items.length) chosen = undefined;
     planWidth.fill();
     planDepth.fill();
-    planHalf.checked = work.plan.half;
     planCove.fill();
+    planHalf.checked = work.plan.half;
     for (const b of planButtons) b.disabled = chosen === undefined;
     planList.replaceChildren(
       ...printList(work.plan).map((p) =>

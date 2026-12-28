@@ -250,8 +250,13 @@ export class MarksEditor {
       },
       svg("rect", { x: -w / 2, y: -high / 2, width: w, height: high }),
       svg("title", {}, p.word || nameOf(m, p.mark)),
-      ...p.paths.map((path) =>
-        svg("path", { d: path, "fill-opacity": Math.max(0.3, 1 / p.paths.length) }),
+      ...p.paths.map(({ d, colour }) =>
+        svg("path", {
+          d,
+          ...(colour === undefined
+            ? { "fill-opacity": Math.max(0.3, 1 / p.paths.length) }
+            : { style: `fill: ${colour}` }),
+        }),
       ),
       ...(p.mark === this.chosen
         ? [svg("line", { class: "handle", y1: -high / 2, y2: -reach }), handle]

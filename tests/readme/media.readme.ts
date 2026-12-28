@@ -27,7 +27,7 @@ test("hero", async ({ page }) => {
   await r.type(field(page, "labelText"), "M3;M4;M5;Nuts;Keys;???", 700);
   await r.turn(-110, 60, 14, 900);
   await r.turn(170, -30, 14, 700);
-  await r.choose(page.getByLabel("Colours"), "Dark", 1500);
+  await r.choose(page.getByLabel("Colours", { exact: true }), "Dark", 1500);
   r.save("hero");
 });
 
@@ -147,6 +147,32 @@ const CAT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80"><g fil
 <path d="M12 62C8 34 34 20 62 24C92 26 112 42 110 60C109 72 96 74 84 74H34C22 74 14 72 12 62Z"/>
 <path d="M14 40L12 18L26 28C32 25 40 25 46 28L58 18L58 42C58 56 48 62 36 62C24 62 14 54 14 40Z" stroke="#fff" stroke-width="3"/>
 <path d="M22 43q5 5 10 0M40 43q5 5 10 0M34 50l2 2l2-2" fill="none" stroke="#fff" stroke-width="2.5"/></g></svg>`;
+
+const FISH =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80"><path d="M84 40L114 14Q106 40 114 66Z" fill="#f07818"/><path d="M40 16Q56 0 74 18Z" fill="#f07818"/><ellipse cx="50" cy="40" rx="42" ry="28" fill="#f07818"/><path d="M34 14Q24 40 34 66L46 68Q36 40 46 12Z" fill="#fff"/><path d="M66 14Q58 40 66 66L77 61Q70 40 77 19Z" fill="#fff"/><circle cx="21" cy="34" r="7" fill="#fff"/><circle cx="20" cy="34" r="4" fill="#111"/><path d="M10 50Q18 56 24 50" fill="none" stroke="#111" stroke-width="3"/></svg>';
+
+test("colours", async ({ page }) => {
+  const r = await open(page, "kind=bin&width=3&depth=2&heightUnits=3");
+  await r.start(400);
+  await r.click(page.getByRole("button", { name: "Top", exact: true }), 400);
+  const add = page.getByRole("button", { name: "Add a filament", includeHidden: true });
+  for (const [i, colour] of ["40 90 170", "#f07818", "cmyk 0 0 0 0", "#111111"].entries()) {
+    await r.click(add, 100);
+    await r.type(page.locator(`#field-filaments-${i}`), colour, 400);
+  }
+  const chooser = page.waitForEvent("filechooser");
+  await r.click(page.getByRole("button", { name: "Add a picture…", includeHidden: true }), 100);
+  await (
+    await chooser
+  ).setFiles({ name: "fish.svg", mimeType: "image/svg+xml", buffer: Buffer.from(FISH) });
+  await page.locator(".mark-list button").first().waitFor();
+  await r.shot(700);
+  await r.type(page.locator("#mark-size"), "95", 600);
+  await r.choose(page.locator("#mark-convert"), "Colours: a part for each", 1200);
+  await r.click(page.getByRole("button", { name: "Corner", exact: true }), 900);
+  await r.turn(-50, 30, 12, 2200);
+  r.save("colours");
+});
 
 test("marks", async ({ page }) => {
   const r = await open(page, "kind=bin&width=3&depth=2&heightUnits=6");

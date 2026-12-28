@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { build } from "./build.ts";
+import { bestOf, paletteOf, parseColour } from "./colour.ts";
 import { changes, defaults, fromHash, toDesign, toHash, toMark, type Design } from "./design.ts";
 import { newMark, type Mark } from "./marks.ts";
 import { contours, simplified, trace, type Pixels } from "./picture.ts";
@@ -216,4 +217,128 @@ test("marks go into files, and all but the pictures into links", () => {
   assert.equal(fromHash("kind=bin&marks=nonsense")?.marks.length, 0);
   const odd = toMark({ font: "?", size: -4, picture: "https://example.com/a.png", x: "7" });
   assert.deepEqual(odd, { ...newMark, size: 1, x: 7 });
+});
+
+test("colours are read as hex, RGB and CMYK", () => {
+  const cases: [string, string | undefined][] = [
+    ["#E8743B", "#e8743b"],
+    ["fff", "#ffffff"],
+    ["232 116 59", "#e8743b"],
+    ["rgb(232, 116, 59)", "#e8743b"],
+    ["cmyk(0, 50, 75, 9)", "#e8743a"],
+    ["C0 M50 Y75 K9", "#e8743a"],
+    ["0% 0% 0% 100%", "#000000"],
+    ["300 0 0", undefined],
+    ["0 0 0 101", undefined],
+    ["orange", undefined],
+    ["1 2", undefined],
+  ];
+  for (const [text, colour] of cases) assert.equal(parseColour(text), colour, text);
+});
+
+/** A picture whose letters are colours. */
+function painted(rows: string[], colours: Record<string, number[]>, zoom = 10): Pixels {
+  const p = pixels(rows, zoom);
+  const data = Array.from({ length: p.width * p.height }, (_, i) => {
+    const row = rows[Math.floor(Math.floor(i / p.width) / zoom)] ?? "";
+    return colours[row[Math.floor((i % p.width) / zoom)] ?? ""] ?? [255, 255, 255, 0];
+  }).flat();
+  return { ...p, data };
+}
+const FLAG = painted([".....", ".rrr.", ".rbr.", ".gyg.", "....."], {
+  ".": [250, 250, 250, 255],
+  r: [200, 30, 40, 255],
+  b: [30, 40, 180, 255],
+  g: [30, 150, 60, 255],
+  y: [240, 220, 40, 255],
+});
+const split = (over: Partial<Mark> = {}) => picture({ convert: "colours", ...over });
+const coloursOf = (m: Mark, filaments: string[] = []) =>
+  (trace(FLAG, m, filaments)?.layers ?? []).map((l) => l.colour);
+
+test("a picture is split into the filaments that look closest", () => {
+  const mine = ["#111111", "#ffffff", "#d01020", "#2030b0", "#108040", "#ffe020"];
+  assert.deepEqual(
+    new Set(coloursOf(split({ colours: 8 }), mine)),
+    new Set(["#d01020", "#2030b0", "#108040", "#ffe020"]),
+  );
+  // The white around it stays when asked for; fewer colours are the best ones.
+  assert.ok(coloursOf(split({ colours: 8, background: false }), mine).includes("#ffffff"));
+  assert.equal(coloursOf(split({ colours: 2, background: false }), mine).length, 2);
+  assert.deepEqual(
+    bestOf(
+      [
+        [250, 0, 0],
+        [240, 0, 0],
+        [0, 0, 0],
+      ],
+      ["#00ff00", "#ff0000", "#000000"],
+      2,
+    ),
+    ["#ff0000", "#000000"],
+  );
+});
+
+test("without filaments the picture's own colours are found", () => {
+  assert.equal(coloursOf(split({ colours: 5 })).length, 4);
+  const [a, b] = paletteOf(
+    [...Array<[number, number, number]>(9).fill([200, 0, 0]), [0, 0, 200]],
+    2,
+  );
+  assert.deepEqual([a, b], ["#c80000", "#0000c8"]);
+  assert.equal(paletteOf([[1, 2, 3]], 4).length, 1);
+});
+
+test("coloured parts lie side by side without a gap or an overlap", async () => {
+  const s = await freshShapes();
+  const mine = ["#e8743b", "#d01020", "#2030b0", "#108040", "#ffe020"];
+  for (const style of ["inlay", "engraved", "part"] as const) {
+    const over = { filaments: mine, marks: [split({ colours: 8, size: 30, style })] };
+    const [bin, ...own] = make(s, over, { pictures: new Map([[PICTURE, FLAG]]) });
+    assert.ok(bin);
+    assert.deepEqual(
+      own.map((p) => p.name).sort((a, b) => a.localeCompare(b)),
+      ["colour-108040", "colour-2030b0", "colour-d01020", "colour-ffe020"],
+    );
+    const sum = own.reduce((n, p) => n + p.solid.volume(), 0);
+    const all = s.union(own.map((p) => p.solid));
+    near(all.volume(), sum, 0.01);
+    near(bin.solid.intersect(all).volume(), 0);
+    if (style !== "part") {
+      const [plain] = make(s);
+      near(bin.solid.volume() + sum, plain?.solid.volume() ?? 0, 0.05);
+    }
+    // Three rows of three squares, one in the middle of each other's.
+    near(sum, 30 * 30 * 0.4, 12);
+  }
+});
+
+test("the bin's own colour is no part, and every part knows its filament", async () => {
+  const over = {
+    filaments: ["#d01020", "#ffffff", "#2030b0"],
+    marks: [
+      split({ colours: 3, style: "inlay" }),
+      toMark({ text: "A", y: -30, size: 5, style: "part", colour: "#00ff00" }),
+    ],
+  };
+  const { parts } = await build(wasm, design(over), { pictures: new Map([[PICTURE, FLAG]]) });
+  const slots = Object.fromEntries(parts.map((p) => [p.name, [p.filament, p.colour]]));
+  assert.deepEqual(slots.bin, [1, "#d01020"]);
+  assert.deepEqual(slots["colour-2030b0"], [3, "#2030b0"]);
+  assert.deepEqual(slots["colour-00ff00"], [4, "#00ff00"]);
+  assert.equal(slots["colour-d01020"], undefined);
+});
+
+test("soft edges between two colours make no rim in a third", () => {
+  // From red to white over four points: the mixtures look like the pink filament.
+  const row = [200, 200, 200, 200, 200, 200, 211, 222, 233, 244, 255, 255, 255, 255, 255, 255];
+  const data = Array.from({ length: 12 }, () =>
+    row.flatMap((r) => [r, ((r - 200) * 255) / 55, ((r - 200) * 255) / 55, 255]),
+  ).flat();
+  const colours = trace({ width: 16, height: 12, data }, split({ colours: 3, background: false }), [
+    "#c80000",
+    "#e48080",
+    "#ffffff",
+  ])?.layers.map((l) => l.colour);
+  assert.deepEqual(new Set(colours), new Set(["#c80000", "#ffffff"]));
 });

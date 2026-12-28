@@ -31,8 +31,8 @@ export interface PlacedMark {
   height: number;
   turn: number;
   word: string;
-  /** Its outlines as SVG paths around its middle, y down, before turning; one for each depth. */
-  paths: string[];
+  /** Its outlines as SVG paths around its middle, y down, before turning; one for each layer. */
+  paths: { d: string; colour?: string }[];
 }
 
 export interface Placed {
@@ -82,13 +82,18 @@ export function place(
   };
 }
 
-/** What stands on z = 0: raised upwards, or as the pocket below. */
-function solidOf(
+interface Piece {
+  solid: Manifold;
+  colour?: string;
+}
+
+/** What stands on z = 0, raised upwards or as the pocket below: one solid for each colour. */
+function solidsOf(
   s: Shapes,
   art: Art,
   at: Placed,
   o: { high: number; raised: boolean; area: Box2; grow: number; outline: number; mirror: boolean },
-): Manifold | undefined {
+): Piece[] {
   const bounds = s.section([
     [
       [o.area.x0, o.area.y0],
@@ -97,28 +102,42 @@ function solidOf(
       [o.area.x0, o.area.y1],
     ],
   ]);
-  const pieces = art.layers.flatMap(({ polygons, depth }) => {
+  const flats = art.layers.map(({ polygons, colour }) => {
     let flat = new s.k.CrossSection(
       polygons.map((loop) => {
         const moved = loop.map(at.move);
         return o.mirror ? moved.reverse() : moved;
       }),
     );
-    if (o.outline > 0) flat = flat.subtract(flat.offset(-o.outline, "Round", 2, 16));
+    if (o.outline > 0 && colour === undefined)
+      flat = flat.subtract(flat.offset(-o.outline, "Round", 2, 16));
     if (o.grow !== 0) flat = flat.offset(o.grow, "Round", 2, 16);
-    if (o.grow > 0) flat = flat.intersect(bounds);
-    if (flat.isEmpty()) return [];
-    const high = o.high * depth;
-    return [o.raised ? flat.extrude(high) : flat.extrude(high + OVER).translate([0, 0, -high])];
+    return o.grow > 0 ? flat.intersect(bounds) : flat;
   });
-  return pieces.length === 0 ? undefined : s.union(pieces);
+  const pieces = art.layers.flatMap(({ depth, colour }, i): Piece[] => {
+    const later = flats.slice(i + 1);
+    const flat = flats[i];
+    // Of coloured layers only what the later ones leave free.
+    const seen =
+      colour !== undefined && later.length > 0
+        ? flat?.subtract(s.k.CrossSection.union(later))
+        : flat;
+    if (!seen || seen.isEmpty()) return [];
+    const high = o.high * depth;
+    const solid = o.raised
+      ? seen.extrude(high)
+      : seen.extrude(high + OVER).translate([0, 0, -high]);
+    return [{ solid, ...(colour !== undefined && { colour }) }];
+  });
+  if (pieces.length === 0 || pieces[0]?.colour !== undefined) return pieces;
+  return [{ solid: s.union(pieces.map((p) => p.solid)) }];
 }
 
 export interface Decor {
   /** Cut out of the bin, added to it, and parts of their own. */
   cuts: Manifold[];
   raised: Manifold[];
-  parts: Manifold[];
+  parts: Piece[];
   placed: PlacedMark[];
   /** What the marks cover, by the surface they are on. */
   boxes: Map<Surface, Box2[]>;
@@ -141,43 +160,51 @@ export function decorate(
   surface: Surface,
   art: Art,
   at: Placed,
-  o: Pick<Mark, "style" | "deep" | "grow" | "outline" | "mirror">,
+  o: Pick<Mark, "style" | "deep" | "grow" | "outline" | "mirror" | "colour">,
+  body?: string,
 ): void {
-  const stands = o.style === "raised" || o.style === "part";
+  // Colours are parts of their own: raised ones, or flush with the surface.
+  const own = art.layers.some((l) => l.colour !== undefined);
+  const style = own
+    ? ({ engraved: "inlay", raised: "part", part: "part", inlay: "inlay" } as const)[o.style]
+    : o.style;
+  const stands = style === "raised" || style === "part";
   const high = Math.min(o.deep, stands ? surface.highest : surface.deepest);
-  const { area } = surface;
-  const solid = (raised: boolean) => {
-    const made = solidOf(s, art, at, { ...o, high, raised, area });
-    return made && surface.put(made);
-  };
-  const first = solid(stands);
-  if (!first) return;
-  if (o.style === "engraved") out.cuts.push(first);
-  else if (o.style === "raised") out.raised.push(first);
-  else if (o.style === "part") out.parts.push(first);
-  else {
-    // It fills its own pocket up to the surface.
-    out.cuts.push(first);
-    const { x0, x1, y0, y1 } = area;
-    const below = surface.put(
-      s.box({ x0: x0 - 1, x1: x1 + 1, y0: y0 - 1, y1: y1 + 1 }, -high - 1, 0),
-    );
-    out.parts.push(first.intersect(below));
+  const { x0, x1, y0, y1 } = surface.area;
+  const pieces = solidsOf(s, art, at, { ...o, high, raised: stands, area: surface.area });
+  if (pieces.length === 0) return;
+  const below = surface.put(
+    s.box({ x0: x0 - 1, x1: x1 + 1, y0: y0 - 1, y1: y1 + 1 }, -high - 1, 0),
+  );
+  for (const piece of pieces) {
+    const solid = surface.put(piece.solid);
+    const colour = piece.colour ?? (o.colour === "" ? undefined : o.colour);
+    // The bin's own filament needs no part of its own.
+    const same = colour !== undefined && colour === body;
+    if (style === "engraved") out.cuts.push(solid);
+    else if (style === "raised" || (style === "part" && same)) out.raised.push(solid);
+    else if (style === "part") out.parts.push({ solid, ...(colour && { colour }) });
+    else if (!same) {
+      // It fills its own pocket up to the surface.
+      out.cuts.push(solid);
+      out.parts.push({ solid: solid.intersect(below), ...(colour && { colour }) });
+    }
   }
   out.boxes.set(surface, [...(out.boxes.get(surface) ?? []), at.box]);
 }
 
-function pathsOf(art: Art, scale: number, mirror: boolean): string[] {
+function pathsOf(art: Art, scale: number, mirror: boolean): PlacedMark["paths"] {
   const [mx, my] = [(art.x0 + art.x1) / 2, (art.y0 + art.y1) / 2];
   const n = (v: number) => String(Math.round(v * scale * 100) / 100);
-  return art.layers.map(({ polygons }) =>
-    polygons
+  return art.layers.map(({ polygons, colour }) => ({
+    d: polygons
       .map(
         (loop) =>
           `M${loop.map(([x, y]) => `${n(mirror ? mx - x : x - mx)} ${n(my - y)}`).join("L")}Z`,
       )
       .join(""),
-  );
+    ...(colour !== undefined && { colour }),
+  }));
 }
 
 const PLACES: Record<Mark["on"], string> = {
@@ -216,7 +243,7 @@ export function decorateAll(
       if (m.kind === "text") return textArt(word, m.font);
       const pixels = pictures.get(m.picture);
       if (!pixels) return undefined;
-      if (!traced.has(String(index))) traced.set(String(index), trace(pixels, m));
+      if (!traced.has(String(index))) traced.set(String(index), trace(pixels, m, d.filaments));
       return traced.get(String(index));
     };
     let shown = 0;
@@ -239,7 +266,7 @@ export function decorateAll(
       const turn = m.turn + (along ? 90 : 0);
       const at = place(art, inner, { ...m, turn });
       if (!at) return;
-      decorate(s, out, surface, art, at, m);
+      decorate(s, out, surface, art, at, m, d.filaments[0]);
       shown++;
       out.placed.push({
         mark: index,

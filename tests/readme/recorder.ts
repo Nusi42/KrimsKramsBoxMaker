@@ -131,7 +131,9 @@ export class Recorder {
 
   /** Types into a field, one character per frame, and presses Enter. */
   async type(target: Locator, text: string, hold = HOLD): Promise<void> {
-    await this.click(target, 200);
+    // A field that a button has just opened is ready, with its old value selected.
+    if (!(await target.evaluate((e) => e === document.activeElement)))
+      await this.click(target, 200);
     for (const letter of text) {
       await this.page.keyboard.type(letter);
       await this.shot(70);

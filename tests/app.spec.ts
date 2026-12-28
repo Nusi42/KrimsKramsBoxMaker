@@ -284,6 +284,49 @@ test("a picture is converted, and is still there after a reload", async ({ page 
   expect(errors).toEqual([]);
 });
 
+test("a picture is split into the filaments that were entered", async ({ page }) => {
+  const errors = await open(page, "#kind=bin");
+  await page.locator("summary", { hasText: "Filaments" }).click();
+  const add = page.getByRole("button", { name: "Add a filament" });
+  const type = async (n: number, colour: string) => {
+    const box = page.getByRole("textbox", { name: `Filament ${n}`, exact: true });
+    await box.fill(colour);
+    await box.press("Enter");
+  };
+  await add.click();
+  await type(1, "20 20 20");
+  await add.click();
+  await type(2, "nonsense");
+  await expect(page.getByRole("textbox", { name: "Filament 2", exact: true })).toHaveAttribute(
+    "aria-invalid",
+  );
+  await type(2, "cmyk 0 100 100 0");
+  await expect(page.getByRole("textbox", { name: "Filament 2", exact: true })).toHaveValue(
+    "#ff0000",
+  );
+  await add.click();
+  await type(3, "#0000ff");
+
+  await page.locator("summary", { hasText: "Texts and pictures" }).click();
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.getByRole("button", { name: "Add a picture…" }).click(),
+  ]);
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><circle cx="5" cy="5" r="4" fill="#d22"/><circle cx="15" cy="5" r="4" fill="#22c"/></svg>';
+  await chooser.setFiles({ name: "a.svg", mimeType: "image/svg+xml", buffer: Buffer.from(svg) });
+  await page.locator("#mark-convert").selectOption("colours");
+  await expect(facts(page)).toContainText("3 parts");
+  const { bytes } = await saved(page);
+  expect(bytes.includes("Metadata/model_settings.config")).toBe(true);
+  // A new design starts with the same filaments.
+  await page.getByLabel("Start from").selectOption({ label: "The standard settings" });
+  await expect(page.getByRole("textbox", { name: "Filament 3", exact: true })).toHaveValue(
+    "#0000ff",
+  );
+  expect(errors).toEqual([]);
+});
+
 test("a baseplate's edge is set for all sides, each side, and a rounded joint", async ({
   page,
 }) => {
@@ -309,7 +352,7 @@ test("a baseplate's edge is set for all sides, each side, and a rounded joint", 
 
 test("the colours follow the choice", async ({ page }) => {
   await open(page);
-  await page.getByLabel("Colours").selectOption("dark");
+  await page.getByLabel("Colours", { exact: true }).selectOption("dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 

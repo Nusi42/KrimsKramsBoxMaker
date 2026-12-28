@@ -15,6 +15,8 @@ export interface Work {
 export interface Preferences {
   unit: LengthUnit;
   theme: "auto" | "light" | "dark";
+  /** The filaments entered last: a new design starts with them. */
+  filaments: readonly string[];
 }
 
 const WORK = "KrimsKramsBoxMaker.work";
@@ -86,7 +88,15 @@ export class State {
             ? "in"
             : "mm",
       theme: p.theme === "light" || p.theme === "dark" ? p.theme : "auto",
+      filaments: toDesign({ filaments: p.filaments }).filaments,
     };
+    this.work = { ...this.work, design: this.equipped(this.work.design) };
+  }
+
+  /** The design with the user's filaments when it names none. */
+  equipped(design: Design): Design {
+    const { filaments } = this.preferences;
+    return design.filaments.length > 0 ? design : { ...design, filaments };
   }
 
   /** One step that undo takes back; steps with the same `name` in a row are one. */
@@ -103,6 +113,10 @@ export class State {
   /** Changes settings of the design, and of the plan's bin when one is open. */
   set(values: Partial<Design>, name = ""): void {
     const design = toDesign({ ...this.work.design, ...values });
+    if (values.filaments) {
+      this.preferences.filaments = design.filaments;
+      write(PREFERENCES, this.preferences);
+    }
     const { plan, editing } = this.work;
     const items =
       editing === undefined

@@ -65,6 +65,15 @@ interface PictureField extends Base {
   type: "picture";
   default: string;
 }
+/** Colours as `#rrggbb`. */
+interface ColoursField extends Base {
+  type: "colours";
+  default: readonly string[];
+}
+interface ColourField extends Base {
+  type: "colour";
+  default: string;
+}
 export type Field =
   | NumberField
   | BoolField
@@ -73,7 +82,9 @@ export type Field =
   | LengthsField
   | SetField
   | MarksField
-  | PictureField;
+  | PictureField
+  | ColoursField
+  | ColourField;
 
 const BIN = ["bin"] as const;
 const PLATE = ["baseplate"] as const;
@@ -571,6 +582,15 @@ export const FIELDS = table({
     group: "Texts and pictures",
     kinds: BIN,
     default: [],
+  },
+
+  filaments: {
+    type: "colours",
+    label: "Filaments in the printer",
+    group: "Filaments",
+    kinds: [...BIN, ...PLATE, ...CABINET],
+    default: [],
+    help: "In the order of the printer's slots; the first is what the part itself is made of. Pictures can be split into these colours. Write them as #e8743b, as RGB (232 116 59) or as CMYK in per cent (0 50 75 9), which is only close: it depends on the ink.",
   },
 
   // ---- walls ----------------------------------------------------------------
@@ -1303,13 +1323,15 @@ type ValueOf<F> = F extends { type: "number" }
     ? boolean
     : F extends { type: "choice"; options: readonly { value: infer V }[] }
       ? V
-      : F extends { type: "lengths" }
-        ? readonly number[]
-        : F extends { type: "set" }
-          ? readonly string[]
-          : F extends { type: "marks" }
-            ? readonly Mark[]
-            : string;
+      : F extends { type: "colours" }
+        ? readonly string[]
+        : F extends { type: "lengths" }
+          ? readonly number[]
+          : F extends { type: "set" }
+            ? readonly string[]
+            : F extends { type: "marks" }
+              ? readonly Mark[]
+              : string;
 
 export type Design = { kind: Kind } & { [K in FieldKey]: ValueOf<(typeof FIELDS)[K]> };
 

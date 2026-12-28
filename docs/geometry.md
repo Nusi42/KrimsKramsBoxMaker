@@ -61,7 +61,16 @@ Patterns leave the place of a mark closed.
 A picture is read as grey values at up to 800 pixels. Its outlines run between
 the pixels, where the value crosses the limit (marching squares); the limit is
 Otsu's unless set by hand. A relief has one outline for each step
-(`engine/picture.ts`). `npm run fonts` writes the fonts' outlines from their
+(`engine/picture.ts`).
+
+Split into colours, every point gets the filament that looks closest, by the
+distance in Oklab (`engine/colour.ts`); of more filaments than wanted, those
+are taken that come closest to the whole picture. Points on a soft edge between
+two colours go to one of the two, so no third colour runs along it. The areas
+lie side by side without a gap or an overlap. What gets the bin's own filament,
+the first of the list, is no part of its own.
+
+`npm run fonts` writes the fonts' outlines from their
 packages into `engine/fonts.ts`.
 
 ## Magnets and screws
@@ -111,6 +120,11 @@ the outer bars; so the edge is at least _r_ − 1.2 wide on every side, and the
 grid gets smaller where the drawer has no room for that.
 
 ## Files
+
+A 3MF names every part's filament twice: as a material with its colour, as the
+standard has it, and as a number in `Metadata/model_settings.config`, because
+Bambu Studio takes neither names nor filaments of parts from the standard's
+places.
 
 3MF, STL and OBJ hold triangles, STEP holds the same body with its flat faces
 joined. Round corners are 12 straight pieces per quarter. Every kind of design

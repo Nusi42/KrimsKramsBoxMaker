@@ -47,7 +47,8 @@ interface Batch {
 interface Drawn {
   faces: Batch;
   lines: Batch;
-  second: boolean;
+  /** Its filament's colour, or the name of the page's own for it. */
+  colour: string;
 }
 
 export class Viewer {
@@ -127,7 +128,7 @@ export class Viewer {
     this.drawn = parts.map((p, i) => ({
       faces: this.batch(p.positions, p.triangles),
       lines: this.batch(edges[i] ?? new Float32Array()),
-      second: p.inPlace,
+      colour: p.colour ?? (p.inPlace ? "--part-second" : "--part"),
     }));
     const least = (a: number) => Math.min(...parts.map((p) => p.min[a] ?? 0));
     const most = (a: number) => Math.max(...parts.map((p) => p.max[a] ?? 0));
@@ -234,7 +235,8 @@ export class Viewer {
     };
     lit(true);
     for (const d of this.drawn) {
-      colour(d.second ? "--part-second" : "--part");
+      if (d.colour.startsWith("--")) colour(d.colour);
+      else gl.uniform3fv(at("colour"), rgb(d.colour));
       gl.bindVertexArray(d.faces.array);
       gl.drawElements(gl.TRIANGLES, d.faces.count, gl.UNSIGNED_INT, 0);
     }

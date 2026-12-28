@@ -17,6 +17,9 @@ export interface PartMesh extends Triangles {
   volume: number;
   /** Shown and saved in place on the part before it. */
   inPlace: boolean;
+  /** The printer's slot it is printed from, counted from 1, and its colour where it has one. */
+  filament: number;
+  colour?: string;
   min: [number, number, number];
   max: [number, number, number];
 }
@@ -69,12 +72,12 @@ export async function build(
 ): Promise<Built> {
   const s = new Shapes(await loadKernel(wasm));
   if (d.kind !== "bin") {
-    return { parts: layOut(buildParts(s, d)).map(meshOf), notes: notes(d), marks: [] };
+    return { parts: meshes(layOut(buildParts(s, d)), d), notes: notes(d), marks: [] };
   }
   const model = cutter && d.interior === "solid" ? cutterSolid(s, cutter) : undefined;
   const { parts, decor } = buildBin(s, d, { pictures, ...(model && { cutter: model }) });
   return {
-    parts: layOut(parts).map(meshOf),
+    parts: meshes(layOut(parts), d),
     notes: [...notes(d), ...decor.notes],
     marks: decor.placed,
   };
@@ -87,7 +90,22 @@ function joined(triangles: Uint32Array, from: Uint32Array, to: Uint32Array): Uin
   return triangles.map((v) => same.get(v) ?? v);
 }
 
-function meshOf(part: Part): PartMesh {
+/** The meshes, each with its filament: those of the list first, then every other colour. */
+function meshes(parts: readonly Part[], d: Design): PartMesh[] {
+  const slots: (string | undefined)[] = [...d.filaments];
+  while (slots.length < 2) slots.push(undefined);
+  return parts.map((part) => {
+    let slot = part.inPlace ? 1 : 0;
+    if (part.colour !== undefined) {
+      slot = slots.indexOf(part.colour);
+      if (slot < 0) slot = slots.push(part.colour) - 1;
+    }
+    const colour = slots[slot];
+    return { ...meshOf(part), filament: slot + 1, ...(colour !== undefined && { colour }) };
+  });
+}
+
+function meshOf(part: Part): Omit<PartMesh, "filament"> {
   const status = part.solid.status();
   if (status !== "NoError")
     throw new Error(`${part.name}: the solid could not be made (${status})`);

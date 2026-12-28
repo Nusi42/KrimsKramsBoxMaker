@@ -104,13 +104,22 @@ test("text STL files are read, others refused", () => {
 test("a 3MF names its parts and keeps the letters on the bin", async () => {
   const file = await writeFile(parts, "3mf", "a <b>");
   const files = unzip(file.bytes);
-  assert.deepEqual([...files.keys()], ["[Content_Types].xml", "_rels/.rels", "3D/3dmodel.model"]);
+  assert.deepEqual(
+    [...files.keys()],
+    ["[Content_Types].xml", "_rels/.rels", "3D/3dmodel.model", "Metadata/model_settings.config"],
+  );
   const model = text(files.get("3D/3dmodel.model") ?? new Uint8Array());
   assert.match(model, /unit="millimeter"/);
   assert.match(model, /a &lt;b&gt;/);
   assert.match(
     model,
     /<components><component objectid="2"\/><component objectid="3"\/><\/components>/,
+  );
+  // What slicers read names and filaments from: the letters from the second one.
+  const settings = text(files.get("Metadata/model_settings.config") ?? new Uint8Array());
+  assert.match(
+    settings,
+    /<part id="3" [^>]*><metadata key="name" value="label-text"\/><metadata key="extruder" value="2"\/>/,
   );
   // Two things on the plate: the bin with its letters, and the lid.
   assert.equal(model.match(/<item /g)?.length, 2);

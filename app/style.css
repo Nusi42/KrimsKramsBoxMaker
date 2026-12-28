@@ -464,3 +464,42 @@ dialog pre {
 .mark circle.handle {
   cursor: grab;
 }
+.swatch {
+  display: flex;
+  gap: 4px;
+}
+.swatch input[type="text"] {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+}
+input[type="color"] {
+  flex: 0 0 34px;
+  padding: 2px;
+  cursor: pointer;
+}
+.filaments {
+  display: grid;
+  gap: 6px;
+}
+.colours {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 22px;
+}
+.colours:empty {
+  display: none;
+}
+.colours li {
+  align-items: center;
+}
+.colours li::marker {
+  color: var(--soft);
+}
+.colours li > .swatch {
+  display: inline-flex;
+  width: calc(100% - 40px);
+  margin-right: 6px;
+  vertical-align: middle;
+}

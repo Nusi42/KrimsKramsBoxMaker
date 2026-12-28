@@ -395,7 +395,7 @@ function labelTexts(s: Shapes, d: Design, ledges: readonly Label[], out: Decor):
     const art = textArt(words[i] ?? "", d.labelFont);
     const at = art && place(art, surface.area, { size: Infinity, x: 0, y: 0, turn: 0 });
     if (!at) return;
-    const plain = { deep: TEXT_HEIGHT, grow: 0, outline: 0, mirror: false };
+    const plain = { deep: TEXT_HEIGHT, grow: 0, outline: 0, mirror: false, colour: "" };
     decorate(s, out, surface, art, at, { ...plain, style: d.labelStyle });
   });
 }
@@ -743,8 +743,14 @@ export function buildBin(
   }
   if (raised.length > 0) bin = bin.add(s.union(raised));
   const parts: Part[] = [{ name: "bin", solid: bin }];
-  if (decor.parts.length > 0)
-    parts.push({ name: "label-text", solid: s.union(decor.parts), inPlace: true });
+  for (const colour of new Set(decor.parts.map((p) => p.colour))) {
+    const solid = s.union(decor.parts.filter((p) => p.colour === colour).map((p) => p.solid));
+    parts.push(
+      colour === undefined
+        ? { name: "label-text", solid, inPlace: true }
+        : { name: `colour-${colour.slice(1)}`, solid, inPlace: true, colour },
+    );
+  }
   parts.push(...extra);
   if (d.lid === "flat" || d.lid === "stackable") parts.push(dropInLid(s, d));
   return { parts, decor };

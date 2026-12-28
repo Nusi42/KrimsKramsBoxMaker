@@ -64,6 +64,15 @@ raised, or as a part of its own for a second colour.
 
 <img src="docs/media/marks.gif" alt="The words “Do not wake” and a sleeping cat are placed on a bin's floor by dragging them in a drawing; then the cat goes on the front wall in a second colour." width="100%">
 
+### One picture, all your filaments
+
+Your printer changes colours by itself? Enter the filaments you have, as hex,
+RGB or CMYK, and say how many a picture may use. It is split into those that
+look closest, one part for each, flush with the bin or raised. In the 3MF every
+part already has the number of its filament, and Bambu Studio reads it.
+
+<img src="docs/media/colours.gif" alt="Four filaments are entered; then a picture of a clownfish on a bin's floor is split into orange, white and black parts in a blue bin." width="100%">
+
 ### The sock drawer
 
 Seven days, eight compartments. The eighth is for the odd ones, whose partners
@@ -97,7 +106,8 @@ cabinet for that, and its drawers take bins.
 - **Bins** in any size, half units too, with the height in units, millimetres
   or inches, with or without the lip that makes them stackable
   - compartments of any layout, removable dividers, scoops and label ledges
-  - texts in seven fonts and converted pictures, on ledges, floors and walls
+  - texts in seven fonts and converted pictures, on ledges, floors and walls,
+    split into the colours of your filaments
   - holders with round, hexagonal or rectangular holes, or your own STL cut out
   - patterns in walls and floors
   - holes for magnets and screws, a thumbscrew thread, half and quarter feet

@@ -1,4 +1,5 @@
 // From a picture to outlines: grey values first, then shapes that can be printed.
+import { bestOf, nearest, oklab, paletteOf, rgbOf, type Rgb } from "./colour.ts";
 import { signedArea, type Vec2 } from "./shapes.ts";
 
 /** A decoded picture: red, green, blue and opacity for each pixel, from the top left. */
@@ -13,6 +14,8 @@ export interface Layer {
   polygons: Vec2[][];
   /** The share of the full depth, up to 1. */
   depth: number;
+  /** Of a coloured picture. Its layers lie on each other: the later ones cover the earlier. */
+  colour?: string;
 }
 
 /** What is drawn on a surface, in units of its own, y up. */
@@ -25,7 +28,10 @@ export interface Art {
 }
 
 export interface PictureOptions {
-  convert: "shape" | "edges" | "dots" | "steps";
+  convert: "shape" | "edges" | "dots" | "steps" | "colours";
+  colourFrom: "filaments" | "picture";
+  colours: number;
+  background: boolean;
   channel: "brightness" | "red" | "green" | "blue" | "colour" | "opacity";
   invert: boolean;
   brightness: number;
@@ -54,6 +60,11 @@ interface Ink {
   at: Float64Array;
 }
 
+/** Colours less apart than this (in Oklab) count as the same, as in a photo's sky. */
+const SOFT = 0.06;
+/** How far the steps between two colours are smoothed, in points. */
+const EVEN = 0.8;
+
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
 /** The ink of one pixel. What is see-through counts as white. */
@@ -76,8 +87,15 @@ function inkOf(channel: PictureOptions["channel"], rgba: [number, number, number
   }
 }
 
-/** The cropped picture at the wanted size, each point the mean of the pixels it covers. */
-function readInk(p: Pixels, o: PictureOptions): Ink | undefined {
+/**
+ * The cropped picture at the wanted size: for each point, row by row from the
+ * bottom, the mean of what `read` makes of the pixels it covers.
+ */
+function sample(
+  p: Pixels,
+  o: PictureOptions,
+  read: (rgba: [number, number, number, number]) => number,
+): Ink | undefined {
   const from = (size: number, share: number) => Math.round((size * share) / 100);
   const x0 = from(p.width, o.cropLeft);
   const x1 = p.width - from(p.width, o.cropRight);
@@ -88,7 +106,6 @@ function readInk(p: Pixels, o: PictureOptions): Ink | undefined {
   const width = Math.max(2, Math.round((x1 - x0) * scale));
   const height = Math.max(2, Math.round((y1 - y0) * scale));
   const at = new Float64Array(width * height);
-  const contrast = Math.tan(((clamp((o.contrast + 100) / 200) * 0.98 + 0.01) * Math.PI) / 2);
   for (let y = 0; y < height; y++) {
     const top = y0 + Math.floor(((height - 1 - y) * (y1 - y0)) / height);
     const bottom = Math.max(top + 1, y0 + Math.floor(((height - y) * (y1 - y0)) / height));
@@ -100,14 +117,24 @@ function readInk(p: Pixels, o: PictureOptions): Ink | undefined {
         for (let u = left; u < right; u++) {
           const i = (v * p.width + u) * 4;
           const c = (k: number) => p.data[i + k] ?? 0;
-          sum += inkOf(o.channel, [c(0), c(1), c(2), c(3)]);
+          sum += read([c(0), c(1), c(2), c(3)]);
         }
-      let ink = sum / ((bottom - top) * (right - left));
-      if (o.invert) ink = 1 - ink;
-      at[y * width + x] = clamp((ink - 0.5) * contrast + 0.5 - o.brightness / 100);
+      at[y * width + x] = sum / ((bottom - top) * (right - left));
     }
   }
   return { width, height, at };
+}
+
+/** Values from 0 (white) to 1 with the brightness and contrast that were set. */
+function adjusted(ink: Ink, o: PictureOptions): Ink {
+  const contrast = Math.tan(((clamp((o.contrast + 100) / 200) * 0.98 + 0.01) * Math.PI) / 2);
+  return {
+    ...ink,
+    at: ink.at.map((raw) => {
+      const v = o.invert ? 1 - raw : raw;
+      return clamp((v - 0.5) * contrast + 0.5 - o.brightness / 100);
+    }),
+  };
 }
 
 /** Softened by a bell curve `radius` points wide, one direction after the other. */
@@ -314,11 +341,185 @@ function halftone(ink: Ink, o: PictureOptions): Vec2[][] {
   return out;
 }
 
+/** Joins every patch smaller than `least` points to the neighbour it touches most. */
+function withoutSpecks(
+  labels: Int16Array<ArrayBuffer>,
+  width: number,
+  least: number,
+): Int16Array<ArrayBuffer> {
+  const seen = new Uint8Array(labels.length);
+  const out = labels.slice();
+  const beside = (i: number) => [
+    ...(i % width > 0 ? [i - 1] : []),
+    ...(i % width < width - 1 ? [i + 1] : []),
+    ...(i >= width ? [i - width] : []),
+    ...(i + width < labels.length ? [i + width] : []),
+  ];
+  for (let start = 0; start < labels.length; start++) {
+    if (seen[start]) continue;
+    const patch = [start];
+    seen[start] = 1;
+    const touches = new Map<number, number>();
+    for (let n = 0; n < patch.length; n++) {
+      for (const j of beside(patch[n] ?? 0)) {
+        const label = labels[j] ?? -1;
+        if (label !== labels[start]) touches.set(label, (touches.get(label) ?? 0) + 1);
+        else if (!seen[j]) {
+          seen[j] = 1;
+          patch.push(j);
+        }
+      }
+    }
+    if (patch.length >= least || touches.size === 0) continue;
+    const [[to]] = [...touches].sort((a, b) => b[1] - a[1]) as [[number, number]];
+    for (const i of patch) out[i] = to;
+  }
+  return out;
+}
+
+type Lab = ReturnType<typeof oklab>;
+const apart = (a: Lab | undefined, b: Lab | undefined): number =>
+  a && b ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) : 0;
+
+/** The points around one, those outside the picture left out. */
+function* around(i: number, width: number, length: number, reach = 1): Generator<number> {
+  const [x, y] = [i % width, Math.floor(i / width)];
+  for (let v = Math.max(0, y - reach); v <= y + reach && v * width < length; v++)
+    for (let u = Math.max(0, x - reach); u <= Math.min(width - 1, x + reach); u++)
+      if (v * width + u !== i) yield v * width + u;
+}
+
+/**
+ * The points of a soft edge: neither one colour nor the other but between the
+ * two beside them. A thin line is none: beside it the colours are alike.
+ */
+function softEdges(labs: readonly Lab[], width: number): Uint8Array {
+  const ways = [1, width, width + 1, width - 1];
+  return Uint8Array.from(labs, (at, i) => {
+    const x = i % width;
+    if (x === 0 || x === width - 1) return 0;
+    return ways.some((way) => {
+      const [a, b] = [labs[i - way], labs[i + way]];
+      const whole = apart(a, b);
+      return whole > SOFT && apart(at, a) + apart(at, b) < 1.15 * whole;
+    })
+      ? 1
+      : 0;
+  });
+}
+
+/** Marks as empty what is around the picture's shapes: its commonest colour at the border. */
+function backgroundOf(labs: readonly Lab[], empty: Uint8Array, width: number): void {
+  const border = labs.flatMap((lab, i) => {
+    const x = i % width;
+    const outer = x === 0 || x === width - 1 || i < width || i >= labs.length - width;
+    return outer && !empty[i] ? [{ lab, i }] : [];
+  });
+  if (border.length === 0) return;
+  const alike = (lab: Lab) => border.reduce((n, b) => n + (apart(b.lab, lab) < SOFT ? 1 : 0), 0);
+  // A few places are enough to find it.
+  const tries = border.filter((_, k) => k % Math.ceil(border.length / 60) === 0);
+  const best = tries.reduce((a, b) => (alike(b.lab) > alike(a.lab) ? b : a));
+  const open = border.filter((b) => apart(b.lab, best.lab) < SOFT).map((b) => b.i);
+  for (const i of open) empty[i] = 1;
+  for (let i = open.pop(); i !== undefined; i = open.pop())
+    for (const n of around(i, width, labs.length)) {
+      if (empty[n] || apart(labs[n], best.lab) >= SOFT) continue;
+      empty[n] = 1;
+      open.push(n);
+    }
+}
+
+/** Each point gets the label most points around it have; its own wins a tie. */
+function evened(labels: Int16Array, width: number, reach: number): Int16Array<ArrayBuffer> {
+  return Int16Array.from(labels, (own, i) => {
+    if (reach < 1) return own;
+    const counts = new Map([[own, 1.5]]);
+    for (const n of around(i, width, labels.length, reach)) {
+      const label = labels[n] ?? -1;
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+    }
+    return [...counts].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+  });
+}
+
+/** The picture split into colours, the one with the most points first. */
+function coloured(p: Pixels, o: PictureOptions, filaments: readonly string[]): Art | undefined {
+  const channel = (k: 0 | 1 | 2) => {
+    // On white, as dark as it lacks this colour.
+    const ink = sample(p, o, (c) => (1 - c[k] / 255) * (c[3] / 255));
+    return ink && adjusted(ink, o);
+  };
+  const [r, g, b] = [channel(0), channel(1), channel(2)];
+  const solid = sample(p, o, (c) => c[3] / 255);
+  if (!r || !g || !b || !solid) return undefined;
+  const { width, height } = r;
+  const level = (from: Ink, i: number) => Math.round((1 - (from.at[i] ?? 0)) * 255);
+  const points = Array.from(r.at, (_, i): Rgb => [level(r, i), level(g, i), level(b, i)]);
+  const labs = points.map(oklab);
+  const empty = Uint8Array.from(solid.at, (v) => (v >= 0.5 ? 0 : 1));
+  if (o.background) backgroundOf(labs, empty, width);
+  const soft = softEdges(labs, width);
+  const there = points.filter((_, i) => !empty[i]);
+  const clear = points.filter((_, i) => !empty[i] && !soft[i]);
+  const seen = clear.length > 0 ? clear : there;
+  if (seen.length === 0) return undefined;
+  const palette =
+    o.colourFrom === "filaments" && filaments.length > 0
+      ? bestOf(seen, [...new Set(filaments)], o.colours)
+      : paletteOf(seen, o.colours);
+  const choices = palette.map((c) => oklab(rgbOf(c)));
+  const OPEN = -2;
+  let labels = Int16Array.from(labs, (lab, i) =>
+    empty[i] ? -1 : soft[i] && clear.length > 0 ? OPEN : nearest(lab, choices),
+  );
+  // A soft edge goes to the side it looks more like, from both sides inwards.
+  for (let left = labels.filter((l) => l === OPEN).length; left > 0;) {
+    const before = labels;
+    labels = Int16Array.from(before, (label, i) => {
+      if (label !== OPEN) return label;
+      let [best, least] = [OPEN, Infinity];
+      for (const n of around(i, width, before.length)) {
+        const off = apart(labs[n], labs[i]);
+        if (before[n] !== OPEN && off < least) [best, least] = [before[n] ?? OPEN, off];
+      }
+      return best;
+    });
+    const now = labels.filter((l) => l === OPEN).length;
+    if (now === left) break;
+    left = now;
+  }
+  labels = evened(labels, width, Math.min(5, Math.round(o.blur)));
+  labels = withoutSpecks(labels, width, o.speck ** 2);
+  const count = palette.map((_, k) => labels.reduce((n, l) => n + (l === k ? 1 : 0), 0));
+  const order = palette
+    .map((_, k) => k)
+    .filter((k) => (count[k] ?? 0) > 0)
+    .sort((a, b) => (count[b] ?? 0) - (count[a] ?? 0));
+  // Each layer reaches under all that follow, so that no gap is left between two colours.
+  const layers = order.flatMap((k, i): Layer[] => {
+    const rest = new Set(order.slice(i));
+    const region = { width, height, at: Float64Array.from(labels, (l) => (rest.has(l) ? 1 : 0)) };
+    const polygons = contours(blurred(region, EVEN), 0.5).flatMap((loop) => {
+      const simple = simplified(loop, o.simplify);
+      return simple.length < 3 || Math.abs(signedArea(loop)) < 1 ? [] : [simple];
+    });
+    return polygons.length === 0 ? [] : [{ polygons, depth: 1, colour: palette[k] ?? "" }];
+  });
+  if (layers.length === 0) return undefined;
+  return { layers, ...(o.trim ? boundsOf(layers) : { x0: 0, y0: 0, x1: width, y1: height }) };
+}
+
 /** The picture as outlines, undefined when nothing of it is left. */
-export function trace(p: Pixels, o: PictureOptions): Art | undefined {
-  const read = readInk(p, o);
+export function trace(
+  p: Pixels,
+  o: PictureOptions,
+  filaments: readonly string[] = [],
+): Art | undefined {
+  if (o.convert === "colours") return coloured(p, o, filaments);
+  const read = sample(p, o, (rgba) => inkOf(o.channel, rgba));
   if (!read) return undefined;
-  const ink = blurred(read, o.blur);
+  const ink = blurred(adjusted(read, o), o.blur);
   const outlines = (from: Ink, threshold: number) =>
     contours(from, threshold).flatMap((loop) => {
       const area = signedArea(loop) / 2;

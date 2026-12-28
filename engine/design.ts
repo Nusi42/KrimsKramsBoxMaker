@@ -13,6 +13,8 @@ export const defaults: Design = Object.freeze({
 /** At most this many entries in a list: enough for every divider and cell there can be. */
 const MAX_LIST = 2000;
 const MAX_MARKS = 200;
+export const MAX_FILAMENTS = 16;
+const COLOUR = /^#[0-9a-f]{6}$/;
 /** A picture is kept as the page made it: small, and never an address elsewhere. */
 const MAX_PICTURE = 3_000_000;
 const PICTURE = /^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/;
@@ -46,6 +48,14 @@ function accept(field: Field, raw: unknown): unknown {
       return raw
         .filter((s): s is string => typeof s === "string" && /^[a-z]?\d+\.\d+$/.test(s))
         .slice(0, MAX_LIST);
+    case "colour":
+      return typeof raw === "string" && COLOUR.test(raw) ? raw : field.default;
+    case "colours":
+      return Array.isArray(raw)
+        ? raw
+            .filter((c): c is string => typeof c === "string" && COLOUR.test(c))
+            .slice(0, MAX_FILAMENTS)
+        : field.default;
     case "picture":
       return typeof raw === "string" && raw.length <= MAX_PICTURE && PICTURE.test(raw)
         ? raw
@@ -122,6 +132,7 @@ function fromText(key: FieldKey, text: string): unknown {
     case "lengths":
       return text.split(" ").filter(Boolean).map(Number);
     case "set":
+    case "colours":
       return text.split(" ").filter(Boolean);
     case "marks":
       try {
@@ -133,6 +144,7 @@ function fromText(key: FieldKey, text: string): unknown {
     case "choice":
     case "text":
     case "picture":
+    case "colour":
       return text;
   }
 }

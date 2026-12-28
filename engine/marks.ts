@@ -113,7 +113,14 @@ export const MARK_FIELDS = table({
       { value: "part", label: "Raised, own part" },
       { value: "inlay", label: "Flush, own part" },
     ],
-    help: "An own part can have a second colour. On a wall, raised is only 0.2 mm, so that the next bin still fits.",
+    help: "An own part can have another colour; a picture split into colours always is, raised or flush. On a wall, raised is only 0.2 mm, so that the next bin still fits.",
+  },
+  colour: {
+    ...LOOK,
+    type: "colour",
+    label: "Colour of its part",
+    default: "",
+    help: "Empty: the second filament.",
   },
   deep: {
     ...LOOK,
@@ -159,7 +166,34 @@ export const MARK_FIELDS = table({
       { value: "edges", label: "Lines: where it changes" },
       { value: "dots", label: "Dots: larger where darker" },
       { value: "steps", label: "Relief: deeper where darker" },
+      { value: "colours", label: "Colours: a part for each" },
     ],
+  },
+  colourFrom: {
+    ...CONVERT,
+    type: "choice",
+    label: "Colours come from",
+    default: "filaments",
+    options: [
+      { value: "filaments", label: "My filaments" },
+      { value: "picture", label: "The picture itself" },
+    ],
+    help: "Enter yours under “Filaments”: each point then gets the one that looks closest. Without any, the picture's own are taken.",
+  },
+  colours: {
+    ...CONVERT,
+    type: "number",
+    label: "At most this many colours",
+    default: 4,
+    min: 1,
+    max: 16,
+    step: 1,
+  },
+  background: {
+    ...CONVERT,
+    type: "bool",
+    label: "Leave out the background",
+    default: true,
   },
   channel: {
     ...CONVERT,
@@ -318,6 +352,7 @@ const picture = (m: Mark) => m.kind === "picture";
 export const inCells = (m: Mark): boolean => m.on === "floor" || m.on === "ledge";
 const limit = (m: Mark) => picture(m) && (m.convert === "shape" || m.convert === "edges");
 const traced = (m: Mark) => picture(m) && m.convert !== "dots";
+const coloured = (m: Mark) => picture(m) && m.convert === "colours";
 
 const WHEN: Partial<Record<MarkKey, (m: Mark) => boolean>> = {
   text,
@@ -325,6 +360,12 @@ const WHEN: Partial<Record<MarkKey, (m: Mark) => boolean>> = {
   cell: inCells,
   lengthwise: (m) => text(m) && m.on === "floor",
   font: text,
+  colour: (m) => (m.style === "part" || m.style === "inlay") && !coloured(m),
+  outline: (m) => !coloured(m),
+  channel: (m) => !coloured(m),
+  colourFrom: coloured,
+  colours: coloured,
+  background: coloured,
   autoThreshold: limit,
   threshold: (m) => limit(m) && !m.autoThreshold,
   steps: (m) => m.convert === "steps",
@@ -332,7 +373,7 @@ const WHEN: Partial<Record<MarkKey, (m: Mark) => boolean>> = {
   dotShape: (m) => m.convert === "dots",
   simplify: traced,
   speck: traced,
-  fillHoles: traced,
+  fillHoles: (m) => traced(m) && !coloured(m),
 };
 
 export const markApplies = (key: MarkKey, m: Mark): boolean =>
