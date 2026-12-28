@@ -4,9 +4,9 @@ import { test } from "node:test";
 import {
   emptyPlan,
   freePlace,
-  gridOf,
   isFree,
   misplaced,
+  planGrid,
   plateOf,
   printList,
   toPlan,
@@ -22,12 +22,12 @@ const bin = (x: number, y: number, width: number, depth: number, more = {}): Pla
 const plan = { ...emptyPlan, width: 170, depth: 100 };
 
 test("the grid is what fits into the drawer", () => {
-  assert.deepEqual(gridOf(plan), { cols: 4, rows: 2 });
-  assert.deepEqual(gridOf({ ...plan, half: true, width: 189 }), { cols: 4.5, rows: 2 });
+  assert.deepEqual(planGrid(plan), { cols: 4, rows: 2 });
+  assert.deepEqual(planGrid({ ...plan, half: true, width: 189 }), { cols: 4.5, rows: 2 });
   assert.equal(plateOf(plan).drawerWidth, 170);
   // 170 leaves 1 on each side of four units, a joint may reach 1.2 under the plate.
-  assert.deepEqual(gridOf({ ...plan, cove: 2 }), { cols: 4, rows: 2 });
-  assert.deepEqual(gridOf({ ...plan, cove: 10 }), { cols: 3, rows: 1 });
+  assert.deepEqual(planGrid({ ...plan, cove: 2 }), { cols: 4, rows: 2 });
+  assert.deepEqual(planGrid({ ...plan, cove: 10 }), { cols: 3, rows: 1 });
   assert.equal(plateOf({ ...plan, cove: 10 }).coveRadius, 10);
 });
 

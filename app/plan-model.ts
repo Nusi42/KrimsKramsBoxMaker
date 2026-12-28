@@ -1,5 +1,5 @@
 // The drawer plan: a drawer's inside and the bins put into it. No page in here.
-import { defaults, toDesign, type Design } from "../engine/design.ts";
+import { defaults, record, toDesign, type Design } from "../engine/design.ts";
 import { drawerUnits } from "../engine/baseplate.ts";
 import { FIELDS } from "../engine/fields.ts";
 import { nameOf } from "../engine/files.ts";
@@ -25,9 +25,6 @@ export interface Plan {
 
 export const emptyPlan: Plan = { width: 336, depth: 252, cove: 0, half: false, items: [] };
 const MOST_ITEMS = 400;
-
-const record = (raw: unknown) =>
-  (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
 
 export function toPlan(raw: unknown): Plan {
   const from = record(raw);
@@ -62,7 +59,7 @@ export const plateOf = (p: Plan): Design => ({
 });
 
 /** The grid units that fit into the drawer. */
-export const gridOf = (p: Plan): { cols: number; rows: number } => drawerUnits(plateOf(p));
+export const planGrid = (p: Plan): { cols: number; rows: number } => drawerUnits(plateOf(p));
 
 const overlap = (a: PlanItem, b: PlanItem) =>
   a.x < b.x + b.design.width &&
@@ -72,7 +69,7 @@ const overlap = (a: PlanItem, b: PlanItem) =>
 
 /** The bins that stand outside the grid or in each other. */
 export function misplaced(p: Plan): Set<number> {
-  const { cols, rows } = gridOf(p);
+  const { cols, rows } = planGrid(p);
   return new Set(
     p.items.flatMap((a, i) =>
       a.x + a.design.width > cols ||
@@ -93,7 +90,7 @@ export function isFree(
   depth: number,
   but?: number,
 ): boolean {
-  const { cols, rows } = gridOf(p);
+  const { cols, rows } = planGrid(p);
   const probe: PlanItem = { x, y, design: { ...defaults, width, depth } };
   return (
     x >= 0 &&
@@ -110,7 +107,7 @@ export function freePlace(
   width: number,
   depth: number,
 ): { x: number; y: number } | undefined {
-  const { cols, rows } = gridOf(p);
+  const { cols, rows } = planGrid(p);
   const step = p.half ? 0.5 : 1;
   for (let y = rows - depth; y >= 0; y -= step) {
     for (let x = 0; x + width <= cols; x += step) {

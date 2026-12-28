@@ -31,6 +31,25 @@ export function byId<E extends HTMLElement>(id: string, type: abstract new () =>
   return found;
 }
 
+/** Follows the pointer that went down on a shape; `end` hears whether it was let go or taken away. */
+export function follow(
+  shape: SVGElement,
+  e: PointerEvent,
+  move: (now: PointerEvent) => void,
+  end: (letGo: boolean) => void,
+): void {
+  shape.setPointerCapture(e.pointerId);
+  const held = new AbortController();
+  const { signal } = held;
+  const stop = (now: PointerEvent) => {
+    held.abort();
+    end(now.type === "pointerup");
+  };
+  shape.addEventListener("pointermove", move, { signal });
+  shape.addEventListener("pointerup", stop, { signal });
+  shape.addEventListener("pointercancel", stop, { signal });
+}
+
 /** Makes a drawn shape work like a checkbox, with the mouse and the keyboard. */
 export function toggles(
   shape: SVGElement,

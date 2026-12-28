@@ -1,9 +1,8 @@
 // Texts and pictures on a bin: what each can be set to, in one table like the
 // design's own (engine/fields.ts).
-import type { Field } from "./fields.ts";
+import { table, type Field, type ValueOf } from "./fields.ts";
 import { FONTS } from "./text.ts";
 
-const table = <const T extends Record<string, Field>>(t: T): T => t;
 const base = (group: string) => ({ group, kinds: ["bin"] as const });
 const PLACE = base("Place");
 const LOOK = base("Look");
@@ -331,13 +330,6 @@ function crop(side: string) {
 
 type Table = typeof MARK_FIELDS;
 export type MarkKey = keyof Table;
-type ValueOf<F> = F extends { type: "number" }
-  ? number
-  : F extends { type: "bool" }
-    ? boolean
-    : F extends { type: "choice"; options: readonly { value: infer V }[] }
-      ? V
-      : string;
 export type Mark = { readonly [K in MarkKey]: ValueOf<Table[K]> };
 
 export const MARK_KEYS = Object.keys(MARK_FIELDS) as MarkKey[];

@@ -17,14 +17,7 @@ const TYPED = [
 
 export default tseslint.config(
   {
-    ignores: [
-      "node_modules/**",
-      "target/**",
-      "dist/**",
-      "**/*.d.ts",
-      "test-results/**",
-      "playwright-report/**",
-    ],
+    ignores: ["node_modules/**", "dist/**", "**/*.d.ts", "test-results/**", "playwright-report/**"],
   },
 
   js.configs.recommended,

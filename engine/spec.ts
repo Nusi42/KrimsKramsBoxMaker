@@ -7,6 +7,9 @@ export interface Ring {
   inset: number;
 }
 
+/** The height of a profile that starts at 0. */
+const heightOf = (rings: readonly Ring[]): number => rings.at(-1)?.z ?? 0;
+
 /** The side of one grid unit. */
 export const PITCH = 42;
 /** One height unit. */
@@ -23,7 +26,7 @@ export const FOOT: readonly Ring[] = [
   { z: 2.6, inset: 2.15 },
   { z: 4.75, inset: 0 },
 ];
-export const FOOT_HEIGHT = 4.75;
+export const FOOT_HEIGHT = heightOf(FOOT);
 
 /** Corner radius of a baseplate cell. */
 export const PLATE_RADIUS = 4;
@@ -34,23 +37,30 @@ export const SOCKET: readonly Ring[] = [
   { z: 2.5, inset: 2.15 },
   { z: 4.65, inset: 0 },
 ];
-export const SOCKET_HEIGHT = 4.65;
+export const SOCKET_HEIGHT = heightOf(SOCKET);
 
+/** How far the lip reaches in at its lowest; the slim one leaves out the slope there. */
+export const LIP_INSET = { standard: 2.6, slim: 1.9 } as const;
 /** The inside of the stacking lip, measured up from the top of the bin's body. */
 export const LIP: readonly Ring[] = [
-  { z: 0, inset: 2.6 },
-  { z: 0.7, inset: 1.9 },
-  { z: 2.5, inset: 1.9 },
+  { z: 0, inset: LIP_INSET.standard },
+  { z: 0.7, inset: LIP_INSET.slim },
+  { z: 2.5, inset: LIP_INSET.slim },
   { z: 4.4, inset: 0 },
 ];
 /** The lip would end in a knife edge; it is cut off where it is still this wide. */
 export const LIP_TIP = 0.6;
-export const LIP_HEIGHT = 4.4 - LIP_TIP;
+export const LIP_HEIGHT = heightOf(LIP) - LIP_TIP;
 /** The lip goes on straight below the body's top for this long, then slopes to the wall. */
 export const LIP_SUPPORT = 1.2;
 
 /** Distance of a magnet's centre from the edges of its grid unit. */
 export const HOLE_FROM_EDGE = 8;
+
+/** One layer of a print: the height of a step that a printer bridges. */
+export const LAYER = 0.2;
+/** At least this much stays under or beside what is cut into a floor, a wall or a foot. */
+export const KEPT = 0.4;
 
 /** Density of PLA in g/cm³, for the weight shown. */
 export const PLA_DENSITY = 1.24;

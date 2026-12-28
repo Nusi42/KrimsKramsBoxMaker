@@ -1,19 +1,26 @@
 // A bin: the outer body, minus the room inside, minus the openings. Its middle
 // is at 0, 0, it stands on z = 0 and its front looks towards -y.
-import { baseCuts, feetOf, footHollow, holePlaces } from "./base.ts";
+import {
+  baseCuts,
+  feetOf,
+  footHollow,
+  hasHoles,
+  hasThread,
+  holePlaces,
+  holeRadius,
+} from "./base.ts";
 import {
   blocks,
   boxOf,
   compartmentBlocks,
-  crosswise,
+  dividers,
   makeGrid,
   runs,
   span,
-  upright,
   type Grid,
   type Run,
 } from "./compartments.ts";
-import { applies, anyCut, type Design } from "./fields.ts";
+import { applies, anyCut, hasFloor, type Design } from "./fields.ts";
 import {
   decorate,
   decorateAll,
@@ -29,6 +36,7 @@ import { openings, type PatternOptions } from "./patterns.ts";
 import {
   centred,
   clipRings,
+  inset,
   insetAt,
   OVER,
   SIDES,
@@ -43,8 +51,10 @@ import {
   FOOT,
   FOOT_HEIGHT,
   GAP,
+  KEPT,
   LIP,
   LIP_HEIGHT,
+  LIP_INSET,
   LIP_SUPPORT,
   type Ring,
 } from "./spec.ts";
@@ -60,6 +70,8 @@ const WALL_RAISED = 0.2;
 const LEDGE = 1;
 /** A shell thinner than this does not hold as a foot. */
 const MIN_SHELL = 0.8;
+/** The bevel around the bottom of a flat base. */
+const FLAT_BEVEL = 0.4;
 /** Radius of a compartment's corners at a divider. */
 const CORNER = 2.8;
 /** The sliding lid: how far its groove reaches into the wall, and the bars above and below it. */
@@ -84,6 +96,8 @@ export interface BinSize {
   top: number;
   /** Everything inside stays below this: the body's top, or the sliding lid. */
   roof: number;
+  /** The top of the dividers. */
+  dividers: number;
   /** How far the wall's upper edge, thickened for the lip, reaches in. */
   rim: number;
   /** Where that thickening begins. */
@@ -92,11 +106,13 @@ export interface BinSize {
   inside: Ring[];
 }
 
+/** How thick the shell of hollow feet and risers is. */
+const shellOf = (d: Design) => Math.max(MIN_SHELL, d.wall);
+
 export function binSize(d: Design): BinSize {
   const outer = centred(d.width * d.pitch - GAP, d.depth * d.pitch - GAP);
-  const shell = Math.max(MIN_SHELL, d.wall);
   const floor =
-    d.base === "flat" ? d.floor : FOOT_HEIGHT + (d.base === "standard" ? d.floor : shell);
+    d.base === "flat" ? d.floor : FOOT_HEIGHT + (d.base === "standard" ? d.floor : shellOf(d));
   const lipHeight = d.lip === "none" ? 0 : LIP_HEIGHT;
   const wanted = {
     units: d.heightUnits * d.unitHeight,
@@ -112,8 +128,9 @@ export function binSize(d: Design): BinSize {
   const body = Math.max(snapped, floor + 1);
 
   const sliding = d.lid === "sliding";
-  const lipInset = d.lip === "slim" ? 1.9 : 2.6;
-  const rim = d.lip === "none" && !sliding ? d.wall : Math.max(d.wall, sliding ? 2.6 : lipInset);
+  const lipInset = LIP_INSET[d.lip === "slim" ? "slim" : "standard"];
+  const reach = sliding ? LIP_INSET.standard : d.lip === "none" ? 0 : lipInset;
+  const rim = Math.max(d.wall, reach);
   const lidRoom = sliding ? GROOVE_COVER + d.lidThickness : 0;
   const straight = sliding ? lidRoom + GROOVE_BED : LIP_SUPPORT;
   const rimFrom = rim > d.wall ? body - straight - (rim - d.wall) : body;
@@ -126,15 +143,15 @@ export function binSize(d: Design): BinSize {
       ? [{ z: body + 1, inset: rim }]
       : LIP.map((r) => ({ z: r.z + body, inset: Math.min(r.inset, lipInset) }))),
   ];
-  return { outer, floor, body, top: body + lipHeight, roof: body - lidRoom, rim, rimFrom, inside };
+  const roof = body - lidRoom;
+  const drop = applies("dividerDrop", d) ? d.dividerDrop : 0;
+  const top = body + lipHeight;
+  return { outer, floor, body, top, roof, dividers: roof - drop, rim, rimFrom, inside };
 }
 
-const inset = (b: Box2, by: number): Box2 => ({
-  x0: b.x0 + by,
-  x1: b.x1 - by,
-  y0: b.y0 + by,
-  y1: b.y1 - by,
-});
+/** The dividers and compartments of a bin. */
+export const gridOf = (d: Design): Grid => makeGrid(d, inset(binSize(d).outer, d.wall));
+
 const cornerRadius = (d: Design) => Math.max(0.3, Math.min(CORNER, BIN_RADIUS - d.wall));
 
 /** The side of the outline a wall stands on, and its ends along it. */
@@ -155,8 +172,8 @@ function wallOf(b: Box2, side: Side): { at: number; from: number; to: number } {
 function body(s: Shapes, d: Design, m: BinSize): Manifold {
   if (d.base === "flat") {
     return s.loft(m.outer, BIN_RADIUS, [
-      { z: 0, inset: 0.4 },
-      { z: 0.4, inset: 0 },
+      { z: 0, inset: FLAT_BEVEL },
+      { z: FLAT_BEVEL, inset: 0 },
       { z: m.top, inset: 0 },
     ]);
   }
@@ -169,8 +186,7 @@ function body(s: Shapes, d: Design, m: BinSize): Manifold {
 /** Room for a rectangle of cells, its lower edge rounded. */
 function hollow(s: Shapes, d: Design, m: BinSize, b: Box2): Manifold {
   const r = cornerRadius(d);
-  const solidFloor = d.base === "standard" || d.base === "flat";
-  const edge = solidFloor
+  const edge = hasFloor(d)
     ? Math.min(d.floorEdge, (b.x1 - b.x0) / 2.5, (b.y1 - b.y0) / 2.5, (m.roof - m.floor) / 2)
     : 0;
   const steps = edge > 0.05 ? 10 : 0;
@@ -209,7 +225,7 @@ function runPlace(
 function scoopSize(d: Design, m: BinSize, outer: boolean, depth: number) {
   // At the outer wall the scoop ends under the lip's edge, not behind it.
   const lead = outer ? m.rim - d.wall : 0;
-  const r = Math.min(d.scoopRadius, depth - lead - 1, m.roof - d.dividerDrop - m.floor - 0.5);
+  const r = Math.min(d.scoopRadius, depth - lead - 1, m.dividers - m.floor - 0.5);
   return { lead, r };
 }
 
@@ -218,7 +234,7 @@ function scoops(s: Shapes, d: Design, m: BinSize, g: Grid): Manifold[] {
   return runs(g, "front").flatMap((run) => {
     const p = runPlace(g, "front", run);
     const { lead, r } = scoopSize(d, m, p.outer, p.depth);
-    const top = p.outer ? m.roof : m.roof - d.dividerDrop;
+    const top = p.outer ? m.roof : m.dividers;
     if (r <= 0.5) return [];
     const arc = Array.from({ length: 25 }, (_, i): Vec2 => {
       const a = Math.PI * 1.5 - (i / 24) * (Math.PI / 2);
@@ -253,7 +269,7 @@ function labels(s: Shapes, d: Design, m: BinSize, g: Grid): Label[] {
     if (d.labelRows === "back" && !p.outer) return [];
     const lead = p.outer ? m.rim - d.wall : 0;
     const deep = Math.min(lead + d.labelDepth, p.depth * 0.8);
-    const top = (p.outer ? m.roof : m.roof - d.dividerDrop) - raised;
+    const top = (p.outer ? m.roof : m.dividers) - raised;
     const room = p.to - p.from;
     const wide = d.label === "full" ? room : Math.min(d.labelWidth, room);
     const from =
@@ -288,7 +304,7 @@ function labels(s: Shapes, d: Design, m: BinSize, g: Grid): Label[] {
             y0: p.at - deep + 1.25,
             y1: p.at - lead - 1.25,
           },
-          deepest: LEDGE - 0.4,
+          deepest: LEDGE - KEPT,
           highest: raised,
           put: (solid) => solid.translate([0, 0, top]),
         },
@@ -297,11 +313,8 @@ function labels(s: Shapes, d: Design, m: BinSize, g: Grid): Label[] {
   });
 }
 
-/** A closed floor; that of hollow feet and a riser's carry nothing. */
-export const hasFloor = (d: Design): boolean => d.base === "standard" || d.base === "flat";
-
-/** How deep something may go into a floor or wall this thick: half of it, or all but 0.4. */
-export const deepestIn = (thick: number) => Math.max(thick / 2, thick - 0.4);
+/** How deep something may go into a floor or wall this thick: all but `KEPT`, or half of it if that is more. */
+export const deepestIn = (thick: number) => Math.max(thick / 2, thick - KEPT);
 
 /** The free floor of each compartment, none where something takes all of it. */
 function floors(d: Design, m: BinSize, g: Grid): (Surface | undefined)[] {
@@ -339,7 +352,7 @@ function wallSurface(s: Shapes, d: Design, m: BinSize, side: Side): Surface | un
   const area = {
     x0: -half,
     x1: half,
-    y0: (d.base === "flat" ? 0.4 : FOOT_HEIGHT) + 1,
+    y0: (d.base === "flat" ? FLAT_BEVEL : FOOT_HEIGHT) + 1,
     y1: Math.min(m.body - 0.5, m.roof - 0.5, cut ? cut.y0 - 1 : Infinity),
   };
   if (area.x1 - area.x0 < 1 || area.y1 - area.y0 < 1) return undefined;
@@ -367,7 +380,7 @@ function compartments(
   let room = s.cut(s.union(blocks(g).map((b) => hollow(s, d, m, boxOf(g, b)))), standing);
   if (d.base === "lite" || d.base === "riser") {
     // The feet are hollow too; the dividers go down into them.
-    const shell = Math.max(MIN_SHELL, d.wall);
+    const shell = shellOf(d);
     const up = m.floor + OVER;
     const feet = feetOf(d).map((f) =>
       d.base === "lite"
@@ -379,7 +392,7 @@ function compartments(
   }
   // The walls and the lip bound the room; above the dividers it is one.
   const low = Math.min(m.floor, 0) - 1;
-  const open = Math.max(m.floor, m.roof - d.dividerDrop);
+  const open = Math.max(m.floor, m.dividers);
   const last = m.inside.at(-1)?.z ?? m.top;
   const bound = (from: number) => s.loft(m.outer, BIN_RADIUS, clipRings(m.inside, from, last));
   room = room.intersect(bound(low));
@@ -437,6 +450,7 @@ function wallOpenings(
   m: BinSize,
   g: Grid,
   marked: (side: Side) => Box2[],
+  notes: string[],
 ): Manifold[] {
   const cuts: Manifold[] = [];
   const o: PatternOptions = { cell: d.patternCell, rib: d.patternRib, crop: d.patternCrop };
@@ -447,38 +461,50 @@ function wallOpenings(
     right: d.patternRight,
   };
   const low = m.floor + d.patternBorder;
+  const [near, far] = span(g.y, 0, 0);
+  const scoop = d.scoop ? Math.max(0, scoopSize(d, m, true, far - near).r) : 0;
   if (d.wallPattern !== "none") {
-    const deep = d.patternDepth > 0 ? Math.min(d.patternDepth, d.wall - 0.2) : d.wall + OVER;
+    const bare: Side[] = [];
     for (const side of SIDES) {
+      // Above a scoop the front wall is as thick as its upper edge.
+      const through = (side === "front" && scoop > 0 ? m.rim : d.wall) + OVER;
+      const deep = d.patternDepth > 0 ? Math.min(d.patternDepth, d.wall - 0.2) : through;
       if (!on[side] || deep <= 0) continue;
       const w = wallOf(m.outer, side);
-      const scoop = side === "front" && d.scoop ? Math.min(d.scoopRadius, m.roof - m.floor) : 0;
       const area: Box2 = {
         x0: w.from + BIN_RADIUS + d.patternBorder / 2,
         x1: w.to - BIN_RADIUS - d.patternBorder / 2,
-        y0: low + scoop,
+        y0: low + (side === "front" ? scoop : 0),
         y1: m.rimFrom - d.patternBorder,
       };
       const cut = cutout(d, m, side);
       const avoid = [...marked(side), ...(cut ? [cut] : [])].map((b) => inset(b, -d.patternRib));
       const holes = openings(d.wallPattern, area, { ...o, avoid });
-      if (holes.length === 0) continue;
+      if (holes.length === 0) {
+        bare.push(side);
+        continue;
+      }
       const pins = s
         .section(holes)
         .extrude(deep + OVER)
         .translate([0, 0, -OVER]);
       cuts.push(s.against(side, w.at, pins));
     }
+    if (bare.length > 0)
+      notes.push(
+        `No wall pattern on this side: ${bare.join(", ")}. Its openings do not fit there, or there would be too many. Change their size.`,
+      );
   }
   if (!applies("cutDividers", d)) return cuts;
-  // The dividers, one piece between two crossings at a time.
   const thick = d.dividerThickness + 2 * OVER;
-  const high = m.roof - d.dividerDrop;
-  const piece = (side: Side, line: number, [from, to]: [number, number]) => {
-    const at = line - thick / 2;
+  const high = m.dividers;
+  for (const { upright, at: middle, from, to, stands } of dividers(g)) {
+    if (!stands) continue;
+    const side = upright ? "left" : "front";
+    const at = middle - thick / 2;
     const finger = d.cutDividers ? fingerBox(d, m, from, to, high) : undefined;
     if (finger) cuts.push(s.against(side, at, fingerHole(s, finger, m.top).extrude(thick)));
-    if (d.wallPattern === "none" || !d.patternDividers) return;
+    if (d.wallPattern === "none" || !d.patternDividers) continue;
     const area = {
       x0: from + d.patternBorder,
       x1: to - d.patternBorder,
@@ -490,14 +516,7 @@ function wallOpenings(
       avoid: finger ? [inset(finger, -d.patternRib)] : [],
     });
     if (holes.length > 0) cuts.push(s.against(side, at, s.section(holes).extrude(thick)));
-  };
-  g.x.lines.forEach((line, i) => {
-    for (let r = 0; r < g.rows; r++) if (upright(g, i + 1, r)) piece("left", line, span(g.y, r, r));
-  });
-  g.y.lines.forEach((line, i) => {
-    for (let c = 0; c < g.cols; c++)
-      if (crosswise(g, i + 1, c)) piece("front", line, span(g.x, c, c));
-  });
+  }
   return cuts;
 }
 
@@ -536,16 +555,15 @@ function floorOpenings(
   g: Grid,
   marked: readonly Box2[],
 ): Manifold[] {
-  const shell = Math.max(MIN_SHELL, d.wall);
-  const magnet = d.magnetDiameter / 2 + 1;
-  const holes = d.base === "standard" && (d.magnets !== "none" || d.screws) ? holePlaces(d) : [];
+  const clear = holeRadius(d) + 1;
+  const holes = hasHoles(d) ? holePlaces(d) : [];
   const avoid = holes.map(([x, y]) => ({
-    x0: x - magnet,
-    x1: x + magnet,
-    y0: y - magnet,
-    y1: y + magnet,
+    x0: x - clear,
+    x1: x + clear,
+    y0: y - clear,
+    y1: y + clear,
   }));
-  if (d.thumbscrew && d.base === "standard" && d.feet === "1") {
+  if (hasThread(d)) {
     avoid.push(
       ...feetOf(d).map((f) => {
         const [x, y] = [(f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2];
@@ -563,7 +581,7 @@ function floorOpenings(
   avoid.push(
     ...g.y.lines.map((y) => ({ y0: y - half, y1: y + half, x0: m.outer.x0, x1: m.outer.x1 })),
   );
-  const area = insetAt(FOOT, 0) + shell;
+  const area = insetAt(FOOT, 0) + shellOf(d);
   const places =
     d.base === "flat" ? [inset(m.outer, d.wall + 2)] : feetOf(d).map((f) => inset(f, area));
   const o = { cell: d.patternCell, rib: d.patternRib, crop: d.patternCrop, avoid };
@@ -682,7 +700,7 @@ export function buildBin(
   const cuts: Manifold[] = [];
   const extra: Part[] = [];
   if (d.interior === "compartments") {
-    const g = makeGrid(d, inset(m.outer, d.wall));
+    const g = gridOf(d);
     const { room, ledges } = compartments(s, d, m, g);
     cuts.push(room);
     if (d.label !== "none") labelTexts(s, d, ledges, decor);
@@ -702,7 +720,7 @@ export function buildBin(
         boxes(walls[side]).map((b) =>
           side === "back" || side === "left" ? { ...b, x0: -b.x1, x1: -b.x0 } : b,
         );
-      cuts.push(...wallOpenings(s, d, m, g, marked));
+      cuts.push(...wallOpenings(s, d, m, g, marked, decor.notes));
     }
     for (const side of SIDES) {
       const cut = cutout(d, m, side);
@@ -712,18 +730,28 @@ export function buildBin(
         .translate([0, 0, -OVER]);
       cuts.push(s.against(side, wallOf(m.outer, side).at, hole));
     }
-    if (applies("floorPattern", d) && d.floorPattern !== "none")
-      cuts.push(...floorOpenings(s, d, m, g, floor.flatMap(boxes)));
+    if (applies("floorPattern", d) && d.floorPattern !== "none") {
+      const open = floorOpenings(s, d, m, g, floor.flatMap(boxes));
+      if (open.length === 0)
+        decor.notes.push(
+          "The floor has no pattern: its openings do not fit there, or there would be too many. Change their size.",
+        );
+      cuts.push(...open);
+    }
     if (applies("insertSlots", d) && d.insertSlots > 0) extra.push(...looseDividers(s, d, m));
   } else {
     decorateAll(s, d, (on) => (on in walls ? [walls[on as Side]] : []), pictures, decor);
     const top = Math.max(m.floor, m.roof - d.fillDrop);
     const last = m.inside.at(-1)?.z ?? m.top;
     cuts.push(s.loft(m.outer, BIN_RADIUS, clipRings(m.inside, Math.min(top, last - OVER), last)));
-    if (d.interior === "holes") cuts.push(...itemHoles(s, d, m, top));
-    else if (cutter) cuts.push(placeCutter(d, cutter, top));
+    if (d.interior === "holes") {
+      const holes = itemHoles(s, d, m, top);
+      if (holes.length === 0)
+        decor.notes.push("Not one hole fits. Make the holes smaller or the bin larger.");
+      cuts.push(...holes);
+    } else if (cutter) cuts.push(placeCutter(d, cutter, top));
   }
-  if (d.base === "standard") cuts.push(...baseCuts(s, d, m.floor));
+  cuts.push(...baseCuts(s, d, m.floor));
   if (d.lid === "sliding") {
     cuts.push(slider(s, d, m, 0));
     // The front lip goes where the lid comes out.

@@ -1,5 +1,6 @@
 // From a picture to outlines: grey values first, then shapes that can be printed.
-import { bestOf, nearest, oklab, paletteOf, rgbOf, type Rgb } from "./colour.ts";
+import { bestOf, nearest, oklab, paletteOf, rgbOf, squared, type Lab, type Rgb } from "./colour.ts";
+import type { Mark } from "./marks.ts";
 import { signedArea, type Vec2 } from "./shapes.ts";
 
 /** A decoded picture: red, green, blue and opacity for each pixel, from the top left. */
@@ -27,31 +28,33 @@ export interface Art {
   y1: number;
 }
 
-export interface PictureOptions {
-  convert: "shape" | "edges" | "dots" | "steps" | "colours";
-  colourFrom: "filaments" | "picture";
-  colours: number;
-  background: boolean;
-  channel: "brightness" | "red" | "green" | "blue" | "colour" | "opacity";
-  invert: boolean;
-  brightness: number;
-  contrast: number;
-  autoThreshold: boolean;
-  threshold: number;
-  steps: number;
-  dots: number;
-  dotShape: "round" | "square" | "lines";
-  detail: number;
-  blur: number;
-  simplify: number;
-  speck: number;
-  fillHoles: boolean;
-  trim: boolean;
-  cropLeft: number;
-  cropRight: number;
-  cropTop: number;
-  cropBottom: number;
-}
+/** The settings of a mark that say how its picture is read (engine/marks.ts). */
+export type PictureOptions = Pick<
+  Mark,
+  | "convert"
+  | "colourFrom"
+  | "colours"
+  | "background"
+  | "channel"
+  | "invert"
+  | "brightness"
+  | "contrast"
+  | "autoThreshold"
+  | "threshold"
+  | "steps"
+  | "dots"
+  | "dotShape"
+  | "detail"
+  | "blur"
+  | "simplify"
+  | "speck"
+  | "fillHoles"
+  | "trim"
+  | "cropLeft"
+  | "cropRight"
+  | "cropTop"
+  | "cropBottom"
+>;
 
 /** How dark every point is, from 0 to 1, row by row from the bottom. */
 interface Ink {
@@ -377,9 +380,9 @@ function withoutSpecks(
   return out;
 }
 
-type Lab = ReturnType<typeof oklab>;
+/** How different two colours look; nothing where there is none. */
 const apart = (a: Lab | undefined, b: Lab | undefined): number =>
-  a && b ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) : 0;
+  a && b ? Math.sqrt(squared(a, b)) : 0;
 
 /** The points around one, those outside the picture left out. */
 function* around(i: number, width: number, length: number, reach = 1): Generator<number> {
@@ -445,13 +448,14 @@ function evened(labels: Int16Array, width: number, reach: number): Int16Array<Ar
 
 /** The picture split into colours, the one with the most points first. */
 function coloured(p: Pixels, o: PictureOptions, filaments: readonly string[]): Art | undefined {
-  const channel = (k: 0 | 1 | 2) => {
-    // On white, as dark as it lacks this colour.
-    const ink = sample(p, o, (c) => (1 - c[k] / 255) * (c[3] / 255));
+  const read = (from: PictureOptions["channel"]) => sample(p, o, (rgba) => inkOf(from, rgba));
+  // On white, as dark as it lacks this colour.
+  const channel = (from: "red" | "green" | "blue") => {
+    const ink = read(from);
     return ink && adjusted(ink, o);
   };
-  const [r, g, b] = [channel(0), channel(1), channel(2)];
-  const solid = sample(p, o, (c) => c[3] / 255);
+  const [r, g, b] = [channel("red"), channel("green"), channel("blue")];
+  const solid = read("opacity");
   if (!r || !g || !b || !solid) return undefined;
   const { width, height } = r;
   const level = (from: Ink, i: number) => Math.round((1 - (from.at[i] ?? 0)) * 255);

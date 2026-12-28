@@ -1,101 +1,60 @@
 // The two drawings in the settings: a bin's dividers and a plate's cells,
 // seen from above with the front at the bottom.
 import { plateLayout } from "../engine/baseplate.ts";
-import { binSize } from "../engine/bin.ts";
-import { crosswise, makeGrid, span, upright } from "../engine/compartments.ts";
+import { binSize, gridOf } from "../engine/bin.ts";
+import { dividers, type Divider } from "../engine/compartments.ts";
 import type { Design } from "../engine/design.ts";
+import type { Box2 } from "../engine/shapes.ts";
+import { BIN_RADIUS, PLATE_RADIUS } from "../engine/spec.ts";
 import { svg, toggles } from "./dom.ts";
 
 const flipped = (names: readonly string[], name: string) =>
   names.includes(name) ? names.filter((n) => n !== name) : [...names, name];
 
-export function drawing(x0: number, y0: number, width: number, height: number): SVGSVGElement {
+/** A drawing of a rectangle, with room for its outline. */
+export function drawing(b: Box2, radius = 0): SVGSVGElement {
+  const [width, height] = [b.x1 - b.x0, b.y1 - b.y0];
   const edge = Math.max(width, height) * 0.02;
-  return svg("svg", {
-    viewBox: `${x0 - edge} ${-y0 - height - edge} ${width + 2 * edge} ${height + 2 * edge}`,
-  });
+  return svg(
+    "svg",
+    { viewBox: `${b.x0 - edge} ${-b.y1 - edge} ${width + 2 * edge} ${height + 2 * edge}` },
+    svg("rect", { class: "outline", x: b.x0, y: -b.y1, width, height, rx: radius }),
+  );
 }
 
+/** Where a divider's line begins and ends in a drawing. */
+export const lineOf = ({ upright, at, from, to }: Divider) =>
+  upright ? { x1: at, x2: at, y1: -from, y2: -to } : { x1: from, x2: to, y1: -at, y2: -at };
+
 export function wallEditor(d: Design, change: (names: string[]) => void): SVGSVGElement {
-  const { outer } = binSize(d);
-  const inner = {
-    x0: outer.x0 + d.wall,
-    x1: outer.x1 - d.wall,
-    y0: outer.y0 + d.wall,
-    y1: outer.y1 - d.wall,
-  };
-  const g = makeGrid(d, inner);
-  const root = drawing(outer.x0, outer.y0, outer.x1 - outer.x0, outer.y1 - outer.y0);
-  root.append(
-    svg("rect", {
-      class: "outline",
-      x: outer.x0,
-      y: -outer.y1,
-      width: outer.x1 - outer.x0,
-      height: outer.y1 - outer.y0,
-      rx: 3.75,
-    }),
-  );
-  const wall = (
-    name: string,
-    label: string,
-    stands: boolean,
-    line: Record<"x1" | "x2" | "y1" | "y2", number>,
-  ) => {
+  const root = drawing(binSize(d).outer, BIN_RADIUS);
+  for (const divider of dividers(gridOf(d))) {
+    const { name, upright, line, lane, stands } = divider;
+    const ends = lineOf(divider);
     root.append(
       toggles(
         svg(
           "g",
           { class: "wall" },
-          svg("line", { class: "grab", ...line }),
-          svg("line", { class: "ink", ...line }),
+          svg("line", { class: "grab", ...ends }),
+          svg("line", { class: "ink", ...ends }),
         ),
-        label,
+        upright
+          ? `Divider right of column ${line}, row ${lane + 1}`
+          : `Divider behind row ${line}, column ${lane + 1}`,
         stands,
         () => {
           change(flipped(d.openWalls, name));
         },
       ),
     );
-  };
-  g.x.lines.forEach((x, i) => {
-    for (let r = 0; r < g.rows; r++) {
-      const [a, b] = span(g.y, r, r);
-      wall(
-        `v${i + 1}.${r}`,
-        `Divider right of column ${i + 1}, row ${r + 1}`,
-        upright(g, i + 1, r),
-        { x1: x, x2: x, y1: -a, y2: -b },
-      );
-    }
-  });
-  g.y.lines.forEach((y, i) => {
-    for (let c = 0; c < g.cols; c++) {
-      const [a, b] = span(g.x, c, c);
-      wall(
-        `h${i + 1}.${c}`,
-        `Divider behind row ${i + 1}, column ${c + 1}`,
-        crosswise(g, i + 1, c),
-        { x1: a, x2: b, y1: -y, y2: -y },
-      );
-    }
-  });
+  }
   return root;
 }
 
 export function cellEditor(d: Design, change: (names: string[]) => void): SVGSVGElement {
   const { xs, ys, outline } = plateLayout(d);
-  const root = drawing(outline.x0, outline.y0, outline.x1 - outline.x0, outline.y1 - outline.y0);
-  root.append(
-    svg("rect", {
-      class: "outline",
-      x: outline.x0,
-      y: -outline.y1,
-      width: outline.x1 - outline.x0,
-      height: outline.y1 - outline.y0,
-      rx: 4,
-    }),
-  );
+  const root = drawing(outline, PLATE_RADIUS);
   xs.forEach((x, c) => {
     ys.forEach((y, r) => {
       const name = `${c}.${r}`;
@@ -105,7 +64,7 @@ export function cellEditor(d: Design, change: (names: string[]) => void): SVGSVG
         y: -(y.from + y.size) + 1.5,
         width: x.size - 3,
         height: y.size - 3,
-        rx: 4,
+        rx: PLATE_RADIUS,
       });
       root.append(
         toggles(cell, `Cell ${c + 1}, row ${r + 1}`, !d.plateCells.includes(name), () => {

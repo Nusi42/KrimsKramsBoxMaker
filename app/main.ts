@@ -17,6 +17,7 @@ import { formatLength, parseLength } from "../engine/units.ts";
 import { Controls } from "./controls.ts";
 import { byId, h } from "./dom.ts";
 import { save, show } from "./maker.ts";
+import { messageOf } from "./message.ts";
 import { freePlace, printList, toPlan, type Plan } from "./plan-model.ts";
 import { PlanView } from "./plan.ts";
 import { openFile, saveFile } from "./platform.ts";
@@ -24,7 +25,7 @@ import { ITEMS, STARTS } from "./presets.ts";
 import { fromFile, State, toFile } from "./state.ts";
 import type { DIRECTIONS } from "./viewer.ts";
 import { Viewer } from "./viewer.ts";
-import type { Shown } from "./worker.ts";
+import type { Preview } from "./worker.ts";
 
 const SOURCE = "https://github.com/Nusi42/KrimsKramsBoxMaker";
 
@@ -53,10 +54,6 @@ try {
   viewer = new Viewer(byId("view", HTMLCanvasElement));
 } catch (e) {
   viewerProblem = messageOf(e);
-}
-
-function messageOf(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -391,7 +388,7 @@ let building = false;
 /** What is shown or being built, to build only what changed. */
 let wanted: { design: Design; cutter: Triangles | undefined } | undefined;
 let stale = false;
-let result: Shown | { failed: string } | undefined;
+let result: Preview | { failed: string } | undefined;
 
 /** Builds the design; of the changes made meanwhile only the last one counts. */
 async function refresh(): Promise<void> {
@@ -463,9 +460,9 @@ const saveButton = button("save");
 saveButton.addEventListener("click", () => {
   act(async () => {
     const { planning, plan, design } = state.work;
-    const jobs = planning
-      ? printList(plan)
-      : [{ design, name: nameOf(design), ...(cutter && { cutter: cutter.mesh }) }];
+    const wanted = planning ? printList(plan) : [{ design, name: nameOf(design) }];
+    // The model is cut out of the solid bins of a plan too, as their preview shows it.
+    const jobs = wanted.map((job) => ({ ...job, ...(cutter && { cutter: cutter.mesh }) }));
     saveButton.disabled = true;
     try {
       const file = await save(

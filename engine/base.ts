@@ -3,6 +3,7 @@ import type { Design } from "./fields.ts";
 import {
   centred,
   clipRings,
+  inset,
   insetAt,
   OVER,
   type Box2,
@@ -10,7 +11,16 @@ import {
   type Shapes,
   type Vec2,
 } from "./shapes.ts";
-import { BIN_RADIUS, FOOT, FOOT_HEIGHT, GAP, HOLE_FROM_EDGE, type Ring } from "./spec.ts";
+import {
+  BIN_RADIUS,
+  FOOT,
+  FOOT_HEIGHT,
+  GAP,
+  HOLE_FROM_EDGE,
+  KEPT,
+  LAYER,
+  type Ring,
+} from "./spec.ts";
 
 /** A stretch of one axis: a grid unit, or the part of one at the end. */
 export interface Unit {
@@ -59,12 +69,9 @@ export function feetOf(d: Design): Box2[] {
   const parts = Number(d.feet);
   const ys = subdivide(units.y, d.pitch, parts);
   return subdivide(units.x, d.pitch, parts).flatMap((x) =>
-    ys.map((y) => ({
-      x0: x.from + GAP / 2,
-      x1: x.from + x.size - GAP / 2,
-      y0: y.from + GAP / 2,
-      y1: y.from + y.size - GAP / 2,
-    })),
+    ys.map((y) =>
+      inset({ x0: x.from, x1: x.from + x.size, y0: y.from, y1: y.from + y.size }, GAP / 2),
+    ),
   );
 }
 
@@ -78,40 +85,56 @@ export function footHollow(s: Shapes, foot: Box2, shell: number, top: number): M
   return s.loft(foot, BIN_RADIUS, [...rings, { z: top, inset: insetAt(FOOT, FOOT_HEIGHT) + away }]);
 }
 
+/** Whether the design has holes for magnets or screws in its feet. */
+export const hasHoles = (d: Design): boolean =>
+  d.base === "standard" && (d.magnets !== "none" || d.screws);
+
+/** Whether the design has the thread for a thumbscrew in its feet. */
+export const hasThread = (d: Design): boolean =>
+  d.base === "standard" && d.thumbscrew && d.feet === "1";
+
+/** Where holes sit along one grid unit, in feet and in plates: a part unit has room for one. */
+export function holesAlong(u: Unit, pitch: number, partFirst = false): number[] {
+  const near = u.from + HOLE_FROM_EDGE;
+  const far = u.from + u.size - HOLE_FROM_EDGE;
+  if (u.size >= pitch - 1e-6) return [near, far];
+  return [partFirst ? far : near];
+}
+
+/** Half the width of the holes in the feet: the magnet's or the screw's, whichever is wider. */
+export const holeRadius = (d: Design): number =>
+  Math.max(d.magnets === "none" ? 0 : d.magnetDiameter / 2, d.screws ? d.screwDiameter / 2 : 0);
+
 /** Where a magnet or screw sits: 8 mm from the edges of its grid unit, where a foot has room for it. */
 export function holePlaces(d: Design): [number, number][] {
-  const alongAxis = (units: readonly Unit[], partFirst: boolean): number[] =>
-    units.flatMap((u) => {
-      const near = u.from + HOLE_FROM_EDGE;
-      const far = u.from + u.size - HOLE_FROM_EDGE;
-      if (u.size >= d.pitch - 1e-6) return [near, far];
-      return [partFirst ? far : near];
-    });
   const units = unitsOf(d);
   const partFirst = d.halfAt === "start";
-  let xs = alongAxis(units.x, partFirst);
-  let ys = alongAxis(units.y, partFirst);
+  let xs = units.x.flatMap((u) => holesAlong(u, d.pitch, partFirst));
+  let ys = units.y.flatMap((u) => holesAlong(u, d.pitch, partFirst));
   if (d.holesAtCornersOnly) {
     const ends = (a: number[]) => [...new Set([Math.min(...a), Math.max(...a)])];
     xs = ends(xs);
     ys = ends(ys);
   }
-  const radius = Math.max(
-    d.magnets === "none" ? 0 : d.magnetDiameter / 2,
-    d.screws ? d.screwDiameter / 2 : 0,
-  );
   // The bottom of the foot must surround the hole.
-  const room = insetAt(FOOT, 0) + radius + 0.4;
+  const room = insetAt(FOOT, 0) + holeRadius(d) + KEPT;
   const feet = feetOf(d);
   const fits = ([x, y]: [number, number]) =>
     feet.some((f) => x - f.x0 >= room && f.x1 - x >= room && y - f.y0 >= room && f.y1 - y >= room);
   return xs.flatMap((x) => ys.map((y): [number, number] => [x, y])).filter(fits);
 }
 
-/** One layer of a print: the height of a step that a printer bridges. */
-const LAYER = 0.2;
 /** The floor under a closed or side-loaded magnet: two layers. */
 const CLOSED_FLOOR = 2 * LAYER;
+
+/** How high the holes for magnets and screws reach from the bottom of a foot. */
+export const holeTop = (d: Design): number =>
+  Math.max(
+    d.screws ? d.screwDepth : 0,
+    d.magnets === "none"
+      ? 0
+      : d.magnetDepth + (d.magnets === "enclosed" || d.magnets === "side" ? CLOSED_FLOOR : 0),
+  );
 
 /** A round hole with ribs that hold a pressed-in magnet. */
 function ribbed(s: Shapes, r: number, z0: number, z1: number): Manifold {
@@ -209,10 +232,10 @@ function thread(s: Shapes, height: number): Manifold {
   return s.stack(layers);
 }
 
-/** Everything cut into the underside of a standard base. `floorTop` is the level of the floor inside. */
+/** Everything cut into the underside; only a standard base has anything there. `floorTop` is the level of the floor inside. */
 export function baseCuts(s: Shapes, d: Design, floorTop: number): Manifold[] {
   const cuts: Manifold[] = [];
-  if (d.magnets !== "none" || d.screws) {
+  if (hasHoles(d)) {
     const byDirection = new Map([-1, 1].map((way) => [way, hole(s, d, way)]));
     const units = unitsOf(d);
     for (const [x, y] of holePlaces(d)) {
@@ -222,7 +245,7 @@ export function baseCuts(s: Shapes, d: Design, floorTop: number): Manifold[] {
       if (cut) cuts.push(cut.translate([x, y, 0]));
     }
   }
-  if (d.thumbscrew && d.feet === "1") {
+  if (hasThread(d)) {
     const height = Math.min(floorTop - 0.8, 6);
     if (height > 1) {
       const one = thread(s, height);

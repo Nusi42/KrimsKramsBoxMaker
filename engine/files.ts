@@ -45,6 +45,10 @@ function writeObj(parts: readonly PartMesh[]): Uint8Array<ArrayBuffer> {
   return new TextEncoder().encode(`${out.join("\n")}\n`);
 }
 
+/** Every part as an STL file of its own. */
+const stlFiles = (parts: readonly PartMesh[], folder = ""): ZipEntry[] =>
+  parts.map((p) => ({ name: `${folder}${p.name}.stl`, bytes: writeStl([p]) }));
+
 /** Several designs in one ZIP, every part a file of its own where it has to be. */
 export async function writeAll(
   designs: readonly { name: string; parts: readonly PartMesh[] }[],
@@ -53,11 +57,8 @@ export async function writeAll(
 ): Promise<ZipEntry> {
   const files: ZipEntry[] = [];
   for (const d of designs) {
-    if (format === "stl" && d.parts.length > 1) {
-      files.push(
-        ...d.parts.map((p) => ({ name: `${d.name}/${p.name}.stl`, bytes: writeStl([p]) })),
-      );
-    } else files.push(await writeFile(d.parts, format, d.name));
+    if (format === "stl" && d.parts.length > 1) files.push(...stlFiles(d.parts, `${d.name}/`));
+    else files.push(await writeFile(d.parts, format, d.name));
   }
   return { name: `${name}.zip`, bytes: await zip(files) };
 }
@@ -75,10 +76,8 @@ export async function writeFile(
       return { name: `${name}.step`, bytes: writeStep(parts, name) };
     case "obj":
       return { name: `${name}.obj`, bytes: writeObj(parts) };
-    case "stl": {
+    case "stl":
       if (parts.length <= 1) return { name: `${name}.stl`, bytes: writeStl(parts) };
-      const files = parts.map((p) => ({ name: `${p.name}.stl`, bytes: writeStl([p]) }));
-      return { name: `${name}.zip`, bytes: await zip(files) };
-    }
+      return { name: `${name}.zip`, bytes: await zip(stlFiles(parts)) };
   }
 }

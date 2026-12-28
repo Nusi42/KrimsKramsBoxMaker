@@ -12,6 +12,12 @@ const hex = (c: Rgb) =>
     )
     .join("")}`;
 
+/** The colours of a part and of what is set off on it, where a design names none. */
+export const BODY_COLOUR = "#e8743b";
+export const SECOND_COLOUR = "#ffffff";
+
+const NUMBERS = /\d+(\.\d+)?/g;
+
 /**
  * `#e8743b` from `#e8743b`, `e87`, `rgb(232, 116, 59)`, `232 116 59`, or in
  * per cent of ink `cmyk(0, 50, 75, 9)`, `0 50 75 9`, `C0 M50 Y75 K9`.
@@ -21,8 +27,10 @@ export function parseColour(text: string): string | undefined {
   const t = text.trim().toLowerCase();
   const digits = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/.exec(t)?.[1];
   if (digits) return `#${digits.length === 3 ? digits.replace(/./g, "$&$&") : digits}`;
-  if (!/^(rgb|cmyk)?[\s(]*([cmyk]?\s*\d+(\.\d+)?\s*%?[\s,;/)]*)+$/.test(t)) return undefined;
-  const n = (t.match(/\d+(\.\d+)?/g) ?? []).map(Number);
+  // Each number as one 0 and without spaces, so that the form can be read in one way only.
+  const form = t.replace(NUMBERS, "0").replace(/\s+/g, "");
+  if (!/^(rgb|cmyk)?\(*([cmyk]?0%?[,;/)]*)+$/.test(form)) return undefined;
+  const n = (t.match(NUMBERS) ?? []).map(Number);
   const [a = 0, b = 0, c = 0, k = 0] = n;
   if (n.length === 3 && !/[cmyk%]/.test(t) && n.every((v) => v <= 255)) return hex([a, b, c]);
   if (n.length !== 4 || t.startsWith("rgb") || n.some((v) => v > 100)) return undefined;
@@ -35,7 +43,8 @@ export function rgbOf(colour: string): Rgb {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-type Lab = readonly [number, number, number];
+/** A colour in Oklab. */
+export type Lab = readonly [number, number, number];
 
 /** Björn Ottosson's Oklab: equal distances look about equally different. */
 export function oklab([r, g, b]: Rgb): Lab {
@@ -54,10 +63,12 @@ export function oklab([r, g, b]: Rgb): Lab {
   ];
 }
 
-const apart = (a: Lab, b: Lab) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+/** The square of how far two colours are apart. */
+export const squared = (a: Lab, b: Lab): number =>
+  (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
 
 export const nearest = (c: Lab, among: readonly Lab[]): number =>
-  among.reduce((best, p, i) => (apart(c, p) < apart(c, among[best] ?? p) ? i : best), 0);
+  among.reduce((best, p, i) => (squared(c, p) < squared(c, among[best] ?? p) ? i : best), 0);
 
 /** The colours of a picture, similar ones together: how many points, and their mean. */
 function shades(points: readonly Rgb[]): { count: number; rgb: Rgb; lab: Lab }[] {
@@ -84,7 +95,7 @@ export function bestOf(
   let left = all.map(() => Infinity);
   const chosen: number[] = [];
   while (chosen.length < Math.min(count, colours.length)) {
-    const tries = labs.map((lab) => all.map((s, i) => Math.min(left[i] ?? 0, apart(s.lab, lab))));
+    const tries = labs.map((lab) => all.map((s, i) => Math.min(left[i] ?? 0, squared(s.lab, lab))));
     const error = tries.map((t) => t.reduce((sum, e, i) => sum + e * (all[i]?.count ?? 0), 0));
     const before = left.reduce((sum, e, i) => sum + e * (all[i]?.count ?? 0), 0);
     const best = error.reduce((b, e, i) => (e < (error[b] ?? 0) ? i : b), 0);
@@ -107,7 +118,7 @@ export function paletteOf(points: readonly Rgb[], count: number): string[] {
   let centres: Lab[] = [first.lab];
   while (centres.length < Math.min(count, all.length)) {
     // The next one is far from all before it, and not only a few points.
-    const far = all.map((s) => Math.min(...centres.map((c) => apart(s.lab, c))) * s.count);
+    const far = all.map((s) => Math.min(...centres.map((c) => squared(s.lab, c))) * s.count);
     const next = all[far.indexOf(Math.max(...far))];
     if (!next || Math.max(...far) <= 0) break;
     centres.push(next.lab);

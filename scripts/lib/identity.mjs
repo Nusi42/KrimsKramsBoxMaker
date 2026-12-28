@@ -10,3 +10,6 @@ export const COMMIT_IDENTITY = Object.freeze({
   name: NO_REPLY.slice(NO_REPLY.indexOf("+") + 1, NO_REPLY.indexOf("@")),
   email: NO_REPLY,
 });
+
+/** The same as git writes it. */
+export const PUBLIC = `${COMMIT_IDENTITY.name} <${COMMIT_IDENTITY.email}>`;

@@ -7,8 +7,9 @@ import { writeAll, writeFile, type Format } from "../engine/files.ts";
 import type { Pixels } from "../engine/picture.ts";
 import type { Triangles } from "../engine/stl.ts";
 import type { ZipEntry } from "../engine/zip.ts";
+import { messageOf } from "./message.ts";
 
-export interface Shown extends Built {
+export interface Preview extends Built {
   /** For every part, the lines drawn over it. */
   edges: Float32Array[];
 }
@@ -23,7 +24,7 @@ export interface Job {
 export type Request =
   | { id: number; do: "show"; design: Design; cutter?: Triangles }
   | { id: number; do: "save"; jobs: Job[]; format: Format; name: string };
-export type Answer = { id: number } & ({ ok: Shown | ZipEntry } | { error: string });
+export type Answer = { id: number } & ({ ok: Preview | ZipEntry } | { error: string });
 
 const wasm = fetch(wasmUrl)
   .then((r) => r.arrayBuffer())
@@ -62,7 +63,7 @@ const make = async (design: Design, cutter?: Triangles) =>
     ...(cutter && { cutter }),
   });
 
-async function show(design: Design, cutter?: Triangles): Promise<Shown> {
+async function show(design: Design, cutter?: Triangles): Promise<Preview> {
   const built = await make(design, cutter);
   return { ...built, edges: built.parts.map(sharpEdges) };
 }
@@ -84,7 +85,7 @@ async function answer(r: Request): Promise<Answer> {
       r.do === "show" ? await show(r.design, r.cutter) : await save(r.jobs, r.format, r.name);
     return { id: r.id, ok };
   } catch (e) {
-    return { id: r.id, error: e instanceof Error ? e.message : String(e) };
+    return { id: r.id, error: messageOf(e) };
   }
 }
 

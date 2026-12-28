@@ -58,11 +58,45 @@ test("a rim stands on the edge and leaves the bins their room", async () => {
 
 test("corners stop before they reach a socket", async () => {
   const s = await freshShapes();
-  near(cornerOf(plate({ edgeCorner: 50 }), 0), 4);
+  const sharp = plate({ edgeCorner: 50 });
+  near(cornerOf(sharp, plateLayout(sharp)), 4);
   // Near the top, where the bars are narrowest: one outline and six closed sockets.
   for (const edge of [0, 0.5, 3, 10]) {
     const solid = part(s, "baseplate", plate({ edge, edgeCorner: 99 }));
     assert.equal(solid.slice(SOCKET_HEIGHT - 0.3).numContour(), 7, `edge ${edge}`);
+  }
+});
+
+test("round corners never take the whole plate", async () => {
+  const s = await freshShapes();
+  // The corner is wider than half the plate.
+  const small = part(
+    s,
+    "baseplate",
+    plate({ width: 1, depth: 1, edge: 50, edgeCorner: 100 }),
+  ).boundingBox();
+  near(small.max[0] - small.min[0], 142);
+  // A ring around a cell left out keeps its bars.
+  const ring = part(
+    s,
+    "baseplate",
+    plate({ depth: 3, edge: 10, edgeCorner: 35, plateCells: ["1.1"] }),
+  );
+  near(ring.boundingBox().max[0], 73);
+  assert.equal(ring.slice(1).numContour(), 1 + 9);
+});
+
+test("a screw's head below a magnet leaves the floor whole", async () => {
+  const s = await freshShapes();
+  for (const mountHoles of ["countersunk", "counterbore"] as const) {
+    const over = plate({ plateStyle: "solid", plateMagnets: true, mountHoles });
+    const solid = part(s, "baseplate", over);
+    const low = solid.slice(0.3);
+    // At the bottom only the screws themselves go through: four holes of their width.
+    const { outline } = plateLayout(over);
+    const whole = (outline.x1 - outline.x0) * (outline.y1 - outline.y0);
+    const screws = 4 * Math.PI * (over.mountDiameter / 2) ** 2;
+    assert.ok(whole - low.area() < screws + 20, `${mountHoles}: ${whole - low.area()}`);
   }
 });
 

@@ -3,7 +3,7 @@ import type { Design } from "../engine/design.ts";
 import type { Format } from "../engine/files.ts";
 import type { Triangles } from "../engine/stl.ts";
 import type { ZipEntry } from "../engine/zip.ts";
-import type { Answer, Job, Request, Shown } from "./worker.ts";
+import type { Answer, Job, Request, Preview } from "./worker.ts";
 import MakerWorker from "./worker.ts?worker&inline";
 
 type Without<T> = T extends unknown ? Omit<T, "id"> : never;
@@ -11,7 +11,7 @@ type Without<T> = T extends unknown ? Omit<T, "id"> : never;
 const worker = new MakerWorker();
 const waiting = new Map<
   number,
-  { done: (v: Shown | ZipEntry) => void; failed: (e: Error) => void }
+  { done: (v: Preview | ZipEntry) => void; failed: (e: Error) => void }
 >();
 let last = 0;
 
@@ -23,7 +23,7 @@ worker.addEventListener("message", (e: MessageEvent<Answer>) => {
   else w?.done(a.ok);
 });
 
-function ask(request: Without<Request>): Promise<Shown | ZipEntry> {
+function ask(request: Without<Request>): Promise<Preview | ZipEntry> {
   const id = ++last;
   return new Promise((done, failed) => {
     waiting.set(id, { done, failed });
@@ -31,8 +31,8 @@ function ask(request: Without<Request>): Promise<Shown | ZipEntry> {
   });
 }
 
-export const show = (design: Design, cutter?: Triangles): Promise<Shown> =>
-  ask({ do: "show", design, ...(cutter && { cutter }) }) as Promise<Shown>;
+export const show = (design: Design, cutter?: Triangles): Promise<Preview> =>
+  ask({ do: "show", design, ...(cutter && { cutter }) }) as Promise<Preview>;
 
 export const save = (jobs: Job[], format: Format, name: string): Promise<ZipEntry> =>
   ask({ do: "save", jobs, format, name }) as Promise<ZipEntry>;

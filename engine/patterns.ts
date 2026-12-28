@@ -1,7 +1,7 @@
 // Openings for walls and floors: a rectangle is tiled, and every tile is
 // shrunk by half a bar. All tiles are convex, so shrinking and cropping are
 // the same cut along a straight line. Only numbers in here, no kernel.
-import { ccw, signedArea, type Box2, type Vec2 } from "./shapes.ts";
+import { boxPolygon, ccw, signedArea, type Box2, type Vec2 } from "./shapes.ts";
 import type { Pattern } from "./fields.ts";
 
 export interface PatternOptions {
@@ -48,13 +48,6 @@ export function shrink(poly: readonly Vec2[], by: number): Vec2[] {
     return clip(left, [a[0] - (dy / len) * by, a[1] + (dx / len) * by], [dx, dy]);
   }, p);
 }
-
-const boxPolygon = (b: Box2): Vec2[] => [
-  [b.x0, b.y0],
-  [b.x1, b.y0],
-  [b.x1, b.y1],
-  [b.x0, b.y1],
-];
 
 const inBox = (poly: readonly Vec2[], b: Box2): Vec2[] => {
   const corners = boxPolygon(b);

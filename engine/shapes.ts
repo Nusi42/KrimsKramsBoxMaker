@@ -31,6 +31,21 @@ export const centred = (w: number, d: number): Box2 => ({
   y1: d / 2,
 });
 
+/** A rectangle with every side moved inwards, or outwards when `by` is negative. */
+export const inset = (b: Box2, by: number): Box2 => ({
+  x0: b.x0 + by,
+  x1: b.x1 - by,
+  y0: b.y0 + by,
+  y1: b.y1 - by,
+});
+
+export const boxPolygon = (b: Box2): Vec2[] => [
+  [b.x0, b.y0],
+  [b.x1, b.y0],
+  [b.x1, b.y1],
+  [b.x0, b.y1],
+];
+
 /** The outline of a rectangle with rounded corners, counter-clockwise. */
 export function roundedRect(b: Box2, radius: number): Vec2[] {
   const r = Math.max(SHARP, Math.min(radius, (b.x1 - b.x0) / 2 - SHARP, (b.y1 - b.y0) / 2 - SHARP));
@@ -106,10 +121,10 @@ export class Shapes {
     const steps = rings.filter(
       (r, i) => r.z !== rings[i - 1]?.z || r.inset !== rings[i - 1]?.inset,
     );
-    const outlines = steps.map(({ inset }) => {
-      const r = { x0: b.x0 + inset, x1: b.x1 - inset, y0: b.y0 + inset, y1: b.y1 - inset };
+    const outlines = steps.map((ring) => {
+      const r = inset(b, ring.inset);
       return r.x1 - r.x0 > 3 * SHARP && r.y1 - r.y0 > 3 * SHARP
-        ? roundedRect(r, radius - inset)
+        ? roundedRect(r, radius - ring.inset)
         : undefined;
     });
     // A profile that closes on itself ends where it still has an outline.

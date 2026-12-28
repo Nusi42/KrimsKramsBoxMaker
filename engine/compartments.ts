@@ -90,13 +90,56 @@ export function boxOf(g: Grid, r: CellRect): Box2 {
   return { x0, x1, y0, y1 };
 }
 
+/** The name of a divider in `open`: `way` is `v` for an upright one, `h` for a crosswise one. */
+const nameOf = (way: "v" | "h", line: number, lane: number) => `${way}${line}.${lane}`;
+
 /** Whether the upright wall left of column `line` stands beside row `row`. */
 export const upright = (g: Grid, line: number, row: number): boolean =>
-  line <= 0 || line >= g.cols || !g.open.has(`v${line}.${row}`);
+  line <= 0 || line >= g.cols || !g.open.has(nameOf("v", line, row));
 
 /** Whether the crosswise wall in front of row `line` stands at column `col`. */
 export const crosswise = (g: Grid, line: number, col: number): boolean =>
-  line <= 0 || line >= g.rows || !g.open.has(`h${line}.${col}`);
+  line <= 0 || line >= g.rows || !g.open.has(nameOf("h", line, col));
+
+/** One piece of a divider, between two crossings. */
+export interface Divider {
+  /** Its name in the design's `openWalls`. */
+  name: string;
+  /** It runs from the front to the back. */
+  upright: boolean;
+  /** The columns or rows before it, and the row or column it stands in, from 0. */
+  line: number;
+  lane: number;
+  /** Its middle on the axis it crosses, and its ends on the other. */
+  at: number;
+  from: number;
+  to: number;
+  /** It was not taken out. */
+  stands: boolean;
+}
+
+/** Every piece of every divider, the upright ones first. */
+export function dividers(g: Grid): Divider[] {
+  const pieces = (way: "v" | "h", across: Axis, along: Axis, lanes: number): Divider[] =>
+    across.lines.flatMap((at, i) =>
+      Array.from({ length: lanes }, (_, lane) => {
+        const [from, to] = span(along, lane, lane);
+        const line = i + 1;
+        const stands = (way === "v" ? upright : crosswise)(g, line, lane);
+        return {
+          name: nameOf(way, line, lane),
+          upright: way === "v",
+          line,
+          lane,
+          at,
+          from,
+          to,
+          stands,
+        };
+      }),
+    );
+  return [...pieces("v", g.x, g.y, g.rows), ...pieces("h", g.y, g.x, g.cols)];
+}
 
 /**
  * The largest blocks of cells without a divider in them. Together they cover

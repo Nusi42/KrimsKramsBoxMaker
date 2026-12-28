@@ -2,7 +2,7 @@
 // plane become one face, so a wall is a wall and not a net; what is round
 // stays made of narrow flat strips.
 import type { PartMesh } from "./build.ts";
-import type { Triangles } from "./stl.ts";
+import { areaVector, type Triangles } from "./stl.ts";
 
 type Vec = [number, number, number];
 
@@ -46,10 +46,7 @@ export function flatFaces(mesh: Triangles): Face[] {
   for (let h = 0; h < t.length; h++) byEdge.set(corner(h) * vertices + corner(next(h)), h);
   const twin = (h: number) => byEdge.get(corner(next(h)) * vertices + corner(h)) ?? -1;
 
-  const areas = Array.from({ length: count }, (_, i) => {
-    const [a, b, c] = [at(corner(i * 3)), at(corner(i * 3 + 1)), at(corner(i * 3 + 2))];
-    return cross(sub(b, a), sub(c, a));
-  });
+  const areas = Array.from({ length: count }, (_, i) => areaVector(mesh, i * 3));
   const size = (i: number) => Math.hypot(...(areas[i] ?? [0, 0, 0]));
   const order = Array.from({ length: count }, (_, i) => i).sort((a, b) => size(b) - size(a));
   const group = new Int32Array(count).fill(-1);

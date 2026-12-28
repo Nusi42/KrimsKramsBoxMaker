@@ -27,6 +27,21 @@ async function saved(page: Page): Promise<{ name: string; bytes: Buffer }> {
   return { name: download.suggestedFilename(), bytes: readFileSync(await download.path()) };
 }
 
+/** Gives the page an STL file to cut out: a pyramid with a square foot. */
+async function chooseModel(page: Page): Promise<void> {
+  const positions = new Float32Array([-10, -10, 0, 10, -10, 0, 10, 10, 0, -10, 10, 0, 0, 0, 20]);
+  const index = new Uint32Array([0, 2, 1, 0, 3, 2, 0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4]);
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.locator("#pick-model").click(),
+  ]);
+  await chooser.setFiles({
+    name: "pyramid.stl",
+    mimeType: "model/stl",
+    buffer: Buffer.from(writeStl([{ positions, triangles: index }])),
+  });
+}
+
 const triangles = (stl: Buffer) => stl.readUInt32LE(80);
 const facts = (page: Page) => page.locator("#facts");
 
@@ -128,18 +143,7 @@ test("a model from an STL file is cut out of a solid bin", async ({ page }) => {
   await open(page, "#kind=bin&interior=solid");
   await page.getByLabel("File format").selectOption("stl");
   const before = triangles((await saved(page)).bytes);
-  // A pyramid with a square foot.
-  const positions = new Float32Array([-10, -10, 0, 10, -10, 0, 10, 10, 0, -10, 10, 0, 0, 0, 20]);
-  const index = new Uint32Array([0, 2, 1, 0, 3, 2, 0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4]);
-  const [chooser] = await Promise.all([
-    page.waitForEvent("filechooser"),
-    page.locator("#pick-model").click(),
-  ]);
-  await chooser.setFiles({
-    name: "pyramid.stl",
-    mimeType: "model/stl",
-    buffer: Buffer.from(writeStl([{ positions, triangles: index }])),
-  });
+  await chooseModel(page);
   await expect(page.getByText("pyramid.stl")).toBeVisible();
   await ready(page);
   expect(triangles((await saved(page)).bytes)).toBeGreaterThan(before);
@@ -306,6 +310,11 @@ test("a picture is split into the filaments that were entered", async ({ page })
   );
   await add.click();
   await type(3, "#0000ff");
+  await add.click();
+  await expect(page.getByRole("textbox", { name: "Filament 4", exact: true })).toBeVisible();
+  // Emptied, it goes.
+  await type(4, "");
+  await expect(page.getByRole("textbox", { name: "Filament 4", exact: true })).toHaveCount(0);
 
   await page.locator("summary", { hasText: "Texts and pictures" }).click();
   const [chooser] = await Promise.all([
@@ -348,6 +357,83 @@ test("a baseplate's edge is set for all sides, each side, and a rounded joint", 
   await type("coveRadius", "6.2");
   await expect(facts(page)).toContainText("141 × 94 mm");
   expect(errors).toEqual([]);
+});
+
+test("the colour of a text's part stays readable and can be emptied again", async ({ page }) => {
+  const errors = await open(page, "#kind=bin");
+  await page.locator("summary", { hasText: "Texts and pictures" }).click();
+  await page.getByRole("button", { name: "Add a text" }).click();
+  await page.locator("#mark-text").fill("M3");
+  await page.locator("#mark-style").selectOption("inlay");
+  const colour = page.locator("#mark-colour");
+  await colour.fill("e87");
+  await colour.press("Enter");
+  await expect(colour).toHaveValue("#ee8877");
+  await colour.fill("");
+  await colour.press("Enter");
+  await expect(page.getByLabel("Colour: pick")).toHaveValue("#ffffff");
+  expect(errors).toEqual([]);
+});
+
+test("undo after a link brings back the work before it", async ({ page }) => {
+  await open(page);
+  await page.locator("#field-width").fill("5");
+  await page.locator("#field-width").press("Enter");
+  await page.goto("about:blank");
+  await open(page, "#kind=cabinet&drawers=2");
+  await expect(page.locator("#field-drawers")).toHaveValue("2");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator("#field-width")).toHaveValue("5");
+  await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+});
+
+test("the model is cut out of the plan's bins too", async ({ page }) => {
+  await open(page);
+  await page.getByLabel("File format").selectOption("stl");
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  await page.locator(".plan .socket").first().click();
+  await page.getByRole("button", { name: "Settings of the chosen bin" }).click();
+  await page.locator("#field-interior").selectOption("solid");
+  await ready(page);
+  const size = async () => {
+    await page.getByRole("button", { name: "Back to the plan" }).click();
+    const { bytes } = await saved(page);
+    await page.getByRole("button", { name: "Settings of the chosen bin" }).click();
+    return bytes.length;
+  };
+  const before = await size();
+  await chooseModel(page);
+  expect(await size()).toBeGreaterThan(before);
+});
+
+test("a drag in the plan that the browser takes away changes nothing", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  const cancel = (at: string) =>
+    page.locator(at).dispatchEvent("pointercancel", { pointerId: 1, bubbles: true });
+  const drag = async (from: { x: number; y: number }) => {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 120, from.y, { steps: 4 });
+  };
+  const middle = async (at: string) => {
+    const b = await page.locator(at).first().boundingBox();
+    if (!b) throw new Error(`no ${at}`);
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  };
+  // A bin pulled open, and a later click that is none of its business.
+  await drag(await middle(".plan .socket"));
+  await cancel(".plan");
+  await page.mouse.up();
+  await expect(page.locator(".plan .item")).toHaveCount(0);
+  await page.locator(".plan .socket").first().click();
+  await expect(page.locator(".plan .item")).toHaveCount(1);
+  const name = await page.locator(".plan .item").getAttribute("aria-label");
+  await drag(await middle(".plan .item"));
+  await cancel(".plan .item");
+  await page.mouse.up();
+  await expect(page.locator(".plan .item")).toHaveAttribute("aria-label", name ?? "");
+  await expect(page.locator(".plan .item")).not.toHaveClass(/wrong/);
 });
 
 test("the colours follow the choice", async ({ page }) => {

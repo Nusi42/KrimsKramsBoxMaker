@@ -137,7 +137,20 @@ test("a bin without room says so", async () => {
   assert.match(await notes({ marks: [toMark({ on: "ledge", text: "x" })] }), /label ledge/);
   assert.match(await notes({ marks: [toMark({ cell: 9, text: "x" })] }), /only 1/);
   assert.match(await notes({ marks: [picture()] }), /cannot be read/);
+  // Growing takes all the room there is.
+  const grown = [toMark({ on: "ledge", text: "x", grow: 3 })];
+  assert.match(await notes({ label: "full", labelDepth: 5, marks: grown }), /on a label ledge/);
   assert.equal(await notes({ marks }), "");
+});
+
+test("a text grown thicker keeps the floor closed around it", async () => {
+  const s = await freshShapes();
+  const marks = [toMark({ text: "M", size: 30, grow: 3 })];
+  const [bin] = make(s, { width: 2, depth: 2, floorPattern: "honeycomb", marks });
+  assert.ok(bin);
+  // The letter's box with what it was grown by, below the engraving.
+  const under = s.box({ x0: -13, x1: 13, y0: -17.5, y1: 17.5 }, 4.8, 5);
+  near(under.intersect(bin.solid).volume(), under.volume());
 });
 
 test("a picture becomes shapes with holes", () => {
@@ -217,6 +230,13 @@ test("marks go into files, and all but the pictures into links", () => {
   assert.equal(fromHash("kind=bin&marks=nonsense")?.marks.length, 0);
   const odd = toMark({ font: "?", size: -4, picture: "https://example.com/a.png", x: "7" });
   assert.deepEqual(odd, { ...newMark, size: 1, x: 7 });
+});
+
+test("a long line that is no colour is refused at once", () => {
+  const before = performance.now();
+  assert.equal(parseColour(`${"1".repeat(200)}x`), undefined);
+  assert.equal(parseColour(`${"1 ".repeat(200)}x`), undefined);
+  assert.ok(performance.now() - before < 200);
 });
 
 test("colours are read as hex, RGB and CMYK", () => {

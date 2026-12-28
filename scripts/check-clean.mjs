@@ -22,7 +22,7 @@
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { COMMIT_IDENTITY } from "./lib/identity.mjs";
+import { PUBLIC } from "./lib/identity.mjs";
 import {
   findPrivate,
   loadPatterns,
@@ -69,7 +69,7 @@ if (at > 0) {
   for (const who of ["GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT"]) {
     const ident = git("var", who).replace(/>.*$/s, ">");
     check(ident, who);
-    if (maintainer && ident !== `${COMMIT_IDENTITY.name} <${COMMIT_IDENTITY.email}>`) {
+    if (maintainer && ident !== PUBLIC) {
       problems.push(`${who}: not the public identity (scripts/lib/identity.mjs)`);
     }
   }

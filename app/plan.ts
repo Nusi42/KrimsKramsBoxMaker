@@ -1,6 +1,7 @@
 // The drawer plan as a drawing: pull open a bin, move it, choose it.
-import { h, svg } from "./dom.ts";
-import { gridOf, isFree, misplaced, type Plan } from "./plan-model.ts";
+import { PITCH, PLATE_RADIUS } from "../engine/spec.ts";
+import { follow, h, svg } from "./dom.ts";
+import { isFree, misplaced, planGrid, type Plan } from "./plan-model.ts";
 
 export interface PlanActions {
   add: (x: number, y: number, width: number, depth: number) => void;
@@ -10,8 +11,6 @@ export interface PlanActions {
   remove: (index: number) => void;
 }
 
-/** Units of the drawing per grid unit. */
-const UNIT = 42;
 /** In ms. */
 const DOUBLE_CLICK = 500;
 
@@ -36,12 +35,12 @@ export class PlanView {
   }
 
   show(plan: Plan, chosen: number | undefined): void {
-    const { cols, rows } = gridOf(plan);
+    const { cols, rows } = planGrid(plan);
     const wrong = misplaced(plan);
-    const width = Math.max(plan.width, cols * UNIT);
-    const depth = Math.max(plan.depth, rows * UNIT);
-    const left = (cols * UNIT - width) / 2;
-    const back = (rows * UNIT - depth) / 2;
+    const width = Math.max(plan.width, cols * PITCH);
+    const depth = Math.max(plan.depth, rows * PITCH);
+    const left = (cols * PITCH - width) / 2;
+    const back = (rows * PITCH - depth) / 2;
     const root = svg("svg", {
       class: "plan",
       viewBox: `${left - 6} ${back - 6} ${width + 12} ${depth + 12}`,
@@ -50,18 +49,18 @@ export class PlanView {
     });
     root.append(svg("rect", { class: "drawer", x: left, y: back, width, height: depth, rx: 3 }));
     // The first row is at the front: at the bottom of the drawing.
-    const top = (y: number, d: number) => (rows - y - d) * UNIT;
+    const top = (y: number, d: number) => (rows - y - d) * PITCH;
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < cols; x++) {
         const [w, d] = [Math.min(1, cols - x), Math.min(1, rows - y)];
         root.append(
           svg("rect", {
             class: "socket",
-            x: x * UNIT + 1,
+            x: x * PITCH + 1,
             y: top(y, d) + 1,
-            width: w * UNIT - 2,
-            height: d * UNIT - 2,
-            rx: 4,
+            width: w * PITCH - 2,
+            height: d * PITCH - 2,
+            rx: PLATE_RADIUS,
           }),
         );
       }
@@ -71,7 +70,7 @@ export class PlanView {
       const m = root.getScreenCTM();
       if (!m) return { x: 0, y: 0 };
       const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-      return { x: p.x / UNIT, y: rows - p.y / UNIT };
+      return { x: p.x / PITCH, y: rows - p.y / PITCH };
     };
 
     // Pulling over free cells makes a bin.
@@ -79,8 +78,7 @@ export class PlanView {
       if (e.button !== 0 || (e.target instanceof Element && e.target.closest(".item"))) return;
       const start = place(e);
       if (start.x < 0 || start.y < 0 || start.x >= cols || start.y >= rows) return;
-      root.setPointerCapture(e.pointerId);
-      const ghost = svg("rect", { class: "ghost", rx: 4 });
+      const ghost = svg("rect", { class: "ghost", rx: PLATE_RADIUS });
       root.append(ghost);
       const area = (now: { x: number; y: number }) => {
         const low = (a: number, b: number) => Math.max(0, Math.floor(Math.min(a, b) / step) * step);
@@ -95,10 +93,10 @@ export class PlanView {
         const free = isFree(plan, last.x, last.y, last.w, last.d);
         ghost.classList.toggle("wrong", !free);
         for (const [k, v] of Object.entries({
-          x: last.x * UNIT,
+          x: last.x * PITCH,
           y: top(last.y, last.d),
-          width: last.w * UNIT,
-          height: last.d * UNIT,
+          width: last.w * PITCH,
+          height: last.d * PITCH,
         })) {
           ghost.setAttribute(k, String(v));
         }
@@ -108,15 +106,11 @@ export class PlanView {
         last = area(place(m));
         paint();
       };
-      const end = (done: boolean) => () => {
-        root.removeEventListener("pointermove", move);
+      follow(root, e, move, (letGo) => {
         ghost.remove();
-        if (done && isFree(plan, last.x, last.y, last.w, last.d))
+        if (letGo && isFree(plan, last.x, last.y, last.w, last.d))
           this.act.add(last.x, last.y, last.w, last.d);
-      };
-      root.addEventListener("pointermove", move);
-      root.addEventListener("pointerup", end(true), { once: true });
-      root.addEventListener("pointercancel", end(false), { once: true });
+      });
     });
 
     plan.items.forEach((item, i) => {
@@ -134,20 +128,23 @@ export class PlanView {
           role: "button",
           "aria-pressed": String(i === chosen),
           "aria-label": `Bin ${name} at column ${item.x + 1}, row ${item.y + 1}${wrong.has(i) ? ", does not fit here" : ""}`,
-          transform: `translate(${item.x * UNIT} ${top(item.y, d)})`,
+          transform: `translate(${item.x * PITCH} ${top(item.y, d)})`,
         },
-        svg("rect", { x: 1, y: 1, width: w * UNIT - 2, height: d * UNIT - 2, rx: 4 }),
+        svg("rect", { x: 1, y: 1, width: w * PITCH - 2, height: d * PITCH - 2, rx: PLATE_RADIUS }),
         svg(
           "text",
-          { x: (w * UNIT) / 2, y: (d * UNIT) / 2, "font-size": Math.min(11, w * 11) },
+          { x: (w * PITCH) / 2, y: (d * PITCH) / 2, "font-size": Math.min(11, w * 11) },
           name,
         ),
       );
       g.addEventListener("pointerdown", (e) => {
         if (e.button !== 0) return;
         const start = place(e);
-        g.setPointerCapture(e.pointerId);
         let to = { x: item.x, y: item.y };
+        const paint = () => {
+          g.setAttribute("transform", `translate(${to.x * PITCH} ${top(to.y, d)})`);
+          g.classList.toggle("wrong", !isFree(plan, to.x, to.y, w, d, i));
+        };
         const move = (m: PointerEvent) => {
           const now = place(m);
           const snap = (at: number, by: number, most: number) =>
@@ -156,18 +153,16 @@ export class PlanView {
             x: snap(item.x, now.x - start.x, cols - w),
             y: snap(item.y, now.y - start.y, rows - d),
           };
-          g.setAttribute("transform", `translate(${to.x * UNIT} ${top(to.y, d)})`);
-          g.classList.toggle("wrong", !isFree(plan, to.x, to.y, w, d, i));
+          paint();
         };
-        const end = () => {
-          g.removeEventListener("pointermove", move);
-          if ((to.x !== item.x || to.y !== item.y) && isFree(plan, to.x, to.y, w, d, i))
+        follow(g, e, move, (letGo) => {
+          if (!letGo) {
+            to = { x: item.x, y: item.y };
+            paint();
+          } else if ((to.x !== item.x || to.y !== item.y) && isFree(plan, to.x, to.y, w, d, i))
             this.act.move(i, to.x, to.y);
           else this.click(i);
-        };
-        g.addEventListener("pointermove", move);
-        g.addEventListener("pointerup", end, { once: true });
-        g.addEventListener("pointercancel", end, { once: true });
+        });
       });
       g.addEventListener("keydown", (e) => {
         const ways: Record<string, [number, number]> = {

@@ -1,6 +1,8 @@
 // Written by scripts/fonts.mjs; do not edit.
 
-/** Each letter: its step to the next, then its outline as in an SVG path, y up. A capital is 600 high. */
+/** The height of a capital. */
+export const CAPITAL = 600;
+/** Each letter: its step to the next, then its outline as in an SVG path, y up. */
 export const OUTLINES: Record<string, Record<string, string>> = {
   rounded: {
     "0": "504m252-9q-107 0-164 80q-57 80-57 227q0 99 26 166q25 68 75 103q49 35 120 35q109 0 165-78q56-78 56-226q0-98-26-166q-25-69-74-105q-49-36-121-36zm0 106q49 0 72 48q24 48 24 153q0 105-24 152q-23 46-72 46q-49 0-72-46q-24-47-24-152q0-105 24-153q23-48 72-48z",

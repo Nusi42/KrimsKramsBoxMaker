@@ -1,10 +1,11 @@
 // Baseplates: a slab with a socket in every cell, cut into pieces that fit
 // the printer.
-import { subdivide, unitsAlong, type Unit } from "./base.ts";
+import { holesAlong, subdivide, unitsAlong, type Unit } from "./base.ts";
 import type { Design } from "./fields.ts";
 import type { Part } from "./parts.ts";
 import {
   centred,
+  insetAt,
   OVER,
   type Box2,
   type CrossSection,
@@ -13,19 +14,17 @@ import {
   type Side,
   type Vec2,
 } from "./shapes.ts";
-import { HOLE_FROM_EDGE, PLATE_RADIUS, SOCKET, SOCKET_HEIGHT } from "./spec.ts";
+import { LAYER, PLATE_RADIUS, SOCKET, SOCKET_HEIGHT } from "./spec.ts";
 
 /** Left above a magnet, so it cannot be pulled through. */
 const MAGNET_FLOOR = 0.8;
 /** The floor of a weighted plate and the pockets in it, for steel or lead. */
 const WEIGHT_FLOOR = 6.4;
 const WEIGHT_POCKET = { size: 21.4, depth: 4 };
-/** The steps of a rounded lower edge are layers of a print. */
-const LAYER = 0.2;
 /** How far the lower edge can go in under the outer bars, which are widest there. */
 const UNDER_BAR = 1.2;
 /** A rim thinner than this does not print. */
-const MIN_RIM = 0.8;
+export const MIN_RIM = 0.8;
 /** What a round corner leaves of the edge, unless that is narrower anyway. */
 const MIN_CORNER = 1.2;
 /** The bow-tie keys. */
@@ -49,7 +48,7 @@ export function sockets(
       const one =
         made.get(key) ??
         s.loft(centred(x.size, y.size), PLATE_RADIUS, [
-          { z: -OVER, inset: SOCKET[0]?.inset ?? 0 },
+          { z: -OVER, inset: insetAt(SOCKET, 0) },
           ...SOCKET,
           { z: SOCKET_HEIGHT + 1, inset: 0 },
         ]);
@@ -127,25 +126,30 @@ export function plateLayout(d: Design): PlateLayout {
   };
 }
 
-/** How round the corners can be and still leave some edge between them and the socket. */
-export function cornerOf(d: Design, narrowest: number): number {
+/**
+ * How round the corners can be: they leave some edge between them and the
+ * socket, and no more than the whole of a small plate is round.
+ */
+export function cornerOf(d: Design, { narrowest, outline }: PlateLayout): number {
   const left = Math.min(narrowest, MIN_CORNER);
   const most = ((narrowest + PLATE_RADIUS) * Math.SQRT2 - PLATE_RADIUS - left) / (Math.SQRT2 - 1);
-  return Math.min(d.edgeCorner, most);
+  const half = Math.min(outline.x1 - outline.x0, outline.y1 - outline.y0) / 2;
+  return Math.min(d.edgeCorner, most, half - 0.1);
 }
 
 /** The floor below the sockets. */
 export function plateFloor(d: Design): number {
   if (d.plateStyle === "frame") return 0;
   const wanted = d.plateStyle === "weighted" ? Math.max(WEIGHT_FLOOR, d.plateFloor) : d.plateFloor;
-  const magnets = d.plateMagnets ? d.magnetDepth + MAGNET_FLOOR : 0;
-  const screws = {
+  const magnets = d.plateMagnets ? d.magnetDepth : 0;
+  // The screw's head goes in below a magnet in the same place.
+  const below = {
     none: 0,
     plain: 0,
     countersunk: d.mountDiameter / 2 + 0.6,
     counterbore: d.mountDiameter + 0.8,
   }[d.mountHoles];
-  return Math.max(wanted, magnets, screws);
+  return Math.max(wanted, magnets + Math.max(d.plateMagnets ? MAGNET_FLOOR : 0, below));
 }
 
 /** The units of one axis in groups that fit on the bed, as equal as they can be. */
@@ -182,7 +186,8 @@ function bowTie(k: { half: number; neck: number; end: number }, grow: number): V
 }
 
 export function buildBaseplate(s: Shapes, d: Design): Part[] {
-  const { xs, ys, outline, narrowest } = plateLayout(d);
+  const layout = plateLayout(d);
+  const { xs, ys, outline } = layout;
   const parts = Number(d.plateGrid);
   const missing = new Set(d.plateCells);
   const floor = plateFloor(d);
@@ -209,18 +214,21 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
       return box ? [rect(box)] : [];
     }),
   );
-  let shape = rect(outline);
-  if (gone.length > 0) shape = shape.subtract(s.k.CrossSection.union(gone));
-  if (shape.isEmpty()) return [];
   // Rounds the outer corners and leaves the inner ones.
-  const corner = cornerOf(d, narrowest);
-  const rounded = (flat: CrossSection) =>
-    corner > 0
-      ? flat
-          .offset(-corner, "Miter", 2)
-          .offset(corner, "Round", 2, Math.max(48, Math.ceil(corner) * 4))
+  const corner = cornerOf(d, layout);
+  const rounded = (flat: CrossSection, by: number) =>
+    by > 0
+      ? flat.offset(-by, "Miter", 2).offset(by, "Round", 2, Math.max(48, Math.ceil(by) * 4))
       : flat;
-  shape = rounded(shape);
+  const whole = rounded(rect(outline), corner);
+  // Beside a cell left out there is no edge, only the socket: no corner there is rounder than it.
+  const shape =
+    gone.length > 0
+      ? rounded(
+          rect(outline).subtract(s.k.CrossSection.union(gone)),
+          Math.min(corner, PLATE_RADIUS),
+        ).intersect(whole)
+      : whole;
   if (shape.isEmpty()) return [];
 
   const cuts: Manifold[] = [];
@@ -232,10 +240,7 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
   }
 
   // The corners of every cell: magnets, and what is left of a skeleton's floor.
-  const near = (u: Unit) =>
-    u.size >= d.pitch - 1e-6
-      ? [u.from + HOLE_FROM_EDGE, u.from + u.size - HOLE_FROM_EDGE]
-      : [u.from + HOLE_FROM_EDGE];
+  const near = (u: Unit) => holesAlong(u, d.pitch);
   const corners = present.flatMap(({ x, y }) =>
     near(x).flatMap((cx) => near(y).map((cy): Vec2 => [cx, cy])),
   );
@@ -311,7 +316,7 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
   const high = top + (rim && !rim.isEmpty() ? d.edgeHeight : 0);
   const square =
     rim && high > top ? slab.add(rim.extrude(high - top + 0.5).translate([0, 0, top - 0.5])) : slab;
-  const whole = s.cut(square, coveOf(rounded(rect(outline)), d.coveRadius, high));
+  const raised = s.cut(square, coveOf(whole, d.coveRadius, high));
   const cols = d.split
     ? chunks(xs, outline.x0, outline.x1, d.bedWidth)
     : [[0, xs.length] as [number, number]];
@@ -376,7 +381,7 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
       (r, c) => here(c, r - 1) && here(c, r),
     );
   }
-  const plate = s.cut(whole, pockets);
+  const plate = s.cut(raised, pockets);
 
   const pieces = rows.flatMap(([r0, r1], j) =>
     cols.flatMap(([c0, c1], i): Part[] => {

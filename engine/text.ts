@@ -1,6 +1,6 @@
 // Label text: a small font drawn in strokes, so a nozzle can follow it, and the
 // outline fonts of engine/fonts.ts.
-import { OUTLINES } from "./fonts.ts";
+import { CAPITAL, OUTLINES } from "./fonts.ts";
 import { boundsOf, type Art } from "./picture.ts";
 import { signedArea, type Vec2 } from "./shapes.ts";
 
@@ -129,8 +129,7 @@ const ADVANCE = 5.6;
 const STROKE = 0.95;
 /** Segments of a stroke's round end. */
 const ROUND = 12;
-/** The height of a capital in the outline fonts, and the short lines of one curve. */
-const OUTLINE_CAP = 600;
+/** The short lines of one curve. */
 const CURVE = 5;
 /** Drawn for a letter an outline font does not have: a frame. */
 const NO_LETTER = "420m40 0l340 0l0 600l-340 0zm60 60l0 480l220 0l0-480z";
@@ -233,5 +232,5 @@ export function textArt(text: string, font: Font): Art | undefined {
   const layers = [{ polygons, depth: 1 }];
   const b = boundsOf(layers);
   // Words with and without umlauts or tails still get letters of one size where they can.
-  return { layers, ...b, y0: Math.min(0, b.y0), y1: Math.max(OUTLINE_CAP, b.y1) };
+  return { layers, ...b, y0: Math.min(0, b.y0), y1: Math.max(CAPITAL, b.y1) };
 }

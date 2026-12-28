@@ -19,6 +19,10 @@ const COLOUR = /^#[0-9a-f]{6}$/;
 const MAX_PICTURE = 3_000_000;
 const PICTURE = /^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/;
 
+/** The entries of anything that comes from outside; none when it is no object. */
+export const record = (raw: unknown): Record<string, unknown> =>
+  (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+
 /** The value a field may hold that is nearest to `raw`; its default when nothing fits. */
 function accept(field: Field, raw: unknown): unknown {
   switch (field.type) {
@@ -67,7 +71,7 @@ function accept(field: Field, raw: unknown): unknown {
 
 /** A text or picture from anything, every value within its limits. */
 export function toMark(raw: unknown): Mark {
-  const from = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const from = record(raw);
   return Object.fromEntries(
     MARK_KEYS.map((k) => {
       const field = markField(k);
@@ -78,7 +82,7 @@ export function toMark(raw: unknown): Mark {
 
 /** A design from anything: unknown keys dropped, every value within its limits. */
 export function toDesign(raw: unknown): Design {
-  const from = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const from = record(raw);
   const kind = KINDS.find((k) => k.value === from.kind)?.value ?? defaults.kind;
   return {
     kind,

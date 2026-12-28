@@ -1,15 +1,15 @@
 // 3MF files: millimetres, one object per part, each with its filament.
 import type { PartMesh } from "./build.ts";
+import { BODY_COLOUR, SECOND_COLOUR } from "./colour.ts";
+import { grouped } from "./parts.ts";
 import { zip } from "./zip.ts";
 
+const HEAD = `<?xml version="1.0" encoding="UTF-8"?>\n`;
 const CORE = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02";
 const PACKAGE = "http://schemas.openxmlformats.org/package/2006";
 const MODEL = "application/vnd.ms-package.3dmanufacturing-3dmodel+xml";
 /** The materials' id; objects count on from it. */
 const MATERIALS = 1;
-/** The colours of a design that names none: the page's orange, and white on it. */
-const BODY = "#E8743B";
-const SECOND = "#FFFFFF";
 
 const escape = (text: string) =>
   text.replace(
@@ -33,18 +33,13 @@ function meshXml(part: PartMesh): string {
 }
 
 /** The parts by their object's number, those that belong together in one group. */
-function grouped(
+function numbered(
   parts: readonly PartMesh[],
 ): { id: number; own: { id: number; part: PartMesh }[] }[] {
-  const groups: { id: number; part: PartMesh }[][] = [];
-  parts.forEach((part, i) => {
-    const one = { id: MATERIALS + 1 + i, part };
-    if (part.inPlace) groups.at(-1)?.push(one);
-    else groups.push([one]);
-  });
-  let next = MATERIALS + 1 + parts.length;
+  let id = MATERIALS + 1;
+  const groups = grouped(parts).map((own) => own.map((part) => ({ id: id++, part })));
   // One thing on the plate made of several bodies gets a number of its own.
-  return groups.map((own) => ({ id: own.length > 1 ? next++ : (own[0]?.id ?? 0), own }));
+  return groups.map((own) => ({ id: own.length > 1 ? id++ : (own[0]?.id ?? 0), own }));
 }
 
 /**
@@ -56,13 +51,13 @@ export function settingsXml(parts: readonly PartMesh[]): string {
     `<metadata key="${key}" value="${escape(String(value))}"/>`;
   const of = (part: PartMesh | undefined) =>
     data("name", part?.name ?? "") + data("extruder", part?.filament ?? 1);
-  const objects = grouped(parts).map(
+  const objects = numbered(parts).map(
     ({ id, own }) =>
       `<object id="${id}">${of(own[0]?.part)}${own
         .map((o) => `<part id="${o.id}" subtype="normal_part">${of(o.part)}</part>`)
         .join("")}</object>`,
   );
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<config>${objects.join("")}</config>`;
+  return `${HEAD}<config>${objects.join("")}</config>`;
 }
 
 export function modelXml(parts: readonly PartMesh[], title: string): string {
@@ -71,10 +66,11 @@ export function modelXml(parts: readonly PartMesh[], title: string): string {
   const front = Math.min(...parts.map((p) => p.min[1]));
   const slots = [...new Set(parts.map((p) => p.filament))].sort((a, b) => a - b);
   const bases = slots.map((slot) => {
-    const colour = parts.find((p) => p.filament === slot)?.colour;
-    return `<base name="Filament ${slot}" displaycolor="${colour?.toUpperCase() ?? (slot === 1 ? BODY : SECOND)}"/>`;
+    const colour =
+      parts.find((p) => p.filament === slot)?.colour ?? (slot === 1 ? BODY_COLOUR : SECOND_COLOUR);
+    return `<base name="Filament ${slot}" displaycolor="${colour.toUpperCase()}"/>`;
   });
-  const groups = grouped(parts);
+  const groups = numbered(parts);
   const objects = groups.flatMap(({ own }) =>
     own.map(
       ({ id, part }) =>
@@ -91,7 +87,7 @@ export function modelXml(parts: readonly PartMesh[], title: string): string {
     return `<item objectid="${id}" transform="1 0 0 0 1 0 0 0 1 ${-left} ${-front} 0"/>`;
   });
   return (
-    `<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="${CORE}">` +
+    `${HEAD}<model unit="millimeter" xml:lang="en-US" xmlns="${CORE}">` +
     `<metadata name="Title">${escape(title)}</metadata><metadata name="Application">KrimsKramsBoxMaker</metadata>` +
     `<resources><basematerials id="${MATERIALS}">${bases.join("")}</basematerials>` +
     `${objects.join("")}</resources><build>${items.join("")}</build></model>`
@@ -103,18 +99,17 @@ export function write3mf(
   title: string,
 ): Promise<Uint8Array<ArrayBuffer>> {
   const text = (s: string) => new TextEncoder().encode(s);
-  const head = `<?xml version="1.0" encoding="UTF-8"?>\n`;
   return zip([
     {
       name: "[Content_Types].xml",
       bytes: text(
-        `${head}<Types xmlns="${PACKAGE}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="${MODEL}"/><Default Extension="config" ContentType="text/xml"/></Types>`,
+        `${HEAD}<Types xmlns="${PACKAGE}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="${MODEL}"/><Default Extension="config" ContentType="text/xml"/></Types>`,
       ),
     },
     {
       name: "_rels/.rels",
       bytes: text(
-        `${head}<Relationships xmlns="${PACKAGE}/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`,
+        `${HEAD}<Relationships xmlns="${PACKAGE}/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`,
       ),
     },
     { name: "3D/3dmodel.model", bytes: text(modelXml(parts, title)) },

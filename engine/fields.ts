@@ -3,6 +3,7 @@
 // checks on loaded values are all made from this table.
 
 import type { Mark } from "./marks.ts";
+import { PITCH, UNIT_HEIGHT } from "./spec.ts";
 import { FONTS } from "./text.ts";
 
 export const KINDS = [
@@ -105,7 +106,7 @@ const PATTERNS = [
 export type Pattern = (typeof PATTERNS)[number]["value"];
 
 /** `as const` for the choices, checked against `Field`. */
-const table = <const T extends Record<string, Field>>(t: T): T => t;
+export const table = <const T extends Record<string, Field>>(t: T): T => t;
 
 export const FIELDS = table({
   // ---- size ---------------------------------------------------------------
@@ -485,6 +486,7 @@ export const FIELDS = table({
     min: -180,
     max: 180,
     step: 15,
+    free: true,
   },
   cutterScale: {
     type: "number",
@@ -722,6 +724,7 @@ export const FIELDS = table({
     min: 10,
     max: 100,
     step: 5,
+    free: true,
   },
   cutDepth: {
     type: "number",
@@ -732,6 +735,7 @@ export const FIELDS = table({
     min: 5,
     max: 100,
     step: 5,
+    free: true,
   },
 
   // ---- base -----------------------------------------------------------------
@@ -1058,50 +1062,10 @@ export const FIELDS = table({
     kinds: PLATE,
     default: false,
   },
-  edgeFront: {
-    type: "number",
-    unit: "length",
-    label: "Extra width, front",
-    group: "Outside edge",
-    kinds: PLATE,
-    default: 0,
-    min: 0,
-    max: 100,
-    step: 0.5,
-  },
-  edgeBack: {
-    type: "number",
-    unit: "length",
-    label: "Extra width, back",
-    group: "Outside edge",
-    kinds: PLATE,
-    default: 0,
-    min: 0,
-    max: 100,
-    step: 0.5,
-  },
-  edgeLeft: {
-    type: "number",
-    unit: "length",
-    label: "Extra width, left",
-    group: "Outside edge",
-    kinds: PLATE,
-    default: 0,
-    min: 0,
-    max: 100,
-    step: 0.5,
-  },
-  edgeRight: {
-    type: "number",
-    unit: "length",
-    label: "Extra width, right",
-    group: "Outside edge",
-    kinds: PLATE,
-    default: 0,
-    min: 0,
-    max: 100,
-    step: 0.5,
-  },
+  edgeFront: extraWidth("front"),
+  edgeBack: extraWidth("back"),
+  edgeLeft: extraWidth("left"),
+  edgeRight: extraWidth("right"),
   edgeHeight: {
     type: "number",
     unit: "length",
@@ -1296,7 +1260,7 @@ export const FIELDS = table({
     label: "Grid unit",
     group: "Grid standard",
     kinds: ["bin", "baseplate", "cabinet"],
-    default: 42,
+    default: PITCH,
     min: 20,
     max: 100,
     step: 1,
@@ -1308,7 +1272,7 @@ export const FIELDS = table({
     label: "Height unit",
     group: "Grid standard",
     kinds: ["bin", "cabinet"],
-    default: 7,
+    default: UNIT_HEIGHT,
     min: 2,
     max: 50,
     step: 1,
@@ -1317,7 +1281,22 @@ export const FIELDS = table({
 
 export type FieldKey = keyof typeof FIELDS;
 
-type ValueOf<F> = F extends { type: "number" }
+function extraWidth(side: string) {
+  return {
+    type: "number",
+    unit: "length",
+    label: `Extra width, ${side}`,
+    group: "Outside edge",
+    kinds: PLATE,
+    default: 0,
+    min: 0,
+    max: 100,
+    step: 0.5,
+  } as const;
+}
+
+/** What a setting holds, by its type. */
+export type ValueOf<F> = F extends { type: "number" }
   ? number
   : F extends { type: "bool" }
     ? boolean
@@ -1343,6 +1322,10 @@ const ledge = (d: Design) => open(d) && d.label !== "none";
 const divided = (d: Design) =>
   open(d) && (d.columns > 1 || d.rows > 1 || d.columnsAt.length > 0 || d.rowsAt.length > 0);
 const baseHoles = (d: Design) => d.base === "standard";
+/** The base has a closed floor; hollow feet and a riser carry nothing. */
+export const hasFloor = (d: Design): boolean => d.base === "standard" || d.base === "flat";
+/** Magnets that go in from below, into a hole that is open there. */
+const openMagnets = (d: Design) => baseHoles(d) && (d.magnets === "glue" || d.magnets === "press");
 const magnets = (d: Design) => baseHoles(d) && d.magnets !== "none";
 const patterned = (d: Design) => open(d) && d.wallPattern !== "none";
 const thickPlate = (d: Design) => d.plateStyle !== "frame";
@@ -1408,8 +1391,8 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
   cutWidth: (d) => open(d) && anyCut(d),
   cutDepth: (d) => open(d) && anyCut(d),
   feet: (d) => d.base !== "flat",
-  floor: (d) => d.base === "standard" || d.base === "flat",
-  floorEdge: (d) => open(d) && (d.base === "standard" || d.base === "flat"),
+  floor: hasFloor,
+  floorEdge: (d) => open(d) && hasFloor(d),
   floorPattern: (d) => open(d) && d.base !== "riser",
   magnets: baseHoles,
   screws: baseHoles,
@@ -1418,8 +1401,8 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
   screwDiameter: (d) => baseHoles(d) && d.screws,
   screwDepth: (d) => baseHoles(d) && d.screws,
   holesAtCornersOnly: (d) => magnets(d) || (baseHoles(d) && d.screws),
-  bridging: (d) => (d.magnets === "glue" || d.magnets === "press") && baseHoles(d) && d.screws,
-  magnetRelease: (d) => (d.magnets === "glue" || d.magnets === "press") && baseHoles(d),
+  bridging: (d) => openMagnets(d) && d.screws,
+  magnetRelease: openMagnets,
   thumbscrew: (d) => baseHoles(d) && d.feet === "1",
   lidThickness: (d) => d.lid !== "none",
   lidClearance: (d) => d.lid === "sliding",
@@ -1447,7 +1430,7 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
 export const fieldOf = (key: FieldKey): Field => FIELDS[key];
 
 export function anyCut(d: Design): boolean {
-  return d.cutFront || d.cutBack || d.cutLeft || d.cutRight || d.cutDividers;
+  return d.cutFront || d.cutBack || d.cutLeft || d.cutRight || (divided(d) && d.cutDividers);
 }
 
 /** Whether the setting is there for this design's kind and has an effect. */

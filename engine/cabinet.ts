@@ -3,7 +3,7 @@ import { sockets } from "./baseplate.ts";
 import { unitsAlong } from "./base.ts";
 import type { Design } from "./fields.ts";
 import type { Part } from "./parts.ts";
-import { centred, OVER, type Box2, type Shapes, type Vec2 } from "./shapes.ts";
+import { centred, inset, OVER, type Box2, type Shapes, type Vec2 } from "./shapes.ts";
 import { GAP, LIP_HEIGHT, SOCKET_HEIGHT } from "./spec.ts";
 
 const DRAWER_FLOOR = 1.2;
@@ -59,19 +59,12 @@ export function buildCabinet(s: Shapes, d: Design): Part[] {
   }
 
   const box = centred(size.drawer.width, size.drawer.depth);
-  const inside = centred(
-    size.drawer.width - 2 * d.drawerWall,
-    size.drawer.depth - 2 * d.drawerWall,
-  );
+  const inside = inset(box, d.drawerWall);
   let drawer = s.cut(s.slab(box, 1, 0, size.drawer.height), [
     s.box(inside, DRAWER_FLOOR, size.drawer.height + 1),
   ]);
   if (d.drawerGrid) {
-    const grid = s.box(
-      { x0: inside.x0 - OVER, x1: inside.x1 + OVER, y0: inside.y0 - OVER, y1: inside.y1 + OVER },
-      DRAWER_FLOOR - OVER,
-      DRAWER_FLOOR + SOCKET_HEIGHT,
-    );
+    const grid = s.box(inset(inside, -OVER), DRAWER_FLOOR - OVER, DRAWER_FLOOR + SOCKET_HEIGHT);
     drawer = drawer.add(s.cut(grid, sockets(s, units.x, units.y, DRAWER_FLOOR)));
   }
   drawer = drawer.add(

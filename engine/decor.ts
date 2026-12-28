@@ -2,7 +2,15 @@
 import type { Design } from "./fields.ts";
 import { inCells, type Mark } from "./marks.ts";
 import { trace, type Art, type Pixels } from "./picture.ts";
-import { OVER, type Box2, type Manifold, type Shapes, type Vec2 } from "./shapes.ts";
+import {
+  boxPolygon,
+  inset,
+  OVER,
+  type Box2,
+  type Manifold,
+  type Shapes,
+  type Vec2,
+} from "./shapes.ts";
 import { labelWords, textArt } from "./text.ts";
 
 /** The decoded pictures, by their `data:` address. */
@@ -94,14 +102,7 @@ function solidsOf(
   at: Placed,
   o: { high: number; raised: boolean; area: Box2; grow: number; outline: number; mirror: boolean },
 ): Piece[] {
-  const bounds = s.section([
-    [
-      [o.area.x0, o.area.y0],
-      [o.area.x1, o.area.y0],
-      [o.area.x1, o.area.y1],
-      [o.area.x0, o.area.y1],
-    ],
-  ]);
+  const bounds = s.section([boxPolygon(o.area)]);
   const flats = art.layers.map(({ polygons, colour }) => {
     let flat = new s.k.CrossSection(
       polygons.map((loop) => {
@@ -170,12 +171,9 @@ export function decorate(
     : o.style;
   const stands = style === "raised" || style === "part";
   const high = Math.min(o.deep, stands ? surface.highest : surface.deepest);
-  const { x0, x1, y0, y1 } = surface.area;
   const pieces = solidsOf(s, art, at, { ...o, high, raised: stands, area: surface.area });
   if (pieces.length === 0) return;
-  const below = surface.put(
-    s.box({ x0: x0 - 1, x1: x1 + 1, y0: y0 - 1, y1: y1 + 1 }, -high - 1, 0),
-  );
+  const below = surface.put(s.box(inset(surface.area, -1), -high - 1, 0));
   for (const piece of pieces) {
     const solid = surface.put(piece.solid);
     const colour = piece.colour ?? (o.colour === "" ? undefined : o.colour);
@@ -190,7 +188,8 @@ export function decorate(
       out.parts.push({ solid: solid.intersect(below), ...(colour && { colour }) });
     }
   }
-  out.boxes.set(surface, [...(out.boxes.get(surface) ?? []), at.box]);
+  const covered = inset(at.box, -Math.max(0, o.grow));
+  out.boxes.set(surface, [...(out.boxes.get(surface) ?? []), covered]);
 }
 
 function pathsOf(art: Art, scale: number, mirror: boolean): PlacedMark["paths"] {
@@ -229,9 +228,10 @@ export function decorateAll(
     const name = m.kind === "text" ? `The text “${m.text}”` : `Picture ${index + 1}`;
     if (m.kind === "text" ? m.text.trim() === "" : m.picture === "") return;
     const all = surfaces(m.on);
+    const homeless = `${name} has no place: this bin has no room for it on ${PLACES[m.on]}.`;
     const every = inCells(m) && m.cell === 0;
     if (!all.some(Boolean)) {
-      out.notes.push(`${name} has no place: this bin has no room for it on ${PLACES[m.on]}.`);
+      out.notes.push(homeless);
       return;
     }
     if (inCells(m) && m.cell > all.length) {
@@ -247,25 +247,31 @@ export function decorateAll(
       return traced.get(String(index));
     };
     let shown = 0;
+    let crowded = false;
+    let empty = false;
     all.forEach((surface, i) => {
-      if (!surface || (inCells(m) && !every && m.cell !== i + 1)) return;
+      if (inCells(m) && !every && m.cell !== i + 1) return;
+      if (!surface) {
+        crowded = true;
+        return;
+      }
       const word = m.kind === "picture" ? "" : every ? (words[i] ?? "") : m.text.trim();
       const art = artOf(word);
-      if (!art) return;
+      if (!art) {
+        empty = true;
+        return;
+      }
       const { area } = surface;
       // Growing takes its own room, so that nothing is cut off at the edge.
-      const grow = Math.max(0, m.grow);
-      const inner = {
-        x0: area.x0 + grow,
-        x1: area.x1 - grow,
-        y0: area.y0 + grow,
-        y1: area.y1 - grow,
-      };
+      const inner = inset(area, Math.max(0, m.grow));
       const long = area.y1 - area.y0 > 2 * (area.x1 - area.x0);
       const along = m.kind === "text" && m.on === "floor" && m.lengthwise && long;
       const turn = m.turn + (along ? 90 : 0);
       const at = place(art, inner, { ...m, turn });
-      if (!at) return;
+      if (!at) {
+        crowded = true;
+        return;
+      }
       decorate(s, out, surface, art, at, m, d.filaments[0]);
       shown++;
       out.placed.push({
@@ -281,11 +287,10 @@ export function decorateAll(
         paths: pathsOf(art, at.width / (art.x1 - art.x0), m.mirror),
       });
     });
-    if (shown === 0 && m.kind === "picture")
-      out.notes.push(
-        pictures.has(m.picture)
-          ? `${name} is empty with these settings: change the conversion.`
-          : `${name} cannot be read.`,
-      );
+    if (shown > 0) return;
+    if (m.kind === "picture" && !pictures.has(m.picture)) out.notes.push(`${name} cannot be read.`);
+    else if (m.kind === "picture" && empty)
+      out.notes.push(`${name} is empty with these settings: change the conversion.`);
+    else if (crowded) out.notes.push(homeless);
   });
 }

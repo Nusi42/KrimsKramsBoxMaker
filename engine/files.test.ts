@@ -174,8 +174,22 @@ test("a design is told what it cannot have", async () => {
     (await build(wasm, design(over))).notes.join(" ");
   assert.equal(await notes({}), "");
   assert.match(await notes({ screws: true, screwDepth: 12 }), /through the floor/);
-  assert.match(await notes({ feet: "4", magnets: "glue" }), /no room for magnets/);
+  assert.match(await notes({ feet: "4", magnets: "glue" }), /^No foot is large enough[^.]*\.$/);
+  // On a larger grid even a quarter foot has room.
+  assert.equal(await notes({ feet: "4", magnets: "glue", pitch: 100 }), "");
   assert.match(await notes({ heightUnits: 1 }), /Hardly any room/);
+  // Too many openings, then walls too low for any, then a pattern that fits.
+  const tiny = { width: 10, depth: 10, patternCell: 2, patternRib: 0.8 } as const;
+  const walls = { ...tiny, heightUnits: 20, wallPattern: "honeycomb" } as const;
+  assert.match(await notes(walls), /No wall pattern on this side: front, back, left, right/);
+  assert.match(await notes({ heightUnits: 2, wallPattern: "honeycomb" }), /No wall pattern/);
+  assert.equal(await notes({ wallPattern: "honeycomb", floorPattern: "honeycomb" }), "");
+  assert.match(await notes({ ...tiny, base: "flat", floorPattern: "honeycomb" }), /no pattern/);
+  assert.match(await notes({ interior: "holes", holeSize: 99 }), /Not one hole fits/);
+  await assert.rejects(
+    build(wasm, design({ kind: "baseplate", width: 1, depth: 1, plateCells: ["0.0"] })),
+    /Nothing is left to print/,
+  );
 });
 
 test("a model that is not closed is refused in plain words", async () => {

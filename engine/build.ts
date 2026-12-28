@@ -1,6 +1,6 @@
 // From a design to meshes: what the page's worker and the tests call.
-import { feetOf, holePlaces } from "./base.ts";
-import { buildBaseplate, cornerOf, plateLayout } from "./baseplate.ts";
+import { feetOf, hasHoles, holePlaces, holeTop } from "./base.ts";
+import { buildBaseplate, cornerOf, MIN_RIM, plateLayout } from "./baseplate.ts";
 import { binSize, buildBin, deepestIn } from "./bin.ts";
 import { buildCabinet, cabinetSize } from "./cabinet.ts";
 import type { PlacedMark, Pictures } from "./decor.ts";
@@ -8,6 +8,7 @@ import type { Design } from "./fields.ts";
 import { loadKernel } from "./kernel.ts";
 import { layOut, type Part } from "./parts.ts";
 import { Shapes, type Manifold } from "./shapes.ts";
+import { KEPT } from "./spec.ts";
 import type { Triangles } from "./stl.ts";
 
 /** One part, ready to show and to save. */
@@ -72,7 +73,9 @@ export async function build(
 ): Promise<Built> {
   const s = new Shapes(await loadKernel(wasm));
   if (d.kind !== "bin") {
-    return { parts: meshes(layOut(buildParts(s, d)), d), notes: notes(d), marks: [] };
+    const parts = buildParts(s, d);
+    if (parts.length === 0) throw new Error("Nothing is left to print: every cell is left out.");
+    return { parts: meshes(layOut(parts), d), notes: notes(d), marks: [] };
   }
   const model = cutter && d.interior === "solid" ? cutterSolid(s, cutter) : undefined;
   const { parts, decor } = buildBin(s, d, { pictures, ...(model && { cutter: model }) });
@@ -143,22 +146,21 @@ export function outsideSize(d: Design): [number, number, number] {
 function notes(d: Design): string[] {
   const out: string[] = [];
   if (d.kind === "baseplate") {
-    const { narrowest, outline } = plateLayout(d);
-    const rounded = (what: string, wanted: number, got: number) => {
-      if (wanted > got + 0.05)
-        out.push(
-          `${what} is only ${got.toFixed(1)} mm round; more would cut into the grid. Make the outside edge wider.`,
-        );
-    };
-    rounded("The corner", d.edgeCorner, cornerOf(d, narrowest));
+    const layout = plateLayout(d);
+    const { narrowest, outline } = layout;
+    const corner = cornerOf(d, layout);
+    if (d.edgeCorner > corner + 0.05)
+      out.push(
+        `The corner is only ${corner.toFixed(1)} mm round; there is no room for more. Make the outside edge wider.`,
+      );
     if (
       d.fitDrawer &&
       (outline.x1 - outline.x0 > d.drawerWidth + 0.01 ||
         outline.y1 - outline.y0 > d.drawerDepth + 0.01)
     )
       out.push("The drawer is too small: not one unit fits beside its edge.");
-    if (d.edgeHeight > 0 && narrowest < 0.8)
-      out.push("The rim is missing where the outside edge is narrower than 0.8 mm.");
+    if (d.edgeHeight > 0 && narrowest < MIN_RIM)
+      out.push(`The rim is missing where the outside edge is narrower than ${MIN_RIM} mm.`);
   }
   if (d.kind !== "bin") return out;
   const m = binSize(d);
@@ -168,23 +170,14 @@ function notes(d: Design): string[] {
   const cutIntoFloor = d.marks
     .filter((k) => k.on === "floor" && (k.style === "engraved" || k.style === "inlay"))
     .map((k) => Math.min(k.deep, deepestIn(d.floor)));
-  if (d.base === "standard" && (d.magnets !== "none" || d.screws)) {
+  if (hasHoles(d)) {
     if (holePlaces(d).length === 0) {
       out.push("No foot is large enough for a magnet or screw hole, so there are none.");
     }
-    const deep = Math.max(
-      d.screws ? d.screwDepth : 0,
-      d.magnets === "none"
-        ? 0
-        : d.magnetDepth + (d.magnets === "enclosed" || d.magnets === "side" ? 0.4 : 0),
-    );
-    if (deep > m.floor - Math.max(0, ...cutIntoFloor) - 0.4)
+    if (holeTop(d) > m.floor - Math.max(0, ...cutIntoFloor) - KEPT)
       out.push(
         "The holes in the base go through the floor. Make them shallower or the floor thicker.",
       );
-  }
-  if (d.base === "standard" && d.magnets !== "none" && d.feet === "4") {
-    out.push("Quarter-grid feet have no room for magnets.");
   }
   if (d.base !== "flat" && feetOf(d).some((f) => Math.min(f.x1 - f.x0, f.y1 - f.y0) < 8)) {
     out.push("Some feet are too small to print well.");

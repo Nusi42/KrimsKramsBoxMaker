@@ -1,28 +1,22 @@
 // The texts and pictures in the settings: a list of them, a drawing of the
 // surface to move and turn them on, and the settings of the chosen one.
-import { binSize } from "../engine/bin.ts";
-import { compartmentBlocks, crosswise, makeGrid, span, upright } from "../engine/compartments.ts";
+import { binSize, gridOf } from "../engine/bin.ts";
+import { compartmentBlocks, dividers } from "../engine/compartments.ts";
 import type { PlacedMark } from "../engine/decor.ts";
 import { toMark, type Design } from "../engine/design.ts";
-import {
-  inCells,
-  MARK_FIELDS,
-  MARK_KEYS,
-  markApplies,
-  markField,
-  newMark,
-  type Mark,
-} from "../engine/marks.ts";
+import { inCells, MARK_KEYS, markApplies, markField, newMark, type Mark } from "../engine/marks.ts";
+import { BIN_RADIUS } from "../engine/spec.ts";
 import { labelWords } from "../engine/text.ts";
 import type { LengthUnit } from "../engine/units.ts";
-import { h, svg } from "./dom.ts";
-import { drawing } from "./editors.ts";
+import { follow, h, svg } from "./dom.ts";
+import { drawing, lineOf } from "./editors.ts";
 import { Inputs, type Values } from "./inputs.ts";
+import { messageOf } from "./message.ts";
 import { openFile, readPicture } from "./platform.ts";
 
 type Change = (marks: readonly Mark[], name?: string) => void;
 
-const nameOf = (m: Mark, i: number) =>
+const labelOf = (m: Mark, i: number) =>
   m.kind === "picture" ? `${i + 1}: Picture` : `${i + 1}: ${m.text.trim() || "Text"}`;
 
 export class MarksEditor {
@@ -100,8 +94,6 @@ export class MarksEditor {
         ),
       };
     });
-    const conversion = MARK_KEYS.findIndex((k) => MARK_FIELDS[k].group === "Conversion");
-    const rows = this.rows.map((r) => r.element);
     this.element.append(
       h(
         "div",
@@ -121,8 +113,7 @@ export class MarksEditor {
       this.list,
       this.stage,
       this.tools,
-      ...rows.slice(0, conversion),
-      ...rows.slice(conversion),
+      ...this.rows.map((r) => r.element),
     );
   }
 
@@ -140,7 +131,7 @@ export class MarksEditor {
         const b = h(
           "button",
           { type: "button", "aria-pressed": String(i === this.chosen) },
-          nameOf(m, i),
+          labelOf(m, i),
         );
         b.addEventListener("click", () => {
           this.chosen = i;
@@ -199,7 +190,7 @@ export class MarksEditor {
       const file = await openFile("image/*,.svg");
       if (file) use(await readPicture(file));
     } catch (e) {
-      this.problem.textContent = e instanceof Error ? e.message : String(e);
+      this.problem.textContent = messageOf(e);
     }
   }
 
@@ -246,10 +237,10 @@ export class MarksEditor {
         transform: at(p.x, p.y, p.turn),
         tabindex: 0,
         role: "button",
-        "aria-label": `${nameOf(m, p.mark)}${p.cell > 0 ? `, compartment ${p.cell}` : ""}: arrow keys move it, R turns it`,
+        "aria-label": `${labelOf(m, p.mark)}${p.cell > 0 ? `, compartment ${p.cell}` : ""}: arrow keys move it, R turns it`,
       },
       svg("rect", { x: -w / 2, y: -high / 2, width: w, height: high }),
-      svg("title", {}, p.word || nameOf(m, p.mark)),
+      svg("title", {}, p.word || labelOf(m, p.mark)),
       ...p.paths.map(({ d, colour }) =>
         svg("path", {
           d,
@@ -275,7 +266,7 @@ export class MarksEditor {
     /** Follows the pointer from where it went down until it is let go. */
     const drag = (
       e: PointerEvent,
-      follow: (x: number, y: number, e: PointerEvent) => void,
+      to: (x: number, y: number, e: PointerEvent) => void,
       done: () => void,
     ) => {
       if (e.button !== 0) return;
@@ -283,21 +274,14 @@ export class MarksEditor {
       e.stopPropagation();
       const from = root.getScreenCTM()?.inverse();
       if (!from) return;
-      root.setPointerCapture(e.pointerId);
       const move = (now: PointerEvent) => {
         const q = new DOMPoint(now.clientX, now.clientY).matrixTransform(from);
-        follow(q.x, -q.y, now);
+        to(q.x, -q.y, now);
       };
-      const end = (now: PointerEvent) => {
-        root.removeEventListener("pointermove", move);
-        root.removeEventListener("pointerup", end);
-        root.removeEventListener("pointercancel", end);
-        if (now.type === "pointerup") done();
+      follow(root, e, move, (letGo) => {
+        if (letGo) done();
         else this.draw();
-      };
-      root.addEventListener("pointermove", move);
-      root.addEventListener("pointerup", end);
-      root.addEventListener("pointercancel", end);
+      });
     };
     piece.addEventListener("pointerdown", (e) => {
       const from = root.getScreenCTM()?.inverse();
@@ -355,48 +339,16 @@ export class MarksEditor {
 /** The same turn between -180 and 180 degrees. */
 const upTo180 = (turn: number) => ((((turn + 180) % 360) + 360) % 360) - 180;
 
-function gridOf(d: Design) {
-  const { outer } = binSize(d);
-  return makeGrid(d, {
-    x0: outer.x0 + d.wall,
-    x1: outer.x1 - d.wall,
-    y0: outer.y0 + d.wall,
-    y1: outer.y1 - d.wall,
-  });
-}
-
 /** A wall from outside, or the bin from above with its dividers. */
 function surfaceOf(d: Design, on: Mark["on"]): SVGSVGElement {
   const { outer, body } = binSize(d);
   if (on !== "floor" && on !== "ledge") {
     const wide = on === "front" || on === "back" ? outer.x1 - outer.x0 : outer.y1 - outer.y0;
-    const root = drawing(-wide / 2, 0, wide, body);
-    root.append(
-      svg("rect", { class: "outline", x: -wide / 2, y: -body, width: wide, height: body }),
-    );
-    return root;
+    return drawing({ x0: -wide / 2, x1: wide / 2, y0: 0, y1: body });
   }
-  const root = drawing(outer.x0, outer.y0, outer.x1 - outer.x0, outer.y1 - outer.y0);
-  const [width, height] = [outer.x1 - outer.x0, outer.y1 - outer.y0];
-  root.append(
-    svg("rect", { class: "outline", x: outer.x0, y: -outer.y1, width, height, rx: 3.75 }),
-  );
+  const root = drawing(outer, BIN_RADIUS);
   if (d.interior !== "compartments") return root;
-  const g = gridOf(d);
-  const line = (x1: number, y1: number, x2: number, y2: number) => {
-    root.append(svg("line", { class: "divider", x1, y1: -y1, x2, y2: -y2 }));
-  };
-  g.x.lines.forEach((x, i) => {
-    for (let r = 0; r < g.rows; r++) {
-      const [a, b] = span(g.y, r, r);
-      if (upright(g, i + 1, r)) line(x, a, x, b);
-    }
-  });
-  g.y.lines.forEach((y, i) => {
-    for (let c = 0; c < g.cols; c++) {
-      const [a, b] = span(g.x, c, c);
-      if (crosswise(g, i + 1, c)) line(a, y, b, y);
-    }
-  });
+  for (const divider of dividers(gridOf(d)))
+    if (divider.stands) root.append(svg("line", { class: "divider", ...lineOf(divider) }));
   return root;
 }

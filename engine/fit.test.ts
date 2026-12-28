@@ -1,6 +1,7 @@
 // The parts fit into each other, and into everybody else's Gridfinity.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { holePlaces } from "./base.ts";
 import { binSize } from "./bin.ts";
 import { cabinetSize } from "./cabinet.ts";
 import type { Design } from "./design.ts";
@@ -202,4 +203,38 @@ test("a model leaves its shape in a solid bin", async () => {
   const bare = part(s, "bin", over).volume();
   const cut = make(s, over, { cutter: block })[0]?.solid.volume() ?? 0;
   near(bare - cut, 20 * 10 * 5, 0.5);
+});
+
+test("lowering dividers changes nothing in a bin without any", async () => {
+  const s = await freshShapes();
+  const over = { scoop: true, label: "full" } as const;
+  near(
+    part(s, "bin", { ...over, dividerDrop: 25 }).volume(),
+    part(s, "bin", { ...over, dividerDrop: 0 }).volume(),
+  );
+});
+
+test("a wall pattern goes through the thicker wall above a scoop", async () => {
+  const s = await freshShapes();
+  const over = { scoop: true, heightUnits: 9 } as const;
+  const pattern = {
+    wallPattern: "honeycomb",
+    patternFront: true,
+    patternBack: false,
+    patternLeft: false,
+    patternRight: false,
+  } as const;
+  const cut = part(s, "bin", over).subtract(part(s, "bin", { ...over, ...pattern }));
+  const { min, max } = cut.boundingBox();
+  assert.ok(max[1] - min[1] > 2.5, `${max[1] - min[1]}`);
+});
+
+test("a floor pattern stays clear of wide screw holes", async () => {
+  const s = await freshShapes();
+  // The screw is wider than what is set for the magnet, and not deep enough to reach the test's ring.
+  const over = { screws: true, magnetDiameter: 2, screwDiameter: 6, screwDepth: 2 } as const;
+  const [x, y] = holePlaces(design(over))[0] ?? [0, 0];
+  const around = s.cylinder(x, y, 5, 5.2, 3.9);
+  const solid = part(s, "bin", { ...over, floorPattern: "honeycomb", patternCell: 3 });
+  near(shared(solid, around), around.volume());
 });

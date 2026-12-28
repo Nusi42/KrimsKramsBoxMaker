@@ -6,6 +6,23 @@ export interface Triangles {
   triangles: Uint32Array;
 }
 
+/** Twice the area of the triangle whose first corner is number `t`, pointing out of the solid. */
+export function areaVector(m: Triangles, t: number): [number, number, number] {
+  const p = (corner: number, axis: number) =>
+    m.positions[(m.triangles[corner] ?? 0) * 3 + axis] ?? 0;
+  const side = (corner: number) =>
+    [0, 1, 2].map((a) => p(corner, a) - p(t, a)) as [number, number, number];
+  const [u, v] = [side(t + 1), side(t + 2)];
+  return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+}
+
+/** The direction a triangle faces. */
+export function normalOf(m: Triangles, t: number): [number, number, number] {
+  const [x, y, z] = areaVector(m, t);
+  const length = Math.hypot(x, y, z) || 1;
+  return [x / length, y / length, z / length];
+}
+
 const HEADER = 80;
 const RECORD = 50;
 
@@ -17,14 +34,11 @@ export function writeStl(meshes: readonly Triangles[]): Uint8Array<ArrayBuffer> 
   const view = new DataView(bytes.buffer);
   view.setUint32(HEADER, count, true);
   let at = HEADER + 4;
-  for (const { positions, triangles } of meshes) {
+  for (const mesh of meshes) {
+    const { positions, triangles } = mesh;
     const p = (corner: number, axis: number) => positions[(triangles[corner] ?? 0) * 3 + axis] ?? 0;
     for (let t = 0; t < triangles.length; t += 3) {
-      const u = [0, 1, 2].map((a) => p(t + 1, a) - p(t, a)) as [number, number, number];
-      const v = [0, 1, 2].map((a) => p(t + 2, a) - p(t, a)) as [number, number, number];
-      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-      const length = Math.hypot(...n) || 1;
-      n.forEach((x, a) => view.setFloat32(at + a * 4, x / length, true));
+      normalOf(mesh, t).forEach((x, a) => view.setFloat32(at + a * 4, x, true));
       for (let c = 0; c < 3; c++) {
         for (let a = 0; a < 3; a++) view.setFloat32(at + 12 + c * 12 + a * 4, p(t + c, a), true);
       }

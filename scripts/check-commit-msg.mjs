@@ -14,14 +14,11 @@ import fs from "node:fs";
 
 import { checkoutRoot } from "./lib/checkout-role.mjs";
 import { commitMessageProblems, messageText } from "./lib/commit-message.mjs";
-import { COMMIT_IDENTITY } from "./lib/identity.mjs";
+import { PUBLIC } from "./lib/identity.mjs";
 import { pushedRanges, remoteArg } from "./lib/push-plan.mjs";
 
 /** Separates the commits in the `git log` output read by {@link pushedProblems}. */
 const COMMIT_MARK = "\u0001";
-
-/** The public identity as `git log` prints it with `%an <%ae>`. */
-const PUBLIC = `${COMMIT_IDENTITY.name} <${COMMIT_IDENTITY.email}>`;
 
 /**
  * Problems in the commits a push adds: their messages and identities.

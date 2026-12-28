@@ -59,6 +59,8 @@ const kind = Object.entries(fonts)
 writeFileSync(
   "engine/fonts.ts",
   `// Written by scripts/fonts.mjs; do not edit.\n
-/** Each letter: its step to the next, then its outline as in an SVG path, y up. A capital is ${CAP} high. */
+/** The height of a capital. */
+export const CAPITAL = ${CAP};
+/** Each letter: its step to the next, then its outline as in an SVG path, y up. */
 export const OUTLINES: Record<string, Record<string, string>> = {\n${kind}\n};\n`,
 );

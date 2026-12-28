@@ -1,5 +1,5 @@
 // What the page works on, kept in the browser between visits, with undo.
-import { changes, defaults, fromHash, toDesign, type Design } from "../engine/design.ts";
+import { changes, defaults, record, toDesign, type Design } from "../engine/design.ts";
 import type { LengthUnit } from "../engine/units.ts";
 import { emptyPlan, toPlan, type Plan } from "./plan-model.ts";
 
@@ -25,8 +25,7 @@ const MOST_STEPS = 200;
 
 function read(key: string): Record<string, unknown> {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
-    return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+    return record(JSON.parse(localStorage.getItem(key) ?? "{}"));
   } catch {
     // Storage may be switched off or hold something else.
     return {};
@@ -70,14 +69,12 @@ export class State {
 
   constructor(changed: () => void) {
     this.changed = changed;
-    const stored = fromFile(read(WORK)) ?? {
+    const work = fromFile(read(WORK)) ?? {
       design: defaults,
       plan: emptyPlan,
       editing: undefined,
       planning: false,
     };
-    const linked = fromHash(location.hash);
-    this.work = linked ? { ...stored, design: linked, planning: false } : stored;
     const p = read(PREFERENCES);
     this.preferences = {
       // Without a choice yet, the country's usual one.
@@ -90,7 +87,7 @@ export class State {
       theme: p.theme === "light" || p.theme === "dark" ? p.theme : "auto",
       filaments: toDesign({ filaments: p.filaments }).filaments,
     };
-    this.work = { ...this.work, design: this.equipped(this.work.design) };
+    this.work = { ...work, design: this.equipped(work.design) };
   }
 
   /** The design with the user's filaments when it names none. */

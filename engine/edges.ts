@@ -1,20 +1,14 @@
 // The lines that make a shape readable on the screen: edges with a real angle.
-import type { Triangles } from "./stl.ts";
+import { normalOf, type Triangles } from "./stl.ts";
 
 /** Two faces that turn less than about 25° look round. */
 const ROUND = 0.906;
 
 /** The ends of every sharp or open edge: x, y, z, x, y, z. */
-export function sharpEdges({ positions: p, triangles: t }: Triangles): Float32Array {
+export function sharpEdges(mesh: Triangles): Float32Array {
+  const { positions: p, triangles: t } = mesh;
   const normals = new Float32Array(t.length);
-  const at = (corner: number, axis: number) => p[(t[corner] ?? 0) * 3 + axis] ?? 0;
-  for (let i = 0; i < t.length; i += 3) {
-    const [ux, uy, uz] = [0, 1, 2].map((a) => at(i + 1, a) - at(i, a)) as [number, number, number];
-    const [vx, vy, vz] = [0, 1, 2].map((a) => at(i + 2, a) - at(i, a)) as [number, number, number];
-    const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-    const length = Math.hypot(...n) || 1;
-    n.forEach((x, a) => (normals[i + a] = x / length));
-  }
+  for (let i = 0; i < t.length; i += 3) normals.set(normalOf(mesh, i), i);
   const vertices = p.length / 3;
   const open = new Map<number, number>();
   const out: number[] = [];

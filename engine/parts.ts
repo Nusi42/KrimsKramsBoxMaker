@@ -11,17 +11,22 @@ export interface Part {
   colour?: string;
 }
 
+/** Each part with those that lie in place on it. */
+export function grouped<T extends { inPlace?: boolean }>(parts: readonly T[]): T[][] {
+  const groups: T[][] = [];
+  for (const part of parts) {
+    if (part.inPlace) groups.at(-1)?.push(part);
+    else groups.push([part]);
+  }
+  return groups;
+}
+
 /** Room between two parts on the bed. */
 const SPACING = 8;
 
 /** The parts next to each other in rows, all standing on z = 0, around 0, 0. */
 export function layOut(parts: readonly Part[]): Part[] {
-  const groups: Part[][] = [];
-  for (const part of parts) {
-    if (part.inPlace) groups.at(-1)?.push(part);
-    else groups.push([part]);
-  }
-  const sized = groups.flatMap((group) => {
+  const sized = grouped(parts).flatMap((group) => {
     const first = group[0];
     if (!first || first.solid.isEmpty()) return [];
     const { min, max } = first.solid.boundingBox();

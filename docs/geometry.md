@@ -77,7 +77,7 @@ packages into `engine/fonts.ts`.
 
 A hole sits 8 from the edges of its grid unit, in the foot and in the plate,
 so that magnets meet. A foot gets one only where 0.4 of its bottom is left
-around it: full and half feet have room, quarter feet do not.
+around it: at a grid of 42 full and half feet have room, quarter feet do not.
 
 The usual magnet is 6 × 2; the hole is 6.5 wide. Ribbed holes hold a magnet
 without glue. Where a screw hole goes on above a magnet hole, two steps of one
@@ -95,7 +95,8 @@ slopes as asked for. A riser has no floor at all and lifts what stands in it.
 ## Baseplates
 
 A frame has no floor. Every other style stands on one, which grows where
-magnets, screw heads or weights need the room. Split plates are cut on the
+magnets, screw heads or weights need the room. A screw head goes in below a
+magnet in the same place, so their depths add up. Split plates are cut on the
 grid lines into pieces that fit the bed and are about equally large. Bow-tie
 keys go into pockets under the seams, where two bars cross.
 
@@ -109,7 +110,8 @@ stands only outside the cells, so bins keep their play.
 Corners are rounded only as far as the narrowest place of the edge allows, so
 that no socket is cut: over an edge of width _e_ up to
 ((_e_ + 4) × √2 − 4 − _t_) / (√2 − 1), which leaves _t_ = 1.2 of the edge at the
-corner, or all of a narrower one.
+corner, or all of a narrower one. A corner is never rounder than half the plate,
+and beside a cell that was left out no rounder than a socket.
 
 In some drawers the floor meets the sides in a hollow curve, like a silicone
 joint. A joint of radius _r_ reaches _r_ − √(_r_² − (_r_ − _z_)²) into the drawer at

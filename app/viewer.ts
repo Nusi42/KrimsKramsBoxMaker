@@ -1,5 +1,6 @@
 // Shows the parts: WebGL 2, drawn only when something changed.
-import type { Shown } from "./worker.ts";
+import { rgbOf } from "../engine/colour.ts";
+import type { Preview } from "./worker.ts";
 
 const VERTEX = `#version 300 es
 uniform mat4 view; uniform float nearer;
@@ -120,7 +121,7 @@ export class Viewer {
     for (const buffer of b.buffers) this.gl.deleteBuffer(buffer);
   }
 
-  show({ parts, edges }: Shown, pitch: number): void {
+  show({ parts, edges }: Preview, pitch: number): void {
     for (const d of this.drawn) {
       this.drop(d.faces);
       this.drop(d.lines);
@@ -359,8 +360,8 @@ function grid(half: number, pitch: number): Float32Array {
   return new Float32Array(out);
 }
 
-/** A colour of the style sheet, written `#rrggbb`. */
+/** A colour of the style sheet, written `#rrggbb`, for the graphics card. */
 function rgb(text: string): V3 {
-  const n = Number.parseInt(text.trim().slice(1), 16);
-  return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  const [r, g, b] = rgbOf(text.trim());
+  return [r / 255, g / 255, b / 255];
 }
