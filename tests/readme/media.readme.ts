@@ -113,3 +113,30 @@ test("baseplate", async ({ page }) => {
   await r.turn(130, 30, 12, 1500);
   r.save("baseplate");
 });
+
+test("cutlery", async ({ page }) => {
+  // 251.5 mm on each side: it holds full-size cutlery and fits a 256 mm print bed.
+  const r = await open(page, "kind=bin&width=6&depth=6&heightUnits=6");
+  const wall = (name: string) => page.getByRole("checkbox", { name });
+  await r.start();
+  await r.type(field(page, "columnsAt"), "55;110;165", 700);
+  await r.type(field(page, "rowsAt"), "155", 700);
+  for (const column of [1, 2, 3])
+    await r.click(wall(`Divider behind row 1, column ${column}`), 500);
+  await r.choose(field(page, "label"), "Full width", 500);
+  await r.type(field(page, "labelText"), "Knives;Forks;Spoons;Misc;Tea", 1200);
+  await r.turn(-110, 60, 12, 2200);
+  r.save("cutlery");
+});
+
+test("socks", async ({ page }) => {
+  const r = await open(page, "kind=bin&width=6&depth=4&heightUnits=10");
+  await r.start();
+  for (const hold of [250, 250, 500]) await r.click(more(page, "columns"), hold);
+  await r.click(more(page, "rows"), 700);
+  await r.choose(field(page, "label"), "Full width", 500);
+  await r.type(field(page, "labelText"), "Mon;Tue;Wed;Thu;Fri;Sat;Sun;Odd", 700);
+  await r.choose(field(page, "wallPattern"), "Honeycomb", 900);
+  await r.turn(-110, 50, 12, 2200);
+  r.save("socks");
+});

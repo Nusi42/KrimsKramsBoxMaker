@@ -47,6 +47,21 @@ and its shape is cut out.
 
 <img src="docs/media/holders.gif" alt="A bin becomes a holder for AA batteries, then for hex bits, SD cards and 18650 cells." width="100%">
 
+### The cutlery drawer
+
+Knives, forks and spoons need long slots; teaspoons do not. Type where the
+dividers go, click away the ones in the way, and write on the labels what is
+supposed to be where. At 6 × 6 units it fits a 256 mm print bed.
+
+<img src="docs/media/cutlery.gif" alt="A large bin is divided into three long slots and two short ones, labelled Knives, Forks, Spoons, Misc and Tea." width="100%">
+
+### The sock drawer
+
+Seven days, eight compartments. The eighth is for the odd ones, whose partners
+are surely coming back. Honeycomb walls let the air in.
+
+<img src="docs/media/socks.gif" alt="A deep bin is divided into eight compartments labelled Mon to Sun and Odd, and gets honeycomb walls." width="100%">
+
 ### Walls with holes, on purpose
 
 Honeycomb, Voronoi, star lattice, bricks and five more. They save filament,
