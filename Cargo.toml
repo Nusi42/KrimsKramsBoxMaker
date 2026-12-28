@@ -1,0 +1,10 @@
+[workspace]
+resolver = "2"
+members = ["app/src-tauri"]
+
+# The version, once: the installer takes it from the app's crate.
+# scripts/release/version.ps1 writes it, check-version holds it.
+[workspace.package]
+version = "0.1.0-dev"
+edition = "2021"
+license = "MIT"

@@ -1,0 +1,236 @@
+// The underside of a bin: its feet, and the holes for magnets and screws.
+import type { Design } from "./fields.ts";
+import {
+  centred,
+  clipRings,
+  insetAt,
+  OVER,
+  type Box2,
+  type Manifold,
+  type Shapes,
+  type Vec2,
+} from "./shapes.ts";
+import { BIN_RADIUS, FOOT, FOOT_HEIGHT, GAP, HOLE_FROM_EDGE, type Ring } from "./spec.ts";
+
+/** A stretch of one axis: a grid unit, or the part of one at the end. */
+export interface Unit {
+  from: number;
+  size: number;
+}
+
+/** The grid units of `count` along an axis, centred on 0; a part unit comes last or first. */
+export function unitsAlong(count: number, pitch: number, partFirst: boolean): Unit[] {
+  const whole = Math.floor(count + 1e-9);
+  const part = count - whole;
+  const sizes: number[] = Array.from({ length: whole }, () => pitch);
+  if (part > 1e-9) sizes.splice(partFirst ? 0 : whole, 0, part * pitch);
+  let from = (-count * pitch) / 2;
+  return sizes.map((size) => {
+    const unit = { from, size };
+    from += size;
+    return unit;
+  });
+}
+
+/** Units cut into halves or quarters. */
+export function subdivide(units: readonly Unit[], pitch: number, parts: number): Unit[] {
+  const size = pitch / parts;
+  return units.flatMap((u) =>
+    Array.from({ length: Math.max(1, Math.round(u.size / size)) }, (_, i) => ({
+      from: u.from + i * size,
+      size: Math.min(size, u.size),
+    })),
+  );
+}
+
+export interface BinUnits {
+  x: Unit[];
+  y: Unit[];
+}
+
+export const unitsOf = (d: Design): BinUnits => ({
+  x: unitsAlong(d.width, d.pitch, d.halfAt === "start"),
+  y: unitsAlong(d.depth, d.pitch, d.halfAt === "start"),
+});
+
+/** The outline of every foot at its widest. */
+export function feetOf(d: Design): Box2[] {
+  const units = unitsOf(d);
+  const parts = Number(d.feet);
+  const ys = subdivide(units.y, d.pitch, parts);
+  return subdivide(units.x, d.pitch, parts).flatMap((x) =>
+    ys.map((y) => ({
+      x0: x.from + GAP / 2,
+      x1: x.from + x.size - GAP / 2,
+      y0: y.from + GAP / 2,
+      y1: y.from + y.size - GAP / 2,
+    })),
+  );
+}
+
+/** The hollow of one foot of a lite base, up to `top`; its shell is `shell` thick on the slopes. */
+export function footHollow(s: Shapes, foot: Box2, shell: number, top: number): Manifold {
+  const away = shell * Math.SQRT2;
+  const rings: Ring[] = clipRings(FOOT, shell, FOOT_HEIGHT).map((r) => ({
+    z: r.z,
+    inset: r.inset + away,
+  }));
+  return s.loft(foot, BIN_RADIUS, [...rings, { z: top, inset: insetAt(FOOT, FOOT_HEIGHT) + away }]);
+}
+
+/** Where a magnet or screw sits: 8 mm from the edges of its grid unit, where a foot has room for it. */
+export function holePlaces(d: Design): [number, number][] {
+  const alongAxis = (units: readonly Unit[], partFirst: boolean): number[] =>
+    units.flatMap((u) => {
+      const near = u.from + HOLE_FROM_EDGE;
+      const far = u.from + u.size - HOLE_FROM_EDGE;
+      if (u.size >= d.pitch - 1e-6) return [near, far];
+      return [partFirst ? far : near];
+    });
+  const units = unitsOf(d);
+  const partFirst = d.halfAt === "start";
+  let xs = alongAxis(units.x, partFirst);
+  let ys = alongAxis(units.y, partFirst);
+  if (d.holesAtCornersOnly) {
+    const ends = (a: number[]) => [...new Set([Math.min(...a), Math.max(...a)])];
+    xs = ends(xs);
+    ys = ends(ys);
+  }
+  const radius = Math.max(
+    d.magnets === "none" ? 0 : d.magnetDiameter / 2,
+    d.screws ? d.screwDiameter / 2 : 0,
+  );
+  // The bottom of the foot must surround the hole.
+  const room = insetAt(FOOT, 0) + radius + 0.4;
+  const feet = feetOf(d);
+  const fits = ([x, y]: [number, number]) =>
+    feet.some((f) => x - f.x0 >= room && f.x1 - x >= room && y - f.y0 >= room && f.y1 - y >= room);
+  return xs.flatMap((x) => ys.map((y): [number, number] => [x, y])).filter(fits);
+}
+
+/** One layer of a print: the height of a step that a printer bridges. */
+const LAYER = 0.2;
+/** The floor under a closed or side-loaded magnet: two layers. */
+const CLOSED_FLOOR = 2 * LAYER;
+
+/** A round hole with ribs that hold a pressed-in magnet. */
+function ribbed(s: Shapes, r: number, z0: number, z1: number): Manifold {
+  const ribs = Array.from({ length: 8 }, (_, i) => {
+    const a = (i * Math.PI) / 4;
+    return s.cylinder(
+      Math.cos(a) * (r + 0.25),
+      Math.sin(a) * (r + 0.25),
+      z0 - 1,
+      z1 + 1,
+      0.55,
+      0.55,
+      16,
+    );
+  });
+  return s.cut(s.cylinder(0, 0, z0, z1, r), ribs);
+}
+
+/** What is cut from one foot for one magnet and screw, around 0, 0. `inward` points to the foot's middle. */
+function hole(s: Shapes, d: Design, inward: number): Manifold {
+  const r = d.magnetDiameter / 2;
+  const depth = d.magnetDepth;
+  const cuts: Manifold[] = [];
+  switch (d.magnets) {
+    case "none":
+      break;
+    case "glue":
+    case "press":
+      cuts.push(
+        d.magnets === "press" ? ribbed(s, r, -OVER, depth) : s.cylinder(0, 0, -OVER, depth, r),
+        // A bevel that leads the magnet in.
+        s.cylinder(0, 0, -OVER, 0.4, r + 0.4 + OVER, r),
+      );
+      if (d.magnetRelease) {
+        cuts.push(
+          s.slab(
+            {
+              x0: Math.min(0, inward * (r + 2.5)),
+              x1: Math.max(0, inward * (r + 2.5)),
+              y0: -1.5,
+              y1: 1.5,
+            },
+            1,
+            -OVER,
+            depth,
+          ),
+        );
+      }
+      break;
+    case "enclosed":
+      cuts.push(s.cylinder(0, 0, CLOSED_FLOOR, CLOSED_FLOOR + depth, r));
+      break;
+    case "side":
+      cuts.push(
+        s.cylinder(0, 0, CLOSED_FLOOR, CLOSED_FLOOR + depth, r),
+        s.box(
+          { x0: Math.min(0, -inward * 20), x1: Math.max(0, -inward * 20), y0: -r, y1: r },
+          CLOSED_FLOOR,
+          CLOSED_FLOOR + depth,
+        ),
+      );
+      break;
+  }
+  if (d.screws) {
+    const screw = d.screwDiameter / 2;
+    cuts.push(s.cylinder(0, 0, -OVER, d.screwDepth, screw));
+    if (d.bridging && (d.magnets === "glue" || d.magnets === "press")) {
+      // First a slot as wide as the screw across the whole hole, then a square:
+      // every edge the printer lays over air has two ends to rest on.
+      const slot = s
+        .cylinder(0, 0, depth - OVER, depth + LAYER, r)
+        .intersect(s.box({ x0: -r, x1: r, y0: -screw, y1: screw }, 0, depth + 1));
+      cuts.push(slot, s.box(centred(2 * screw, 2 * screw), depth, depth + 2 * LAYER));
+    }
+  }
+  return s.union(cuts);
+}
+
+/** An internal M15 × 1.5 thread from the bottom up. */
+function thread(s: Shapes, height: number): Manifold {
+  // A circle whose centre goes round once per pitch is a single-start thread.
+  // Only the centre moves, the points stay at their angle, so few are enough.
+  const pitch = 1.5;
+  const points = 40;
+  const steps = Math.ceil((height / pitch) * 12);
+  const layers = Array.from({ length: steps + 1 }, (_, i) => {
+    const up = (height + OVER) * (i / steps);
+    const turn = (up / pitch) * 2 * Math.PI;
+    const outline = Array.from({ length: points }, (_, j): Vec2 => {
+      const a = (j / points) * 2 * Math.PI;
+      return [0.42 * Math.cos(turn) + 7.3 * Math.cos(a), 0.42 * Math.sin(turn) + 7.3 * Math.sin(a)];
+    });
+    return { outline, z: up - OVER };
+  });
+  return s.stack(layers);
+}
+
+/** Everything cut into the underside of a standard base. `floorTop` is the level of the floor inside. */
+export function baseCuts(s: Shapes, d: Design, floorTop: number): Manifold[] {
+  const cuts: Manifold[] = [];
+  if (d.magnets !== "none" || d.screws) {
+    const byDirection = new Map([-1, 1].map((way) => [way, hole(s, d, way)]));
+    const units = unitsOf(d);
+    for (const [x, y] of holePlaces(d)) {
+      const unit = units.x.find((u) => x > u.from && x < u.from + u.size);
+      const inward = unit && x > unit.from + unit.size / 2 ? -1 : 1;
+      const cut = byDirection.get(inward);
+      if (cut) cuts.push(cut.translate([x, y, 0]));
+    }
+  }
+  if (d.thumbscrew && d.feet === "1") {
+    const height = Math.min(floorTop - 0.8, 6);
+    if (height > 1) {
+      const one = thread(s, height);
+      for (const f of feetOf(d)) {
+        if (f.x1 - f.x0 < 25 || f.y1 - f.y0 < 25) continue;
+        cuts.push(one.translate([(f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2, 0]));
+      }
+    }
+  }
+  return cuts;
+}

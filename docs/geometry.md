@@ -1,0 +1,75 @@
+# Geometry
+
+What the parts measure and why. The numbers live once, in `engine/spec.ts`;
+this page says how they fit together. All lengths are millimetres.
+
+## Sources
+
+Gridfinity is an invention of Zack Freedman. The dimensions here follow the
+community's [specification](https://gridfinity.xyz/specification/).
+
+## Grid
+
+| What                     | Size                                           |
+| ------------------------ | ---------------------------------------------- |
+| Grid unit                | 42 × 42                                        |
+| Height unit              | 7                                              |
+| Gap between bin and grid | 0.5 in total, so one unit is 41.5 wide outside |
+| Corner radius            | 3.75 for a bin, 4 for a baseplate cell         |
+
+A bin of `n` height units is `n × 7` high without its stacking lip. The lip
+adds 3.8. **Height is** offers three other ways to give the height; they end
+in the same measure (`binSize` in `engine/bin.ts`).
+
+## The three profiles
+
+Foot, socket and lip are the same shape three times: a 45° slope, a straight
+piece, a 45° slope. "Inset" is how far the outline lies inside the widest one.
+
+| Foot of a bin |       | Socket of a plate |       | Stacking lip |       |
+| ------------- | ----- | ----------------- | ----- | ------------ | ----- |
+| height        | inset | height            | inset | height       | inset |
+| 0             | 2.95  | 0                 | 2.85  | 0            | 2.6   |
+| 0.8           | 2.15  | 0.7               | 2.15  | 0.7          | 1.9   |
+| 2.6           | 2.15  | 2.5               | 2.15  | 2.5          | 1.9   |
+| 4.75          | 0     | 4.65              | 0     | 4.4          | 0     |
+
+The lip would end in a knife edge at 4.4; it is cut off at 3.8, where it is
+still 0.6 wide. Below the body's top it goes on straight for 1.2 and then
+slopes back to the wall at 45°, so it prints without supports. The slim lip
+leaves out its lowest slope for a wider opening.
+
+`engine/fit.test.ts` puts the parts into each other and measures what they
+share: nothing where they belong, something as soon as they are moved.
+
+## Magnets and screws
+
+A hole sits 8 from the edges of its grid unit, in the foot and in the plate,
+so that magnets meet. A foot gets one only where 0.4 of its bottom is left
+around it: full and half feet have room, quarter feet do not.
+
+The usual magnet is 6 × 2; the hole is 6.5 wide. Ribbed holes hold a magnet
+without glue. Where a screw hole goes on above a magnet hole, two steps of one
+layer (0.2) each give the printer edges to bridge between.
+
+The thumbscrew thread is M15 × 1.5: a circle whose centre goes round once per
+pitch.
+
+## Lite base and riser
+
+The feet of a lite base are hollow. Their shell is measured across the slope,
+so the inside is moved in by the shell times √2 and stays as thick on the
+slopes as asked for. A riser has no floor at all and lifts what stands in it.
+
+## Baseplates
+
+A frame has no floor. Every other style stands on one, which grows where
+magnets, screw heads or weights need the room. Split plates are cut on the
+grid lines into pieces that fit the bed and are about equally large. Bow-tie
+keys go into pockets under the seams, where two bars cross.
+
+## Files
+
+3MF, STL and OBJ hold triangles, STEP holds the same body with its flat faces
+joined. Round corners are 12 straight pieces per quarter. Every kind of design
+is checked to be one closed body (`engine/solid.test.ts`).

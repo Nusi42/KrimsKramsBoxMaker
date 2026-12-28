@@ -1,0 +1,259 @@
+// The built page, opened from disk like the offline file.
+import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { pathToFileURL } from "node:url";
+import { writeStl } from "../engine/stl.ts";
+
+const FILE = pathToFileURL("dist/index.html").href;
+
+const ready = (page: Page) => page.waitForFunction(() => document.body.dataset.ready === "true");
+
+async function open(page: Page, hash = ""): Promise<string[]> {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(FILE + hash);
+  await ready(page);
+  return errors;
+}
+
+/** Saves and gives the file's name and content. */
+async function saved(page: Page): Promise<{ name: string; bytes: Buffer }> {
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Save", exact: true }).click(),
+  ]);
+  return { name: download.suggestedFilename(), bytes: readFileSync(await download.path()) };
+}
+
+const triangles = (stl: Buffer) => stl.readUInt32LE(80);
+const facts = (page: Page) => page.locator("#facts");
+
+/** How many pixels of the 3D view are not the background. */
+const painted = (page: Page) =>
+  page.evaluate(async () => {
+    const view = document.querySelector<HTMLCanvasElement>("#view");
+    if (!view) return 0;
+    window.dispatchEvent(new Event("resize"));
+    const copy = document.createElement("canvas");
+    copy.width = view.width;
+    copy.height = view.height;
+    const to = copy.getContext("2d");
+    // The drawing is only there in the frame that made it.
+    view.dispatchEvent(new KeyboardEvent("keydown", { key: "+" }));
+    await new Promise((done) => {
+      requestAnimationFrame(done);
+    });
+    to?.drawImage(view, 0, 0);
+    const data = to?.getImageData(0, 0, copy.width, copy.height).data ?? [];
+    let n = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i] !== 0) n++;
+    return n;
+  });
+
+test("the page builds a bin, shows it and saves it, from a file and without a network", async ({
+  page,
+  context,
+}) => {
+  await context.setOffline(true);
+  const errors = await open(page);
+  await expect(facts(page)).toContainText("Outside 83.5 × 83.5 × 45.8 mm, 1 part");
+  expect(await painted(page)).toBeGreaterThan(50_000);
+  const threemf = await saved(page);
+  expect(threemf.name).toBe("bin-2x2x6.3mf");
+  expect(threemf.bytes.subarray(0, 2).toString()).toBe("PK");
+  await page.getByLabel("File format").selectOption("stl");
+  const stl = await saved(page);
+  expect(stl.name).toBe("bin-2x2x6.stl");
+  expect(stl.bytes.length).toBe(84 + 50 * triangles(stl.bytes));
+  expect(errors).toEqual([]);
+});
+
+test("a height in inches is taken, shown and built", async ({ page }) => {
+  await open(page);
+  await page.getByLabel("Height is").selectOption("total");
+  await page.getByLabel("Unit of length").selectOption("in");
+  const height = page.locator("#field-height");
+  await height.fill("2 1/2");
+  await height.press("Enter");
+  await expect(facts(page)).toContainText("× 2.5 in");
+  await height.fill("50 mm");
+  await height.press("Enter");
+  await expect(height).toHaveValue("1.9685");
+  await height.fill("tall");
+  await height.press("Enter");
+  await expect(height).toHaveAttribute("aria-invalid", "true");
+  await expect(facts(page)).toContainText("× 1.9685 in");
+});
+
+test("settings show only where they count, and undo takes steps back", async ({ page }) => {
+  await open(page);
+  await expect(page.locator("#field-holeSize")).toBeHidden();
+  await page.locator("#field-interior").selectOption("holes");
+  await expect(page.locator("#field-holeSize")).toBeVisible();
+  await page.getByLabel("Holes to fit").selectOption({ label: "18650 cell" });
+  await expect(page.locator("#field-holeSize")).toHaveValue("18.6");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator("#field-interior")).toHaveValue("compartments");
+  await page.getByRole("button", { name: "Redo" }).click();
+  await expect(page.locator("#field-interior")).toHaveValue("holes");
+});
+
+test("a click on a divider opens it, by mouse and by keyboard", async ({ page }) => {
+  await open(page, "#kind=bin&columns=2&rows=2");
+  const wall = page.getByRole("checkbox", { name: "Divider right of column 1, row 1" });
+  await expect(wall).toBeChecked();
+  await wall.locator(".grab").click({ force: true });
+  await expect(wall).not.toBeChecked();
+  await wall.focus();
+  await page.keyboard.press("Space");
+  await expect(wall).toBeChecked();
+  await expect(wall).toBeFocused();
+});
+
+test("the work is there again after a reload, and a link brings a design", async ({ page }) => {
+  await open(page, "#kind=baseplate&width=4");
+  await expect(facts(page)).toContainText("Outside 168 × 84 mm");
+  expect(page.url()).not.toContain("#");
+  await page.getByRole("button", { name: "more", exact: false }).first().click();
+  await expect(facts(page)).toContainText("Outside 189 × 84 mm");
+  await page.reload();
+  await ready(page);
+  await expect(facts(page)).toContainText("Outside 189 × 84 mm");
+});
+
+test("a model from an STL file is cut out of a solid bin", async ({ page }) => {
+  await open(page, "#kind=bin&interior=solid");
+  await page.getByLabel("File format").selectOption("stl");
+  const before = triangles((await saved(page)).bytes);
+  // A pyramid with a square foot.
+  const positions = new Float32Array([-10, -10, 0, 10, -10, 0, 10, 10, 0, -10, 10, 0, 0, 0, 20]);
+  const index = new Uint32Array([0, 2, 1, 0, 3, 2, 0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4]);
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.locator("#pick-model").click(),
+  ]);
+  await chooser.setFiles({
+    name: "pyramid.stl",
+    mimeType: "model/stl",
+    buffer: Buffer.from(writeStl([{ positions, triangles: index }])),
+  });
+  await expect(page.getByText("pyramid.stl")).toBeVisible();
+  await ready(page);
+  expect(triangles((await saved(page)).bytes)).toBeGreaterThan(before);
+});
+
+test("bins are pulled open in the drawer plan, moved, edited and saved together", async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  await page.getByLabel("Drawer: inside width").fill("170");
+  await page.getByLabel("Drawer: inside width").press("Enter");
+  await page.getByLabel("Drawer: inside depth").fill("90");
+  await page.getByLabel("Drawer: inside depth").press("Enter");
+  const cells = page.locator(".plan .socket");
+  await expect(cells).toHaveCount(8);
+  const pull = async (from: number, to: number) => {
+    const a = await cells.nth(from).boundingBox();
+    const b = await cells.nth(to).boundingBox();
+    if (!a || !b) throw new Error("no cell");
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 });
+    await page.mouse.up();
+  };
+  // Cells count from the front left.
+  await pull(0, 1);
+  const first = page.getByRole("button", { name: "Bin 2×1×6 at column 1, row 1" });
+  await expect(first).toBeVisible();
+  await pull(0, 6);
+  await expect(page.getByRole("button", { name: "Bin 2×1×6 at column 3, row 2" })).toBeVisible();
+  await page.getByRole("button", { name: "Copy the chosen bin" }).click();
+  await expect(page.locator("#plan-list")).toContainText("2 × bin-2x1x6");
+
+  await page.locator(".plan .item").first().dblclick();
+  await expect(page.getByText("belongs to the drawer plan")).toBeVisible();
+  await page.locator("#field-heightUnits").fill("3");
+  await page.locator("#field-heightUnits").press("Enter");
+  await page.getByRole("button", { name: "Back to the plan" }).click();
+  await expect(page.locator("#plan-list li")).toHaveCount(3);
+
+  const all = await saved(page);
+  expect(all.name).toBe("drawer-plan.zip");
+  for (const name of ["1x-baseplate.3mf", "1x-bin-2x1x6.3mf", "1x-bin-2x1x3.3mf"]) {
+    expect(all.bytes.includes(name)).toBe(true);
+  }
+});
+
+test("a design is kept as a file and opened again; other files are refused", async ({ page }) => {
+  await open(page, "#kind=cabinet&drawers=3");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Keep…" }).click(),
+  ]);
+  const path = await download.path();
+  await page.getByRole("button", { name: "Bin", exact: true }).click();
+  const pick = async (files: Parameters<Awaited<ReturnType<typeof choose>>["setFiles"]>[0]) =>
+    (await choose()).setFiles(files);
+  const choose = async () => {
+    const [c] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      page.getByRole("button", { name: "Open…" }).click(),
+    ]);
+    return c;
+  };
+  await pick(path);
+  await expect(page.locator("#field-drawers")).toHaveValue("3");
+  await pick({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("[1]") });
+  await expect(page.getByRole("alert")).toContainText("holds no design");
+});
+
+test("the colours follow the choice", async ({ page }) => {
+  await open(page);
+  await page.getByLabel("Colours").selectOption("dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("the version and the licences of what is inside are in the page", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "About" }).click();
+  await expect(page.getByText(/^Version \d+\.\d+\.\d+/)).toBeVisible();
+  await page.getByText("Manifold, the geometry library").click();
+  await expect(page.getByText("Apache License", { exact: false }).first()).toBeVisible();
+});
+
+test("the website works again without a network once it was open", async ({ page, context }) => {
+  const types: Record<string, string> = {
+    html: "text/html",
+    js: "text/javascript",
+    svg: "image/svg+xml",
+    webmanifest: "application/manifest+json",
+  };
+  const server = createServer((request, response) => {
+    const name = (request.url ?? "/")
+      .replace(/[?#].*/, "")
+      .replace(/^\/$/, "/index.html")
+      .slice(1);
+    const type = types[name.split(".").at(-1) ?? ""];
+    if (!type || !/^[\w.]+$/.test(name)) response.writeHead(404).end();
+    else response.writeHead(200, { "Content-Type": type }).end(readFileSync(`dist/${name}`));
+  });
+  await new Promise<void>((done) => {
+    server.listen(0, "127.0.0.1", done);
+  });
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+  try {
+    await page.goto(url);
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+  await context.setOffline(true);
+  await page.goto(url);
+  await ready(page);
+  await expect(facts(page)).toContainText("Outside");
+});

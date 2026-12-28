@@ -1,0 +1,53 @@
+// Small helpers to make and find elements.
+
+type Attributes = Record<string, string | number | boolean | undefined>;
+
+function dress<E extends Element>(e: E, attributes: Attributes, children: (Node | string)[]): E {
+  for (const [key, value] of Object.entries(attributes)) {
+    if (value === undefined || value === false) continue;
+    e.setAttribute(key, value === true ? "" : String(value));
+  }
+  e.append(...children);
+  return e;
+}
+
+export const h = <K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attributes: Attributes = {},
+  ...children: (Node | string)[]
+): HTMLElementTagNameMap[K] => dress(document.createElement(tag), attributes, children);
+
+export const svg = <K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attributes: Attributes = {},
+  ...children: (Node | string)[]
+): SVGElementTagNameMap[K] =>
+  dress(document.createElementNS("http://www.w3.org/2000/svg", tag), attributes, children);
+
+/** The element of the page with this id. */
+export function byId<E extends HTMLElement>(id: string, type: abstract new () => E): E {
+  const found = document.getElementById(id);
+  if (!(found instanceof type)) throw new Error(`the page has no ${id}`);
+  return found;
+}
+
+/** Makes a drawn shape work like a checkbox, with the mouse and the keyboard. */
+export function toggles(
+  shape: SVGElement,
+  label: string,
+  on: boolean,
+  flip: () => void,
+): SVGElement {
+  dress(
+    shape,
+    { role: "checkbox", tabindex: 0, "aria-label": label, "aria-checked": String(on) },
+    [],
+  );
+  shape.addEventListener("click", flip);
+  shape.addEventListener("keydown", (e) => {
+    if (e.key !== " " && e.key !== "Enter") return;
+    e.preventDefault();
+    flip();
+  });
+  return shape;
+}

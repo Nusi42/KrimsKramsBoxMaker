@@ -1,0 +1,54 @@
+// What a design is made of: solids with names, laid out side by side.
+import type { Manifold } from "./shapes.ts";
+
+export interface Part {
+  /** Names the part in the list and in the exported files. */
+  name: string;
+  solid: Manifold;
+  /** Belongs exactly where it is on the part before it, such as the letters on a label. */
+  inPlace?: boolean;
+}
+
+/** Room between two parts on the bed. */
+const SPACING = 8;
+
+/** The parts next to each other in rows, all standing on z = 0, around 0, 0. */
+export function layOut(parts: readonly Part[]): Part[] {
+  const groups: Part[][] = [];
+  for (const part of parts) {
+    if (part.inPlace) groups.at(-1)?.push(part);
+    else groups.push([part]);
+  }
+  const sized = groups.flatMap((group) => {
+    const first = group[0];
+    if (!first || first.solid.isEmpty()) return [];
+    const { min, max } = first.solid.boundingBox();
+    return [{ group, min, wide: max[0] - min[0], deep: max[1] - min[1] }];
+  });
+  // Rows about as wide as everything together is deep.
+  const area = sized.reduce((sum, g) => sum + (g.wide + SPACING) * (g.deep + SPACING), 0);
+  const widest = Math.max(0, ...sized.map((g) => g.wide));
+  const limit = Math.max(widest, Math.sqrt(area) * 1.3);
+  let x = 0;
+  let y = 0;
+  let rowDepth = 0;
+  const placed = sized.map((g) => {
+    if (x > 0 && x + g.wide > limit) {
+      x = 0;
+      y += rowDepth + SPACING;
+      rowDepth = 0;
+    }
+    const at = { x, y };
+    x += g.wide + SPACING;
+    rowDepth = Math.max(rowDepth, g.deep);
+    return { ...g, at };
+  });
+  const right = Math.max(0, ...placed.map((g) => g.at.x + g.wide));
+  const back = Math.max(0, ...placed.map((g) => g.at.y + g.deep));
+  return placed.flatMap(({ group, min, at }) =>
+    group.map((part) => ({
+      ...part,
+      solid: part.solid.translate([at.x - min[0] - right / 2, at.y - min[1] - back / 2, -min[2]]),
+    })),
+  );
+}

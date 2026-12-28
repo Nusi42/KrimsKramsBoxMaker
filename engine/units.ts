@@ -1,0 +1,43 @@
+// Lengths: the design always holds millimetres; the page shows and reads
+// millimetres or inches.
+
+export type LengthUnit = "mm" | "in";
+
+export const MM_PER_INCH = 25.4;
+
+const FACTORS: Record<string, number> = {
+  mm: 1,
+  cm: 10,
+  in: MM_PER_INCH,
+  inch: MM_PER_INCH,
+  inches: MM_PER_INCH,
+  '"': MM_PER_INCH,
+  "″": MM_PER_INCH,
+};
+
+/**
+ * Reads a length as someone types it, in millimetres: `12.5`, `12,5 mm`, `3/4"`,
+ * `1 1/2 in`, `4 cm`. A bare number is in `unit`. Undefined when it is not a length.
+ */
+export function parseLength(text: string, unit: LengthUnit): number | undefined {
+  const m =
+    /^(-?)(?:(\d+)[\s-]+)?(\d*[.,]?\d+|\d+[.,])(?:\s*\/\s*(\d+))?\s*(mm|cm|inches|inch|in|"|″)?$/i.exec(
+      text.trim(),
+    );
+  if (!m) return undefined;
+  const [, sign, whole, number = "", under, suffix] = m;
+  // "1 5" is no length; "1 1/2" is.
+  if (whole !== undefined && under === undefined) return undefined;
+  const top = Number(number.replace(",", "."));
+  const value = Number(whole ?? 0) + top / Number(under ?? 1);
+  const mm = value * (FACTORS[(suffix ?? unit).toLowerCase()] ?? 1);
+  if (!Number.isFinite(mm)) return undefined;
+  return sign === "-" ? -mm : mm;
+}
+
+/** A length without its unit, rounded to what a printer can tell apart. */
+export function formatLength(mm: number, unit: LengthUnit): string {
+  return unit === "mm"
+    ? String(Number(mm.toFixed(2)))
+    : String(Number((mm / MM_PER_INCH).toFixed(4)));
+}

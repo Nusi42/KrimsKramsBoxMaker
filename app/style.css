@@ -1,0 +1,403 @@
+/* All styling. Colours are named here once; the 3D view reads its own from here too. */
+:root {
+  color-scheme: light;
+  --back: #f4f2ee;
+  --panel: #ffffff;
+  --field: #f0ede8;
+  --line: #d9d4cb;
+  --text: #22252a;
+  --soft: #646a73;
+  --accent: #b94e17;
+  --on-accent: #ffffff;
+  --wrong: #b3261e;
+  --part: #e8743b;
+  --part-second: #f7f5f0;
+  --part-edge: #5a2710;
+  --bed-line: #cdc8be;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --back: #17191d;
+  --panel: #1f2227;
+  --field: #2a2e35;
+  --line: #383d46;
+  --text: #e8e6e2;
+  --soft: #a0a7b1;
+  --accent: #f08a50;
+  --on-accent: #1b1007;
+  --wrong: #ff8a80;
+  --part: #e8743b;
+  --part-second: #f7f5f0;
+  --part-edge: #3a1808;
+  --bed-line: #343941;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  font:
+    14px/1.4 system-ui,
+    sans-serif;
+  background: var(--back);
+  color: var(--text);
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  min-height: 30px;
+  padding: 3px 9px;
+}
+button,
+select,
+summary,
+input[type="checkbox"] {
+  cursor: pointer;
+}
+button:hover:enabled,
+select:hover {
+  border-color: var(--accent);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button.main,
+nav button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  padding: 8px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+h1 {
+  font-size: 18px;
+  margin: 0;
+}
+nav,
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tools {
+  margin-left: auto;
+}
+main {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  min-height: 0;
+}
+#settings {
+  overflow-y: auto;
+  /* The bar has its place, so nothing shifts when a group opens. */
+  scrollbar-gutter: stable;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  padding: 10px 6px 30px 14px;
+}
+.group {
+  border-top: 1px solid var(--line);
+}
+.group summary {
+  font-weight: 600;
+  padding: 9px 0;
+}
+.rows {
+  display: grid;
+  gap: 9px;
+  padding-bottom: 12px;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  align-items: center;
+  gap: 3px 10px;
+}
+.row.wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+.row.start {
+  padding-bottom: 10px;
+}
+.row > select,
+.row.wide > input,
+.row > button {
+  width: 100%;
+}
+.row > button {
+  grid-column: 1 / -1;
+}
+.help {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--soft);
+  font-size: 12px;
+}
+input[type="checkbox"] {
+  justify-self: end;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  accent-color: var(--accent);
+}
+input[aria-invalid] {
+  border-color: var(--wrong);
+  outline-color: var(--wrong);
+}
+span.number {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.number input {
+  width: 100%;
+  min-width: 0;
+  text-align: right;
+}
+.number button {
+  flex: 0 0 30px;
+  padding: 0;
+}
+.steps input {
+  text-align: center;
+}
+.unit {
+  flex: 0 0 24px;
+  color: var(--soft);
+}
+.editor svg {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+}
+.editor .outline {
+  fill: var(--field);
+  stroke: var(--soft);
+  stroke-width: 1.4;
+}
+.wall,
+.cell {
+  cursor: pointer;
+}
+.wall .grab {
+  stroke: transparent;
+  stroke-width: 10;
+}
+.wall .ink {
+  stroke: var(--line);
+  stroke-width: 1.6;
+  stroke-dasharray: 3 3;
+}
+.wall[aria-checked="true"] .ink {
+  stroke: var(--accent);
+  stroke-width: 2.6;
+  stroke-dasharray: none;
+}
+.wall:hover .grab {
+  stroke: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.cell {
+  fill: transparent;
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+.cell[aria-checked="true"] {
+  fill: var(--accent);
+}
+.cell:hover {
+  stroke: var(--accent);
+}
+#stage {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+}
+#editing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+}
+#model,
+#plan {
+  grid-row: 2;
+  position: relative;
+  min-height: 0;
+}
+#view {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+#view:active {
+  cursor: grabbing;
+}
+#looks {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 6px;
+}
+#plan {
+  padding: 12px;
+}
+#plan .hint {
+  position: absolute;
+  inset: 45% 0 auto;
+  text-align: center;
+  color: var(--soft);
+  pointer-events: none;
+}
+svg.plan {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+.plan .drawer {
+  fill: var(--panel);
+  stroke: var(--soft);
+  stroke-width: 1.5;
+}
+.plan .socket {
+  fill: var(--field);
+}
+.plan .ghost {
+  fill: color-mix(in srgb, var(--accent) 35%, transparent);
+  stroke: var(--accent);
+}
+.plan .item {
+  cursor: move;
+}
+.plan .item rect {
+  fill: var(--part);
+  stroke: var(--part-edge);
+}
+.plan .item text {
+  fill: #1b1007;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.plan .item.chosen rect {
+  stroke: var(--text);
+  stroke-width: 3;
+}
+.plan .wrong rect,
+.plan .ghost.wrong {
+  fill: color-mix(in srgb, var(--wrong) 55%, transparent);
+  stroke: var(--wrong);
+}
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+footer {
+  grid-row: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 10px 14px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+#facts {
+  /* Two lines, so the view keeps its size whatever is written here. */
+  min-height: 2.8em;
+}
+#notes {
+  grid-column: 1 / -1;
+  order: 3;
+  margin: 0;
+  padding-left: 18px;
+}
+#notes:empty {
+  display: none;
+}
+#notes .failed {
+  color: var(--wrong);
+}
+.export {
+  display: flex;
+  gap: 6px;
+}
+dialog {
+  max-width: 640px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+dialog a {
+  color: var(--accent);
+}
+dialog pre {
+  max-height: 220px;
+  overflow: auto;
+  font-size: 11px;
+  white-space: pre-wrap;
+}
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 90px;
+  translate: -50% 0;
+  max-width: 90vw;
+  padding: 9px 16px;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--back);
+}
+/* A phone: the preview on top, the settings below it. */
+@media (max-width: 760px) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 46dvh minmax(0, 1fr);
+  }
+  #stage {
+    order: -1;
+  }
+  #settings {
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  .tools {
+    margin-left: 0;
+  }
+}

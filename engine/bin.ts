@@ -1,0 +1,626 @@
+// A bin: the outer body, minus the room inside, minus the openings. Its middle
+// is at 0, 0, it stands on z = 0 and its front looks towards -y.
+import { baseCuts, feetOf, footHollow, holePlaces } from "./base.ts";
+import {
+  blocks,
+  boxOf,
+  crosswise,
+  makeGrid,
+  runs,
+  span,
+  upright,
+  type Grid,
+  type Run,
+} from "./compartments.ts";
+import { applies, anyCut, type Design } from "./fields.ts";
+import { dropInLid } from "./lid.ts";
+import type { Part } from "./parts.ts";
+import { openings, type PatternOptions } from "./patterns.ts";
+import {
+  centred,
+  clipRings,
+  insetAt,
+  OVER,
+  SIDES,
+  type Box2,
+  type Manifold,
+  type Shapes,
+  type Side,
+  type Vec2,
+} from "./shapes.ts";
+import {
+  BIN_RADIUS,
+  FOOT,
+  FOOT_HEIGHT,
+  GAP,
+  LIP,
+  LIP_HEIGHT,
+  LIP_SUPPORT,
+  type Ring,
+} from "./spec.ts";
+import { textSection } from "./text.ts";
+
+/** Raised letters stand this high, engraved ones go this deep. */
+const TEXT_HEIGHT = 0.4;
+/** A shell thinner than this does not hold as a foot. */
+const MIN_SHELL = 0.8;
+/** Radius of a compartment's corners at a divider. */
+const CORNER = 2.8;
+/** The sliding lid: how far its groove reaches into the wall, and the bars above and below it. */
+const GROOVE = 1.4;
+const GROOVE_COVER = 0.8;
+const GROOVE_BED = 1;
+/** Removable dividers: how far a slot grips, the bars beside it, and the play. */
+const SLOT_GRIP = 1.6;
+const SLOT_BAR = 1.2;
+const SLOT_PLAY = 0.3;
+/** The thinnest floor left under a hole. */
+const HOLE_FLOOR = 0.8;
+
+/** The measures of a bin that its parts share. */
+export interface BinSize {
+  outer: Box2;
+  /** The floor inside. */
+  floor: number;
+  /** The top of the body: where the stacking lip begins. */
+  body: number;
+  /** The top of everything. */
+  top: number;
+  /** Everything inside stays below this: the body's top, or the sliding lid. */
+  roof: number;
+  /** How far the wall's upper edge, thickened for the lip, reaches in. */
+  rim: number;
+  /** Where that thickening begins. */
+  rimFrom: number;
+  /** The inside of the walls and the lip. */
+  inside: Ring[];
+}
+
+export function binSize(d: Design): BinSize {
+  const outer = centred(d.width * d.pitch - GAP, d.depth * d.pitch - GAP);
+  const shell = Math.max(MIN_SHELL, d.wall);
+  const floor =
+    d.base === "flat" ? d.floor : FOOT_HEIGHT + (d.base === "standard" ? d.floor : shell);
+  const lipHeight = d.lip === "none" ? 0 : LIP_HEIGHT;
+  const wanted = {
+    units: d.heightUnits * d.unitHeight,
+    body: d.height,
+    total: d.height - lipHeight,
+    inside: d.height + floor,
+  }[d.heightMode];
+  const snapped =
+    d.heightMode !== "units" && d.heightSnap
+      ? Math.ceil(wanted / d.unitHeight - 1e-9) * d.unitHeight
+      : wanted;
+  // Something of a bin is always left above the floor.
+  const body = Math.max(snapped, floor + 1);
+
+  const sliding = d.lid === "sliding";
+  const lipInset = d.lip === "slim" ? 1.9 : 2.6;
+  const rim = d.lip === "none" && !sliding ? d.wall : Math.max(d.wall, sliding ? 2.6 : lipInset);
+  const lidRoom = sliding ? GROOVE_COVER + d.lidThickness : 0;
+  const straight = sliding ? lidRoom + GROOVE_BED : LIP_SUPPORT;
+  const rimFrom = rim > d.wall ? body - straight - (rim - d.wall) : body;
+  const inside: Ring[] = [
+    { z: Math.min(0, rimFrom), inset: d.wall },
+    { z: rimFrom, inset: d.wall },
+    { z: rimFrom + (rim - d.wall), inset: rim },
+    { z: body, inset: rim },
+    ...(d.lip === "none"
+      ? [{ z: body + 1, inset: rim }]
+      : LIP.map((r) => ({ z: r.z + body, inset: Math.min(r.inset, lipInset) }))),
+  ];
+  return { outer, floor, body, top: body + lipHeight, roof: body - lidRoom, rim, rimFrom, inside };
+}
+
+const inset = (b: Box2, by: number): Box2 => ({
+  x0: b.x0 + by,
+  x1: b.x1 - by,
+  y0: b.y0 + by,
+  y1: b.y1 - by,
+});
+const cornerRadius = (d: Design) => Math.max(0.3, Math.min(CORNER, BIN_RADIUS - d.wall));
+
+/** The side of the outline a wall stands on, and its ends along it. */
+function wallOf(b: Box2, side: Side): { at: number; from: number; to: number } {
+  switch (side) {
+    case "front":
+      return { at: b.y0, from: b.x0, to: b.x1 };
+    case "back":
+      return { at: b.y1, from: b.x0, to: b.x1 };
+    case "left":
+      return { at: b.x0, from: b.y0, to: b.y1 };
+    case "right":
+      return { at: b.x1, from: b.y0, to: b.y1 };
+  }
+}
+
+/** The solid outside, without any room in it. */
+function body(s: Shapes, d: Design, m: BinSize): Manifold {
+  if (d.base === "flat") {
+    return s.loft(m.outer, BIN_RADIUS, [
+      { z: 0, inset: 0.4 },
+      { z: 0.4, inset: 0 },
+      { z: m.top, inset: 0 },
+    ]);
+  }
+  return s.union([
+    s.slab(m.outer, BIN_RADIUS, FOOT_HEIGHT, m.top),
+    ...feetOf(d).map((f) => s.loft(f, BIN_RADIUS, FOOT)),
+  ]);
+}
+
+/** Room for a rectangle of cells, its lower edge rounded. */
+function hollow(s: Shapes, d: Design, m: BinSize, b: Box2): Manifold {
+  const r = cornerRadius(d);
+  const solidFloor = d.base === "standard" || d.base === "flat";
+  const edge = solidFloor
+    ? Math.min(d.floorEdge, (b.x1 - b.x0) / 2.5, (b.y1 - b.y0) / 2.5, (m.roof - m.floor) / 2)
+    : 0;
+  const steps = edge > 0.05 ? 10 : 0;
+  const rings: Ring[] = Array.from({ length: steps }, (_, i) => {
+    const a = ((i / steps) * Math.PI) / 2;
+    return { z: m.floor + edge * (1 - Math.cos(a)), inset: edge * (1 - Math.sin(a)) };
+  });
+  return s.loft(b, Math.max(r, edge), [
+    ...rings,
+    { z: m.floor + edge, inset: 0 },
+    { z: m.top + 1, inset: 0 },
+  ]);
+}
+
+/** The place of a run of cells against its wall. */
+function runPlace(
+  g: Grid,
+  side: Side,
+  run: Run,
+): { at: number; from: number; to: number; depth: number; outer: boolean } {
+  const across = side === "front" || side === "back";
+  const [near, far] = span(across ? g.y : g.x, run.at, run.at);
+  const [from, to] = span(across ? g.x : g.y, run.from, run.to);
+  const high = side === "back" || side === "right";
+  const lanes = across ? g.rows : g.cols;
+  return {
+    at: high ? far : near,
+    from,
+    to,
+    depth: far - near,
+    outer: run.at === (high ? lanes - 1 : 0),
+  };
+}
+
+/** The scoops along the front of every compartment, as what is left standing. */
+function scoops(s: Shapes, d: Design, m: BinSize, g: Grid): Manifold[] {
+  return runs(g, "front").flatMap((run) => {
+    const p = runPlace(g, "front", run);
+    // At the outer wall the scoop ends under the lip's edge, not behind it.
+    const lead = p.outer ? m.rim - d.wall : 0;
+    const top = p.outer ? m.roof : m.roof - d.dividerDrop;
+    const r = Math.min(d.scoopRadius, p.depth - lead - 1, m.roof - d.dividerDrop - m.floor - 0.5);
+    if (r <= 0.5) return [];
+    const arc = Array.from({ length: 25 }, (_, i): Vec2 => {
+      const a = Math.PI * 1.5 - (i / 24) * (Math.PI / 2);
+      return [lead + r + r * Math.cos(a), m.floor + r + r * Math.sin(a)];
+    });
+    const profile: Vec2[] = [
+      [-OVER, m.floor - OVER],
+      [lead + r, m.floor - OVER],
+      ...arc,
+      ...(lead > 0 ? [[lead, top] as Vec2] : []),
+      [-OVER, lead > 0 ? top : m.floor + r],
+    ];
+    return [s.along("front", p.at, p.from - OVER, p.to + OVER, profile)];
+  });
+}
+
+interface Label {
+  ledge: Manifold;
+  /** The middle of the text, and the room it has. */
+  x: number;
+  y: number;
+  z: number;
+  width: number;
+  height: number;
+}
+
+function labels(s: Shapes, d: Design, m: BinSize, g: Grid): Label[] {
+  const raised = d.labelText !== "" && d.labelStyle !== "engraved" ? TEXT_HEIGHT : 0;
+  return runs(g, "back").flatMap((run) => {
+    const p = runPlace(g, "back", run);
+    if (d.labelRows === "back" && !p.outer) return [];
+    const lead = p.outer ? m.rim - d.wall : 0;
+    const deep = Math.min(lead + d.labelDepth, p.depth * 0.8);
+    const top = (p.outer ? m.roof : m.roof - d.dividerDrop) - raised;
+    const room = p.to - p.from;
+    const wide = d.label === "full" ? room : Math.min(d.labelWidth, room);
+    const from =
+      d.label === "right"
+        ? p.to - wide
+        : d.label === "center"
+          ? (p.from + p.to - wide) / 2
+          : p.from;
+    const profile: Vec2[] = [
+      [-OVER, top],
+      [deep, top],
+      [deep, top - 1],
+      // Down at 45°, which prints without supports.
+      [-OVER, top - 1 - deep - OVER],
+    ];
+    const ends = (at: number, edge: number, by: number) =>
+      Math.abs(at - edge) < 1e-6 ? at + by : at;
+    return [
+      {
+        ledge: s.along(
+          "back",
+          p.at,
+          ends(from, p.from, -OVER),
+          ends(from + wide, p.to, OVER),
+          profile,
+        ),
+        x: from + wide / 2,
+        y: p.at - (lead + deep) / 2,
+        z: top,
+        width: wide - 2 * Math.max(1.5, m.rim - d.wall),
+        height: deep - lead - 2.5,
+      },
+    ];
+  });
+}
+
+/** The room inside a bin with compartments, and what is printed on its labels. */
+function compartments(
+  s: Shapes,
+  d: Design,
+  m: BinSize,
+  g: Grid,
+): { room: Manifold; texts: Manifold[] } {
+  const texts: Manifold[] = [];
+  const standing: Manifold[] = d.scoop ? scoops(s, d, m, g) : [];
+  if (d.label !== "none") {
+    const all = labels(s, d, m, g);
+    standing.push(...all.map((l) => l.ledge));
+    const words = d.labelText.split(";").map((t) => t.trim());
+    const from = (z: number) => (d.labelStyle === "engraved" ? z - TEXT_HEIGHT : z);
+    all.forEach((l, i) => {
+      const section = textSection(s, words[i] ?? "", l.width, l.height);
+      if (!section) return;
+      const high = d.labelStyle === "engraved" ? TEXT_HEIGHT + OVER : TEXT_HEIGHT;
+      texts.push(section.extrude(high).translate([l.x, l.y, from(l.z)]));
+    });
+  }
+  const removable = applies("insertSlots", d) ? slots(s, d, m) : { posts: [], grooves: [] };
+  standing.push(...removable.posts);
+
+  let room = s.cut(s.union(blocks(g).map((b) => hollow(s, d, m, boxOf(g, b)))), standing);
+  if (d.base === "lite" || d.base === "riser") {
+    // The feet are hollow too; the dividers go down into them.
+    const shell = Math.max(MIN_SHELL, d.wall);
+    const up = m.floor + OVER;
+    const feet = feetOf(d).map((f) =>
+      d.base === "lite"
+        ? footHollow(s, f, shell, up)
+        : s.slab(inset(f, insetAt(FOOT, 0) + shell), BIN_RADIUS, -OVER, up),
+    );
+    const cells = blocks(g).map((b) => s.box(boxOf(g, b), -1, up));
+    room = room.add(s.union(feet).intersect(s.union(cells)));
+  }
+  // The walls and the lip bound the room; above the dividers it is one.
+  const low = Math.min(m.floor, 0) - 1;
+  const open = Math.max(m.floor, m.roof - d.dividerDrop);
+  const last = m.inside.at(-1)?.z ?? m.top;
+  const bound = (from: number) => s.loft(m.outer, BIN_RADIUS, clipRings(m.inside, from, last));
+  room = room.intersect(bound(low));
+  const above = Math.min(open, last - OVER);
+  // What stands at the outer walls reaches higher than a lowered divider.
+  return { room: s.union([room, s.cut(bound(above), standing), ...removable.grooves]), texts };
+}
+
+/** Where the removable dividers stand, front to back. */
+function slotPlaces(d: Design, m: BinSize): number[] {
+  const from = m.outer.y0 + m.rim;
+  const to = m.outer.y1 - m.rim;
+  const wide = d.insertThickness + SLOT_PLAY + 2 * SLOT_BAR;
+  const count = Math.min(d.insertSlots, Math.floor((to - from) / (wide + 1)));
+  return Array.from({ length: count }, (_, i) => from + ((i + 1) * (to - from)) / (count + 1));
+}
+
+/** The posts on the side walls that hold the removable dividers, and the grooves in them. */
+function slots(s: Shapes, d: Design, m: BinSize): { posts: Manifold[]; grooves: Manifold[] } {
+  const groove = d.insertThickness + SLOT_PLAY;
+  const start = m.rim - d.wall;
+  const bars = (width: number, from: number, to: number, low: number) =>
+    slotPlaces(d, m).flatMap((y) =>
+      (["left", "right"] as const).map((side) =>
+        s.along(side, wallOf(inset(m.outer, d.wall), side).at, y - width / 2, y + width / 2, [
+          [from, low],
+          [to, low],
+          [to, m.roof],
+          [from, m.roof],
+        ]),
+      ),
+    );
+  return {
+    posts: bars(groove + 2 * SLOT_BAR, -OVER, start + SLOT_GRIP, m.floor - OVER),
+    grooves: bars(groove, start, start + SLOT_GRIP + OVER, m.floor),
+  };
+}
+
+/** The openings of the outer walls and the dividers. */
+function wallOpenings(s: Shapes, d: Design, m: BinSize, g: Grid): Manifold[] {
+  const cuts: Manifold[] = [];
+  const o: PatternOptions = { cell: d.patternCell, rib: d.patternRib, crop: d.patternCrop };
+  const on = {
+    front: d.patternFront,
+    back: d.patternBack,
+    left: d.patternLeft,
+    right: d.patternRight,
+  };
+  const low = m.floor + d.patternBorder;
+  if (d.wallPattern !== "none") {
+    const deep = d.patternDepth > 0 ? Math.min(d.patternDepth, d.wall - 0.2) : d.wall + OVER;
+    for (const side of SIDES) {
+      if (!on[side] || deep <= 0) continue;
+      const w = wallOf(m.outer, side);
+      const scoop = side === "front" && d.scoop ? Math.min(d.scoopRadius, m.roof - m.floor) : 0;
+      const area: Box2 = {
+        x0: w.from + BIN_RADIUS + d.patternBorder / 2,
+        x1: w.to - BIN_RADIUS - d.patternBorder / 2,
+        y0: low + scoop,
+        y1: m.rimFrom - d.patternBorder,
+      };
+      const cut = cutout(d, m, side);
+      const avoid = cut ? [inset(cut, -d.patternRib)] : [];
+      const holes = openings(d.wallPattern, area, { ...o, avoid });
+      if (holes.length === 0) continue;
+      const pins = s
+        .section(holes)
+        .extrude(deep + OVER)
+        .translate([0, 0, -OVER]);
+      cuts.push(s.against(side, w.at, pins));
+    }
+  }
+  if (!applies("cutDividers", d)) return cuts;
+  // The dividers, one piece between two crossings at a time.
+  const thick = d.dividerThickness + 2 * OVER;
+  const high = m.roof - d.dividerDrop;
+  const piece = (side: Side, line: number, [from, to]: [number, number]) => {
+    const at = line - thick / 2;
+    const finger = d.cutDividers ? fingerBox(d, m, from, to, high) : undefined;
+    if (finger) cuts.push(s.against(side, at, fingerHole(s, finger, m.top).extrude(thick)));
+    if (d.wallPattern === "none" || !d.patternDividers) return;
+    const area = {
+      x0: from + d.patternBorder,
+      x1: to - d.patternBorder,
+      y0: low,
+      y1: high - d.patternBorder,
+    };
+    const holes = openings(d.wallPattern, area, {
+      ...o,
+      avoid: finger ? [inset(finger, -d.patternRib)] : [],
+    });
+    if (holes.length > 0) cuts.push(s.against(side, at, s.section(holes).extrude(thick)));
+  };
+  g.x.lines.forEach((line, i) => {
+    for (let r = 0; r < g.rows; r++) if (upright(g, i + 1, r)) piece("left", line, span(g.y, r, r));
+  });
+  g.y.lines.forEach((line, i) => {
+    for (let c = 0; c < g.cols; c++)
+      if (crosswise(g, i + 1, c)) piece("front", line, span(g.x, c, c));
+  });
+  return cuts;
+}
+
+/** The finger cutout between two ends of a wall, as a rectangle along it and up. */
+function fingerBox(d: Design, m: BinSize, from: number, to: number, high: number): Box2 {
+  const half = ((to - from) * d.cutWidth) / 200;
+  const middle = (from + to) / 2;
+  return {
+    x0: middle - half,
+    x1: middle + half,
+    y0: high - ((high - m.floor) * d.cutDepth) / 100,
+    y1: high,
+  };
+}
+
+function cutout(d: Design, m: BinSize, side: Side): Box2 | undefined {
+  const on = { front: d.cutFront, back: d.cutBack, left: d.cutLeft, right: d.cutRight };
+  if (!on[side]) return undefined;
+  const w = wallOf(inset(m.outer, BIN_RADIUS), side);
+  return fingerBox(d, m, w.from, w.to, m.roof);
+}
+
+/** The outline of a cutout: round at the bottom, open at the top. */
+function fingerHole(s: Shapes, b: Box2, top: number) {
+  const r = Math.min(10, (b.x1 - b.x0) / 2.1, (b.y1 - b.y0) / 1.1);
+  return s.k.CrossSection.square([b.x1 - b.x0 - 2 * r, top + 20 - b.y0])
+    .translate([b.x0 + r, b.y0 + r])
+    .offset(r, "Round", 2, 48);
+}
+
+/** The openings through the floor. */
+function floorOpenings(s: Shapes, d: Design, m: BinSize, g: Grid): Manifold[] {
+  const shell = Math.max(MIN_SHELL, d.wall);
+  const magnet = d.magnetDiameter / 2 + 1;
+  const holes = d.base === "standard" && (d.magnets !== "none" || d.screws) ? holePlaces(d) : [];
+  const avoid = holes.map(([x, y]) => ({
+    x0: x - magnet,
+    x1: x + magnet,
+    y0: y - magnet,
+    y1: y + magnet,
+  }));
+  if (d.thumbscrew && d.base === "standard" && d.feet === "1") {
+    avoid.push(
+      ...feetOf(d).map((f) => {
+        const [x, y] = [(f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2];
+        return { x0: x - 9, x1: x + 9, y0: y - 9, y1: y + 9 };
+      }),
+    );
+  }
+  // Nothing goes through a divider.
+  const half = d.dividerThickness / 2;
+  avoid.push(
+    ...g.x.lines.map((x) => ({ x0: x - half, x1: x + half, y0: m.outer.y0, y1: m.outer.y1 })),
+  );
+  avoid.push(
+    ...g.y.lines.map((y) => ({ y0: y - half, y1: y + half, x0: m.outer.x0, x1: m.outer.x1 })),
+  );
+  const area = insetAt(FOOT, 0) + shell;
+  const places =
+    d.base === "flat" ? [inset(m.outer, d.wall + 2)] : feetOf(d).map((f) => inset(f, area));
+  const o = { cell: d.patternCell, rib: d.patternRib, crop: d.patternCrop, avoid };
+  return places.flatMap((b) => {
+    const cells = openings(d.floorPattern, b, o);
+    const up = m.floor + (d.base === "lite" ? 0 : d.floorEdge);
+    return cells.length === 0
+      ? []
+      : [
+          s
+            .section(cells)
+            .extrude(up + 1)
+            .translate([0, 0, -1]),
+        ];
+  });
+}
+
+/** The holes of an item holder. */
+function itemHoles(s: Shapes, d: Design, m: BinSize, top: number): Manifold[] {
+  const b = inset(m.outer, m.rim);
+  const wide = d.holeSize + d.holeClearance;
+  const long = (d.holeShape === "rectangle" ? d.holeLength : d.holeSize) + d.holeClearance;
+  // A hexagon stands on a side: its corners reach further than its flats.
+  const across = d.holeShape === "hexagon" ? (wide * 2) / Math.sqrt(3) : wide;
+  const fit = (room: number, size: number, wanted: number) => {
+    const most = Math.max(0, Math.floor((room + d.holeSpacing + 1e-6) / (size + d.holeSpacing)));
+    return wanted === 0 ? most : Math.min(most, wanted);
+  };
+  const nx = fit(b.x1 - b.x0, across, d.holeColumns);
+  const ny = fit(b.y1 - b.y0, long, d.holeRows);
+  const deep = Math.min(d.holeDepth, top - (d.base === "flat" ? 0 : FOOT_HEIGHT) - HOLE_FLOOR);
+  if (nx * ny === 0 || deep <= 0) return [];
+  const section =
+    d.holeShape === "rectangle"
+      ? s.k.CrossSection.square([wide, long], true)
+      : s.k.CrossSection.circle(across / 2, d.holeShape === "circle" ? 64 : 6);
+  const c = Math.min(d.holeChamfer, deep, d.holeSpacing / 2);
+  const one = [section.extrude(deep + OVER).translate([0, 0, top - deep])];
+  if (c > 0) {
+    // Wider towards the top: the lower end is the hole itself.
+    const grow = (c + OVER) / c;
+    const widen: [number, number] = [
+      (across + 2 * c * grow) / across,
+      (long + 2 * c * grow) / long,
+    ];
+    one.push(section.extrude(c + OVER, 0, 0, widen).translate([0, 0, top - c]));
+  }
+  const cut = s.union(one);
+  const stepX = across + d.holeSpacing;
+  const stepY = long + d.holeSpacing;
+  return Array.from({ length: nx * ny }, (_, i) =>
+    cut.translate([
+      ((i % nx) - (nx - 1) / 2) * stepX,
+      (Math.floor(i / nx) - (ny - 1) / 2) * stepY,
+      0,
+    ]),
+  );
+}
+
+/** The user's own model, put where it is cut out of a solid bin. */
+function placeCutter(d: Design, model: Manifold, top: number): Manifold {
+  const turned = model.scale(d.cutterScale / 100).rotate([0, 0, d.cutterTurn]);
+  const { min, max } = turned.boundingBox();
+  return turned.translate([
+    d.cutterX - (min[0] + max[0]) / 2,
+    d.cutterY - (min[1] + max[1]) / 2,
+    top - d.cutterSink - min[2],
+  ]);
+}
+
+/** The groove of the sliding lid, or with `play` the lid itself. */
+function slider(s: Shapes, d: Design, m: BinSize, play: number): Manifold {
+  const reach = m.rim - GROOVE + play;
+  const bevel = GROOVE;
+  const z = m.roof;
+  const b = { ...inset(m.outer, reach), y0: m.outer.y0 - 10 };
+  return s.loft(b, 0.5, [
+    { z, inset: 0 },
+    { z: z + d.lidThickness - bevel - play, inset: 0 },
+    { z: z + d.lidThickness - play, inset: bevel },
+  ]);
+}
+
+function slidingLid(s: Shapes, d: Design, m: BinSize): Part {
+  // Flush with the front, and rounded like it.
+  const outline = s.slab(m.outer, BIN_RADIUS, m.roof - 1, m.body + 1);
+  const lid = slider(s, d, m, d.lidClearance).intersect(outline);
+  const top = m.roof + d.lidThickness - d.lidClearance;
+  const grip = s.loft({ x0: -9, x1: 9, y0: m.outer.y0 + 5, y1: m.outer.y0 + 8 }, 1.5, [
+    { z: top - 0.8, inset: 0 },
+    { z: top + OVER, inset: -0.4 },
+  ]);
+  return { name: "lid", solid: lid.subtract(grip) };
+}
+
+function looseDividers(s: Shapes, d: Design, m: BinSize): Part[] {
+  const wide = m.outer.x1 - m.outer.x0 - 2 * m.rim - SLOT_PLAY;
+  const high = m.roof - m.floor - SLOT_PLAY;
+  if (slotPlaces(d, m).length === 0 || high <= 0) return [];
+  return Array.from({ length: d.insertCount }, (_, i) => ({
+    name: `divider-${i + 1}`,
+    solid: s.box(centred(wide, high), 0, d.insertThickness),
+  }));
+}
+
+export function buildBin(s: Shapes, d: Design, cutter?: Manifold): Part[] {
+  const m = binSize(d);
+  const cuts: Manifold[] = [];
+  const extra: Part[] = [];
+  let raised: Manifold[] = [];
+  if (d.interior === "compartments") {
+    const g = makeGrid(d, inset(m.outer, d.wall));
+    const { room, texts } = compartments(s, d, m, g);
+    cuts.push(room);
+    if (d.wallPattern !== "none" || anyCut(d)) cuts.push(...wallOpenings(s, d, m, g));
+    for (const side of SIDES) {
+      const cut = cutout(d, m, side);
+      if (!cut) continue;
+      const hole = fingerHole(s, cut, m.top)
+        .extrude(m.rim + 2 * OVER)
+        .translate([0, 0, -OVER]);
+      cuts.push(s.against(side, wallOf(m.outer, side).at, hole));
+    }
+    if (applies("floorPattern", d) && d.floorPattern !== "none")
+      cuts.push(...floorOpenings(s, d, m, g));
+    if (d.labelStyle === "engraved") cuts.push(...texts);
+    else if (d.labelStyle === "raised") raised = texts;
+    else if (texts.length > 0)
+      extra.push({ name: "label-text", solid: s.union(texts), inPlace: true });
+    if (applies("insertSlots", d) && d.insertSlots > 0) extra.push(...looseDividers(s, d, m));
+  } else {
+    const top = Math.max(m.floor, m.roof - d.fillDrop);
+    const last = m.inside.at(-1)?.z ?? m.top;
+    cuts.push(s.loft(m.outer, BIN_RADIUS, clipRings(m.inside, Math.min(top, last - OVER), last)));
+    if (d.interior === "holes") cuts.push(...itemHoles(s, d, m, top));
+    else if (cutter) cuts.push(placeCutter(d, cutter, top));
+  }
+  if (d.base === "standard") cuts.push(...baseCuts(s, d, m.floor));
+  if (d.lid === "sliding") {
+    cuts.push(slider(s, d, m, 0));
+    // The front lip goes where the lid comes out.
+    const w = inset(m.outer, m.rim);
+    cuts.push(
+      s.box({ x0: w.x0, x1: w.x1, y0: m.outer.y0 - 1, y1: w.y0 + OVER }, m.roof, m.top + 1),
+    );
+    extra.push(slidingLid(s, d, m));
+  }
+  let bin = s.cut(body(s, d, m), cuts);
+  if (d.ears) {
+    const b = d.base === "flat" ? m.outer : inset(m.outer, insetAt(FOOT, 0));
+    raised.push(
+      ...[b.x0, b.x1].flatMap((x) => [b.y0, b.y1].map((y) => s.cylinder(x, y, 0, 0.4, 8))),
+    );
+  }
+  if (raised.length > 0) bin = bin.add(s.union(raised));
+  const parts: Part[] = [{ name: "bin", solid: bin }, ...extra];
+  if (d.lid === "flat" || d.lid === "stackable") parts.push(dropInLid(s, d));
+  return parts;
+}
