@@ -78,8 +78,8 @@ export class Viewer {
   /** What the pointer would choose at a place, and what happens when it does. */
   aimAt: (hit: Hit) => Aim | undefined = () => undefined;
   choose: (hit: Hit, by: { touch: boolean }) => void = () => undefined;
-  /** Writes a length in mm the way the user reads it. */
-  measure: (mm: number) => string = String;
+  /** Writes a length in mm the way the user reads it; without it no sizes are shown. */
+  measure: ((mm: number) => string) | undefined;
   /** Parts that are chosen already. */
   private chosen: readonly number[] = [];
   private aim: Aim | undefined;
@@ -281,7 +281,7 @@ export class Viewer {
   }
 
   /** Draws them, each with a stroke at its ends, and puts their labels beside them. */
-  private paintSizes(eye: V3, seen: Mat): void {
+  private paintSizes(eye: V3, seen: Mat, measure: (mm: number) => string): void {
     const { gl, canvas } = this;
     const tick = this.radius * 0.025;
     const lines = this.rulers(eye);
@@ -311,7 +311,7 @@ export class Viewer {
       const [a, b] = [onScreen(from), onScreen(to)];
       // Seen from its end a line has no room for what it says.
       label.hidden = this.parts.length === 0 || Math.hypot(a[0] - b[0], a[1] - b[1]) < 26;
-      label.textContent = this.measure((this.high[i] ?? 0) - (this.low[i] ?? 0));
+      label.textContent = measure((this.high[i] ?? 0) - (this.low[i] ?? 0));
       label.style.left = `${(a[0] + b[0]) / 2}px`;
       label.style.top = `${(a[1] + b[1]) / 2}px`;
     });
@@ -426,8 +426,10 @@ export class Viewer {
       gl.bindVertexArray(this.floor.array);
       gl.drawArrays(gl.LINES, 0, this.floor.count);
     }
-    colour("--soft");
-    this.paintSizes(eye, seen);
+    if (this.measure) {
+      colour("--soft");
+      this.paintSizes(eye, seen, this.measure);
+    }
     gl.bindVertexArray(null);
   }
 
