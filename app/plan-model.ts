@@ -1,5 +1,6 @@
 // The drawer plan: a drawer's inside and the bins put into it. No page in here.
 import { defaults, toDesign, type Design } from "../engine/design.ts";
+import { drawerUnits } from "../engine/baseplate.ts";
 import { FIELDS } from "../engine/fields.ts";
 import { nameOf } from "../engine/files.ts";
 import type { Job } from "./worker.ts";
@@ -15,12 +16,14 @@ export interface Plan {
   /** The drawer's inside, in mm. */
   width: number;
   depth: number;
+  /** The radius of a rounded joint between its floor and its sides. */
+  cove: number;
   /** Bins and plate may use half units. */
   half: boolean;
   items: readonly PlanItem[];
 }
 
-export const emptyPlan: Plan = { width: 336, depth: 252, half: false, items: [] };
+export const emptyPlan: Plan = { width: 336, depth: 252, cove: 0, half: false, items: [] };
 const MOST_ITEMS = 400;
 
 const record = (raw: unknown) =>
@@ -37,6 +40,7 @@ export function toPlan(raw: unknown): Plan {
   return {
     width: length(from.width, FIELDS.drawerWidth, emptyPlan.width),
     depth: length(from.depth, FIELDS.drawerDepth, emptyPlan.depth),
+    cove: length(from.cove, FIELDS.coveRadius, 0),
     half: from.half === true,
     items: items.map((i) => ({
       x: place(i.x),
@@ -54,15 +58,11 @@ export const plateOf = (p: Plan): Design => ({
   drawerWidth: p.width,
   drawerDepth: p.depth,
   drawerHalf: p.half,
+  coveRadius: p.cove,
 });
 
 /** The grid units that fit into the drawer. */
-export function gridOf(p: Plan): { cols: number; rows: number } {
-  const step = p.half ? 0.5 : 1;
-  const fit = (size: number) =>
-    Math.max(step, Math.floor(size / defaults.pitch / step + 1e-9) * step);
-  return { cols: fit(p.width), rows: fit(p.depth) };
-}
+export const gridOf = (p: Plan): { cols: number; rows: number } => drawerUnits(plateOf(p));
 
 const overlap = (a: PlanItem, b: PlanItem) =>
   a.x < b.x + b.design.width &&

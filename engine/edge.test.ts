@@ -1,10 +1,11 @@
-// The outside edge of a baseplate: its width, its rim, and drawers with curved sides.
+// The outside edge of a baseplate: its width, its rim, and drawers with rounded joints.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bevelOf, cornerOf, plateLayout } from "./baseplate.ts";
+import { cornerOf, plateLayout } from "./baseplate.ts";
 import type { Design } from "./design.ts";
+import type { Manifold } from "./shapes.ts";
 import { SOCKET_HEIGHT } from "./spec.ts";
-import { design, freshShapes, make, part } from "./testing.ts";
+import { design, freshShapes, part } from "./testing.ts";
 
 const plate = (over: Partial<Design> = {}) =>
   design({ kind: "baseplate", width: 3, depth: 2, split: false, ...over });
@@ -55,57 +56,61 @@ test("a rim stands on the edge and leaves the bins their room", async () => {
   near(part(s, "baseplate", plate({ edgeHeight: 10 })).boundingBox().max[2], SOCKET_HEIGHT);
 });
 
-test("corners and the lower edge stop before they reach a socket", async () => {
+test("corners stop before they reach a socket", async () => {
   const s = await freshShapes();
   near(cornerOf(plate({ edgeCorner: 50 }), 0), 4);
-  near(bevelOf(plate({ edgeBevel: 50 }), 2), 3.2);
   // Near the top, where the bars are narrowest: one outline and six closed sockets.
   for (const edge of [0, 0.5, 3, 10]) {
     const solid = part(s, "baseplate", plate({ edge, edgeCorner: 99 }));
     assert.equal(solid.slice(SOCKET_HEIGHT - 0.3).numContour(), 7, `edge ${edge}`);
   }
-  const below = part(s, "baseplate", plate({ edge: 3, edgeBevel: 4 }));
-  const low = below.intersect(s.box({ x0: -99, x1: 99, y0: -99, y1: 99 }, 0, 0.1)).boundingBox();
-  near(low.max[0], 62);
-  near(below.boundingBox().max[0], 66);
 });
 
-test("curved sides go through the drawer's corners and never cut the grid", async () => {
-  const s = await freshShapes();
-  const over = plate({ ...DRAWER, curved: true, curveFront: 8, curveLeft: -9, edgeCorner: 0 });
-  const { xs, outline, reach, narrowest } = plateLayout(over);
-  near(outline.x1 - outline.x0, 150);
-  near(reach.y0, outline.y0 - 8);
-  near(reach.x0, outline.x0);
-  assert.ok((xs[0]?.from ?? 0) >= outline.x0 + 9 - 1e-6 && narrowest >= 0);
-  const solid = part(s, "baseplate", over);
-  const { min } = solid.boundingBox();
-  near(min[1], outline.y0 - 8);
-  // The middle of the left side lies 9 further in than its corners.
-  const middle = (outline.y0 + outline.y1) / 2;
-  const strip = { x0: -200, x1: 200, y0: middle - 0.5, y1: middle + 0.5 };
-  near(solid.intersect(s.box(strip, 0, 9)).boundingBox().min[0], outline.x0 + 9);
-});
+/** The outermost point of a plate above each height, on the right. */
+const right = (solid: Manifold, z: number) =>
+  Math.max(
+    ...solid
+      .slice(z)
+      .toPolygons()
+      .flat()
+      .map(([x]) => x),
+  );
 
-test("a curved plate is split into pieces that hold together and fit the bed", async () => {
+test("a plate lies on the drawer's rounded joint without touching it", async () => {
   const s = await freshShapes();
-  const over = {
-    ...DRAWER,
-    drawerWidth: 500,
-    drawerDepth: 380,
-    curved: true,
-    curveBack: 20,
-    edge: 4,
-    edgeHeight: 4,
-    split: true,
-    bedWidth: 220,
-    bedDepth: 220,
-  };
-  const pieces = make(s, plate(over)).filter((p) => p.name.startsWith("baseplate"));
-  assert.ok(pieces.length >= 6);
-  for (const { name, solid } of pieces) {
-    const { min, max } = solid.boundingBox();
-    assert.ok(max[0] - min[0] <= 220.01 && max[1] - min[1] <= 220.01, name);
-    assert.equal(solid.decompose().length, 1, name);
+  for (const radius of [1, 6, 12, 40]) {
+    for (const edgeHeight of [0, 15]) {
+      const over = plate({ ...DRAWER, drawerWidth: 250, coveRadius: radius, edgeHeight });
+      const solid = part(s, "baseplate", over);
+      const { max } = solid.boundingBox();
+      // The drawer's side.
+      const { x1 } = plateLayout(over).outline;
+      for (let z = 0.05; z < max[2]; z += 0.23) {
+        const joint = z < radius ? radius - Math.sqrt(radius ** 2 - (radius - z) ** 2) : 0;
+        const free = x1 - right(solid, z) - joint;
+        assert.ok(free > -0.01, `radius ${radius}, height ${z}: ${free}`);
+      }
+      // All sockets are whole: one outline and one hole for each.
+      const { xs, ys } = plateLayout(over);
+      assert.equal(solid.slice(0.1).numContour(), 1 + xs.length * ys.length, `radius ${radius}`);
+    }
   }
+});
+
+test("the joint takes room from the border first, then from the grid", () => {
+  const units = (coveRadius: number) => plateLayout(plate({ ...DRAWER, coveRadius })).xs.length;
+  // 150 wide leaves 12 on each side of three units.
+  assert.deepEqual([0, 13, 14].map(units), [3, 3, 2]);
+  // Without a drawer the plate grows around the grid.
+  const { outline } = plateLayout(plate({ coveRadius: 11.2 }));
+  near(outline.x1 - outline.x0, 126 + 20);
+});
+
+test("the edge is not rounded below where a cell was left out", async () => {
+  const s = await freshShapes();
+  const over = plate({ coveRadius: 8, plateCells: ["2.1"] });
+  const solid = part(s, "baseplate", over);
+  // Inside the plate's outline, the bar beside the missing cell is whole down to the floor.
+  assert.equal(solid.slice(0.1).numContour(), 1 + 5);
+  near(right(solid.trimByPlane([0, 1, 0], 15), 0.1), 21);
 });

@@ -20,10 +20,10 @@ const MAGNET_FLOOR = 0.8;
 /** The floor of a weighted plate and the pockets in it, for steel or lead. */
 const WEIGHT_FLOOR = 6.4;
 const WEIGHT_POCKET = { size: 21.4, depth: 4 };
-/** Straight pieces of a curved side. */
-const ARC = 64;
 /** The steps of a rounded lower edge are layers of a print. */
 const LAYER = 0.2;
+/** How far the lower edge can go in under the outer bars, which are widest there. */
+const UNDER_BAR = 1.2;
 /** A rim thinner than this does not print. */
 const MIN_RIM = 0.8;
 /** What a round corner leaves of the edge, unless that is narrower anyway. */
@@ -62,13 +62,9 @@ export function sockets(
 export interface PlateLayout {
   xs: Unit[];
   ys: Unit[];
-  /** The straight lines between the plate's corners, border and edge included. */
+  /** The whole plate, border and edge included. */
   outline: Box2;
-  /** All of it, with the sides that curve outwards. */
-  reach: Box2;
-  /** The real outline before its corners are rounded. */
-  path: Vec2[];
-  /** The narrowest edge outside the grid, curves considered. */
+  /** The narrowest edge outside the grid. */
   narrowest: number;
 }
 
@@ -80,25 +76,11 @@ const perSide = (of: (side: Side) => number): Record<Side, number> => ({
 });
 const CAPITAL = { front: "Front", back: "Back", left: "Left", right: "Right" } as const;
 
-/** The extra width on each side, and how far the middle of each side lies out. */
-const edges = (d: Design) => perSide((side) => (d.edgeEach ? d[`edge${CAPITAL[side]}`] : d.edge));
-const curves = (d: Design) => perSide((side) => (d.curved ? d[`curve${CAPITAL[side]}`] : 0));
-
-/** Points of an arc over a side of this length: along it from its middle, and outwards. */
-function arc(length: number, bulge: number): Vec2[] {
-  if (bulge === 0)
-    return [
-      [-length / 2, 0],
-      [length / 2, 0],
-    ];
-  const high = Math.abs(bulge);
-  const radius = (length * length) / 8 / high + high / 2;
-  return Array.from({ length: ARC + 1 }, (_, i): Vec2 => {
-    const x = (i / ARC - 0.5) * length;
-    const y = i === 0 || i === ARC ? 0 : Math.sqrt(radius * radius - x * x) - (radius - high);
-    return [x, Math.sign(bulge) * y];
-  });
-}
+/** The width outside the grid on each side: what is asked for, and what the drawer's joint needs. */
+const edges = (d: Design) =>
+  perSide((side) =>
+    Math.max(d.edgeEach ? d[`edge${CAPITAL[side]}`] : d.edge, d.coveRadius - UNDER_BAR),
+  );
 
 /** One axis: its units and where the plate ends. `before` and `after` have to stay free. */
 function fitAxis(
@@ -125,57 +107,21 @@ function fitAxis(
 
 export function plateLayout(d: Design): PlateLayout {
   const edge = edges(d);
-  // A side that bulges inwards pushes the grid away; none bulges by more than a
-  // quarter of its length, or it would be no side any more.
-  const size = (count: number, drawer: number) => (d.fitDrawer ? drawer : count * d.pitch);
-  const [wide, deep] = [size(d.width, d.drawerWidth), size(d.depth, d.drawerDepth)];
-  const wanted = curves(d);
-  const bulge = perSide((side) => {
-    const most = (side === "front" || side === "back" ? wide : deep) / 4;
-    return Math.min(most, Math.max(-most, wanted[side]));
-  });
-  const free = perSide((side) => edge[side] + Math.max(0, -bulge[side]));
-  const x = fitAxis(d, d.width, d.drawerWidth, d.borderX, free.left, free.right);
-  const y = fitAxis(d, d.depth, d.drawerDepth, d.borderY, free.front, free.back);
-  const o = { x0: x.from, x1: x.to, y0: y.from, y1: y.to };
-  const out = (side: Side) => Math.max(0, bulge[side]);
-  const [cx, cy] = [(o.x0 + o.x1) / 2, (o.y0 + o.y1) / 2];
-  const [w, h] = [o.x1 - o.x0, o.y1 - o.y0];
-  // Anticlockwise from the front left; each side leaves its last point to the next.
-  const path = [
-    ...arc(w, bulge.front)
-      .map(([a, b]): Vec2 => [cx + a, o.y0 - b])
-      .slice(0, -1),
-    ...arc(h, bulge.right)
-      .map(([a, b]): Vec2 => [o.x1 + b, cy + a])
-      .slice(0, -1),
-    ...arc(w, bulge.back)
-      .map(([a, b]): Vec2 => [cx - a, o.y1 + b])
-      .slice(0, -1),
-    ...arc(h, bulge.left)
-      .map(([a, b]): Vec2 => [o.x0 - b, cy - a])
-      .slice(0, -1),
-  ];
-  const grid = (units: readonly Unit[]) => (units.at(-1)?.from ?? 0) + (units.at(-1)?.size ?? 0);
-  const inward = (side: Side) => Math.max(0, -bulge[side]);
+  const x = fitAxis(d, d.width, d.drawerWidth, d.borderX, edge.left, edge.right);
+  const y = fitAxis(d, d.depth, d.drawerDepth, d.borderY, edge.front, edge.back);
+  const outline = { x0: x.from, x1: x.to, y0: y.from, y1: y.to };
+  const end = (units: readonly Unit[]) => (units.at(-1)?.from ?? 0) + (units.at(-1)?.size ?? 0);
   return {
     xs: x.units,
     ys: y.units,
-    outline: o,
-    reach: {
-      x0: o.x0 - out("left"),
-      x1: o.x1 + out("right"),
-      y0: o.y0 - out("front"),
-      y1: o.y1 + out("back"),
-    },
-    path,
+    outline,
     narrowest: Math.max(
       0,
       Math.min(
-        (x.units[0]?.from ?? 0) - o.x0 - inward("left"),
-        o.x1 - grid(x.units) - inward("right"),
-        (y.units[0]?.from ?? 0) - o.y0 - inward("front"),
-        o.y1 - grid(y.units) - inward("back"),
+        (x.units[0]?.from ?? 0) - outline.x0,
+        outline.x1 - end(x.units),
+        (y.units[0]?.from ?? 0) - outline.y0,
+        outline.y1 - end(y.units),
       ),
     ),
   };
@@ -187,9 +133,6 @@ export function cornerOf(d: Design, narrowest: number): number {
   const most = ((narrowest + PLATE_RADIUS) * Math.SQRT2 - PLATE_RADIUS - left) / (Math.SQRT2 - 1);
   return Math.min(d.edgeCorner, most);
 }
-/** How far the plate can be rounded below: the bars are widest there. */
-export const bevelOf = (d: Design, narrowest: number): number =>
-  Math.min(d.edgeBevel, narrowest + 1.2, plateFloor(d) + SOCKET_HEIGHT);
 
 /** The floor below the sockets. */
 export function plateFloor(d: Design): number {
@@ -239,7 +182,7 @@ function bowTie(k: { half: number; neck: number; end: number }, grow: number): V
 }
 
 export function buildBaseplate(s: Shapes, d: Design): Part[] {
-  const { xs, ys, reach, path, narrowest } = plateLayout(d);
+  const { xs, ys, outline, narrowest } = plateLayout(d);
   const parts = Number(d.plateGrid);
   const missing = new Set(d.plateCells);
   const floor = plateFloor(d);
@@ -252,10 +195,10 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
     if (!x || !y) return undefined;
     // A cell at the edge takes its part of the border with it.
     return {
-      x0: c === 0 ? reach.x0 - 1 : x.from,
-      x1: c === xs.length - 1 ? reach.x1 + 1 : x.from + x.size,
-      y0: r === 0 ? reach.y0 - 1 : y.from,
-      y1: r === ys.length - 1 ? reach.y1 + 1 : y.from + y.size,
+      x0: c === 0 ? outline.x0 - 1 : x.from,
+      x1: c === xs.length - 1 ? outline.x1 + 1 : x.from + x.size,
+      y0: r === 0 ? outline.y0 - 1 : y.from,
+      y1: r === ys.length - 1 ? outline.y1 + 1 : y.from + y.size,
     };
   };
   const rect = (b: Box2): CrossSection =>
@@ -266,25 +209,21 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
       return box ? [rect(box)] : [];
     }),
   );
-  let shape = s.section([path]);
+  let shape = rect(outline);
   if (gone.length > 0) shape = shape.subtract(s.k.CrossSection.union(gone));
   if (shape.isEmpty()) return [];
   // Rounds the outer corners and leaves the inner ones.
   const corner = cornerOf(d, narrowest);
-  if (corner > 0) {
-    const segments = Math.max(48, Math.ceil(corner) * 4);
-    shape = shape.offset(-corner, "Miter", 2).offset(corner, "Round", 2, segments);
-  }
+  const rounded = (flat: CrossSection) =>
+    corner > 0
+      ? flat
+          .offset(-corner, "Miter", 2)
+          .offset(corner, "Round", 2, Math.max(48, Math.ceil(corner) * 4))
+      : flat;
+  shape = rounded(shape);
   if (shape.isEmpty()) return [];
 
   const cuts: Manifold[] = [];
-  const bevel = bevelOf(d, narrowest);
-  for (let z = 0; z < bevel - 0.01; z += LAYER) {
-    const inset = bevel - Math.sqrt(bevel ** 2 - (bevel - z) ** 2);
-    const cut = shape.offset(1, "Miter", 2).subtract(shape.offset(-inset, "Round", 2, 48));
-    // Each step reaches down through the ones below it, which cut away more.
-    cuts.push(cut.extrude(Math.min(LAYER, bevel - z) + OVER).translate([0, 0, z - OVER]));
-  }
   const present = xs.flatMap((x, c) =>
     ys.flatMap((y, r) => (missing.has(`${c}.${r}`) ? [] : [{ x, y, c, r }])),
   );
@@ -370,13 +309,14 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
       .offset(MIN_RIM / 2 - 0.01, "Miter", 2);
   }
   const high = top + (rim && !rim.isEmpty() ? d.edgeHeight : 0);
-  const whole =
+  const square =
     rim && high > top ? slab.add(rim.extrude(high - top + 0.5).translate([0, 0, top - 0.5])) : slab;
+  const whole = s.cut(square, coveOf(rounded(rect(outline)), d.coveRadius, high));
   const cols = d.split
-    ? chunks(xs, reach.x0, reach.x1, d.bedWidth)
+    ? chunks(xs, outline.x0, outline.x1, d.bedWidth)
     : [[0, xs.length] as [number, number]];
   const rows = d.split
-    ? chunks(ys, reach.y0, reach.y1, d.bedDepth)
+    ? chunks(ys, outline.y0, outline.y1, d.bedDepth)
     : [[0, ys.length] as [number, number]];
   const seamsX = cols.slice(1).map(([c]) => xs[c]?.from ?? 0);
   const seamsY = rows.slice(1).map(([r]) => ys[r]?.from ?? 0);
@@ -441,10 +381,10 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
   const pieces = rows.flatMap(([r0, r1], j) =>
     cols.flatMap(([c0, c1], i): Part[] => {
       const box: Box2 = {
-        x0: c0 === 0 ? reach.x0 - 1 : (xs[c0]?.from ?? 0),
-        x1: c1 === xs.length ? reach.x1 + 1 : (xs[c1]?.from ?? 0),
-        y0: r0 === 0 ? reach.y0 - 1 : (ys[r0]?.from ?? 0),
-        y1: r1 === ys.length ? reach.y1 + 1 : (ys[r1]?.from ?? 0),
+        x0: c0 === 0 ? outline.x0 - 1 : (xs[c0]?.from ?? 0),
+        x1: c1 === xs.length ? outline.x1 + 1 : (xs[c1]?.from ?? 0),
+        y0: r0 === 0 ? outline.y0 - 1 : (ys[r0]?.from ?? 0),
+        y1: r1 === ys.length ? outline.y1 + 1 : (ys[r1]?.from ?? 0),
       };
       const one = cols.length * rows.length === 1;
       let solid = one ? plate : plate.intersect(s.box(box, -1, high + 1));
@@ -467,6 +407,26 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
   return [...pieces, ...key(KEY, "key", long), ...key(SHORT_KEY, "short-key", short)];
 }
 
+/**
+ * What a rounded joint between the drawer's floor and its sides takes away from
+ * the plate, from its lower edge up to `high`. Where cells are left out there is
+ * no side of the drawer, so only the plate's outline counts.
+ */
+function coveOf(outline: CrossSection, radius: number, high: number): Manifold[] {
+  const cuts: Manifold[] = [];
+  const outside = outline.offset(1, "Miter", 2);
+  for (let i = 0; i * LAYER < Math.min(radius, high) - 0.01; i++) {
+    const z = i * LAYER;
+    // As far in as the joint reaches at the layer's lower side, so that it never touches.
+    const inset = radius - Math.sqrt(radius ** 2 - (radius - z) ** 2);
+    if (inset < 0.01) break;
+    const cut = outside.subtract(outline.offset(-inset, "Round", 2, 48));
+    // Each step reaches down through the ones below it, which cut away more.
+    cuts.push(cut.extrude(Math.min(LAYER, radius - z) + OVER).translate([0, 0, z - OVER]));
+  }
+  return cuts;
+}
+
 /** Screw holes at the four outermost corners of a piece. */
 function mountHoles(s: Shapes, d: Design, floor: number, corners: readonly Vec2[]): Manifold[] {
   if (d.mountHoles === "none" || d.plateStyle === "frame" || corners.length === 0) return [];
@@ -486,3 +446,10 @@ function mountHoles(s: Shapes, d: Design, floor: number, corners: readonly Vec2[
   const one = s.union(cuts);
   return [...places.values()].map(([x, y]) => one.translate([x, y, 0]));
 }
+
+/** The units of a drawer that are free for the grid. */
+export const drawerUnits = (d: Design): { cols: number; rows: number } => {
+  const { xs, ys } = plateLayout(d);
+  const sum = (units: readonly Unit[]) => units.reduce((n, u) => n + u.size, 0) / d.pitch;
+  return { cols: sum(xs), rows: sum(ys) };
+};

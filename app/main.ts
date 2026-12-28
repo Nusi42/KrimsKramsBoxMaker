@@ -297,7 +297,7 @@ button("back").addEventListener("click", () => {
   state.change({ planning: true, editing: undefined });
 });
 
-const planLength = (id: string, text: string, key: "width" | "depth") => {
+const planLength = (id: string, text: string, key: "width" | "depth" | "cove") => {
   const input = h("input", { type: "text", id, inputmode: "decimal", autocomplete: "off" });
   const suffix = h("span", { class: "unit" });
   input.addEventListener("change", () => {
@@ -325,6 +325,7 @@ const planLength = (id: string, text: string, key: "width" | "depth") => {
 const planWidth = planLength("plan-width", "Drawer: inside width", "width");
 const planDepth = planLength("plan-depth", "Drawer: inside depth", "depth");
 const planHalf = h("input", { type: "checkbox", id: "plan-half", role: "switch" });
+const planCove = planLength("plan-cove", "Drawer: radius of a rounded joint", "cove");
 planHalf.addEventListener("change", () => {
   changePlan({ half: planHalf.checked });
 });
@@ -359,6 +360,7 @@ box("plan-settings").append(
     planWidth.row,
     planDepth.row,
     h("div", { class: "row" }, h("label", { for: "plan-half" }, "Half units"), planHalf),
+    planCove.row,
     h(
       "p",
       { class: "help" },
@@ -500,6 +502,7 @@ function render(): void {
     planWidth.fill();
     planDepth.fill();
     planHalf.checked = work.plan.half;
+    planCove.fill();
     for (const b of planButtons) b.disabled = chosen === undefined;
     planList.replaceChildren(
       ...printList(work.plan).map((p) =>

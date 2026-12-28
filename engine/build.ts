@@ -1,6 +1,6 @@
 // From a design to meshes: what the page's worker and the tests call.
 import { feetOf, holePlaces } from "./base.ts";
-import { bevelOf, buildBaseplate, cornerOf, plateLayout } from "./baseplate.ts";
+import { buildBaseplate, cornerOf, plateLayout } from "./baseplate.ts";
 import { binSize, buildBin, deepestIn } from "./bin.ts";
 import { buildCabinet, cabinetSize } from "./cabinet.ts";
 import type { PlacedMark, Pictures } from "./decor.ts";
@@ -112,8 +112,8 @@ export function outsideSize(d: Design): [number, number, number] {
       return [m.outer.x1 - m.outer.x0, m.outer.y1 - m.outer.y0, m.top];
     }
     case "baseplate": {
-      const { reach } = plateLayout(d);
-      return [reach.x1 - reach.x0, reach.y1 - reach.y0, 0];
+      const { outline } = plateLayout(d);
+      return [outline.x1 - outline.x0, outline.y1 - outline.y0, 0];
     }
     case "cabinet": {
       const c = cabinetSize(d);
@@ -125,7 +125,7 @@ export function outsideSize(d: Design): [number, number, number] {
 function notes(d: Design): string[] {
   const out: string[] = [];
   if (d.kind === "baseplate") {
-    const { narrowest } = plateLayout(d);
+    const { narrowest, outline } = plateLayout(d);
     const rounded = (what: string, wanted: number, got: number) => {
       if (wanted > got + 0.05)
         out.push(
@@ -133,7 +133,12 @@ function notes(d: Design): string[] {
         );
     };
     rounded("The corner", d.edgeCorner, cornerOf(d, narrowest));
-    rounded("The lower edge", d.edgeBevel, bevelOf(d, narrowest));
+    if (
+      d.fitDrawer &&
+      (outline.x1 - outline.x0 > d.drawerWidth + 0.01 ||
+        outline.y1 - outline.y0 > d.drawerDepth + 0.01)
+    )
+      out.push("The drawer is too small: not one unit fits beside its edge.");
     if (d.edgeHeight > 0 && narrowest < 0.8)
       out.push("The rim is missing where the outside edge is narrower than 0.8 mm.");
   }

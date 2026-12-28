@@ -97,15 +97,18 @@ width** puts solid material around the grid; in a drawer it is taken from the
 border, and the grid gets a unit smaller where that is not enough. The rim
 stands only outside the cells, so bins keep their play.
 
-A curved side is an arc through the drawer's corners, given by how far its
-middle lies out. A side that bulges inwards pushes the whole grid away by that
-much; the grid stays a rectangle and the edge fills the rest.
+Corners are rounded only as far as the narrowest place of the edge allows, so
+that no socket is cut: over an edge of width _e_ up to
+((_e_ + 4) × √2 − 4 − _t_) / (√2 − 1), which leaves _t_ = 1.2 of the edge at the
+corner, or all of a narrower one.
 
-Corners and the lower edge are rounded only as far as the narrowest place of
-the edge allows, so that no socket is cut: a corner over an edge of width _e_
-up to ((_e_ + 4) × √2 − 4 − _t_) / (√2 − 1), which leaves _t_ = 1.2 of the edge
-at the corner, or all of a narrower one; the lower edge up to _e_ + 1.2. The lower
-edge is rounded in steps of one layer (0.2).
+In some drawers the floor meets the sides in a hollow curve, like a silicone
+joint. A joint of radius _r_ reaches _r_ − √(_r_² − (_r_ − _z_)²) into the drawer at
+height _z_. The plate, and the rim on it, is cut back by that much along its
+outline in steps of one layer (0.2), each as far as the joint reaches at the
+layer's lower side. On the floor that is all of _r_, of which 1.2 may go under
+the outer bars; so the edge is at least _r_ − 1.2 wide on every side, and the
+grid gets smaller where the drawer has no room for that.
 
 ## Files
 

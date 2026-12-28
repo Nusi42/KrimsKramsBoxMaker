@@ -104,7 +104,8 @@ cabinet for that, and its drawers take bins.
   - hollow feet that save filament, risers, and flat, stackable or sliding lids
 - **Baseplates**, light or solid, with magnets or screws, in any shape, fitted
   to your drawer and split into pieces that fit your printer, with an outside
-  edge as strong as you like, a rim, and curved sides for drawers that have them
+  edge as strong as you like, a rim, and a rounded underside for drawers whose
+  floor curves up into the sides
 - **Drawer cabinets** whose drawers take bins
 - **Drawer plans** that save everything there is to print at once
 
