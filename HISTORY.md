@@ -1,18 +1,17 @@
 # KrimsKramsBoxMaker Release History
 DISCLAIMER: These release notes are AI generated and might contain incorrect statements.
 
-## v0.1.0 — 2026-12-28
+## v1.0.0 — 2026-12-29
 
-- **New: Design Gridfinity bins in any size,** half units too, with the Height in units, millimetres or inches. Choose a Top edge: stacking lip, slim stacking lip, or plain. You see the real solid in 3D as you change it.
-- **New: Divide a bin the way you like.** Set Columns and Rows, click dividers away, and add removable dividers, a Scoop or a Label ledge.
-- **New: Put texts and pictures on bins,** on label ledges, floors and walls. Drag and turn them into place, pick one of seven fonts, and engrave them, raise them or print them in a second colour.
-- **New: Print pictures in your filament colours.** Add a filament for each one in your printer, then turn a picture into Colours: a part for each. Texts and other parts can have their own colour, and Bambu Studio reads the filament numbers from the 3MF.
-- **New: Make holders for your things,** with round, hexagon or rectangle holes. A Solid block can instead have the shape of your own STL file cut out of it.
-- **New: Open up walls and floors with patterns** such as honeycomb, Voronoi or bricks, to save filament and see what is inside.
-- **New: Choose the Base and the Lid.** Magnet holes, screw holes, a thumbscrew thread, half or quarter feet, hollow feet, risers, and flat, stackable or sliding lids.
-- **New: Make baseplates and drawer cabinets.** Baseplates are light or solid, in any shape, fit your drawer and split into pieces for your printer, with magnets or screws. Outside edge adds width, a rim or rounded corners. If your drawer's floor curves up into its sides, enter the Rounded joint and the plate is shaped to lie on it. Cabinet drawers take Gridfinity bins.
-- **New: Plan a whole drawer.** In Drawer plan, type in its inside size and pull bins open on the grid. Save then puts every bin and the baseplate into one file, each counted.
-- **New: Save as 3MF or STL** for your slicer, STEP for CAD programs, or OBJ. Keep… stores a design as a file, and Open… brings it back.
-- **New: One HTML file to open in your browser.** Nothing to install, it works offline, and nothing you design is sent anywhere.
+- **New: Design Gridfinity bins in any size,** half units too, with the Height in units, millimetres or inches, or pick Custom size to fill a drawer to its very side. Choose the Top edge (stacking lip, slim or plain), the feet, magnet and screw holes, and a flat, stackable or sliding lid.
+- **New: Arrange the inside your way.** Set Columns and Rows, click dividers away, and add removable dividers, scoops and label ledges. Under Extra walls, ledges, scoops you put them anywhere, at any angle. Make holders with round, hexagon or rectangle holes, cut out the shape of your own STL file, or open walls and floors with patterns such as honeycomb.
+- **New: Put texts and pictures on bins,** on label ledges, floors and walls. Pick one of seven fonts, then engrave them, raise them or print them in other colours. A picture can be split into the colours of your filaments, and Bambu Studio reads the filament numbers from the 3MF.
+- **New: Build Bin walls instead of a whole bin.** Click the walls you want on a baseplate. They slide into joints, clamp onto the baseplate's rims or stand on feet of their own, with caps and floors to go with them. The page counts the parts to print.
+- **New: Make baseplates to fit your drawer,** light or solid, in any shape, with magnets or screws, and split into pieces that fit your printer. Add an outside edge with a rim or rounded corners, or shape the underside for a drawer with a rounded joint.
+- **New: Print your own drawer cabinets.** Their drawers take Gridfinity bins or have compartments, scoops and labels of their own.
+- **New: Plan a whole drawer.** In Drawer plan, type in its inside size and pull bins open on the grid. See it all in 3D, and Export every bin and the baseplate into one file, each counted.
+- **New: Click right into the 3D view.** What you point at lights up, and a click opens its settings. Lines beside the model show how large it is, in mm or inches.
+- **New: Export for your slicer or CAD program** as 3MF, STL, STEP or OBJ. Start from Templates, keep a design with Save and bring it back with Open.
+- **New: It is one HTML file for your browser.** Nothing to install, it works offline, nothing you design is sent anywhere, and the page speaks 23 languages.
 
 🎬 "If you build it, he will come." — Field of Dreams (1989)
