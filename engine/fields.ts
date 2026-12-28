@@ -178,16 +178,16 @@ export const FIELDS = table({
   },
   lip: {
     type: "choice",
-    label: "Stacking lip",
+    label: "Top edge",
     group: "Size",
     kinds: BIN,
     default: "standard",
     options: [
-      { value: "standard", label: "Standard" },
-      { value: "slim", label: "Slim: wider opening" },
-      { value: "none", label: "None: not stackable" },
+      { value: "standard", label: "Stacking lip" },
+      { value: "slim", label: "Slim stacking lip" },
+      { value: "none", label: "Plain: no lip" },
     ],
-    help: "The ledge around the top that holds the bin stacked on it.",
+    help: "The lip is the ledge around the top that holds the bin stacked on it. The slim one leaves a wider opening; a plain edge has none, and nothing stacks.",
   },
 
   // ---- inside ---------------------------------------------------------------

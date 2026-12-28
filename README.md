@@ -95,7 +95,7 @@ cabinet for that, and its drawers take bins.
 ## What it makes
 
 - **Bins** in any size, half units too, with the height in units, millimetres
-  or inches
+  or inches, with or without the lip that makes them stackable
   - compartments of any layout, removable dividers, scoops and label ledges
   - texts in seven fonts and converted pictures, on ledges, floors and walls
   - holders with round, hexagonal or rectangular holes, or your own STL cut out
