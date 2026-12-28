@@ -1,5 +1,5 @@
 // The page's own icons, drawn on a square of 24. `fill` is solid, `d` a line.
-import { svg } from "./dom.ts";
+import { h, svg } from "./dom.ts";
 
 interface Icon {
   d?: string;
@@ -66,4 +66,13 @@ export function icon(name: IconName): SVGSVGElement {
     ...(fill === undefined ? [] : [svg("path", { class: "solid", d: fill })]),
     ...(d === undefined ? [] : [svg("path", { d })]),
   );
+}
+
+/** A button that does something, with its words or with an icon that means them. */
+export function does(text: string, run: () => void, as?: IconName): HTMLButtonElement {
+  const b = as
+    ? h("button", { type: "button", class: "square", "aria-label": text, title: text }, icon(as))
+    : h("button", { type: "button" }, text);
+  b.addEventListener("click", run);
+  return b;
 }

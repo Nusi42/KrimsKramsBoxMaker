@@ -1,0 +1,206 @@
+// Walls, ledges and scoops put into a bin by hand: what each can be set to, in
+// a table like the design's own (engine/fields.ts), and where it then stands.
+import { ANCHORS, sideOfAnchor, table, type ValueOf } from "./fields.ts";
+import { OVER, type Box2, type Manifold, type Shapes, type Vec2 } from "./shapes.ts";
+
+const PLACE = { group: "Place", kinds: ["bin"] as const };
+const SIZE = { group: "Size", kinds: ["bin"] as const };
+
+export const ELEMENT_FIELDS = table({
+  is: {
+    ...PLACE,
+    type: "choice",
+    label: "What",
+    default: "wall",
+    options: [
+      { value: "wall", label: "Wall" },
+      { value: "ledge", label: "Ledge" },
+      { value: "scoop", label: "Scoop" },
+    ],
+  },
+  align: {
+    ...PLACE,
+    type: "choice",
+    label: "Alignment",
+    default: "center",
+    options: ANCHORS,
+    help: "The side or corner it lies at. It stays there when the bin gets another size.",
+  },
+  x: {
+    ...PLACE,
+    type: "number",
+    unit: "length",
+    label: "To the right",
+    default: 0,
+    min: -1000,
+    max: 1000,
+    step: 1,
+  },
+  y: {
+    ...PLACE,
+    type: "number",
+    unit: "length",
+    label: "To the back",
+    default: 0,
+    min: -1000,
+    max: 1000,
+    step: 1,
+  },
+  turn: {
+    ...PLACE,
+    type: "number",
+    label: "Turned by (degrees)",
+    default: 0,
+    min: -180,
+    max: 180,
+    step: 15,
+    free: true,
+    help: "At 0 it runs from left to right, and the high side of a ledge or scoop is at the back.",
+  },
+  length: {
+    ...SIZE,
+    type: "number",
+    unit: "length",
+    label: "Length",
+    default: 0,
+    min: 0,
+    max: 1000,
+    step: 1,
+    help: "0 goes from wall to wall.",
+  },
+  thick: {
+    ...SIZE,
+    type: "number",
+    unit: "length",
+    label: "Thickness",
+    default: 1.2,
+    min: 0.4,
+    max: 50,
+    step: 0.1,
+  },
+  deep: {
+    ...SIZE,
+    type: "number",
+    unit: "length",
+    label: "Depth",
+    default: 12,
+    min: 2,
+    max: 200,
+    step: 1,
+  },
+  radius: {
+    ...SIZE,
+    type: "number",
+    unit: "length",
+    label: "Radius",
+    default: 15,
+    min: 2,
+    max: 200,
+    step: 1,
+  },
+  drop: {
+    ...SIZE,
+    type: "number",
+    unit: "length",
+    label: "Lower by",
+    default: 0,
+    min: 0,
+    max: 300,
+    step: 1,
+  },
+});
+
+type Table = typeof ELEMENT_FIELDS;
+export type ElementKey = keyof Table;
+export type Element = { readonly [K in ElementKey]: ValueOf<Table[K]> };
+
+export const ELEMENT_KEYS = Object.keys(ELEMENT_FIELDS) as ElementKey[];
+export const newElement = Object.freeze(
+  Object.fromEntries(ELEMENT_KEYS.map((k) => [k, ELEMENT_FIELDS[k].default])),
+) as Element;
+
+const WHEN: Partial<Record<ElementKey, Element["is"][]>> = {
+  thick: ["wall"],
+  deep: ["ledge"],
+  radius: ["scoop"],
+  drop: ["wall", "ledge"],
+};
+export const elementApplies = (key: ElementKey, e: Element): boolean =>
+  WHEN[key]?.includes(e.is) ?? true;
+
+/** How far it reaches across its length. */
+const depthOf = (e: Element): number => ({ wall: e.thick, ledge: e.deep, scoop: e.radius })[e.is];
+
+export interface Standing {
+  /** Its middle. */
+  x: number;
+  y: number;
+  /** Counter-clockwise, in degrees. */
+  turn: number;
+  length: number;
+  deep: number;
+}
+
+/** Where an element stands in the room between the outer walls; its middle never leaves that. */
+export function standing(e: Element, room: Box2): Standing {
+  const deep = depthOf(e);
+  const a = (e.turn * Math.PI) / 180;
+  const [cos, sin] = [Math.abs(Math.cos(a)), Math.abs(Math.sin(a))];
+  // One from wall to wall has no ends that could lie at a side.
+  const wide = e.length * cos + deep * sin;
+  const high = e.length * sin + deep * cos;
+  const at = (from: number, to: number, size: number, side: -1 | 0 | 1, by: number) => {
+    const start = side === 0 ? (from + to) / 2 : side < 0 ? from + size / 2 : to - size / 2;
+    return Math.min(to, Math.max(from, start + by));
+  };
+  const side = sideOfAnchor(e.align);
+  return {
+    x: at(room.x0, room.x1, wide, side.x, e.x),
+    y: at(room.y0, room.y1, high, side.y, e.y),
+    turn: e.turn,
+    length: e.length || 2 * Math.hypot(room.x1 - room.x0, room.y1 - room.y0),
+    deep,
+  };
+}
+
+/** The top plate of a ledge. */
+const LEDGE = 1;
+
+/** The element as a solid that reaches into whatever it touches. */
+export function elementSolid(
+  s: Shapes,
+  e: Element,
+  room: Box2,
+  floor: number,
+  top: number,
+  below: number,
+): Manifold {
+  const p = standing(e, room);
+  const high = Math.max(floor + 0.5, top - e.drop);
+  const r = Math.min(e.radius, top - floor);
+  const arc = Array.from({ length: 25 }, (_, i): Vec2 => {
+    const a = Math.PI * 1.5 - (i / 24) * (Math.PI / 2);
+    return [r + r * Math.cos(a), floor + r + r * Math.sin(a)];
+  });
+  // Away from its high side, and up.
+  const profile: Vec2[] = {
+    wall: [
+      [0, below],
+      [p.deep, below],
+      [p.deep, high],
+      [0, high],
+    ] as Vec2[],
+    ledge: [
+      [-OVER, high],
+      [p.deep, high],
+      [p.deep, high - LEDGE],
+      // Down at 45°, which prints without supports.
+      [-OVER, high - LEDGE - p.deep - OVER],
+    ] as Vec2[],
+    scoop: [[-OVER, below], [r, below], ...arc, [-OVER, floor + r]] as Vec2[],
+  }[e.is];
+  return s
+    .along("back", p.deep / 2, -p.length / 2 - OVER, p.length / 2 + OVER, profile)
+    .rotate([0, 0, p.turn])
+    .translate([p.x, p.y, 0]);
+}

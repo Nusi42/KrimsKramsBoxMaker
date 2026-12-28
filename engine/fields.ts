@@ -2,6 +2,7 @@
 // it applies. The page's controls, the share links, the saved files and the
 // checks on loaded values are all made from this table.
 
+import type { Element } from "./elements.ts";
 import type { Mark } from "./marks.ts";
 import { PITCH, UNIT_HEIGHT } from "./spec.ts";
 import { FONTS } from "./text.ts";
@@ -62,6 +63,11 @@ interface MarksField extends Base {
   type: "marks";
   default: readonly unknown[];
 }
+/** Walls, ledges and scoops, each with settings of its own (engine/elements.ts). */
+interface ElementsField extends Base {
+  type: "elements";
+  default: readonly unknown[];
+}
 /** A picture as a `data:` address. */
 interface PictureField extends Base {
   type: "picture";
@@ -84,6 +90,7 @@ export type Field =
   | LengthsField
   | SetField
   | MarksField
+  | ElementsField
   | PictureField
   | ColoursField
   | ColourField;
@@ -106,6 +113,26 @@ const PATTERNS = [
   { value: "voronoi", label: "Voronoi" },
 ] as const;
 export type Pattern = (typeof PATTERNS)[number]["value"];
+
+/** The sides and corners something can lie at, like on the page: the back first. */
+export const ANCHORS = [
+  { value: "back-left", label: "Back left" },
+  { value: "back", label: "Back" },
+  { value: "back-right", label: "Back right" },
+  { value: "left", label: "Left" },
+  { value: "center", label: "Middle" },
+  { value: "right", label: "Right" },
+  { value: "front-left", label: "Front left" },
+  { value: "front", label: "Front" },
+  { value: "front-right", label: "Front right" },
+] as const;
+export type Anchor = (typeof ANCHORS)[number]["value"];
+
+/** -1 for the left or front, 1 for the right or back, 0 for the middle. */
+export const sideOfAnchor = (a: Anchor): { x: -1 | 0 | 1; y: -1 | 0 | 1 } => ({
+  x: a.endsWith("left") ? -1 : a.endsWith("right") ? 1 : 0,
+  y: a.startsWith("front") ? -1 : a.startsWith("back") ? 1 : 0,
+});
 
 /** `as const` for the choices, checked against `Field`. */
 export const table = <const T extends Record<string, Field>>(t: T): T => t;
@@ -134,6 +161,33 @@ export const FIELDS = table({
     min: 0.5,
     max: 20,
     step: 0.5,
+  },
+  customSize: {
+    type: "bool",
+    label: "Size in mm or inches",
+    group: "Size",
+    kinds: BIN,
+    default: false,
+    help: "For a bin that fills a drawer up to its side: any outside size, with feet where whole grid units fit.",
+  },
+  outsideWidth: outside("Outside width"),
+  outsideDepth: outside("Outside depth"),
+  alignment: {
+    type: "choice",
+    label: "Feet lie at the",
+    group: "Size",
+    kinds: BIN,
+    default: "front-left",
+    options: ANCHORS,
+    help: "What is more than whole grid units hangs over on the other side.",
+  },
+  restFeet: {
+    type: "bool",
+    label: "Cut feet below the rest",
+    group: "Size",
+    kinds: BIN,
+    default: false,
+    help: "Prints without supports, but the rest then needs cells below it and not the solid border of a baseplate.",
   },
   halfAt: {
     type: "choice",
@@ -596,6 +650,14 @@ export const FIELDS = table({
     max: 2540,
     step: 1,
     help: "A little over 100 leaves room. 2540 turns a model made in inches into millimetres.",
+  },
+
+  elements: {
+    type: "elements",
+    label: "Elements",
+    group: "Elements",
+    kinds: BIN,
+    default: [],
   },
 
   // ---- labels ---------------------------------------------------------------
@@ -1403,6 +1465,20 @@ export const FIELDS = table({
 
 export type FieldKey = keyof typeof FIELDS;
 
+function outside(label: string) {
+  return {
+    type: "number",
+    unit: "length",
+    label,
+    group: "Size",
+    kinds: BIN,
+    default: 100,
+    min: 20,
+    max: 840,
+    step: 1,
+  } as const;
+}
+
 /** Parts to make in addition to those the drawing needs. */
 function spare(label: string) {
   return {
@@ -1446,7 +1522,9 @@ export type ValueOf<F> = F extends { type: "number" }
             ? readonly string[]
             : F extends { type: "marks" }
               ? readonly Mark[]
-              : string;
+              : F extends { type: "elements" }
+                ? readonly Element[]
+                : string;
 
 export type Design = { kind: Kind } & { [K in FieldKey]: ValueOf<(typeof FIELDS)[K]> };
 
@@ -1467,11 +1545,19 @@ const walled = (d: Design) => d.kind === "walls" || open(d);
 const patterned = (d: Design) => walled(d) && d.wallPattern !== "none";
 const thickPlate = (d: Design) => d.plateStyle !== "frame";
 
+const inUnits = (d: Design) =>
+  d.kind === "bin" ? !d.customSize : d.kind !== "baseplate" || !d.fitDrawer;
+
 /** When a setting has an effect; one that is not here always has. */
 const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
-  width: (d) => d.kind !== "baseplate" || !d.fitDrawer,
-  depth: (d) => d.kind !== "baseplate" || !d.fitDrawer,
-  halfAt: (d) => d.width % 1 !== 0 || d.depth % 1 !== 0,
+  width: inUnits,
+  depth: inUnits,
+  outsideWidth: (d) => d.customSize,
+  outsideDepth: (d) => d.customSize,
+  alignment: (d) => d.customSize,
+  restFeet: (d) => d.customSize && d.base !== "flat",
+  halfAt: (d) => !d.customSize && (d.width % 1 !== 0 || d.depth % 1 !== 0),
+  elements: open,
   heightUnits: (d) => d.kind === "walls" || d.heightMode === "units",
   spareWallLength: (d) => d.spareWalls > 0,
   height: (d) => d.heightMode !== "units",

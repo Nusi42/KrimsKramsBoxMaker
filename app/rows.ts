@@ -2,12 +2,13 @@
 // explanation behind a button, or one drawing for the same thing on every side.
 import type { Field } from "../engine/fields.ts";
 import type { FieldKey } from "../engine/fields.ts";
+import type { ElementKey } from "../engine/elements.ts";
 import type { MarkKey } from "../engine/marks.ts";
 import { h } from "./dom.ts";
 import { icon } from "./icons.ts";
 import type { Control, Values } from "./inputs.ts";
 
-type AnyKey = FieldKey | MarkKey;
+type AnyKey = FieldKey | MarkKey | ElementKey;
 type Place = "top" | "left" | "right" | "bottom" | "middle";
 
 /** Explanations that stay in sight: without them nobody would know what to do. */
@@ -87,7 +88,7 @@ function single<K extends AnyKey>(key: K, field: Field, id: string, c: Control):
     "div",
     {
       class: `row ${field.type}${WIDE.has(field.type) ? " wide" : ""}`,
-      "data-key": id.startsWith("mark-") ? id : key,
+      "data-key": id.startsWith("field-") ? key : id,
     },
     h("div", { class: "name" }, label, ...(help === undefined || shown ? [] : [button])),
     c.control,

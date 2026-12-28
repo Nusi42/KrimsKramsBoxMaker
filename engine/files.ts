@@ -16,7 +16,11 @@ export type Format = (typeof FORMATS)[number]["value"];
 
 /** A file name that says what is inside: `bin-2x3x6`. */
 export function nameOf(d: Design): string {
-  const size = `${d.width}x${d.depth}`;
+  const mm = (n: number) => `${Number(n.toFixed(1))}`;
+  const size =
+    d.kind === "bin" && d.customSize
+      ? `${mm(d.outsideWidth)}x${mm(d.outsideDepth)}mm`
+      : `${d.width}x${d.depth}`;
   switch (d.kind) {
     case "bin":
       return `bin-${size}x${d.heightMode === "units" ? d.heightUnits : `${Number(d.height.toFixed(1))}mm`}`;

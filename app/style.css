@@ -736,3 +736,62 @@ button.info[aria-expanded="true"] {
   margin: 6px 0 0;
   font-size: 12px;
 }
+/* Nine places, like the thing itself from above. */
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3, 26px);
+  justify-content: center;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+}
+.pad label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 26px;
+}
+.pad input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pad label::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--soft);
+}
+.pad label:hover::after {
+  background: var(--accent);
+}
+.pad label:has(:checked)::after {
+  width: 18px;
+  height: 18px;
+  background: var(--accent);
+}
+.pad label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  border-radius: 4px;
+}
+.element .grab {
+  fill: transparent;
+  stroke: none;
+}
+.element .ink {
+  fill: color-mix(in srgb, var(--accent) 45%, transparent);
+  stroke: none;
+}
+.element.chosen .ink {
+  fill: var(--accent);
+}
+.element .high {
+  stroke: var(--text);
+  stroke-width: 1.2;
+}

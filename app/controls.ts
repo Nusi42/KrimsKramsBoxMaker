@@ -12,6 +12,7 @@ import type { PlacedMark } from "../engine/decor.ts";
 import type { LengthUnit } from "../engine/units.ts";
 import { h } from "./dom.ts";
 import { cellEditor, joinedEditor, pieceList, wallEditor } from "./editors.ts";
+import { ElementsEditor } from "./elements.ts";
 import { Inputs, type Control } from "./inputs.ts";
 import { MarksEditor } from "./marks.ts";
 import { rowsOf, type Row } from "./rows.ts";
@@ -41,11 +42,15 @@ export class Controls {
   private readonly marks = new MarksEditor((marks, name) => {
     this.set({ marks }, name);
   });
+  private readonly elements = new ElementsEditor((elements, name) => {
+    this.set({ elements }, name);
+  });
   /** Rows that are no setting, shown at the end of a group. */
   private readonly extras: Record<string, HTMLElement>;
   /** Groups the user opened or closed, by name. */
   private readonly open = new Map([
     ["Labels", false],
+    ["Elements", false],
     ["Texts and pictures", false],
     ["Filaments", false],
     ["Walls", false],
@@ -115,9 +120,18 @@ export class Controls {
           },
         },
       ];
+    if (keys.some((k) => fieldOf(k).type === "elements"))
+      return [
+        {
+          element: this.elements.element,
+          show: (v) => {
+            this.elements.show(v.of as unknown as Design, v.unit);
+          },
+        },
+      ];
     return rowsOf(keys, fieldOf, "field", (key, field, id) => {
-      if (field.type === "picture" || field.type === "marks")
-        throw new Error("no design holds a picture of its own");
+      if (field.type === "picture" || field.type === "marks" || field.type === "elements")
+        throw new Error(`${key} is no single control`);
       return field.type === "set" ? this.drawing(key, field) : this.inputs.make(key, field, id);
     });
   }

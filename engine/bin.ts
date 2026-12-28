@@ -3,6 +3,7 @@
 import {
   baseCuts,
   feetOf,
+  footprint,
   footHollow,
   hasHoles,
   hasThread,
@@ -20,6 +21,7 @@ import {
   type Grid,
   type Run,
 } from "./compartments.ts";
+import { elementSolid } from "./elements.ts";
 import { applies, anyCut, hasFloor, type Design } from "./fields.ts";
 import {
   decorate,
@@ -50,7 +52,6 @@ import {
   BIN_RADIUS,
   FOOT,
   FOOT_HEIGHT,
-  GAP,
   KEPT,
   LIP,
   LIP_HEIGHT,
@@ -110,7 +111,7 @@ export interface BinSize {
 const shellOf = (d: Design) => Math.max(MIN_SHELL, d.wall);
 
 export function binSize(d: Design): BinSize {
-  const outer = centred(d.width * d.pitch - GAP, d.depth * d.pitch - GAP);
+  const outer = footprint(d);
   const floor =
     d.base === "flat" ? d.floor : FOOT_HEIGHT + (d.base === "standard" ? d.floor : shellOf(d));
   const lipHeight = d.lip === "none" ? 0 : LIP_HEIGHT;
@@ -150,7 +151,9 @@ export function binSize(d: Design): BinSize {
 }
 
 /** The dividers and compartments of a bin. */
-export const gridOf = (d: Design): Grid => makeGrid(d, inset(binSize(d).outer, d.wall));
+/** The room between the outer walls, from above. */
+export const roomOf = (d: Design): Box2 => inset(footprint(d), d.wall);
+export const gridOf = (d: Design): Grid => makeGrid(d, roomOf(d));
 
 const cornerRadius = (d: Design) => Math.max(0.3, Math.min(CORNER, BIN_RADIUS - d.wall));
 
@@ -372,6 +375,11 @@ function compartments(
   g: Grid,
 ): { room: Manifold; ledges: Label[] } {
   const standing: Manifold[] = d.scoop ? scoops(s, d, m, g) : [];
+  // Down through hollow feet, too.
+  const own = d.elements.map((e) =>
+    elementSolid(s, e, inset(roomOf(d), -OVER), m.floor, Math.max(m.floor, m.dividers), -2),
+  );
+  standing.push(...own);
   const ledges = d.label === "none" ? [] : labels(s, d, m, g);
   standing.push(...ledges.map((l) => l.ledge));
   const removable = applies("insertSlots", d) ? slots(s, d, m) : { posts: [], grooves: [] };
@@ -388,7 +396,7 @@ function compartments(
         : s.slab(inset(f, insetAt(FOOT, 0) + shell), BIN_RADIUS, -OVER, up),
     );
     const cells = blocks(g).map((b) => s.box(boxOf(g, b), -1, up));
-    room = room.add(s.union(feet).intersect(s.union(cells)));
+    room = room.add(s.cut(s.union(feet).intersect(s.union(cells)), own));
   }
   // The walls and the lip bound the room; above the dividers it is one.
   const low = Math.min(m.floor, 0) - 1;
@@ -783,6 +791,8 @@ export function buildBin(
   }
   if (raised.length > 0) bin = bin.add(s.union(raised));
   bin = s.cut(bin, holes);
+  if (d.interior === "compartments" && d.elements.length > 0 && bin.decompose().length > 1)
+    decor.notes.push("An element hangs in the air. Put it at a wall or make it longer.");
   const parts: Part[] = [{ name: "bin", solid: bin }];
   for (const colour of new Set(decor.parts.map((p) => p.colour))) {
     const solid = s.union(decor.parts.filter((p) => p.colour === colour).map((p) => p.solid));

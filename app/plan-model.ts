@@ -1,8 +1,10 @@
 // The drawer plan: a drawer's inside and the bins put into it. No page in here.
 import { defaults, record, toDesign, type Design } from "../engine/design.ts";
+import { reachOf, type Reach } from "../engine/base.ts";
 import { drawerUnits } from "../engine/baseplate.ts";
 import { FIELDS } from "../engine/fields.ts";
 import { nameOf } from "../engine/files.ts";
+import { PITCH } from "../engine/spec.ts";
 import type { Job } from "./worker.ts";
 
 export interface PlanItem {
@@ -61,57 +63,54 @@ export const plateOf = (p: Plan): Design => ({
 /** The grid units that fit into the drawer. */
 export const planGrid = (p: Plan): { cols: number; rows: number } => drawerUnits(plateOf(p));
 
-const overlap = (a: PlanItem, b: PlanItem) =>
-  a.x < b.x + b.design.width &&
-  b.x < a.x + a.design.width &&
-  a.y < b.y + b.design.depth &&
-  b.y < a.y + a.design.depth;
+export type Room = ReturnType<typeof reachOf>;
+/** What a bin of whole or half units takes up. */
+export const roomFor = (width: number, depth: number): Room =>
+  reachOf({ ...defaults, width, depth });
+
+/** Less than this in units is no overlap. */
+const TOUCH = 1e-4;
+const meet = (a: number, ra: Reach, b: number, rb: Reach) =>
+  a + ra.from < b + rb.to - TOUCH && b + rb.from < a + ra.to - TOUCH;
+
+/** Where a bin may stand along one axis: its feet in the cells, all of it in the drawer. */
+const inside = (at: number, r: Reach, cells: number, drawer: number) => {
+  const border = Math.max(0, (drawer / PITCH - cells) / 2);
+  return (
+    at + r.low >= -TOUCH &&
+    at + r.high <= cells + TOUCH &&
+    // A bin of whole units fills its cells and no more, whatever the border.
+    at + r.from >= -border - TOUCH &&
+    at + r.to <= cells + border + TOUCH
+  );
+};
 
 /** The bins that stand outside the grid or in each other. */
 export function misplaced(p: Plan): Set<number> {
-  const { cols, rows } = planGrid(p);
-  return new Set(
-    p.items.flatMap((a, i) =>
-      a.x + a.design.width > cols ||
-      a.y + a.design.depth > rows ||
-      p.items.some((b, j) => i !== j && overlap(a, b))
-        ? [i]
-        : [],
-    ),
-  );
+  return new Set(p.items.flatMap((a, i) => (isFree(p, a.x, a.y, reachOf(a.design), i) ? [] : [i])));
 }
 
-/** Whether a bin of this size has a free place at x, y. */
-export function isFree(
-  p: Plan,
-  x: number,
-  y: number,
-  width: number,
-  depth: number,
-  but?: number,
-): boolean {
+/** Whether what takes up this much room is free to stand at x, y. */
+export function isFree(p: Plan, x: number, y: number, room: Room, but?: number): boolean {
   const { cols, rows } = planGrid(p);
-  const probe: PlanItem = { x, y, design: { ...defaults, width, depth } };
   return (
-    x >= 0 &&
-    y >= 0 &&
-    x + width <= cols &&
-    y + depth <= rows &&
-    !p.items.some((b, i) => i !== but && overlap(probe, b))
+    inside(x, room.x, cols, p.width) &&
+    inside(y, room.y, rows, p.depth) &&
+    !p.items.some((b, i) => {
+      if (i === but) return false;
+      const other = reachOf(b.design);
+      return meet(x, room.x, b.x, other.x) && meet(y, room.y, b.y, other.y);
+    })
   );
 }
 
-/** The first free place for a bin of this size, from the back left. */
-export function freePlace(
-  p: Plan,
-  width: number,
-  depth: number,
-): { x: number; y: number } | undefined {
+/** The first free place for it, from the back left. */
+export function freePlace(p: Plan, room: Room): { x: number; y: number } | undefined {
   const { cols, rows } = planGrid(p);
   const step = p.half ? 0.5 : 1;
-  for (let y = rows - depth; y >= 0; y -= step) {
-    for (let x = 0; x + width <= cols; x += step) {
-      if (isFree(p, x, y, width, depth)) return { x, y };
+  for (let y = rows; y >= 0; y -= step) {
+    for (let x = 0; x <= cols; x += step) {
+      if (isFree(p, x, y, room)) return { x, y };
     }
   }
   return undefined;

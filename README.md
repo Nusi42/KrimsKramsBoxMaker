@@ -111,6 +111,9 @@ cabinet for that, and its drawers take bins.
 
 - **Bins** in any size, half units too, with the height in units, millimetres
   or inches, with or without the lip that makes them stackable
+  - or in any size in millimetres, aligned to the grid where you want it, to fill
+    a drawer to its very side
+  - single walls, ledges and scoops anywhere, at any angle
   - compartments of any layout, removable dividers, scoops and label ledges
   - texts in seven fonts and converted pictures, on ledges, floors and walls,
     split into the colours of your filaments

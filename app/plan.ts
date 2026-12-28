@@ -1,7 +1,8 @@
 // The drawer plan as a drawing: pull open a bin, move it, choose it.
 import { PITCH, PLATE_RADIUS } from "../engine/spec.ts";
 import { follow, h, svg } from "./dom.ts";
-import { isFree, misplaced, planGrid, type Plan } from "./plan-model.ts";
+import { reachOf } from "../engine/base.ts";
+import { isFree, misplaced, planGrid, roomFor, type Plan } from "./plan-model.ts";
 
 export interface PlanActions {
   add: (x: number, y: number, width: number, depth: number) => void;
@@ -90,7 +91,7 @@ export class PlanView {
       };
       let last = area(start);
       const paint = () => {
-        const free = isFree(plan, last.x, last.y, last.w, last.d);
+        const free = isFree(plan, last.x, last.y, roomFor(last.w, last.d));
         ghost.classList.toggle("wrong", !free);
         for (const [k, v] of Object.entries({
           x: last.x * PITCH,
@@ -108,18 +109,24 @@ export class PlanView {
       };
       follow(root, e, move, (letGo) => {
         ghost.remove();
-        if (letGo && isFree(plan, last.x, last.y, last.w, last.d))
+        if (letGo && isFree(plan, last.x, last.y, roomFor(last.w, last.d)))
           this.act.add(last.x, last.y, last.w, last.d);
       });
     });
 
     plan.items.forEach((item, i) => {
-      const { width: w, depth: d } = item.design;
+      const room = reachOf(item.design);
+      const [w, d] = [room.x.to - room.x.from, room.y.to - room.y.from];
+      const lies = (x: number, y: number) =>
+        `translate(${(x + room.x.from) * PITCH} ${top(y + room.y.from, d)})`;
+      const size = item.design.customSize
+        ? `${Math.round(item.design.outsideWidth)}×${Math.round(item.design.outsideDepth)} mm`
+        : `${w}×${d}`;
       const high =
         item.design.heightMode === "units"
           ? `${item.design.heightUnits}`
           : `${Math.round(item.design.height)} mm`;
-      const name = `${w}×${d}×${high}`;
+      const name = `${size}×${high}`;
       const g = svg(
         "g",
         {
@@ -128,12 +135,16 @@ export class PlanView {
           role: "button",
           "aria-pressed": String(i === chosen),
           "aria-label": `Bin ${name} at column ${item.x + 1}, row ${item.y + 1}${wrong.has(i) ? ", does not fit here" : ""}`,
-          transform: `translate(${item.x * PITCH} ${top(item.y, d)})`,
+          transform: lies(item.x, item.y),
         },
         svg("rect", { x: 1, y: 1, width: w * PITCH - 2, height: d * PITCH - 2, rx: PLATE_RADIUS }),
         svg(
           "text",
-          { x: (w * PITCH) / 2, y: (d * PITCH) / 2, "font-size": Math.min(11, w * 11) },
+          {
+            x: (w * PITCH) / 2,
+            y: (d * PITCH) / 2,
+            "font-size": Math.min(11, (w * 88) / Math.max(8, name.length)),
+          },
           name,
         ),
       );
@@ -142,16 +153,16 @@ export class PlanView {
         const start = place(e);
         let to = { x: item.x, y: item.y };
         const paint = () => {
-          g.setAttribute("transform", `translate(${to.x * PITCH} ${top(to.y, d)})`);
-          g.classList.toggle("wrong", !isFree(plan, to.x, to.y, w, d, i));
+          g.setAttribute("transform", lies(to.x, to.y));
+          g.classList.toggle("wrong", !isFree(plan, to.x, to.y, room, i));
         };
         const move = (m: PointerEvent) => {
           const now = place(m);
           const snap = (at: number, by: number, most: number) =>
             Math.min(most, Math.max(0, at + Math.round(by / step) * step));
           to = {
-            x: snap(item.x, now.x - start.x, cols - w),
-            y: snap(item.y, now.y - start.y, rows - d),
+            x: snap(item.x, now.x - start.x, cols - room.x.high),
+            y: snap(item.y, now.y - start.y, rows - room.y.high),
           };
           paint();
         };
@@ -159,7 +170,7 @@ export class PlanView {
           if (!letGo) {
             to = { x: item.x, y: item.y };
             paint();
-          } else if ((to.x !== item.x || to.y !== item.y) && isFree(plan, to.x, to.y, w, d, i))
+          } else if ((to.x !== item.x || to.y !== item.y) && isFree(plan, to.x, to.y, room, i))
             this.act.move(i, to.x, to.y);
           else this.click(i);
         });
@@ -174,7 +185,7 @@ export class PlanView {
         const way = ways[e.key];
         if (way) {
           const [x, y] = [item.x + way[0], item.y + way[1]];
-          if (isFree(plan, x, y, w, d, i)) this.act.move(i, x, y);
+          if (isFree(plan, x, y, room, i)) this.act.move(i, x, y);
         } else if (e.key === "Delete" || e.key === "Backspace") this.act.remove(i);
         else if (e.key === "Enter") this.act.open(i);
         else if (e.key === " ") this.act.choose(i);

@@ -1,7 +1,8 @@
 // The two drawings in the settings: a bin's dividers and a plate's cells,
 // seen from above with the front at the bottom.
 import { plateLayout } from "../engine/baseplate.ts";
-import { binSize, gridOf } from "../engine/bin.ts";
+import { footprint } from "../engine/base.ts";
+import { gridOf } from "../engine/bin.ts";
 import { dividers, type Divider } from "../engine/compartments.ts";
 import type { Design } from "../engine/design.ts";
 import { centred, type Box2 } from "../engine/shapes.ts";
@@ -44,8 +45,17 @@ export const lineOf = ({
 }: Pick<Divider, "upright" | "at" | "from" | "to">) =>
   upright ? { x1: at, x2: at, y1: -from, y2: -to } : { x1: from, x2: to, y1: -at, y2: -at };
 
+/** The bin from above with the dividers that stand. */
+export function floorDrawing(d: Design): SVGSVGElement {
+  const root = drawing(footprint(d), BIN_RADIUS);
+  if (d.interior !== "compartments") return root;
+  for (const divider of dividers(gridOf(d)))
+    if (divider.stands) root.append(svg("line", { class: "divider", ...lineOf(divider) }));
+  return root;
+}
+
 export function wallEditor(d: Design, change: (names: string[]) => void): SVGSVGElement {
-  const root = drawing(binSize(d).outer, BIN_RADIUS);
+  const root = drawing(footprint(d), BIN_RADIUS);
   for (const divider of dividers(gridOf(d))) {
     const { name, upright, line, lane, stands } = divider;
     const ends = lineOf(divider);

@@ -2,15 +2,15 @@
 import type { Design } from "./fields.ts";
 import type { Part } from "./parts.ts";
 import { sockets } from "./baseplate.ts";
-import { unitsOf } from "./base.ts";
-import { centred, inset, insetAt, OVER, type Shapes } from "./shapes.ts";
-import { BIN_RADIUS, FOOT, FOOT_HEIGHT, GAP, SOCKET_HEIGHT } from "./spec.ts";
+import { footprint, unitsOf } from "./base.ts";
+import { inset, insetAt, OVER, type Shapes } from "./shapes.ts";
+import { BIN_RADIUS, FOOT, FOOT_HEIGHT, SOCKET_HEIGHT } from "./spec.ts";
 
 /** The rim around the hollow under a flat lid. */
 const RIM = 1.6;
 
 export function dropInLid(s: Shapes, d: Design): Part {
-  const outer = centred(d.width * d.pitch - GAP, d.depth * d.pitch - GAP);
+  const outer = footprint(d);
   const plate = FOOT_HEIGHT + d.lidThickness;
   const foot = s.loft(outer, BIN_RADIUS, FOOT);
   if (d.lid === "stackable") {

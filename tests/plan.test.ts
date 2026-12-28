@@ -5,6 +5,7 @@ import {
   emptyPlan,
   freePlace,
   isFree,
+  roomFor,
   misplaced,
   planGrid,
   plateOf,
@@ -12,7 +13,8 @@ import {
   toPlan,
   type PlanItem,
 } from "../app/plan-model.ts";
-import { toDesign } from "../engine/design.ts";
+import { reachOf } from "../engine/base.ts";
+import { toDesign, type Design } from "../engine/design.ts";
 
 const bin = (x: number, y: number, width: number, depth: number, more = {}): PlanItem => ({
   x,
@@ -33,12 +35,12 @@ test("the grid is what fits into the drawer", () => {
 
 test("bins get only free places", () => {
   const p = { ...plan, items: [bin(0, 0, 2, 2), bin(2, 1, 2, 1)] };
-  assert.ok(isFree(p, 2, 0, 2, 1));
-  assert.ok(!isFree(p, 1, 0, 2, 1));
-  assert.ok(isFree(p, 1, 0, 1, 1, 0));
-  assert.ok(!isFree(p, 3, 0, 2, 1));
-  assert.deepEqual(freePlace(p, 2, 1), { x: 2, y: 0 });
-  assert.equal(freePlace(p, 2, 2), undefined);
+  assert.ok(isFree(p, 2, 0, roomFor(2, 1)));
+  assert.ok(!isFree(p, 1, 0, roomFor(2, 1)));
+  assert.ok(isFree(p, 1, 0, roomFor(1, 1), 0));
+  assert.ok(!isFree(p, 3, 0, roomFor(2, 1)));
+  assert.deepEqual(freePlace(p, roomFor(2, 1)), { x: 2, y: 0 });
+  assert.equal(freePlace(p, roomFor(2, 2)), undefined);
   assert.deepEqual(
     [...misplaced({ ...p, items: [...p.items, bin(1, 1, 1, 1), bin(4, 0, 1, 1)] })].sort(
       (a, b) => a - b,
@@ -70,4 +72,28 @@ test("a plan from a file is checked", () => {
     [0, 1.5, "bin", 2],
   );
   assert.deepEqual(toPlan(null), emptyPlan);
+});
+
+test("a bin of a free size fills the drawer's border, but not its neighbour", () => {
+  // Three units and 20 mm of border on each side.
+  const p = { ...emptyPlan, width: 166, depth: 126 };
+  const custom = (alignment: Design["alignment"], outsideWidth: number, more = {}) =>
+    reachOf(
+      toDesign({
+        kind: "bin",
+        customSize: true,
+        outsideWidth,
+        outsideDepth: 41.5,
+        alignment,
+        ...more,
+      }),
+    );
+  assert.ok(isFree(p, 2, 0, custom("left", 61)));
+  assert.ok(!isFree(p, 2, 0, custom("left", 63)), "wider than the border");
+  assert.ok(!isFree(p, 2, 0, custom("left", 61, { restFeet: true })), "feet on the border");
+  assert.ok(isFree(p, 0, 0, custom("right", 61)));
+  assert.ok(!isFree(p, 1, 0, roomFor(2.5, 1)));
+  const beside = { ...p, items: [bin(1, 0, 1, 1)] };
+  assert.ok(!isFree(beside, 0, 0, custom("left", 61)));
+  assert.ok(isFree(beside, 0, 0, custom("right", 61)));
 });

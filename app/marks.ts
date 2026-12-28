@@ -1,7 +1,7 @@
 // The texts and pictures in the settings: a list of them, a drawing of the
 // surface to move and turn them on, and the settings of the chosen one.
 import { binSize, gridOf } from "../engine/bin.ts";
-import { compartmentBlocks, dividers } from "../engine/compartments.ts";
+import { compartmentBlocks } from "../engine/compartments.ts";
 import { movedTo, type PlacedMark } from "../engine/decor.ts";
 import { toMark, type Design } from "../engine/design.ts";
 import {
@@ -13,14 +13,14 @@ import {
   type Mark,
   type MarkKey,
 } from "../engine/marks.ts";
-import { BIN_RADIUS } from "../engine/spec.ts";
 import { labelWords } from "../engine/text.ts";
 import type { LengthUnit } from "../engine/units.ts";
-import { follow, h, svg } from "./dom.ts";
-import { drawing, lineOf } from "./editors.ts";
-import { icon, type IconName } from "./icons.ts";
+import { h, svg } from "./dom.ts";
+import { drawing, floorDrawing } from "./editors.ts";
+import { does } from "./icons.ts";
 import { Inputs, type Values } from "./inputs.ts";
 import { messageOf } from "./message.ts";
+import { at, handleOf, movable, upTo180 } from "./movable.ts";
 import { openFile, readPicture } from "./platform.ts";
 import { rowsOf, type Row } from "./rows.ts";
 
@@ -53,17 +53,6 @@ export class MarksEditor {
 
   constructor(change: Change) {
     this.change = change;
-    const does = (text: string, run: () => void, as?: IconName) => {
-      const b = as
-        ? h(
-            "button",
-            { type: "button", class: "square", "aria-label": text, title: text },
-            icon(as),
-          )
-        : h("button", { type: "button" }, text);
-      b.addEventListener("click", run);
-      return b;
-    };
     this.each.addEventListener("click", () => {
       this.split();
     });
@@ -96,7 +85,7 @@ export class MarksEditor {
       const keys = MARK_KEYS.filter((k) => markField(k).group === name);
       const rows = rowsOf(keys, markField, "mark", (key, field, id) => {
         if (field.type === "picture") return this.pictureControl(id);
-        if (field.type === "set" || field.type === "marks")
+        if (field.type === "set" || field.type === "marks" || field.type === "elements")
           throw new Error(`${key} has no control`);
         return this.inputs.make(key, field, id);
       });
@@ -244,14 +233,12 @@ export class MarksEditor {
 
   private piece(root: SVGSVGElement, p: PlacedMark, m: Mark): SVGElement {
     const [w, high] = [p.width, p.height];
-    const reach = high / 2 + 7;
-    const handle = svg("circle", { class: "handle", cy: -reach, r: 3 });
-    const at = (x: number, y: number, turn: number) => `translate(${x} ${-y}) rotate(${-turn})`;
+    const handle = p.mark === this.chosen ? handleOf(high) : undefined;
     const piece = svg(
       "g",
       {
         class: p.mark === this.chosen ? "mark chosen" : "mark",
-        transform: at(p.x, p.y, p.turn),
+        transform: at(p),
         tabindex: 0,
         role: "button",
         "aria-label": `${labelOf(m, p.mark)}${p.cell > 0 ? `, compartment ${p.cell}` : ""}: arrow keys move it, R turns it`,
@@ -266,9 +253,7 @@ export class MarksEditor {
             : { style: `fill: ${colour}` }),
         }),
       ),
-      ...(p.mark === this.chosen
-        ? [svg("line", { class: "handle", y1: -high / 2, y2: -reach }), handle]
-        : []),
+      ...(handle ? [handle.line, handle.knob] : []),
     );
     const middle = { x: (p.area.x0 + p.area.x1) / 2, y: (p.area.y0 + p.area.y1) / 2 };
     const put = (values: Partial<Mark>, name = "") => {
@@ -280,85 +265,34 @@ export class MarksEditor {
       x: round(p.x + dx - middle.x),
       y: round(p.y + dy - middle.y),
     });
-    /** Follows the pointer from where it went down until it is let go. */
-    const drag = (
-      e: PointerEvent,
-      to: (x: number, y: number, e: PointerEvent) => void,
-      done: () => void,
-    ) => {
-      if (e.button !== 0) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const from = root.getScreenCTM()?.inverse();
-      if (!from) return;
-      const move = (now: PointerEvent) => {
-        const q = new DOMPoint(now.clientX, now.clientY).matrixTransform(from);
-        to(q.x, -q.y, now);
-      };
-      follow(root, e, move, (letGo) => {
-        if (letGo) done();
-        else this.draw();
-      });
-    };
-    piece.addEventListener("pointerdown", (e) => {
-      const from = root.getScreenCTM()?.inverse();
-      if (!from) return;
-      const start = new DOMPoint(e.clientX, e.clientY).matrixTransform(from);
-      let [dx, dy] = [0, 0];
-      drag(
-        e,
-        (x, y) => {
-          [dx, dy] = [x - start.x, y + start.y];
-          piece.setAttribute("transform", at(p.x + dx, p.y + dy, p.turn));
+    movable(
+      root,
+      piece,
+      p,
+      {
+        move: (dx, dy, name) => {
+          const to = moved(dx, dy);
+          // The next step starts from here, even before the bin is built again.
+          if (name) this.lying = this.lying.map((q) => (q.mark === p.mark ? movedTo(q, to) : q));
+          put(to, name && `mark-${name}`);
         },
-        () => {
-          if (Math.hypot(dx, dy) > 0.5) put(moved(dx, dy));
-          else if (this.chosen !== p.mark && this.design) {
-            this.chosen = p.mark;
-            this.show(this.design, this.unit);
-          }
+        turn: (by, name) => {
+          put({ turn: upTo180(m.turn + by) }, name && `mark-${name}`);
         },
-      );
-    });
-    handle.addEventListener("pointerdown", (e) => {
-      let turn = p.turn;
-      drag(
-        e,
-        (x, y, now) => {
-          const raw = (Math.atan2(y - p.y, x - p.x) * 180) / Math.PI - 90;
-          turn = now.shiftKey ? Math.round(raw) : Math.round(raw / 15) * 15;
-          piece.setAttribute("transform", at(p.x, p.y, turn));
+        click: () => {
+          if (this.chosen === p.mark || !this.design) return;
+          this.chosen = p.mark;
+          this.show(this.design, this.unit);
         },
-        () => {
-          put({ turn: upTo180(m.turn + turn - p.turn) });
+        cancel: () => {
+          this.draw();
         },
-      );
-    });
-    piece.addEventListener("keydown", (e) => {
-      const step = e.shiftKey ? 10 : 1;
-      const ways: Record<string, [number, number]> = {
-        ArrowLeft: [-step, 0],
-        ArrowRight: [step, 0],
-        ArrowUp: [0, step],
-        ArrowDown: [0, -step],
-      };
-      const way = ways[e.key];
-      if (way) {
-        const to = moved(...way);
-        // The next step starts from here, even before the bin is built again.
-        this.lying = this.lying.map((q) => (q.mark === p.mark ? movedTo(q, to) : q));
-        put(to, "mark-move");
-      } else if (e.key.toLowerCase() === "r")
-        put({ turn: upTo180(m.turn + (e.shiftKey ? -15 : 15)) }, "mark-turn");
-      else return;
-      e.preventDefault();
-    });
+      },
+      handle?.knob,
+    );
     return piece;
   }
 }
-
-/** The same turn between -180 and 180 degrees. */
-const upTo180 = (turn: number) => ((((turn + 180) % 360) + 360) % 360) - 180;
 
 /** A wall from outside, or the bin from above with its dividers. */
 function surfaceOf(d: Design, on: Mark["on"]): SVGSVGElement {
@@ -367,9 +301,5 @@ function surfaceOf(d: Design, on: Mark["on"]): SVGSVGElement {
     const wide = on === "front" || on === "back" ? outer.x1 - outer.x0 : outer.y1 - outer.y0;
     return drawing({ x0: -wide / 2, x1: wide / 2, y0: 0, y1: body });
   }
-  const root = drawing(outer, BIN_RADIUS);
-  if (d.interior !== "compartments") return root;
-  for (const divider of dividers(gridOf(d)))
-    if (divider.stands) root.append(svg("line", { class: "divider", ...lineOf(divider) }));
-  return root;
+  return floorDrawing(d);
 }

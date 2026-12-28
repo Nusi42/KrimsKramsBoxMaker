@@ -4,6 +4,7 @@ import { MAX_FILAMENTS } from "../engine/design.ts";
 import type { Field } from "../engine/fields.ts";
 import { formatLength, MM_PER_INCH, parseLength, type LengthUnit } from "../engine/units.ts";
 import { h } from "./dom.ts";
+import { ANCHORS } from "../engine/fields.ts";
 import { hasIcon, icon } from "./icons.ts";
 
 /** Settings of any kind by their names, and the unit lengths are shown in. */
@@ -17,7 +18,7 @@ export interface Control {
   /** Puts the value into the control. */
   fill: (v: Values) => void;
 }
-export type Simple = Exclude<Field, { type: "set" | "marks" | "picture" }>;
+export type Simple = Exclude<Field, { type: "set" | "marks" | "picture" | "elements" }>;
 
 /** A coarser step with Shift. */
 function stepOf(field: NumberField, unit: LengthUnit, e: KeyboardEvent): number {
@@ -52,6 +53,7 @@ export class Inputs {
         return { control: input, fill: (v) => (input.checked = v.of[key] === true) };
       }
       case "choice": {
+        if (field.options === ANCHORS) return this.pad(key, field, id, described);
         if (field.options.every((o) => hasIcon(`${key}-${o.value}`)))
           return this.segments(key, field, id, described);
         const input = h(
@@ -135,6 +137,38 @@ export class Inputs {
           a.input.checked = a.value === v.of[key];
           if (a.input.checked) word.textContent = a.label;
         }
+      },
+    };
+  }
+
+  /** The sides and corners, laid out like the thing itself from above. */
+  private pad(
+    key: string,
+    field: Field & { type: "choice" },
+    id: string,
+    described: string | undefined,
+  ): Control {
+    const all = field.options.map(({ value, label }) => {
+      const input = h("input", { type: "radio", name: id, value, "aria-label": label });
+      input.addEventListener("change", () => {
+        this.put(key, value);
+      });
+      return { value, input, element: h("label", { title: label }, input) };
+    });
+    return {
+      control: h(
+        "div",
+        {
+          id,
+          class: "pad",
+          role: "radiogroup",
+          "aria-label": field.label,
+          "aria-describedby": described,
+        },
+        ...all.map((a) => a.element),
+      ),
+      fill: (v) => {
+        for (const a of all) a.input.checked = a.value === v.of[key];
       },
     };
   }

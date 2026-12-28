@@ -9,6 +9,7 @@ import saira from "../node_modules/@fontsource/saira-stencil-one/LICENSE?raw";
 import ownLicense from "../LICENSE?raw";
 import { outsideSize } from "../engine/build.ts";
 import { fromHash, toDesign, toHash, type Design } from "../engine/design.ts";
+import { reachOf } from "../engine/base.ts";
 import { KINDS, type Kind } from "../engine/fields.ts";
 import { FORMATS, nameOf, type Format } from "../engine/files.ts";
 import { PLA_DENSITY } from "../engine/spec.ts";
@@ -299,7 +300,9 @@ const planView = new PlanView(box("plan"), {
     const { items: old } = state.work.plan;
     // The new bin is like the chosen one, or like the last.
     const like = (chosen === undefined ? undefined : old[chosen]) ?? old.at(-1);
-    const design = state.equipped(toDesign({ ...(like?.design ?? {}), kind: "bin", width, depth }));
+    const design = state.equipped(
+      toDesign({ ...(like?.design ?? {}), kind: "bin", customSize: false, width, depth }),
+    );
     chosen = old.length;
     changePlan({ items: [...old, { x, y, design }] });
   },
@@ -365,7 +368,7 @@ const planButtons = [
     const { plan } = state.work;
     const item = plan.items[index];
     if (!item) return;
-    const place = freePlace(plan, item.design.width, item.design.depth);
+    const place = freePlace(plan, reachOf(item.design));
     if (!place) {
       toast("There is no free place of this size in the drawer.");
       return;

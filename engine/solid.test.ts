@@ -1,4 +1,5 @@
 // Every kind of design is one closed body.
+import { toElement } from "./design.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { toMark, type Design } from "./design.ts";
@@ -98,6 +99,22 @@ const DESIGNS: Record<string, Partial<Design>> = {
   "card slots": { interior: "holes", holeShape: "rectangle", holeSize: 2.1, holeLength: 24 },
   "a solid block": { interior: "solid", fillDrop: 5 },
   "another grid": { pitch: 50, unitHeight: 10, magnets: "glue" },
+  "a free size": { customSize: true, outsideWidth: 94, outsideDepth: 77, magnets: "glue" },
+  "a free size with cut feet and a stackable lid": {
+    customSize: true,
+    restFeet: true,
+    alignment: "center",
+    lid: "stackable",
+    base: "lite",
+  },
+  "own walls, a ledge and a scoop": {
+    columns: 2,
+    elements: [
+      toElement({ turn: 30, x: 5 }),
+      toElement({ is: "ledge", align: "back-left", length: 30 }),
+      toElement({ is: "scoop", align: "front", turn: 180 }),
+    ],
+  },
   "walls and joints": { kind: "walls", width: 3, depth: 3, wallStart: "all" },
   "patterned walls on the half grid": {
     kind: "walls",

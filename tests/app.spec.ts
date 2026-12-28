@@ -148,6 +148,48 @@ test("choices with icons and the sides of a bin work with mouse and keyboard", a
   await expect(page.locator("#field-cutDividers")).toBeHidden();
 });
 
+test("a bin gets a free size, and its feet an alignment", async ({ page }) => {
+  await open(page, "#kind=bin");
+  await page.locator("#field-customSize").check();
+  await expect(page.locator("#field-width")).toBeHidden();
+  await page.getByLabel("Outside width", { exact: true }).fill("94");
+  await page.getByLabel("Outside width", { exact: true }).press("Enter");
+  await expect(facts(page)).toContainText("94 × 100");
+  await page.getByRole("radio", { name: "Back right" }).check();
+  await ready(page);
+  expect((await saved(page)).name).toBe("bin-94x100mmx6.3mf");
+});
+
+test("a ledge and a wall are put in, moved and turned", async ({ page }) => {
+  const errors = await open(page, "#kind=bin");
+  await unfold(page, "Elements");
+  await page.getByRole("button", { name: "Add a ledge" }).click();
+  await page.getByRole("button", { name: "Add a wall" }).click();
+  const wall = page.getByRole("button", { name: /^2: Wall: arrow keys/ });
+  await wall.focus();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("r");
+  await expect(page.locator("#element-x input, input#element-x")).toHaveValue("3");
+  await expect(page.locator("input#element-turn")).toHaveValue("15");
+  const box = await wall.boundingBox();
+  if (!box) throw new Error("no wall");
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 30, { steps: 3 });
+  await page.mouse.up();
+  await expect(page.locator("input#element-y")).not.toHaveValue("0");
+  await ready(page);
+  await expect(page.locator("#notes li")).toHaveCount(0);
+  await page.getByRole("button", { name: "Remove it" }).first().click();
+  await expect(wall).toHaveCount(0);
+  await page.reload();
+  await ready(page);
+  await unfold(page, "Elements");
+  await expect(page.getByRole("button", { name: "1: Ledge", exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("walls are picked in a drawing, and the joints follow", async ({ page }) => {
   await open(page, "#kind=walls&width=3&depth=3");
   const list = page.locator(".pieces");

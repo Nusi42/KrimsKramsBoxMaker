@@ -1,5 +1,5 @@
 // The underside of a bin: its feet, and the holes for magnets and screws.
-import type { Design } from "./fields.ts";
+import { sideOfAnchor, type Design } from "./fields.ts";
 import {
   centred,
   clipRings,
@@ -22,10 +22,12 @@ import {
   type Ring,
 } from "./spec.ts";
 
-/** A stretch of one axis: a grid unit, or the part of one at the end. */
+/** A stretch of one axis: a grid unit, or the part of one at an end. */
 export interface Unit {
   from: number;
   size: number;
+  /** A part before the whole units: it is the far end of its cell. */
+  first?: true;
 }
 
 /** The grid units of `count` along an axis, centred on 0; a part unit comes last or first. */
@@ -35,21 +37,22 @@ export function unitsAlong(count: number, pitch: number, partFirst: boolean): Un
   const sizes: number[] = Array.from({ length: whole }, () => pitch);
   if (part > 1e-9) sizes.splice(partFirst ? 0 : whole, 0, part * pitch);
   let from = (-count * pitch) / 2;
-  return sizes.map((size) => {
-    const unit = { from, size };
+  return sizes.map((size, i) => {
+    const unit: Unit = { from, size };
+    if (partFirst && i === 0 && part > 1e-9) unit.first = true;
     from += size;
     return unit;
   });
 }
 
-/** Units cut into halves or quarters. */
+/** Units cut into halves or quarters, counted from the edge of the cell; what is left may be less. */
 export function subdivide(units: readonly Unit[], pitch: number, parts: number): Unit[] {
-  const size = pitch / parts;
+  const step = pitch / parts;
   return units.flatMap((u) =>
-    Array.from({ length: Math.max(1, Math.round(u.size / size)) }, (_, i) => ({
-      from: u.from + i * size,
-      size: Math.min(size, u.size),
-    })),
+    Array.from({ length: Math.max(1, Math.ceil(u.size / step - 1e-6)) }, (_, i) => {
+      const size = Math.min(step, u.size - i * step);
+      return { from: u.first ? u.from + u.size - i * step - size : u.from + i * step, size };
+    }),
   );
 }
 
@@ -58,17 +61,87 @@ export interface BinUnits {
   y: Unit[];
 }
 
-export const unitsOf = (d: Design): BinUnits => ({
-  x: unitsAlong(d.width, d.pitch, d.halfAt === "start"),
-  y: unitsAlong(d.depth, d.pitch, d.halfAt === "start"),
-});
+/** The outside of a bin from above. */
+export const footprint = (d: Design): Box2 =>
+  d.customSize
+    ? centred(d.outsideWidth, d.outsideDepth)
+    : centred(d.width * d.pitch - GAP, d.depth * d.pitch - GAP);
+
+/** A narrower stretch gets no foot: it would not print well. */
+const MIN_FOOT = 8 + GAP;
+
+/** Whole units in a free length, and where the first begins; the rest lies before or after them. */
+function unitsIn(d: Design, outside: number, side: -1 | 0 | 1): { units: Unit[]; start: number } {
+  const total = outside + GAP;
+  const whole = Math.floor(total / d.pitch + 1e-9);
+  const rest = total - whole * d.pitch;
+  const before = side < 0 ? 0 : side > 0 ? rest : whole === 0 ? 0 : rest / 2;
+  const after = rest - before;
+  const start = before - total / 2;
+  // Halves and quarters of a unit fit into the rest as well.
+  const step = d.pitch / Number(d.feet);
+  const some = whole > 0 || rest >= step;
+  const part = (size: number) =>
+    d.restFeet || !some ? size : Math.floor(size / step + 1e-9) * step;
+  const [low, high] = [part(before), part(after)];
+  const units: Unit[] = [
+    { from: start - low, size: low, first: true as const },
+    ...Array.from({ length: whole }, (_, i) => ({ from: start + i * d.pitch, size: d.pitch })),
+    { from: start + whole * d.pitch, size: high },
+  ];
+  return { units: units.filter((u) => u.size >= MIN_FOOT), start };
+}
+
+export function unitsOf(d: Design): BinUnits {
+  if (!d.customSize)
+    return {
+      x: unitsAlong(d.width, d.pitch, d.halfAt === "start"),
+      y: unitsAlong(d.depth, d.pitch, d.halfAt === "start"),
+    };
+  const side = sideOfAnchor(d.alignment);
+  return {
+    x: unitsIn(d, d.outsideWidth, side.x).units,
+    y: unitsIn(d, d.outsideDepth, side.y).units,
+  };
+}
+
+/** What a bin takes up along one axis, in grid units from the cell its first whole unit is in. */
+export interface Reach {
+  /** All of it. */
+  from: number;
+  to: number;
+  /** Its feet, which need cells below them. */
+  low: number;
+  high: number;
+}
+
+export function reachOf(d: Design): { x: Reach; y: Reach } {
+  const plain = (n: number): Reach => ({ from: 0, to: n, low: 0, high: n });
+  if (!d.customSize) return { x: plain(d.width), y: plain(d.depth) };
+  const side = sideOfAnchor(d.alignment);
+  const reach = (outside: number, at: -1 | 0 | 1): Reach => {
+    const { units, start } = unitsIn(d, outside, at);
+    const half = (outside + GAP) / 2;
+    const last = units.at(-1);
+    const inCells = (mm: number) => Math.round(((mm - start) / d.pitch) * 1e6) / 1e6;
+    return {
+      from: inCells(-half),
+      to: inCells(half),
+      low: inCells(units[0]?.from ?? start),
+      high: inCells(last ? last.from + last.size : start),
+    };
+  };
+  return { x: reach(d.outsideWidth, side.x), y: reach(d.outsideDepth, side.y) };
+}
 
 /** The outline of every foot at its widest. */
 export function feetOf(d: Design): Box2[] {
   const units = unitsOf(d);
   const parts = Number(d.feet);
-  const ys = subdivide(units.y, d.pitch, parts);
-  return subdivide(units.x, d.pitch, parts).flatMap((x) =>
+  const along = (all: readonly Unit[]) =>
+    subdivide(all, d.pitch, parts).filter((u) => !d.customSize || u.size >= MIN_FOOT);
+  const ys = along(units.y);
+  return along(units.x).flatMap((x) =>
     ys.map((y) =>
       inset({ x0: x.from, x1: x.from + x.size, y0: y.from, y1: y.from + y.size }, GAP / 2),
     ),
@@ -94,11 +167,11 @@ export const hasThread = (d: Design): boolean =>
   d.base === "standard" && d.thumbscrew && d.feet === "1";
 
 /** Where holes sit along one grid unit, in feet and in plates: a part unit has room for one. */
-export function holesAlong(u: Unit, pitch: number, partFirst = false): number[] {
+export function holesAlong(u: Unit, pitch: number): number[] {
   const near = u.from + HOLE_FROM_EDGE;
   const far = u.from + u.size - HOLE_FROM_EDGE;
   if (u.size >= pitch - 1e-6) return [near, far];
-  return [partFirst ? far : near];
+  return [u.first ? far : near];
 }
 
 /** Half the width of the holes in the feet: the magnet's or the screw's, whichever is wider. */
@@ -108,9 +181,8 @@ export const holeRadius = (d: Design): number =>
 /** Where a magnet or screw sits: 8 mm from the edges of its grid unit, where a foot has room for it. */
 export function holePlaces(d: Design): [number, number][] {
   const units = unitsOf(d);
-  const partFirst = d.halfAt === "start";
-  let xs = units.x.flatMap((u) => holesAlong(u, d.pitch, partFirst));
-  let ys = units.y.flatMap((u) => holesAlong(u, d.pitch, partFirst));
+  let xs = units.x.flatMap((u) => holesAlong(u, d.pitch));
+  let ys = units.y.flatMap((u) => holesAlong(u, d.pitch));
   if (d.holesAtCornersOnly) {
     const ends = (a: number[]) => [...new Set([Math.min(...a), Math.max(...a)])];
     xs = ends(xs);

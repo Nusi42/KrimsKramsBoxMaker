@@ -1,6 +1,7 @@
 // A design as a value: defaults, the check of anything that comes from
 // outside (a link, a file, the browser's storage), and the text of a link.
 import { MARK_KEYS, markChanges, markField, type Mark } from "./marks.ts";
+import { ELEMENT_FIELDS, ELEMENT_KEYS, newElement, type Element } from "./elements.ts";
 import { FIELD_KEYS, KINDS, fieldOf, type Design, type Field, type FieldKey } from "./fields.ts";
 
 export type { Design } from "./fields.ts";
@@ -66,6 +67,8 @@ function accept(field: Field, raw: unknown): unknown {
         : field.default;
     case "marks":
       return Array.isArray(raw) ? raw.slice(0, MAX_MARKS).map(toMark) : field.default;
+    case "elements":
+      return Array.isArray(raw) ? raw.slice(0, MAX_MARKS).map(toElement) : field.default;
   }
 }
 
@@ -79,6 +82,20 @@ export function toMark(raw: unknown): Mark {
     }),
   ) as Mark;
 }
+
+/** A wall, ledge or scoop from anything, every value within its limits. */
+export function toElement(raw: unknown): Element {
+  const from = record(raw);
+  return Object.fromEntries(
+    ELEMENT_KEYS.map((k) => {
+      const field = ELEMENT_FIELDS[k];
+      return [k, k in from ? accept(field, from[k]) : field.default];
+    }),
+  ) as Element;
+}
+/** Only what was chosen, like `markChanges`. */
+const elementChanges = (e: Element): Partial<Element> =>
+  Object.fromEntries(ELEMENT_KEYS.filter((k) => e[k] !== newElement[k]).map((k) => [k, e[k]]));
 
 /** A design from anything: unknown keys dropped, every value within its limits. */
 export function toDesign(raw: unknown): Design {
@@ -97,7 +114,12 @@ export function changes(d: Design): Record<string, unknown> {
   const out: Record<string, unknown> = { kind: d.kind };
   for (const key of FIELD_KEYS) {
     if (JSON.stringify(d[key]) === JSON.stringify(defaults[key])) continue;
-    out[key] = key === "marks" ? d.marks.map(markChanges) : d[key];
+    out[key] =
+      key === "marks"
+        ? d.marks.map(markChanges)
+        : key === "elements"
+          ? d.elements.map(elementChanges)
+          : d[key];
   }
   return out;
 }
@@ -110,7 +132,7 @@ export function toHash(d: Design): string {
   const q = new URLSearchParams();
   const marks = d.marks.filter((m) => m.kind !== "picture");
   for (const [key, value] of Object.entries(changes({ ...d, marks }))) {
-    if (key === "marks") q.set(key, JSON.stringify(value));
+    if (key === "marks" || key === "elements") q.set(key, JSON.stringify(value));
     else q.set(key, Array.isArray(value) ? value.join(" ") : String(value));
   }
   return q.toString();
@@ -139,6 +161,7 @@ function fromText(key: FieldKey, text: string): unknown {
     case "colours":
       return text.split(" ").filter(Boolean);
     case "marks":
+    case "elements":
       try {
         return JSON.parse(text);
       } catch {

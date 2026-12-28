@@ -121,6 +121,25 @@ layer's lower side. On the floor that is all of _r_, of which 1.2 may go under
 the outer bars; so the edge is at least _r_ − 1.2 wide on every side, and the
 grid gets smaller where the drawer has no room for that.
 
+## Bins of a free size
+
+**Size in mm or inches** sets the outside itself. As many whole units
+as fit have feet, at the side or corner chosen; the rest hangs over on the other
+side at 4.75, above the 4.65 of a baseplate and its solid border. Half and
+quarter feet also go below the rest where a whole one of them fits. **Cut feet
+below the rest** adds narrower ones, from 8 wide on.
+
+In the drawer plan the feet need cells, and the rest may lie on the border up to
+the side of the drawer.
+
+## Elements
+
+Walls, ledges and scoops put in by hand (`engine/elements.ts`) are aligned with
+the rectangle around them to a side or corner of the room between the outer
+walls, and then moved; their middle never leaves that room. Without a length
+they go from wall to wall. Walls and ledges end where dividers do; a ledge is 1
+thick with a slope of 45° below it. Texts and pictures do not avoid them.
+
 ## Walls and joints
 
 Joints and walls take the place of a bin (`engine/walls.ts`). A joint has the
