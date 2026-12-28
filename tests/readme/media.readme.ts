@@ -27,8 +27,10 @@ test("hero", async ({ page }) => {
   await r.type(field(page, "labelText"), "M3;M4;M5;Nuts;Keys;???", 700);
   await r.turn(-110, 60, 14, 900);
   await r.turn(170, -30, 14, 700);
+  await r.click(page.getByRole("button", { name: "Menu" }), 300);
   await r.click(page.getByRole("button", { name: /^Colours: / }), 300);
-  await r.click(page.getByRole("button", { name: /^Colours: / }), 1500);
+  await r.click(page.getByRole("button", { name: /^Colours: / }), 500);
+  await r.click(page.getByRole("button", { name: "Menu" }), 1500);
   r.save("hero");
 });
 
@@ -97,8 +99,8 @@ test("plan", async ({ page }) => {
   const { x, y } = await centre(1, 2);
   await r.drag({ x: x - 8, y: y + 6 }, { x: x + 8, y: y - 6 }, 4, 350);
   await pull("5.4", "6.4");
-  await r.moveTo(page.getByRole("button", { name: "Export drawer" }));
-  await r.shot(1600);
+  await r.click(page.getByRole("radio", { name: "In 3D" }), 900);
+  await r.turn(120, 40, 12, 1800);
   r.save("plan");
 });
 
@@ -152,7 +154,7 @@ test("floors", async ({ page }) => {
   const r = await open(page, "kind=walls&width=5&depth=4&heightUnits=5&wallsTurned=v2.0 v2.1");
   const box = (name: string) => page.getByRole("checkbox", { name });
   await r.start();
-  await r.choose(field(page, "wallStands"), "Walls", 1200);
+  await r.choose(field(page, "wallStands"), "Baseplate rims", 1200);
   await r.click(box("Wall behind row 2, piece 3"), 450);
   await r.click(box("Wall behind row 2, piece 4"), 900);
   await r.choose(field(page, "floorStyle"), "Tiles with feet", 1200);

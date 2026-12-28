@@ -90,7 +90,8 @@ and you can see what is inside.
 ### Plan the whole drawer
 
 Type in what your drawer measures and pull bins open on the grid. **Export** puts
-every bin and the baseplate into one file, each counted.
+every bin and the baseplate into one file, each counted. One click shows the
+whole drawer in 3D.
 
 <img src="docs/media/plan.gif" alt="Bins of different sizes are pulled open on the grid of a drawer until it is full; the list of things to print grows beside it." width="100%">
 
@@ -100,10 +101,11 @@ No whole bin needed? Click the walls you want. The page works out the L, T,
 cross, straight and end joints, and how many of each. The joints click into a
 baseplate, the walls slide in from above, and next year you rearrange them.
 
-Or give the walls feet of their own: they click into the baseplate by
+Or clamp the walls right onto the rims of the baseplate, exactly on the lines
+of the grid. Or give them feet of their own. Either way they stand by
 themselves, caps hold their tops together, and floors fill the cells between.
 
-<img src="docs/media/floors.gif" alt="Walls get feet of their own with caps on their corners; floors with a honeycomb pattern fill the cells between, and all parts are laid out for printing." width="100%">
+<img src="docs/media/floors.gif" alt="Walls are clamped onto the rims of a baseplate, with caps on their corners; floors with a honeycomb pattern fill the space between, and all parts are laid out for printing." width="100%">
 
 <img src="docs/media/walls.gif" alt="Walls are clicked into a drawing of a grid; the joints and walls to print change along with it, then every wall gets a honeycomb pattern." width="100%">
 
@@ -142,7 +144,7 @@ their own. `Bolts;Nuts;Lost` puts one word on each.
   - holes for magnets and screws, a thumbscrew thread, half and quarter feet
   - hollow feet that save filament, risers, and flat, stackable or sliding lids
 - **Bin walls**: single walls and the joints that hold them on a baseplate, or
-  walls with feet, caps and floors, plus spare ones, in full and half units
+  walls clamped onto the baseplate's rims or with feet, caps and floors, plus spare ones, in full and half units
 - **Baseplates**, light or solid, with magnets or screws, in any shape, fitted
   to your drawer and split into pieces that fit your printer, with an outside
   edge as strong as you like, a rim, and a rounded underside for drawers whose
@@ -160,7 +162,7 @@ Português, Русский, Svenska, Türkçe, Українська, اردو, T
 made by a machine, so corrections are welcome: they are in `app/lang/`.
 
 Export as **3MF** or **STL** for the slicer, **STEP** for CAD programs, or
-**OBJ**. **Save design file…** keeps a design to go on with later.
+**OBJ**. **Save** keeps a design to go on with later.
 
 ## Getting started
 
