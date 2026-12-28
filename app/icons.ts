@@ -27,6 +27,8 @@ const ICONS = {
   menu: { fill: "M3 10h4v4H3ZM10 10h4v4h-4ZM17 10h4v4h-4Z" },
   copy: { d: "M9 9h11v11H9ZM15 9V4H4v11h5" },
   remove: { d: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" },
+  open: { d: "M3 19V5h6l2 3h8v3M3 19l3-8h15l-3 8Z" },
+  store: { d: "M4 4h12l4 4v12H4ZM8 4v5h7V4M8 20v-6h8v6" },
   back: { d: "M15 5l-7 7 7 7" },
   view: { d: CUBE },
   // Where the 3D view looks from: that face is solid.

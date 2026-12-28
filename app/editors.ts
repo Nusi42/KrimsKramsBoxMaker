@@ -9,7 +9,7 @@ import type { Design } from "../engine/design.ts";
 import { centred, type Box2 } from "../engine/shapes.ts";
 import { BIN_RADIUS, PLATE_RADIUS } from "../engine/spec.ts";
 import { footedPieces, footedPlan } from "../engine/footed.ts";
-import { onFeet, pieces, wallPlan } from "../engine/walls.ts";
+import { byThemselves, pieces, wallPlan } from "../engine/walls.ts";
 import { svg, toggles } from "./dom.ts";
 
 const flipped = (names: readonly string[], name: string) =>
@@ -160,7 +160,7 @@ export function cabinetDrawing(d: Design, on: string): SVGSVGElement {
 export function pieceList(d: Design): string {
   const wall = (length: number, n: number) =>
     `${n} × wall of ${length} ${length === 1 ? "unit" : "units"}`;
-  if (onFeet(d)) {
+  if (byThemselves(d)) {
     const { caps, walls, floors } = footedPieces(d);
     const lengths = new Map<number, number>();
     for (const w of walls) lengths.set(w.units, (lengths.get(w.units) ?? 0) + w.count);

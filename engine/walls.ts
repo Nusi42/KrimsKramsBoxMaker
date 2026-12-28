@@ -1,13 +1,14 @@
 // Walls and joints in place of a whole bin. A joint has a foot that sits in a
 // cell of a baseplate; the walls slide into it from above. So joints stand in
 // the middles of cells, and walls run from middle to middle. Walls on feet of
-// their own are in engine/footed.ts.
+// their own are in engine/footed.ts, those clamped to the rim in engine/rim.ts.
 
 import { unitsAlong } from "./base.ts";
 import type { Design } from "./fields.ts";
-import { capSolid, floorSolid, footedPieces, footedPlan, footedWall } from "./footed.ts";
+import { capSolid, floorSolid, footedPieces, footedPlan, standingWall } from "./footed.ts";
 import type { Part } from "./parts.ts";
 import { openings } from "./patterns.ts";
+import { clampTop } from "./rim.ts";
 import { centred, type Box2, type Manifold, type Shapes } from "./shapes.ts";
 import { BIN_RADIUS, FOOT, FOOT_HEIGHT, GAP } from "./spec.ts";
 
@@ -19,6 +20,8 @@ const APART = 1;
 /** On the lines between cells: a wall beside the edge of its cells, with room for a cap outside. */
 const beside = (d: Design, outer: boolean) =>
   GAP / 2 + d.panel / 2 + (outer ? CHEEK + d.wallPlay : 0);
+/** How far a wall clamped to the edge of the plate stands inside it. */
+export const onEdge = (d: Design): number => beside(d, true);
 /** More pieces than this are made once each. */
 export const MOST_PIECES = 300;
 
@@ -65,22 +68,24 @@ export interface WallPlan {
   }[];
 }
 
-/** The walls stand on feet of their own; caps only hold their tops. */
-export const onFeet = (d: Design): boolean => d.wallStands === "feet";
-const onLines = (d: Design) => onFeet(d) && d.wallsAt === "lines";
+/** The walls stand by themselves, on feet or clamped to the rim; caps only hold their tops. */
+export const byThemselves = (d: Design): boolean => d.wallStands !== "joints";
+const onRim = (d: Design) => d.wallStands === "rim";
+const onLines = (d: Design) => onRim(d) || (d.wallStands === "feet" && d.wallsAt === "lines");
 
 /**
- * The names of the walls that were clicked, for the same design with its walls
- * at the other place: between cells there is one line more each way.
+ * The names of the walls that were clicked, after a change of how or where walls
+ * stand: on the lines there is one line more each way than in the middles.
  */
-export function movedWalls(d: Design, to: Design["wallsAt"]): string[] {
+export function movedWalls(d: Design, after: Design): string[] {
+  if (onLines(d) === onLines(after)) return [...d.wallsTurned];
   const { cols, rows } = wallPlan(d);
   const moved = d.wallsTurned.flatMap((name) => {
     const [, way = "", l = "", at = ""] = /^([a-z])(\d+)\.(\d+)$/.exec(name) ?? [];
     const upright = way === "l" || way === "r" || way === "v";
     const [across, along] = upright ? [cols, rows] : [rows, cols];
     const [line, lane] = [Number(l), Number(at)];
-    if (to === "lines") {
+    if (onLines(after)) {
       // The last piece reaches on to the edge.
       const lanes = lane === along - 2 ? [lane, lane + 1] : [lane];
       return lanes.map((n) => `${way}${line}.${n}`);
@@ -103,6 +108,7 @@ export function wallPlan(d: Design): WallPlan {
     onLines(d)
       ? Array.from({ length: count + 1 }, (_, i) => {
           const edge = (i - count / 2) * step;
+          if (onRim(d) && i > 0 && i < count) return edge;
           return i === count ? edge - beside(d, true) : edge + beside(d, i === 0);
         })
       : unitsAlong(count, step, false).map((u) => u.from + u.size / 2);
@@ -229,7 +235,7 @@ export function pieces(d: Design): { joints: [Joint, number][]; walls: [number, 
 }
 
 export const pieceCount = (d: Design): number => {
-  if (onFeet(d)) {
+  if (byThemselves(d)) {
     const { caps, walls, floors } = footedPieces(d);
     return [...caps.map(([, n]) => n), ...[...walls, ...floors].map((p) => p.count)].reduce(
       (sum, n) => sum + n,
@@ -254,7 +260,10 @@ export const holdsWalls = (d: Design): boolean => {
 };
 
 export const wallTop = (d: Design): number =>
-  Math.max(d.heightUnits * d.unitHeight, FOOT_HEIGHT + (onFeet(d) ? d.wallFloor + 4 : 2));
+  Math.max(
+    d.heightUnits * d.unitHeight,
+    onRim(d) ? clampTop(d) + 4 : FOOT_HEIGHT + (byThemselves(d) ? d.wallFloor + 4 : 2),
+  );
 
 /** Where a joint of this kind has arms: right, back, left, front. */
 export const ARMS: Record<Joint, readonly number[]> = {
@@ -329,12 +338,12 @@ export function buildWalls(s: Shapes, d: Design): Part[] {
   };
   const put = (m: Manifold, p: { x: number; y: number; turn: number }) =>
     m.rotate([0, 0, p.turn]).translate([p.x, p.y, 0]);
-  if (onFeet(d)) {
+  if (byThemselves(d)) {
     const { caps, walls, floors } = footedPieces(d);
     const plan = footedPlan(d);
     return [
       ...walls.flatMap((w) => {
-        const solid = footedWall(s, d, w.shape);
+        const solid = standingWall(s, d, w.shape);
         const homes = plan.walls.filter((p) => p.key === w.key).map((p) => put(solid, p));
         return times(w.name, w.count, solid, homes);
       }),

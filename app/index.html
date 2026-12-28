@@ -31,32 +31,39 @@
           aria-label="Redo"
           title="Redo (Ctrl+Y)"
         ></button>
-        <div id="prefs">
-          <div id="unit" class="segments" role="radiogroup" aria-label="Unit of length">
-            <label title="Millimetres"
-              ><input type="radio" name="unit" value="mm" aria-label="Millimetres" />mm</label
-            >
-            <label title="Inches"
-              ><input type="radio" name="unit" value="in" aria-label="Inches" />in</label
-            >
-          </div>
-          <button type="button" id="theme" class="square"></button>
-          <span class="language"><select id="language" aria-label="Language"></select></span>
+        <button type="button" id="open" class="file" title="Open design file…">
+          <span>Open</span>
+        </button>
+        <button
+          type="button"
+          id="store"
+          class="file"
+          title="Keep the design as a file to open again"
+        >
+          <span>Save</span>
+        </button>
+        <div id="unit" class="segments" role="radiogroup" aria-label="Unit of length">
+          <label title="Millimetres"
+            ><input type="radio" name="unit" value="mm" aria-label="Millimetres" />mm</label
+          >
+          <label title="Inches"
+            ><input type="radio" name="unit" value="in" aria-label="Inches" />in</label
+          >
         </div>
         <button
           type="button"
           id="menu"
           class="square"
-          aria-label="Files and about"
-          title="Files and about"
+          aria-label="Menu"
+          title="Menu"
           aria-expanded="false"
           aria-controls="files"
         ></button>
         <div id="files">
-          <button type="button" id="open">Open design file…</button>
-          <button type="button" id="store" title="Keep the design as a file to open again">
-            Save design file…
-          </button>
+          <div id="prefs">
+            <span class="language"><select id="language" aria-label="Language"></select></span>
+            <button type="button" id="theme"></button>
+          </div>
           <button type="button" id="share">Copy link</button>
           <button type="button" id="about">About</button>
         </div>
@@ -74,6 +81,16 @@
         <div id="editing" hidden>
           <span>This bin belongs to the drawer plan.</span>
           <button type="button" id="back">Back to the plan</button>
+        </div>
+        <div
+          id="solid"
+          class="segments words"
+          role="radiogroup"
+          aria-label="Show the drawer"
+          hidden
+        >
+          <label><input type="radio" name="solid" value="no" checked />Plan</label>
+          <label><input type="radio" name="solid" value="yes" />In 3D</label>
         </div>
         <div id="model">
           <canvas

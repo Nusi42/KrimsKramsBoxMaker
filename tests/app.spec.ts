@@ -160,12 +160,29 @@ test("a bin gets a free size, and its feet an alignment", async ({ page }) => {
   await open(page, "#kind=bin");
   await page.locator("#field-customSize").check();
   await expect(page.locator("#field-width")).toBeHidden();
-  await page.getByLabel("Outside width", { exact: true }).fill("94");
-  await page.getByLabel("Outside width", { exact: true }).press("Enter");
-  await expect(facts(page)).toContainText("94 × 100");
+  await page.locator("#field-outsideWidth").fill("94");
+  await page.locator("#field-outsideWidth").press("Enter");
+  await expect(facts(page)).toContainText("94 × 83.5");
   await page.getByRole("radio", { name: "Back right" }).check();
   await ready(page);
-  expect((await saved(page)).name).toBe("bin-94x100mmx6.3mf");
+  expect((await saved(page)).name).toBe("bin-94x83.5mmx6.3mf");
+});
+
+test("a custom size starts as the size there is, in the same place", async ({ page }) => {
+  await open(page, "#kind=bin&width=3&depth=1.5");
+  const shown = (name: string) => page.getByLabel(name, { exact: true }).filter({ visible: true });
+  const at = async () => (await shown("Width").boundingBox())?.y;
+  const before = await at();
+  await page.locator("#field-customSize").check();
+  await expect(shown("Width")).toHaveValue("125.5");
+  await expect(shown("Depth")).toHaveValue("62.5");
+  await expect(facts(page)).toContainText("Outside 125.5 × 62.5");
+  expect(await at()).toBe(before);
+  await page.locator("#field-outsideWidth").fill("90");
+  await page.locator("#field-outsideWidth").press("Enter");
+  await page.locator("#field-customSize").uncheck();
+  await expect(shown("Width")).toHaveValue("2");
+  await expect(shown("Depth")).toHaveValue("1.5");
 });
 
 test("a ledge and a wall are put in, moved and turned", async ({ page }) => {
@@ -216,7 +233,7 @@ test("walls are picked in a drawing, and the joints follow", async ({ page }) =>
 });
 
 const fromMenu = async (page: Page, name: string) => {
-  await page.getByRole("button", { name: "Files and about" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("button", { name, exact: true }).click();
 };
 
@@ -291,19 +308,59 @@ test("opening a saved bin leaves the drawer plan alone", async ({ page }) => {
   await open(page);
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    fromMenu(page, "Save design file…"),
+    page.locator("#store").click(),
   ]);
   await page.getByRole("button", { name: "Drawer plan" }).click();
   await page.locator(".plan .socket").first().click();
   await expect(page.locator(".plan .item")).toHaveCount(1);
   const [chooser] = await Promise.all([
     page.waitForEvent("filechooser"),
-    fromMenu(page, "Open design file…"),
+    page.locator("#open").click(),
   ]);
   await chooser.setFiles(await download.path());
   await expect(page.locator(".plan")).toBeHidden();
   await page.getByRole("button", { name: "Drawer plan" }).click();
   await expect(page.locator(".plan .item")).toHaveCount(1);
+});
+
+test("the whole drawer is shown in 3D, and changes there too", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  await page.locator(".plan .socket").nth(0).click();
+  await page.keyboard.press("Escape");
+  await page.locator(".plan .socket").nth(3).click();
+  await page.getByRole("radio", { name: "In 3D" }).check();
+  await expect(page.locator(".plan")).toBeHidden();
+  await ready(page);
+  const picture = () => page.locator("#view").screenshot();
+  const before = await picture();
+  // The chosen bin keeps its settings beside the view.
+  await page.locator("#field-heightUnits").fill("12");
+  await page.locator("#field-heightUnits").press("Enter");
+  await ready(page);
+  await page.waitForTimeout(100);
+  expect((await picture()).equals(before)).toBe(false);
+  await page.getByRole("radio", { name: "Plan", exact: true }).check();
+  await expect(page.locator(".plan .item")).toHaveCount(2);
+  // The single bin has the view to itself again.
+  await page.getByRole("button", { name: "Bin", exact: true }).click();
+  await expect(page.locator("#view")).toBeVisible();
+  await expect(page.locator("#solid")).toBeHidden();
+});
+
+test("walls can be clamped onto the rims of the baseplate", async ({ page }) => {
+  await open(page, "#kind=walls&width=4&depth=3");
+  await page.getByRole("checkbox", { name: "Wall right of column 2, piece 1" }).click();
+  await page.locator("#field-wallStands").selectOption("rim");
+  // The wall that was added is still there, now up to the back.
+  await expect(
+    page.getByRole("checkbox", { name: "Wall right of column 2, piece 1" }),
+  ).toBeChecked();
+  await expect(facts(page)).toContainText("Outside 170.5 × 128.5");
+  await page.locator("#field-rimAround").uncheck();
+  await expect(facts(page)).toContainText("Outside 168 × 126");
+  await page.locator("#field-floorStyle").selectOption("flat");
+  await expect(page.locator(".pieces")).toContainText("floor");
 });
 
 test("bins that overlap are told", async ({ page }) => {
@@ -351,9 +408,11 @@ test("the drawers of a cabinet have the settings of a bin", async ({ page }) => 
 
 test("the rarer buttons lie in a menu", async ({ page }) => {
   await open(page);
-  const store = page.getByRole("button", { name: "Save design file…" });
+  for (const name of ["Open", "Save"])
+    await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+  const store = page.getByRole("button", { name: "About" });
   await expect(store).toBeHidden();
-  await page.getByRole("button", { name: "Files and about" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
   await expect(store).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(store).toBeHidden();
@@ -446,7 +505,7 @@ test("a design is kept as a file and opened again; other files are refused", asy
   await open(page, "#kind=cabinet&drawers=3");
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    fromMenu(page, "Save design file…"),
+    page.locator("#store").click(),
   ]);
   const path = await download.path();
   await page.getByRole("button", { name: "Bin", exact: true }).click();
@@ -455,7 +514,7 @@ test("a design is kept as a file and opened again; other files are refused", asy
   const choose = async () => {
     const [c] = await Promise.all([
       page.waitForEvent("filechooser"),
-      fromMenu(page, "Open design file…"),
+      page.locator("#open").click(),
     ]);
     return c;
   };
@@ -695,6 +754,7 @@ test("a drag in the plan that the browser takes away changes nothing", async ({ 
 
 test("the colours follow the choice", async ({ page }) => {
   await open(page);
+  await page.getByRole("button", { name: "Menu" }).click();
   const theme = page.getByRole("button", { name: /^Colours: / });
   await expect(theme).toHaveAccessibleName("Colours: like the system");
   await theme.click();
@@ -707,6 +767,7 @@ test("the colours follow the choice", async ({ page }) => {
 test("the version and the licences of what is inside are in the page", async ({ page }) => {
   await open(page);
   await fromMenu(page, "About");
+  await expect(page.getByText("Made by Nusi㊷")).toBeVisible();
   const picture = page.getByRole("img", { name: /^Colourful bins/ });
   expect(await picture.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(400);
   await expect(page.getByText(/^Version \d+\.\d+\.\d+/)).toBeVisible();
@@ -833,6 +894,7 @@ test("every text of the page can be translated", async ({ page }) => {
     "#kind=baseplate&fitDrawer=true&drawerWidth=50&plateStyle=solid&plateMagnets=true",
     "#kind=walls&width=4&depth=3&wallStands=feet&floorStyle=tiles&spareWalls=1",
     "#kind=walls&width=4&depth=3.5&wallStands=feet&wallsAt=lines&floorStyle=flat",
+    "#kind=walls&width=4&depth=3&wallStands=rim&floorStyle=flat&spareWalls=1",
     "#kind=cabinet",
     `#kind=cabinet&drawerGrid=false&columns=2&cabinetPattern=hexagons&patternCell=50&marks=${encodeURIComponent('[{"text":"A;B","on":"front"},{"text":"C","on":"cabinet-top"}]')}`,
   ]) {
@@ -854,6 +916,7 @@ test("the language can be changed, and Arabic reads from the right", async ({ pa
   await open(page, "#kind=bin&width=3");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   const list = page.locator("#language");
+  await page.getByRole("button", { name: /^(Menu|Menü)$/ }).click();
   await list.selectOption({ label: "Deutsch" });
   await expect(page.locator("html")).toHaveAttribute("lang", "de");
   await ready(page);
@@ -862,6 +925,7 @@ test("the language can be changed, and Arabic reads from the right", async ({ pa
   await expect(page.locator("#save")).toHaveText("Exportieren");
   await page.getByRole("button", { name: "Boxwände", exact: true }).click();
   await expect(page.locator(".pieces")).not.toContainText(/unit|wall/);
+  await page.getByRole("button", { name: /^(Menu|Menü)$/ }).click();
   await list.selectOption({ label: "العربية" });
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 });

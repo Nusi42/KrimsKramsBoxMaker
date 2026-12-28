@@ -5,7 +5,7 @@ import { drawerUnits } from "../engine/baseplate.ts";
 import { FIELDS } from "../engine/fields.ts";
 import { nameOf } from "../engine/files.ts";
 import { PITCH } from "../engine/spec.ts";
-import type { Job } from "./worker.ts";
+import type { Job, Standing } from "./worker.ts";
 
 export interface PlanItem {
   /** Its left front corner, in grid units. */
@@ -114,6 +114,20 @@ export function freePlace(p: Plan, room: Room): { x: number; y: number } | undef
     }
   }
   return undefined;
+}
+
+/** The baseplate in one piece and every bin, where they stand. */
+export function standing(p: Plan): Standing[] {
+  const { cols, rows } = planGrid(p);
+  const middle = (at: number, r: Reach, cells: number) =>
+    (at + (r.from + r.to) / 2 - cells / 2) * PITCH;
+  return [
+    { design: { ...plateOf(p), split: false }, x: 0, y: 0, colour: "--part-plate" },
+    ...p.items.map(({ x, y, design }) => {
+      const room = reachOf(design);
+      return { design, x: middle(x, room.x, cols), y: middle(y, room.y, rows) };
+    }),
+  ];
 }
 
 /** What has to be printed for the plan: equal bins once, with how many. */

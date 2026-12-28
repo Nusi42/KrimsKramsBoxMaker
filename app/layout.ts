@@ -15,6 +15,8 @@ export interface LayoutGroup {
   instead?: string;
 }
 
+/** Width and depth stay in their places when their unit changes. */
+const FOOTPRINT = ["customSize", "width", "outsideWidth", "depth", "outsideDepth"] as const;
 const HOLES = [
   "@items",
   "holeShape",
@@ -95,12 +97,8 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
       name: "Size",
       open: true,
       keys: [
-        "width",
-        "depth",
+        ...FOOTPRINT,
         "halfAt",
-        "customSize",
-        "outsideWidth",
-        "outsideDepth",
         "alignment",
         "restFeet",
         "heightUnits",
@@ -138,15 +136,15 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
     {
       name: "Layout",
       open: true,
-      keys: ["wallStands", "wallsAt", "wallFeet", "wallStart", "wallsTurned"],
+      keys: ["wallStands", "wallsAt", "rimAround", "wallFeet", "wallStart", "wallsTurned"],
     },
     {
       name: "Floors",
       open: true,
       keys: ["floorStyle", "floorsOut", "floorLargest", "wallFloor"],
-      instead: "Floors go between walls that have feet. Change that under “Layout”.",
+      instead: "Floors go between walls without joints. Change that under “Layout”.",
     },
-    { name: "Walls and joints", keys: ["panel", "wallPlay"] },
+    { name: "Walls and joints", keys: ["panel", "wallPlay", "rimPlay"] },
     { name: "Patterns", keys: ["wallPattern", "floorPattern", ...OPENINGS] },
     {
       name: "Parts to print",
@@ -211,15 +209,7 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
     {
       name: "Size",
       open: true,
-      keys: [
-        "width",
-        "depth",
-        "customSize",
-        "outsideWidth",
-        "outsideDepth",
-        "drawers",
-        "drawerUnits",
-      ],
+      keys: [...FOOTPRINT, "drawers", "drawerUnits"],
     },
     { name: "Inside the drawers", open: true, keys: ["drawerGrid", ...INSIDE] },
     ...WRITING,

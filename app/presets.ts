@@ -58,6 +58,17 @@ export const STARTS: { label: string; values: Partial<Design> }[] = [
     },
   },
   {
+    label: "Walls clamped onto the baseplate",
+    values: {
+      kind: "walls",
+      width: 5,
+      depth: 4,
+      heightUnits: 5,
+      wallStands: "rim",
+      wallsTurned: ["v2.0", "v2.1", "v2.2", "v2.3", "h2.2", "h2.3", "h2.4"],
+    },
+  },
+  {
     label: "Walls with feet and floors",
     values: {
       kind: "walls",

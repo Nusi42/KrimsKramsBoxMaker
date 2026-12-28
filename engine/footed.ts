@@ -3,6 +3,7 @@
 // they share its foot, so every piece can be put in and taken out by itself.
 import type { Design } from "./fields.ts";
 import { openings } from "./patterns.ts";
+import { besideClamp, rimPlan, rimWall, type RimShape } from "./rim.ts";
 import {
   boxPolygon,
   centred,
@@ -25,9 +26,9 @@ const CAP = 8;
 const CAP_ROOF = 1.2;
 
 /** Right, back, left, front: a quarter turn adds one. */
-type Way = 0 | 1 | 2 | 3;
-const turnWay = (w: Way, by: number): Way => ((((w + by) % 4) + 4) % 4) as Way;
-const STEP: Record<Way, Vec2> = { 0: [1, 0], 1: [0, 1], 2: [-1, 0], 3: [0, -1] };
+export type Way = 0 | 1 | 2 | 3;
+export const turnWay = (w: Way, by: number): Way => ((((w + by) % 4) + 4) % 4) as Way;
+export const STEP: Record<Way, Vec2> = { 0: [1, 0], 1: [0, 1], 2: [-1, 0], 3: [0, -1] };
 
 /** Another wall in the same cell; `first` means that one goes through and this one gives way. */
 interface Other {
@@ -60,16 +61,22 @@ export interface Placed<T> {
   x: number;
   y: number;
 }
+export interface ClosedSide {
+  way: Way;
+  outer: boolean;
+}
 export interface FloorShape {
   /** Column and row of each cell, from 0. */
   cells: [number, number][];
+  /** The sides of each cell where a wall is clamped to the rim. */
+  walls: ClosedSide[][];
   cols: number;
   rows: number;
 }
 export interface FootedPlan {
   step: number;
   units: number;
-  walls: (Placed<FootedShape> & { units: number })[];
+  walls: (Placed<FootedShape | RimShape> & { units: number })[];
   caps: { kind: Joint; x: number; y: number; turn: number }[];
   floors: Placed<FloorShape>[];
   /** Cells no wall stands in, where a floor can be. */
@@ -103,6 +110,7 @@ const keyOf = (shape: FootedShape) =>
   });
 
 export function footedPlan(d: Design): FootedPlan {
+  if (d.wallStands === "rim") return rimPlan(d);
   const plan = wallPlan(d);
   const { step, units, cols, rows } = plan;
   const lines = d.wallsAt === "lines";
@@ -217,10 +225,12 @@ export function footedPlan(d: Design): FootedPlan {
 }
 
 /** Neighbouring cells as one tile, none larger than `most` cells each way. */
-function floorsOf(
+export function floorsOf(
   cells: readonly [number, number][],
   most: number,
   corner: (c: number, r: number) => Vec2,
+  /** Where walls stand on the sides of a cell, no floor goes on. */
+  closed: (cell: [number, number]) => ClosedSide[] = () => [],
 ): Placed<FloorShape>[] {
   const open = new Map(cells.map((c) => [c.join("."), c]));
   const areas: [number, number][][] = [];
@@ -230,7 +240,10 @@ function floorsOf(
     open.delete(from.join("."));
     for (let next = queue.pop(); next; next = queue.pop()) {
       found.push(next);
-      for (const [x, y] of Object.values(STEP)) {
+      const shut = closed(next).map((side) => side.way);
+      for (const way of [0, 1, 2, 3] as const) {
+        if (shut.includes(way)) continue;
+        const [x, y] = STEP[way];
         const near = open.get(`${next[0] + x}.${next[1] + y}`);
         if (!near || !joins(near)) continue;
         open.delete(near.join("."));
@@ -257,15 +270,32 @@ function floorsOf(
       const r0 = Math.min(...tile.map(([, r]) => r));
       const cols = Math.max(...tile.map(([c]) => c)) - c0 + 1;
       const rows = Math.max(...tile.map(([, r]) => r)) - r0 + 1;
-      let shape: FloorShape = { cells: tile.map(([c, r]) => [c - c0, r - r0]), cols, rows };
+      let shape: FloorShape = {
+        cells: tile.map(([c, r]) => [c - c0, r - r0]),
+        walls: tile.map(closed),
+        cols,
+        rows,
+      };
       const [x, y] = corner(c0 + cols / 2, r0 + rows / 2);
       const turns = [0, 90, 180, 270].map((turn) => {
-        const sorted = shape.cells.toSorted(([a, b], [c, e]) => b - e || a - c);
-        const now = { shape: { ...shape, cells: sorted }, key: JSON.stringify(sorted), turn };
+        const sorted = shape.cells
+          .map((cell, i) => ({ cell, sides: shape.walls[i] ?? [] }))
+          .toSorted(({ cell: [a, b] }, { cell: [c, e] }) => b - e || a - c);
+        const now = {
+          shape: {
+            ...shape,
+            cells: sorted.map((one) => one.cell),
+            walls: sorted.map((one) => one.sides.toSorted((a, b) => a.way - b.way)),
+          },
+          key: "",
+          turn,
+        };
+        now.key = JSON.stringify([now.shape.cells, now.shape.walls]);
         // A quarter turn clockwise, so that turning back by `turn` puts it in place.
         const high = shape.cols;
         shape = {
           cells: shape.cells.map(([c, r]) => [r, high - 1 - c]),
+          walls: shape.walls.map((all) => all.map((w) => ({ ...w, way: turnWay(w.way, -1) }))),
           cols: shape.rows,
           rows: shape.cols,
         };
@@ -282,23 +312,25 @@ export const floorLevel = (d: Design): number => FOOT_HEIGHT + d.wallFloor;
 /** How deep the slot of a cap is; low walls get a lower one. */
 const slotOf = (d: Design) => Math.min(CAP - CAP_ROOF, (wallTop(d) - floorLevel(d)) * 0.6);
 
+/** Where the way u is nearer than the way v. */
+export function nearer(s: Shapes, u: Way, v: Way, far: number): CrossSection {
+  const n: Vec2 = [STEP[u][0] - STEP[v][0], STEP[u][1] - STEP[v][1]];
+  const a = (Math.atan2(n[1], n[0]) * 180) / Math.PI;
+  return s.section([boxPolygon({ x0: SPLIT, x1: far, y0: -far, y1: far })]).rotate(a);
+}
+
 /** The part of a cell a wall has, around the middle of the cell. */
 function shareOf(s: Shapes, step: number, share: Share): CrossSection {
   const h = step / 2;
   const whole = s.section([boxPolygon(centred(step, step))]);
   const strip = (way: Way, width: number) =>
     s.section([boxPolygon({ x0: h - width, x1: h + 1, y0: -h - 1, y1: h + 1 })]).rotate(way * 90);
-  /** Where the way u is nearer than the way v. */
-  const nearer = (u: Way, v: Way) => {
-    const n: Vec2 = [STEP[u][0] - STEP[v][0], STEP[u][1] - STEP[v][1]];
-    const a = (Math.atan2(n[1], n[0]) * 180) / Math.PI;
-    return s
-      .section([boxPolygon({ x0: SPLIT, x1: 3 * step, y0: -3 * step, y1: 3 * step })])
-      .rotate(a);
-  };
   let part = s.k.CrossSection.union(
     share.ways.map((u) => {
-      const sector = share.others.reduce((area, o) => area.intersect(nearer(u, o.way)), whole);
+      const sector = share.others.reduce(
+        (area, o) => area.intersect(nearer(s, u, o.way, 3 * step)),
+        whole,
+      );
       return share.strip > 0 ? sector.add(strip(u, share.strip)) : sector;
     }),
   );
@@ -345,17 +377,28 @@ export function footedWall(s: Shapes, d: Design, shape: FootedShape): Manifold {
   let wall = s.union(solids);
   if (shape.cells.some((c) => c.others.length > 0))
     wall = wall.intersect(area.extrude(top + 2).translate([0, 0, -1]));
+  return s.cut(wall, topCuts(s, d, shape, level));
+}
 
+/** What a wall leaves free for its caps, and the openings of its pattern above `level`. */
+export function topCuts(
+  s: Shapes,
+  d: Design,
+  shape: Pick<FootedShape, "across" | "from" | "to" | "caps">,
+  level: number,
+): Manifold[] {
+  const top = wallTop(d);
+  const t = d.panel / 2;
   const { reach } = armOf(d);
   const cuts: Manifold[] = [];
-  const over = { y0: upright.y0 - 1, y1: upright.y1 + 1 };
+  const over = { y0: shape.across - t - 1, y1: shape.across + t + 1 };
+  // A wall may go on beyond its ends.
+  const ends = { x0: shape.from - 4 * reach, x1: shape.to + 4 * reach };
   const held = reach + d.wallPlay + SPLIT;
   if (shape.caps[0])
-    cuts.push(
-      s.box({ ...over, x0: upright.x0 - 1, x1: shape.from + held }, top - CAP_ROOF, top + 1),
-    );
+    cuts.push(s.box({ ...over, x0: ends.x0, x1: shape.from + held }, top - CAP_ROOF, top + 1));
   if (shape.caps[1])
-    cuts.push(s.box({ ...over, x0: shape.to - held, x1: upright.x1 + 1 }, top - CAP_ROOF, top + 1));
+    cuts.push(s.box({ ...over, x0: shape.to - held, x1: ends.x1 }, top - CAP_ROOF, top + 1));
   const holes = openings(
     d.wallPattern,
     {
@@ -368,8 +411,12 @@ export function footedWall(s: Shapes, d: Design, shape: FootedShape): Manifold {
   );
   if (holes.length > 0)
     cuts.push(s.against("front", over.y0, s.section(holes).extrude(d.panel + 2)));
-  return s.cut(wall, cuts);
+  return cuts;
 }
+
+/** A wall in the way the design has them stand. */
+export const standingWall = (s: Shapes, d: Design, shape: FootedShape | RimShape): Manifold =>
+  "ends" in shape ? rimWall(s, d, shape) : footedWall(s, d, shape);
 
 /** A cap around 0, 0, at the height it sits: it holds the tops of walls together. */
 export function capSolid(s: Shapes, d: Design, kind: Joint): Manifold {
@@ -387,7 +434,11 @@ export function capSolid(s: Shapes, d: Design, kind: Joint): Manifold {
 }
 
 /** A floor around 0, 0, on feet or as a plate that lies on the baseplate. */
-export function floorSolid(s: Shapes, d: Design, { cells, cols, rows }: FloorShape): Manifold {
+export function floorSolid(
+  s: Shapes,
+  d: Design,
+  { cells, walls, cols, rows }: FloorShape,
+): Manifold {
   const step = d.pitch * Number(d.wallFeet);
   const boxes = cells.map(([c, r]): Box2 => {
     const [x, y] = [(c - cols / 2) * step, (r - rows / 2) * step];
@@ -399,13 +450,21 @@ export function floorSolid(s: Shapes, d: Design, { cells, cols, rows }: FloorSha
     .offset(-GAP / 2 - BIN_RADIUS, "Miter")
     .offset(BIN_RADIUS, "Round", 2, 48);
   const plate = outline.extrude(d.wallFloor).translate([0, 0, FOOT_HEIGHT]);
-  const solid = flat
+  const whole = flat
     ? plate
     : s.union([
         outline.extrude(OVER).translate([0, 0, FOOT_HEIGHT - OVER]),
         plate,
         ...boxes.map((b) => s.loft(inset(b, GAP / 2), BIN_RADIUS, FOOT)),
       ]);
+  const solid = s.cut(
+    whole,
+    boxes.flatMap((b, i) =>
+      (walls[i] ?? []).map(({ way, outer }) =>
+        besideClamp(s, d, way, outer).translate([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 0]),
+      ),
+    ),
+  );
   if (d.floorPattern === "none") return solid;
   const o = { cell: d.patternCell, rib: d.patternRib, crop: d.patternCrop };
   const holes = boxes.flatMap((b) => {
@@ -424,7 +483,13 @@ export function floorSolid(s: Shapes, d: Design, { cells, cols, rows }: FloorSha
 
 export interface FootedPieces {
   caps: [Joint, number][];
-  walls: { shape: FootedShape; key: string; units: number; name: string; count: number }[];
+  walls: {
+    shape: FootedShape | RimShape;
+    key: string;
+    units: number;
+    name: string;
+    count: number;
+  }[];
   floors: { shape: FloorShape; key: string; name: string; count: number }[];
 }
 
@@ -484,6 +549,23 @@ export function footedPieces(d: Design): FootedPieces {
 /** Walls to spare stand alone, with whole feet and nothing at their ends. */
 function spareWalls(d: Design, { step, units }: FootedPlan): FootedPlan["walls"] {
   const count = Math.max(1, Math.round(d.spareWallLength / units));
+  if (d.wallStands === "rim") {
+    const end = (count * step) / 2;
+    // Room at both ends for whatever it meets there.
+    const alone: RimShape = {
+      cells: count,
+      outer: false,
+      from: -end,
+      to: end,
+      ends: [
+        [1, 2, 3],
+        [0, 1, 3],
+      ],
+      caps: [true, true],
+    };
+    const one = { shape: alone, key: JSON.stringify(alone), turn: 0, x: 0, y: 0 };
+    return Array.from({ length: d.spareWalls }, () => ({ ...one, units: count * units }));
+  }
   const lines = d.wallsAt === "lines";
   const cells = count + (lines ? 0 : 1);
   const long = (count * step) / 2 - (lines ? GAP / 2 + d.panel / 2 : 0);

@@ -21,7 +21,17 @@ export interface Job {
   name: string;
 }
 
+/** A part of a drawer: the middle of a bin from the middle of the grid, in mm. */
+export interface Standing {
+  design: Design;
+  x: number;
+  y: number;
+  /** One of the page's own colours. */
+  colour?: string;
+}
+
 export type Request =
+  | { id: number; do: "drawer"; all: Standing[]; cutter?: Triangles; model: number }
   | { id: number; do: "show"; design: Design; assembled: boolean; cutter?: Triangles }
   | { id: number; do: "save"; jobs: Job[]; format: Format; name: string };
 export type Answer = { id: number } & ({ ok: Preview | ZipEntry } | { error: string });
@@ -69,6 +79,51 @@ async function show(design: Design, assembled: boolean, cutter?: Triangles): Pro
   return { ...built, edges: built.parts.map(sharpEdges) };
 }
 
+/** The parts of the last drawer, each built once. */
+let known = new Map<string, Preview>();
+
+/** Everything of a drawer where it stands. Lids and loose dividers would only hide the inside. */
+async function drawer(all: Standing[], model: number, cutter?: Triangles): Promise<Preview> {
+  const out: Preview = { parts: [], edges: [], notes: [], marks: [], count: 0, volume: 0 };
+  const used: typeof known = new Map();
+  for (const { design, x, y, colour } of all) {
+    const key = `${model} ${JSON.stringify(design)}`;
+    let one = used.get(key) ?? known.get(key);
+    if (!one) {
+      try {
+        one = await show(design, false, cutter);
+      } catch (e) {
+        one = { ...out, parts: [], edges: [], notes: [messageOf(e)] };
+      }
+    }
+    used.set(key, one);
+    out.notes.push(...one.notes.filter((n) => !out.notes.includes(n)));
+    const [first, ...rest] = one.parts;
+    if (!first) continue;
+    const by = [
+      x - (first.min[0] + first.max[0]) / 2,
+      y - (first.min[1] + first.max[1]) / 2,
+      0,
+    ] as const;
+    const move = (from: Float32Array) => from.map((n, i) => n + (by[i % 3] ?? 0));
+    const corner = ([a, b, c]: PartMesh["min"]): PartMesh["min"] => [a + by[0], b + by[1], c];
+    const next = rest.findIndex((p) => !p.inPlace);
+    const body = next < 0 ? one.parts : one.parts.slice(0, next + 1);
+    body.forEach((p, i) => {
+      out.parts.push({
+        ...p,
+        positions: move(new Float32Array(p.positions)),
+        min: corner(p.min),
+        max: corner(p.max),
+        ...(colour !== undefined && { colour }),
+      });
+      out.edges.push(move(one.edges[i] ?? new Float32Array()));
+    });
+  }
+  known = used;
+  return out;
+}
+
 async function save(jobs: Job[], format: Format, name: string): Promise<ZipEntry> {
   const made: { name: string; parts: PartMesh[] }[] = [];
   for (const job of jobs) {
@@ -85,7 +140,9 @@ async function answer(r: Request): Promise<Answer> {
     const ok =
       r.do === "show"
         ? await show(r.design, r.assembled, r.cutter)
-        : await save(r.jobs, r.format, r.name);
+        : r.do === "drawer"
+          ? await drawer(r.all, r.model, r.cutter)
+          : await save(r.jobs, r.format, r.name);
     return { id: r.id, ok };
   } catch (e) {
     return { id: r.id, error: messageOf(e) };

@@ -7,6 +7,7 @@ import type { PlacedMark, Pictures } from "./decor.ts";
 import { applies, type Design } from "./fields.ts";
 import { loadKernel } from "./kernel.ts";
 import { layOut, type Part } from "./parts.ts";
+import { clampOutside } from "./rim.ts";
 import { Shapes, type Manifold } from "./shapes.ts";
 import { GAP, KEPT } from "./spec.ts";
 import type { Triangles } from "./stl.ts";
@@ -168,7 +169,8 @@ export function outsideSize(d: Design): [number, number, number] {
     }
     case "walls": {
       const { cols, rows, step } = wallPlan(d);
-      return [cols * step - GAP, rows * step - GAP, wallTop(d)];
+      const more = d.wallStands === "rim" ? 2 * clampOutside(d) : -GAP;
+      return [cols * step + more, rows * step + more, wallTop(d)];
     }
     case "cabinet": {
       const c = cabinetSize(d);

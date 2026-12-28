@@ -2,7 +2,7 @@
 // baseplate, and nothing may be in the way of anything else.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { build } from "./build.ts";
+import { build, outsideSize } from "./build.ts";
 import type { Design } from "./design.ts";
 import {
   capSolid,
@@ -10,7 +10,7 @@ import {
   floorSolid,
   footedPieces,
   footedPlan,
-  footedWall,
+  standingWall,
   type Placed,
 } from "./footed.ts";
 import type { Manifold } from "./shapes.ts";
@@ -38,12 +38,19 @@ const cases: [string, Partial<Design>, Partial<Design>][] = [
   ["in a single cell", { width: 1, depth: 1 }, {}],
 ];
 
-for (const wallsAt of ["middle", "lines"] as const) {
+const modes: [string, Partial<Design>][] = [
+  ["middle", { wallsAt: "middle" }],
+  ["lines", { wallsAt: "lines" }],
+  ["rim", { wallStands: "rim" }],
+  ["rim, inside only", { wallStands: "rim", rimAround: false }],
+];
+for (const [mode, how] of modes) {
+  const rim = how.wallStands === "rim";
   for (const [name, over, plate] of cases) {
-    if (wallsAt === "middle" && over.width === 1) continue;
-    test(`walls with feet fit: ${name}, ${wallsAt}`, async () => {
+    if (mode === "middle" && over.width === 1) continue;
+    test(`walls without joints fit: ${name}, ${mode}`, async () => {
       const s = await freshShapes();
-      const d = footed({ ...over, wallsAt });
+      const d = footed({ ...over, ...how });
       const plan = footedPlan(d);
       const p = part(s, "baseplate", {
         kind: "baseplate",
@@ -51,13 +58,19 @@ for (const wallsAt of ["middle", "lines"] as const) {
         depth: d.depth,
         ...plate,
       });
-      const walls = plan.walls.map((w) => put(footedWall(s, d, w.shape), w));
+      const walls = plan.walls.map((w) => put(standingWall(s, d, w.shape), w));
       const floors = plan.floors.map((f) => put(floorSolid(s, d, f.shape), f));
       const standing = [...walls, ...floors];
       assert.ok(walls.length > 0);
       standing.forEach((a, i) => {
         assert.equal(a.decompose().length, 1, `piece ${i} is one body`);
-        assert.ok(Math.abs(a.boundingBox().min[2]) < 1e-6, `piece ${i} stands on the plate`);
+        const low = rim && i < walls.length ? 0.8 : 0;
+        assert.ok(
+          Math.abs(a.boundingBox().min[2] - low) < 1e-6,
+          `piece ${i} reaches down into the plate`,
+        );
+        // A clamp lies on the top of the rim, so it goes no deeper.
+        if (low > 0) assert.ok(shared(a.translate([0, 0, -0.2]), p) > 0.05, `${i} rests`);
         assert.ok(shared(a, p) < 1e-3, `piece ${i} and the plate`);
         // Only neighbours can hold it, and the plate.
         const near = s.union([p, ...standing.filter((o, j) => j !== i && close(a, o))]);
@@ -80,7 +93,7 @@ for (const wallsAt of ["middle", "lines"] as const) {
       );
       const covered = standing.reduce((sum, m) => sum + shared(m, plane), 0) / 0.1;
       const all = d.width * d.depth * 42 * 42;
-      assert.ok(covered > all * 0.93, `${covered} of ${all} is covered`);
+      if (!rim) assert.ok(covered > all * 0.93, `${covered} of ${all} is covered`);
       // Each cap finds a turn in which it takes the walls, holds them and is flush with them.
       for (const c of plan.caps) {
         const turns = [0, 90, 180, 270].map((q) =>
@@ -99,6 +112,7 @@ for (const wallsAt of ["middle", "lines"] as const) {
         assert.equal(touched.length, ARMS[c.kind].length, `a ${c.kind} cap holds all its walls`);
         assert.ok(Math.abs(best.boundingBox().max[2] - wallTop(d)) < 1e-6);
         const { min, max } = best.boundingBox();
+        // Not beyond the plate, so it can stand in a drawer.
         assert.ok(Math.max(max[0], -min[0]) <= d.width * 21 - 0.25 + 1e-6);
         assert.ok(Math.max(max[1], -min[1]) <= d.depth * 21 - 0.25 + 1e-6);
       }
@@ -130,7 +144,7 @@ test("a floor can be left out, has any shape, and is split when it is too large"
 
 test("flat floors have no feet, and a pattern opens them", async () => {
   const s = await freshShapes();
-  const shape = { cells: [[0, 0]] as [number, number][], cols: 1, rows: 1 };
+  const shape = { cells: [[0, 0]] as [number, number][], walls: [[]], cols: 1, rows: 1 };
   const flat = floorSolid(s, footed({ floorStyle: "flat" }), shape);
   const { min, max } = flat.boundingBox();
   assert.ok(Math.abs(max[2] - min[2] - 1.2) < 1e-6);
@@ -147,6 +161,46 @@ test("spare walls and caps come on top, and the whole set is built", async () =>
   for (const p of parts) assert.ok(p.volume > 0);
 });
 
+test("walls on the rims stand on the lines, and floors end at them", async () => {
+  const d = design({
+    kind: "walls",
+    width: 4,
+    depth: 3,
+    heightUnits: 4,
+    wallStands: "rim",
+    floorStyle: "flat",
+    wallsTurned: ["v2.0", "v2.1", "v2.2"],
+  });
+  const plan = footedPlan(d);
+  // The one inside is exactly between the second and the third column.
+  assert.ok(plan.walls.some((w) => Math.abs(w.x) < 1e-9 && w.units === 3));
+  assert.equal(plan.free.length, 12);
+  assert.deepEqual(
+    footedPieces(d).floors.map((f) => [f.name, f.count]),
+    [["floor-2x3", 2]],
+  );
+  // The jaws outside make it larger than the plate, unless they are left out.
+  assert.deepEqual(outsideSize(d), [170.5, 128.5, 28]);
+  assert.deepEqual(outsideSize({ ...d, rimAround: false }), [168, 126, 28]);
+  const { parts } = await build(wasm, { ...d, spareWalls: 1 });
+  assert.equal(parts.length, pieceCount(d) + 1);
+  for (const p of parts) assert.ok(p.volume > 0);
+});
+
+test("less play makes a clamp tighter", async () => {
+  const s = await freshShapes();
+  const plate = part(s, "baseplate", { kind: "baseplate", width: 2, depth: 2 });
+  const press = (rimPlay: number) => {
+    const d = design({ kind: "walls", width: 2, depth: 2, wallStands: "rim", rimPlay });
+    return footedPlan(d).walls.reduce(
+      (sum, w) => sum + shared(put(standingWall(s, d, w.shape), w), plate),
+      0,
+    );
+  };
+  assert.ok(press(0) < 1e-3);
+  assert.ok(press(-0.1) > 1);
+});
+
 test("walls that were clicked stay where they are when all go to the lines", () => {
   const cells = design({
     kind: "walls",
@@ -155,8 +209,12 @@ test("walls that were clicked stay where they are when all go to the lines", () 
     wallStands: "feet",
     wallsTurned: ["v1.1", "h1.0"],
   });
-  const lines = design({ ...cells, wallsAt: "lines", wallsTurned: movedWalls(cells, "lines") });
+  const lines = design({
+    ...cells,
+    wallsAt: "lines",
+    wallsTurned: movedWalls(cells, design({ ...cells, wallsAt: "lines" })),
+  });
   // The one at the back still reaches the back wall.
   assert.deepEqual([...lines.wallsTurned].sort(), ["h1.0", "v1.1", "v1.2"]);
-  assert.deepEqual([...movedWalls(lines, "middle")].sort(), ["h1.0", "v1.1"]);
+  assert.deepEqual([...movedWalls(lines, cells)].sort(), ["h1.0", "v1.1"]);
 });

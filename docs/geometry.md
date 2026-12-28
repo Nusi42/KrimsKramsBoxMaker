@@ -123,7 +123,7 @@ grid gets smaller where the drawer has no room for that.
 
 ## Bins of a free size
 
-**Size in mm or inches** sets the outside itself. As many whole units
+**Custom size** sets the outside itself. As many whole units
 as fit have feet, at the side or corner chosen; the rest hangs over on the other
 side at 4.75, above the 4.65 of a baseplate and its solid border. Half and
 quarter feet also go below the rest where a whole one of them fits. **Cut feet
@@ -164,6 +164,25 @@ in place of parts.
 Walls in one line are one piece until they reach another wall or the longest
 length; there a joint has to be. Above 300 parts each kind is made once, with
 the number needed in its name.
+
+### Walls clamped onto the rims
+
+Walls can also sit right on the lines of the grid (`engine/rim.ts`): two jaws
+reach down on both sides of the rim between two cells. What is below the top of
+the rim is cut to the sockets, so a clamp follows the round corners where rims
+cross. Walls that meet are cut to a point towards each other.
+
+| What                               | Size                              |
+| ---------------------------------- | --------------------------------- |
+| Rim, where it is upright           | 4.3 wide, from 0.7 to 2.5 up      |
+| Jaws                               | 1.2 thick, from 0.8 up            |
+| Play at the rim                    | 0.05 on each side, can be below 0 |
+| Clamp, inside                      | 6.8 wide up to 3.2, then sloped   |
+| Clamp around the edge of the plate | 1.25 outside the plate            |
+| Outer wall, from the plate's edge  | 2 to its outside                  |
+
+The jaws take the room of a bin's foot, so no bin fits into a cell beside a
+wall. Floors do: they leave out 0.25 more than the clamp takes.
 
 ### Walls with feet, caps and floors
 

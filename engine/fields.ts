@@ -169,13 +169,13 @@ export const FIELDS = table({
   },
   customSize: {
     type: "bool",
-    label: "Size in mm or inches",
+    label: "Custom size",
     kinds: BOXES,
     default: false,
-    help: "For a bin that fills a drawer up to its side: any outside size, with feet where whole grid units fit.",
+    help: "Any outside width and depth in mm or inches instead of grid units, to fill a drawer up to its side. The feet lie where whole units fit.",
   },
-  outsideWidth: outside("Outside width"),
-  outsideDepth: outside("Outside depth"),
+  outsideWidth: outside("Width"),
+  outsideDepth: outside("Depth"),
   alignment: {
     type: "choice",
     label: "Feet lie at the",
@@ -257,14 +257,15 @@ export const FIELDS = table({
   // ---- walls and joints in place of a bin ------------------------------------
   wallStands: {
     type: "choice",
-    label: "Feet are on",
+    label: "Walls are held by",
     kinds: WALLS,
     default: "joints",
     options: [
       { value: "joints", label: "Joints" },
-      { value: "feet", label: "Walls" },
+      { value: "rim", label: "Baseplate rims" },
+      { value: "feet", label: "Own feet" },
     ],
-    help: "Joints: they stand on the baseplate and the walls slide into them. Walls: each one stands by itself, and caps on top only hold them together.",
+    help: "Joints stand on the baseplate and the walls slide into them. On the rims, walls are clamped right onto the raised lines between cells. With feet they stand in the cells. Without joints, caps on top only hold the walls together.",
   },
   wallsAt: {
     type: "choice",
@@ -276,6 +277,24 @@ export const FIELDS = table({
       { value: "lines", label: "Between cells" },
     ],
     help: "On cells a wall takes a row of them and stands firmest. Between cells the room beside it is made of whole cells; its feet reach to one side.",
+  },
+  rimAround: {
+    type: "bool",
+    label: "Clamp around the plate's edge",
+    kinds: WALLS,
+    default: true,
+    help: "The outer walls hold the plate from outside too, which takes 1.3 mm more on each side. Off for a plate that fills its drawer or has an edge around it: they then only sit on the rim.",
+  },
+  rimPlay: {
+    type: "number",
+    unit: "length",
+    label: "Play at the rim",
+    kinds: WALLS,
+    default: 0.05,
+    min: -0.3,
+    max: 0.5,
+    step: 0.05,
+    help: "On each side. Less holds tighter; below 0 the walls press on the rim.",
   },
   wallFeet: {
     type: "choice",
@@ -1534,6 +1553,8 @@ const thickPlate = (d: Design) => d.plateStyle !== "frame";
 
 /** The walls have feet of their own. */
 const footed = (d: Design) => d.wallStands === "feet";
+/** They stand without joints: on feet, or clamped to the rim. */
+const jointless = (d: Design) => d.wallStands !== "joints";
 
 const inUnits = (d: Design) =>
   d.kind === "bin" || d.kind === "cabinet" ? !d.customSize : d.kind !== "baseplate" || !d.fitDrawer;
@@ -1552,11 +1573,13 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
   handle: (d) => !d.cutFront,
   heightUnits: (d) => d.kind === "walls" || d.heightMode === "units",
   wallsAt: footed,
-  floorStyle: footed,
-  floorsOut: (d) => footed(d) && d.floorStyle !== "none",
-  floorLargest: (d) => footed(d) && d.floorStyle !== "none",
-  wallFloor: footed,
-  spareEnd: (d) => !footed(d),
+  rimAround: (d) => d.wallStands === "rim",
+  rimPlay: (d) => d.wallStands === "rim",
+  floorStyle: jointless,
+  floorsOut: (d) => jointless(d) && d.floorStyle !== "none",
+  floorLargest: (d) => jointless(d) && d.floorStyle !== "none",
+  wallFloor: (d) => footed(d) || (jointless(d) && d.floorStyle !== "none"),
+  spareEnd: (d) => !jointless(d),
   spareWallLength: (d) => d.spareWalls > 0,
   height: (d) => d.heightMode !== "units",
   heightSnap: (d) => d.heightMode !== "units",
@@ -1617,7 +1640,7 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
   floorEdge: (d) => open(d) && hasFloor(d),
   floorPattern: (d) =>
     d.kind === "walls"
-      ? footed(d) && d.floorStyle !== "none"
+      ? jointless(d) && d.floorStyle !== "none"
       : open(d) && (d.kind === "cabinet" || d.base !== "riser"),
   magnets: baseHoles,
   screws: baseHoles,
