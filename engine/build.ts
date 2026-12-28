@@ -8,8 +8,9 @@ import type { Design } from "./fields.ts";
 import { loadKernel } from "./kernel.ts";
 import { layOut, type Part } from "./parts.ts";
 import { Shapes, type Manifold } from "./shapes.ts";
-import { KEPT } from "./spec.ts";
+import { GAP, KEPT } from "./spec.ts";
 import type { Triangles } from "./stl.ts";
+import { buildWalls, MOST_PIECES, pieceCount, wallPlan, wallTop } from "./walls.ts";
 
 /** One part, ready to show and to save. */
 export interface PartMesh extends Triangles {
@@ -47,6 +48,8 @@ export function buildParts(s: Shapes, d: Design, extras: Extras = {}): Part[] {
       return buildBaseplate(s, d);
     case "cabinet":
       return buildCabinet(s, d);
+    case "walls":
+      return buildWalls(s, d);
   }
 }
 
@@ -136,6 +139,10 @@ export function outsideSize(d: Design): [number, number, number] {
       const { outline } = plateLayout(d);
       return [outline.x1 - outline.x0, outline.y1 - outline.y0, 0];
     }
+    case "walls": {
+      const { xs, ys, step } = wallPlan(d);
+      return [xs.length * step - GAP, ys.length * step - GAP, wallTop(d)];
+    }
     case "cabinet": {
       const c = cabinetSize(d);
       return [c.width, c.depth, c.height];
@@ -161,6 +168,15 @@ function notes(d: Design): string[] {
       out.push("The drawer is too small: not one unit fits beside its edge.");
     if (d.edgeHeight > 0 && narrowest < MIN_RIM)
       out.push(`The rim is missing where the outside edge is narrower than ${MIN_RIM} mm.`);
+  }
+  if (d.kind === "walls") {
+    const { xs, ys, units } = wallPlan(d);
+    if (xs.length * units < d.width || ys.length * units < d.depth)
+      out.push("Half units need joints on the half grid; this size is rounded down.");
+    if (!d.eachOnce && pieceCount(d) > MOST_PIECES)
+      out.push(
+        `These are more than ${MOST_PIECES} parts, so each kind is made once; its name says how many you need.`,
+      );
   }
   if (d.kind !== "bin") return out;
   const m = binSize(d);

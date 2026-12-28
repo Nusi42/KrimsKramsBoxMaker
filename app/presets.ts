@@ -48,6 +48,16 @@ export const STARTS: { label: string; values: Partial<Design> }[] = [
     },
   },
   {
+    label: "Walls and joints for a drawer",
+    values: {
+      kind: "walls",
+      width: 6,
+      depth: 5,
+      heightUnits: 6,
+      wallsTurned: ["v2.0", "v2.1", "v2.2", "v2.3", "h2.2", "h2.3", "h2.4"],
+    },
+  },
+  {
     label: "Hex bit holder",
     values: {
       width: 2,

@@ -11,7 +11,7 @@ import {
 import type { PlacedMark } from "../engine/decor.ts";
 import type { LengthUnit } from "../engine/units.ts";
 import { h } from "./dom.ts";
-import { cellEditor, wallEditor } from "./editors.ts";
+import { cellEditor, joinedEditor, pieceList, wallEditor } from "./editors.ts";
 import { Inputs, type Control } from "./inputs.ts";
 import { MarksEditor } from "./marks.ts";
 import { rowsOf, type Row } from "./rows.ts";
@@ -51,6 +51,7 @@ export class Controls {
     ["Walls", false],
     ["Base", false],
     ["Lid", false],
+    ["Spare parts", false],
     ["Outside edge", false],
     ["Grid standard", false],
   ]);
@@ -127,8 +128,9 @@ export class Controls {
     return {
       control: box,
       fill: (v) => {
-        const edit = field.editor === "walls" ? wallEditor : cellEditor;
-        const drawing = edit(v.of as unknown as Design, (names) => {
+        const design = v.of as unknown as Design;
+        const edit = { walls: wallEditor, cells: cellEditor, joined: joinedEditor }[field.editor];
+        const drawing = edit(design, (names) => {
           this.set({ [key]: names }, key);
         });
         // Keeps the keyboard where it was.
@@ -136,6 +138,10 @@ export class Controls {
           ? document.activeElement?.getAttribute("aria-label")
           : null;
         box.replaceChildren(drawing);
+        if (field.editor === "joined")
+          box.append(
+            h("p", { class: "pieces" }, `To print: ${pieceList(design) || "nothing yet"}.`),
+          );
         if (label) box.querySelector<SVGElement>(`[aria-label="${CSS.escape(label)}"]`)?.focus();
       },
     };

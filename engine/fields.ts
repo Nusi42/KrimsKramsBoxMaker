@@ -8,6 +8,7 @@ import { FONTS } from "./text.ts";
 
 export const KINDS = [
   { value: "bin", label: "Bin" },
+  { value: "walls", label: "Bin walls" },
   { value: "baseplate", label: "Baseplate" },
   { value: "cabinet", label: "Drawer cabinet" },
 ] as const;
@@ -54,7 +55,7 @@ interface LengthsField extends Base {
 interface SetField extends Base {
   type: "set";
   default: readonly string[];
-  editor: "walls" | "cells";
+  editor: "walls" | "cells" | "joined";
 }
 /** Texts and pictures, each with settings of its own (engine/marks.ts). */
 interface MarksField extends Base {
@@ -90,6 +91,7 @@ export type Field =
 const BIN = ["bin"] as const;
 const PLATE = ["baseplate"] as const;
 const CABINET = ["cabinet"] as const;
+const WALLS = ["walls"] as const;
 
 const PATTERNS = [
   { value: "none", label: "None" },
@@ -115,7 +117,7 @@ export const FIELDS = table({
     unit: "grid",
     label: "Width",
     group: "Size",
-    kinds: ["bin", "baseplate", "cabinet"],
+    kinds: [...BIN, ...PLATE, ...CABINET, ...WALLS],
     default: 2,
     min: 0.5,
     max: 20,
@@ -127,7 +129,7 @@ export const FIELDS = table({
     unit: "grid",
     label: "Depth",
     group: "Size",
-    kinds: ["bin", "baseplate", "cabinet"],
+    kinds: [...BIN, ...PLATE, ...CABINET, ...WALLS],
     default: 2,
     min: 0.5,
     max: 20,
@@ -163,7 +165,7 @@ export const FIELDS = table({
     unit: "height",
     label: "Height",
     group: "Size",
-    kinds: BIN,
+    kinds: [...BIN, ...WALLS],
     default: 6,
     min: 1,
     max: 40,
@@ -200,6 +202,102 @@ export const FIELDS = table({
       { value: "none", label: "Plain: no lip" },
     ],
     help: "The lip is the ledge around the top that holds the bin stacked on it. The slim one leaves a wider opening; a plain edge has none, and nothing stacks.",
+  },
+
+  // ---- walls and joints in place of a bin ------------------------------------
+  wallFeet: {
+    type: "choice",
+    label: "Joints stand on the",
+    group: "Size",
+    kinds: WALLS,
+    default: "1",
+    options: [
+      { value: "1", label: "Full grid" },
+      { value: "0.5", label: "Half grid" },
+    ],
+    help: "Each joint has a foot in the middle of a cell of a baseplate, and walls run from joint to joint. The half grid needs a baseplate with half cells.",
+  },
+  wallStart: {
+    type: "choice",
+    label: "Start with",
+    group: "Which walls",
+    kinds: WALLS,
+    default: "outer",
+    options: [
+      { value: "outer", label: "Walls around it" },
+      { value: "all", label: "Every wall" },
+      { value: "none", label: "No walls" },
+    ],
+  },
+  wallsTurned: {
+    type: "set",
+    editor: "joined",
+    label: "Walls",
+    group: "Which walls",
+    kinds: WALLS,
+    default: [],
+    help: "Click a wall to add it or take it out. The joints follow by themselves.",
+  },
+  panel: {
+    type: "number",
+    unit: "length",
+    label: "Wall thickness",
+    group: "Walls and joints",
+    kinds: WALLS,
+    default: 1.6,
+    min: 0.8,
+    max: 4,
+    step: 0.1,
+  },
+  wallPlay: {
+    type: "number",
+    unit: "length",
+    label: "Play in the joints",
+    group: "Walls and joints",
+    kinds: WALLS,
+    default: 0.15,
+    min: 0,
+    max: 0.5,
+    step: 0.05,
+    help: "On each side of a wall. More makes it slide in more easily.",
+  },
+  wallLongest: {
+    type: "number",
+    unit: "grid",
+    label: "Longest wall",
+    group: "Walls and joints",
+    kinds: WALLS,
+    default: 4,
+    min: 0.5,
+    max: 20,
+    step: 0.5,
+    help: "In grid units. A straight joint connects what is longer.",
+  },
+  eachOnce: {
+    type: "bool",
+    label: "Each kind only once",
+    group: "Walls and joints",
+    kinds: WALLS,
+    default: false,
+    help: "The name of a part then says how many of it you need, such as joint-T-x4.",
+  },
+  spareEnd: spare("End joints"),
+  spareStraight: spare("Straight joints"),
+  spareL: spare("L joints"),
+  spareT: spare("T joints"),
+  spareCross: spare("Cross joints"),
+  spareWalls: spare("Walls"),
+  spareWallLength: {
+    type: "number",
+    unit: "grid",
+    label: "Length of these walls",
+    group: "Spare parts",
+    kinds: WALLS,
+    default: 1,
+    min: 0.5,
+    max: 20,
+    step: 0.5,
+    help: "In grid units.",
   },
 
   // ---- inside ---------------------------------------------------------------
@@ -590,7 +688,7 @@ export const FIELDS = table({
     type: "colours",
     label: "Filaments in the printer",
     group: "Filaments",
-    kinds: [...BIN, ...PLATE, ...CABINET],
+    kinds: [...BIN, ...PLATE, ...CABINET, ...WALLS],
     default: [],
     help: "In the order of the printer's slots; the first is what the part itself is made of. Pictures can be split into these colours. Write them as #e8743b, as RGB (232 116 59) or as CMYK in per cent (0 50 75 9), which is only close: it depends on the ink.",
   },
@@ -611,7 +709,7 @@ export const FIELDS = table({
     type: "choice",
     label: "Wall pattern",
     group: "Walls",
-    kinds: BIN,
+    kinds: [...BIN, ...WALLS],
     default: "none",
     options: PATTERNS,
     help: "Openings in the walls: less filament, and you see what is inside.",
@@ -656,7 +754,7 @@ export const FIELDS = table({
     unit: "length",
     label: "Opening size",
     group: "Walls",
-    kinds: BIN,
+    kinds: [...BIN, ...WALLS],
     default: 8,
     min: 2,
     max: 60,
@@ -667,7 +765,7 @@ export const FIELDS = table({
     unit: "length",
     label: "Bar between openings",
     group: "Walls",
-    kinds: BIN,
+    kinds: [...BIN, ...WALLS],
     default: 1.6,
     min: 0.4,
     max: 20,
@@ -678,7 +776,7 @@ export const FIELDS = table({
     unit: "length",
     label: "Closed border",
     group: "Walls",
-    kinds: BIN,
+    kinds: [...BIN, ...WALLS],
     default: 2,
     min: 0,
     max: 50,
@@ -688,7 +786,7 @@ export const FIELDS = table({
     type: "bool",
     label: "Cut openings off at the border",
     group: "Walls",
-    kinds: BIN,
+    kinds: [...BIN, ...WALLS],
     default: false,
     help: "Off: only whole openings, centred.",
   },
@@ -1283,7 +1381,7 @@ export const FIELDS = table({
     unit: "length",
     label: "Grid unit",
     group: "Grid standard",
-    kinds: ["bin", "baseplate", "cabinet"],
+    kinds: [...BIN, ...PLATE, ...CABINET, ...WALLS],
     default: PITCH,
     min: 20,
     max: 100,
@@ -1295,7 +1393,7 @@ export const FIELDS = table({
     unit: "length",
     label: "Height unit",
     group: "Grid standard",
-    kinds: ["bin", "cabinet"],
+    kinds: [...BIN, ...CABINET, ...WALLS],
     default: UNIT_HEIGHT,
     min: 2,
     max: 50,
@@ -1304,6 +1402,20 @@ export const FIELDS = table({
 });
 
 export type FieldKey = keyof typeof FIELDS;
+
+/** Parts to make in addition to those the drawing needs. */
+function spare(label: string) {
+  return {
+    type: "number",
+    label,
+    group: "Spare parts",
+    kinds: WALLS,
+    default: 0,
+    min: 0,
+    max: 50,
+    step: 1,
+  } as const;
+}
 
 function extraWidth(side: string) {
   return {
@@ -1351,7 +1463,8 @@ export const hasFloor = (d: Design): boolean => d.base === "standard" || d.base 
 /** Magnets that go in from below, into a hole that is open there. */
 const openMagnets = (d: Design) => baseHoles(d) && (d.magnets === "glue" || d.magnets === "press");
 const magnets = (d: Design) => baseHoles(d) && d.magnets !== "none";
-const patterned = (d: Design) => open(d) && d.wallPattern !== "none";
+const walled = (d: Design) => d.kind === "walls" || open(d);
+const patterned = (d: Design) => walled(d) && d.wallPattern !== "none";
 const thickPlate = (d: Design) => d.plateStyle !== "frame";
 
 /** When a setting has an effect; one that is not here always has. */
@@ -1359,7 +1472,8 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
   width: (d) => d.kind !== "baseplate" || !d.fitDrawer,
   depth: (d) => d.kind !== "baseplate" || !d.fitDrawer,
   halfAt: (d) => d.width % 1 !== 0 || d.depth % 1 !== 0,
-  heightUnits: (d) => d.heightMode === "units",
+  heightUnits: (d) => d.kind === "walls" || d.heightMode === "units",
+  spareWallLength: (d) => d.spareWalls > 0,
   height: (d) => d.heightMode !== "units",
   heightSnap: (d) => d.heightMode !== "units",
   columns: (d) => open(d) && d.columnsAt.length === 0,
@@ -1396,7 +1510,7 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
   labelText: ledge,
   labelFont: (d) => ledge(d) && d.labelText !== "",
   labelStyle: (d) => ledge(d) && d.labelText !== "",
-  wallPattern: open,
+  wallPattern: walled,
   patternFront: patterned,
   patternBack: patterned,
   patternLeft: patterned,

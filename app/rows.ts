@@ -13,6 +13,7 @@ type Place = "top" | "left" | "right" | "bottom" | "middle";
 /** Explanations that stay in sight: without them nobody would know what to do. */
 const SHOWN = new Set<AnyKey>([
   "openWalls",
+  "wallsTurned",
   "plateCells",
   "labelText",
   "text",

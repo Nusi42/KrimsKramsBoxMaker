@@ -118,7 +118,10 @@ const views: { value: Kind | "plan"; label: string }[] = [
   { value: "plan", label: "Drawer plan" },
 ];
 const viewButtons = views.map(({ value, label }) => {
-  const b = h("button", { type: "button" }, label);
+  // A phone has no room for the first word of these.
+  const [first = "", ...rest] = label.split(/(?<=Drawer )/);
+  const words = rest.length > 0 ? [h("span", { class: "long" }, first), ...rest] : [first];
+  const b = h("button", { type: "button", "aria-label": label }, ...words);
   b.addEventListener("click", () => {
     if (value === "plan") state.change({ planning: true, editing: undefined });
     else {

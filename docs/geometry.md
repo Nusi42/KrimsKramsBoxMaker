@@ -121,6 +121,31 @@ layer's lower side. On the floor that is all of _r_, of which 1.2 may go under
 the outer bars; so the edge is at least _r_ − 1.2 wide on every side, and the
 grid gets smaller where the drawer has no room for that.
 
+## Walls and joints
+
+Joints and walls take the place of a bin (`engine/walls.ts`). A joint has the
+foot of a bin of one unit, or half of one, and stands on its middle; so walls
+run from the middle of one cell to the middle of another, and the outermost
+ones have half a cell outside them. **Width** and **Depth** count the cells the
+joints take on the baseplate.
+
+| What                                    | Size                               |
+| --------------------------------------- | ---------------------------------- |
+| Wall                                    | 1.6 thick, from 4.75 up to the top |
+| Play on each side of it and at its ends | 0.15                               |
+| Joint around the wall                   | 1.6 on each side                   |
+| Depth of a slot                         | 5, less where joints stand close   |
+
+The top is at `n × 7`, like the body of a bin; there is no stacking lip. The
+slots are open at the top only, and the foot is their floor. The baseplate holds
+the joints apart, so nothing else has to lock a wall. Arms of joints side by
+side keep 1 between them; where less than 2 of a slot is left, there is an error
+in place of parts.
+
+Walls in one line are one piece until they reach another wall or the longest
+length; there a joint has to be. Above 300 parts each kind is made once, with
+the number needed in its name.
+
 ## Files
 
 A 3MF names every part's filament twice: as a material with its colour, as the

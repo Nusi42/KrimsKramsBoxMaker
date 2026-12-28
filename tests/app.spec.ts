@@ -148,6 +148,23 @@ test("choices with icons and the sides of a bin work with mouse and keyboard", a
   await expect(page.locator("#field-cutDividers")).toBeHidden();
 });
 
+test("walls are picked in a drawing, and the joints follow", async ({ page }) => {
+  await open(page, "#kind=walls&width=3&depth=3");
+  const list = page.locator(".pieces");
+  await expect(list).toHaveText("To print: 4 × L joint, 4 × wall of 2 units.");
+  const wall = page.getByRole("checkbox", { name: "Wall right of column 1, piece 1" });
+  await wall.click();
+  await expect(wall).toBeChecked();
+  await expect(list).toContainText("1 × end joint, 4 × L joint, 1 × T joint");
+  await unfold(page, "Spare parts");
+  await page.getByLabel("Cross joints", { exact: true }).fill("2");
+  await page.getByLabel("Cross joints", { exact: true }).press("Enter");
+  await expect(list).toContainText("2 × cross joint");
+  await expect(facts(page)).toContainText("14 parts");
+  const { name } = await saved(page);
+  expect(name).toBe("walls-3x3x6.3mf");
+});
+
 test("on a phone the rarer buttons lie in a menu", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);

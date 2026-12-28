@@ -100,6 +100,18 @@ test("plan", async ({ page }) => {
   r.save("plan");
 });
 
+test("walls", async ({ page }) => {
+  const r = await open(page, "kind=walls&width=5&depth=4&heightUnits=4");
+  const wall = (name: string) => page.getByRole("checkbox", { name });
+  await r.start();
+  for (const piece of [1, 2, 3]) await r.click(wall(`Wall right of column 2, piece ${piece}`), 450);
+  await r.click(wall("Wall behind row 2, piece 3"), 450);
+  await r.click(wall("Wall behind row 2, piece 4"), 1200);
+  await r.choose(field(page, "wallPattern"), "Honeycomb", 1200);
+  await r.turn(130, 30, 12, 1200);
+  r.save("walls");
+});
+
 test("baseplate", async ({ page }) => {
   const r = await open(
     page,

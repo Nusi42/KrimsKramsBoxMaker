@@ -203,8 +203,7 @@ span.number {
   cursor: pointer;
 }
 .wall .grab {
-  stroke: transparent;
-  stroke-width: 10;
+  fill: transparent;
 }
 .wall .ink {
   stroke: var(--line);
@@ -217,7 +216,7 @@ span.number {
   stroke-dasharray: none;
 }
 .wall:hover .grab {
-  stroke: color-mix(in srgb, var(--accent) 25%, transparent);
+  fill: color-mix(in srgb, var(--accent) 25%, transparent);
 }
 .cell {
   fill: transparent;
@@ -687,6 +686,10 @@ button.info[aria-expanded="true"] {
   }
   nav button {
     padding: 3px 7px;
+    text-transform: capitalize;
+  }
+  nav .long {
+    display: none;
   }
   .tools {
     margin-left: 0;
@@ -709,4 +712,27 @@ button.info[aria-expanded="true"] {
     border-radius: 8px;
     background: var(--panel);
   }
+}
+.joined .socket {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: calc(var(--thin) * 0.6px);
+}
+.joined .wall .ink {
+  stroke: var(--soft);
+  stroke-width: calc(var(--thin) * 1px);
+  stroke-dasharray: calc(var(--thin) * 2px) calc(var(--thin) * 3px);
+}
+.joined .wall[aria-checked="true"] .ink {
+  stroke: var(--accent);
+  stroke-width: calc(var(--thin) * 2.6px);
+  stroke-dasharray: none;
+}
+.joined .joint {
+  fill: var(--text);
+  pointer-events: none;
+}
+.pieces {
+  margin: 6px 0 0;
+  font-size: 12px;
 }

@@ -24,6 +24,8 @@ export function nameOf(d: Design): string {
       return d.fitDrawer
         ? `baseplate-${Math.round(d.drawerWidth)}x${Math.round(d.drawerDepth)}mm`
         : `baseplate-${size}`;
+    case "walls":
+      return `walls-${size}x${d.heightUnits}`;
     case "cabinet":
       return `cabinet-${size}-${d.drawers}-drawers`;
   }
