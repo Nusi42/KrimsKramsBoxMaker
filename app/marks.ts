@@ -4,15 +4,25 @@ import { binSize, gridOf } from "../engine/bin.ts";
 import { compartmentBlocks, dividers } from "../engine/compartments.ts";
 import { movedTo, type PlacedMark } from "../engine/decor.ts";
 import { toMark, type Design } from "../engine/design.ts";
-import { inCells, MARK_KEYS, markApplies, markField, newMark, type Mark } from "../engine/marks.ts";
+import {
+  inCells,
+  MARK_KEYS,
+  markApplies,
+  markField,
+  newMark,
+  type Mark,
+  type MarkKey,
+} from "../engine/marks.ts";
 import { BIN_RADIUS } from "../engine/spec.ts";
 import { labelWords } from "../engine/text.ts";
 import type { LengthUnit } from "../engine/units.ts";
 import { follow, h, svg } from "./dom.ts";
 import { drawing, lineOf } from "./editors.ts";
+import { icon, type IconName } from "./icons.ts";
 import { Inputs, type Values } from "./inputs.ts";
 import { messageOf } from "./message.ts";
 import { openFile, readPicture } from "./platform.ts";
+import { rowsOf, type Row } from "./rows.ts";
 
 type Change = (marks: readonly Mark[], name?: string) => void;
 
@@ -35,11 +45,7 @@ export class MarksEditor {
   private readonly problem = h("p", { class: "help failed", role: "alert" });
   private readonly each = h("button", { type: "button" }, "One for each compartment");
   private readonly tools: HTMLElement;
-  private readonly rows: {
-    applies: (m: Mark) => boolean;
-    element: HTMLElement;
-    fill: (v: Values) => void;
-  }[];
+  private readonly groups: { element: HTMLElement; rows: readonly Row<MarkKey>[] }[];
   private design: Design | undefined;
   private unit: LengthUnit = "mm";
   private chosen = 0;
@@ -47,8 +53,14 @@ export class MarksEditor {
 
   constructor(change: Change) {
     this.change = change;
-    const does = (text: string, run: () => void) => {
-      const b = h("button", { type: "button" }, text);
+    const does = (text: string, run: () => void, as?: IconName) => {
+      const b = as
+        ? h(
+            "button",
+            { type: "button", class: "square", "aria-label": text, title: text },
+            icon(as),
+          )
+        : h("button", { type: "button" }, text);
       b.addEventListener("click", run);
       return b;
     };
@@ -59,40 +71,42 @@ export class MarksEditor {
       "div",
       { class: "mark-tools" },
       this.each,
-      does("Copy it", () => {
-        const { marks, chosen } = this;
-        const mark = marks[chosen];
-        if (mark) this.replace([...marks, mark], marks.length);
-      }),
-      does("Remove it", () => {
-        this.replace(
-          this.marks.filter((_, i) => i !== this.chosen),
-          this.chosen - 1,
-        );
-      }),
+      does(
+        "Copy it",
+        () => {
+          const { marks, chosen } = this;
+          const mark = marks[chosen];
+          if (mark) this.replace([...marks, mark], marks.length);
+        },
+        "copy",
+      ),
+      does(
+        "Remove it",
+        () => {
+          this.replace(
+            this.marks.filter((_, i) => i !== this.chosen),
+            this.chosen - 1,
+          );
+        },
+        "remove",
+      ),
     );
-    this.rows = MARK_KEYS.map((key) => {
-      const field = markField(key);
-      const id = `mark-${key}`;
-      const { control, fill } =
-        field.type === "picture"
-          ? this.pictureControl(id)
-          : field.type === "set" || field.type === "marks"
-            ? { control: h("span"), fill: () => undefined }
-            : this.inputs.make(key, field, id);
-      return {
-        applies: (m) => markApplies(key, m),
-        fill,
-        element: h(
-          "div",
-          { class: `row ${field.type}${field.type === "text" ? " wide" : ""}`, "data-key": id },
-          h("label", { for: id }, field.label),
-          control,
-          ...(field.help === undefined
-            ? []
-            : [h("p", { class: "help", id: `${id}-help` }, field.help)]),
-        ),
-      };
+    const names = [...new Set(MARK_KEYS.map((k) => markField(k).group))];
+    this.groups = names.map((name) => {
+      const keys = MARK_KEYS.filter((k) => markField(k).group === name);
+      const rows = rowsOf(keys, markField, "mark", (key, field, id) => {
+        if (field.type === "picture") return this.pictureControl(id);
+        if (field.type === "set" || field.type === "marks")
+          throw new Error(`${key} has no control`);
+        return this.inputs.make(key, field, id);
+      });
+      const element = h(
+        "details",
+        { class: "group", open: name === "Place" },
+        h("summary", {}, name),
+        h("div", { class: "rows" }, ...rows.map((r) => r.element)),
+      );
+      return { element, rows };
     });
     this.element.append(
       h(
@@ -113,7 +127,7 @@ export class MarksEditor {
       this.list,
       this.stage,
       this.tools,
-      ...this.rows.map((r) => r.element),
+      ...this.groups.map((g) => g.element),
     );
   }
 
@@ -142,10 +156,13 @@ export class MarksEditor {
     );
     const mark = marks[this.chosen];
     this.tools.hidden = this.stage.hidden = !mark;
-    for (const row of this.rows) row.element.hidden = !mark || !row.applies(mark);
+    if (mark) this.inputs.shown = { of: mark, unit };
+    for (const { element, rows } of this.groups) {
+      for (const row of rows)
+        row.show(this.inputs.shown, (key) => mark !== undefined && markApplies(key, mark));
+      element.hidden = rows.every((row) => row.element.hidden);
+    }
     if (!mark) return;
-    this.inputs.shown = { of: mark, unit };
-    for (const row of this.rows) if (!row.element.hidden) row.fill(this.inputs.shown);
     this.each.hidden = !inCells(mark) || mark.cell !== 0 || this.cells() < 2;
     this.draw();
   }

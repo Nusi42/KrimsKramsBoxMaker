@@ -42,6 +42,9 @@ async function chooseModel(page: Page): Promise<void> {
   });
 }
 
+/** Opens a group of settings. */
+const unfold = (page: Page, name: string) =>
+  page.locator("summary", { hasText: name }).first().click();
 const triangles = (stl: Buffer) => stl.readUInt32LE(80);
 const facts = (page: Page) => page.locator("#facts");
 
@@ -87,8 +90,8 @@ test("the page builds a bin, shows it and saves it, from a file and without a ne
 
 test("a height in inches is taken, shown and built", async ({ page }) => {
   await open(page);
-  await page.getByLabel("Height is").selectOption("total");
-  await page.getByLabel("Unit of length").selectOption("in");
+  await page.getByLabel("Height is", { exact: true }).selectOption("total");
+  await page.getByRole("radio", { name: "Inches" }).check();
   const height = page.locator("#field-height");
   await height.fill("2 1/2");
   await height.press("Enter");
@@ -114,6 +117,46 @@ test("settings show only where they count, and undo takes steps back", async ({ 
   await expect(page.locator("#field-interior")).toHaveValue("compartments");
   await page.getByRole("button", { name: "Redo" }).click();
   await expect(page.locator("#field-interior")).toHaveValue("holes");
+});
+
+test("explanations open on demand, and closed groups say what was changed", async ({ page }) => {
+  await open(page, "#kind=bin&columns=2&base=flat");
+  const help = page.getByRole("button", { name: "Help: Top edge" });
+  const text = page.getByText("The lip is the ledge around the top");
+  await expect(text).toBeHidden();
+  await help.click();
+  await expect(text).toBeVisible();
+  await expect(help).toHaveAttribute("aria-expanded", "true");
+  await help.click();
+  await expect(text).toBeHidden();
+  await expect(page.locator("summary", { hasText: "Base" })).toContainText("1 changed");
+  await expect(page.locator("summary", { hasText: "Walls" })).not.toContainText("changed");
+});
+
+test("choices with icons and the sides of a bin work with mouse and keyboard", async ({ page }) => {
+  await open(page, "#kind=bin");
+  await page.getByRole("radio", { name: "Plain" }).check();
+  await expect(facts(page)).toContainText("× 42 mm");
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("radio", { name: "Plain" })).not.toBeChecked();
+  await unfold(page, "Walls");
+  const front = page.getByRole("switch", { name: "Finger cutout: front" });
+  await front.click();
+  await expect(front).toBeChecked();
+  await page.keyboard.press("Space");
+  await expect(front).not.toBeChecked();
+  await expect(page.locator("#field-cutDividers")).toBeHidden();
+});
+
+test("on a phone the rarer buttons lie in a menu", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const store = page.getByRole("button", { name: "Keep…" });
+  await expect(store).toBeHidden();
+  await page.getByRole("button", { name: "File and about" }).click();
+  await expect(store).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(store).toBeHidden();
 });
 
 test("a click on a divider opens it, by mouse and by keyboard", async ({ page }) => {
@@ -284,6 +327,7 @@ test("a picture is converted, and is still there after a reload", async ({ page 
   await expect(page.locator(".mark")).toHaveCount(1);
   await expect(page.locator("#mark-size")).toHaveValue("30");
   await expect(page.locator("#mark-threshold")).toBeHidden();
+  await unfold(page, "Conversion");
   await page.locator("#mark-autoThreshold").uncheck();
   await expect(page.locator("#mark-threshold")).toBeVisible();
   await page.locator("#mark-convert").selectOption("dots");
@@ -334,6 +378,7 @@ test("a picture is split into the filaments that were entered", async ({ page })
   const svg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><circle cx="5" cy="5" r="4" fill="#d22"/><circle cx="15" cy="5" r="4" fill="#22c"/></svg>';
   await chooser.setFiles({ name: "a.svg", mimeType: "image/svg+xml", buffer: Buffer.from(svg) });
+  await unfold(page, "Conversion");
   await page.locator("#mark-convert").selectOption("colours");
   await expect(facts(page)).toContainText("3 parts");
   const { bytes } = await saved(page);
@@ -374,6 +419,7 @@ test("the colour of a text's part stays readable and can be emptied again", asyn
   await page.locator("summary", { hasText: "Texts and pictures" }).click();
   await page.getByRole("button", { name: "Add a text" }).click();
   await page.locator("#mark-text").fill("M3");
+  await unfold(page, "Look");
   await page.locator("#mark-style").selectOption("inlay");
   const colour = page.locator("#mark-colour");
   await colour.fill("e87");
@@ -448,7 +494,12 @@ test("a drag in the plan that the browser takes away changes nothing", async ({ 
 
 test("the colours follow the choice", async ({ page }) => {
   await open(page);
-  await page.getByLabel("Colours", { exact: true }).selectOption("dark");
+  const theme = page.getByRole("button", { name: /^Colours: / });
+  await expect(theme).toHaveAccessibleName("Colours: like the system");
+  await theme.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await theme.click();
+  await expect(theme).toHaveAccessibleName("Colours: dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 

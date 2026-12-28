@@ -132,7 +132,7 @@ main {
 }
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px;
+  grid-template-columns: minmax(0, 1fr) 160px;
   align-items: center;
   gap: 3px 10px;
 }
@@ -158,8 +158,8 @@ main {
 }
 input[type="checkbox"] {
   justify-self: end;
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   min-height: 0;
   accent-color: var(--accent);
 }
@@ -384,23 +384,6 @@ dialog pre {
   background: var(--text);
   color: var(--back);
 }
-/* A phone: the preview on top, the settings below it. */
-@media (max-width: 760px) {
-  main {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 46dvh minmax(0, 1fr);
-  }
-  #stage {
-    order: -1;
-  }
-  #settings {
-    border: 0;
-    border-top: 1px solid var(--line);
-  }
-  .tools {
-    margin-left: 0;
-  }
-}
 .marks {
   display: grid;
   gap: 9px;
@@ -482,24 +465,248 @@ input[type="color"] {
   display: grid;
   gap: 6px;
 }
-.colours {
+ol.colours {
   display: grid;
   gap: 6px;
   margin: 0;
   padding-left: 22px;
 }
-.colours:empty {
+ol.colours:empty {
   display: none;
 }
-.colours li {
+ol.colours li {
   align-items: center;
 }
-.colours li::marker {
+ol.colours li::marker {
   color: var(--soft);
 }
-.colours li > .swatch {
+ol.colours li > .swatch {
   display: inline-flex;
   width: calc(100% - 40px);
   margin-right: 6px;
   vertical-align: middle;
+}
+.icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon .solid {
+  fill: currentcolor;
+  stroke: none;
+}
+button.square {
+  width: 32px;
+  height: 32px;
+  padding: 5px;
+}
+/* The name of a setting, with the button that explains it. */
+.name {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+button.info {
+  flex: 0 0 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--soft);
+}
+button.info .icon {
+  width: 16px;
+  height: 16px;
+}
+button.info:hover,
+button.info[aria-expanded="true"] {
+  color: var(--accent);
+}
+.count {
+  margin-left: 8px;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--accent);
+}
+.group[open] > summary .count {
+  display: none;
+}
+/* A choice of few, side by side. */
+.segments {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+}
+.segments label {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  min-height: 30px;
+  border-radius: 5px;
+}
+.segments input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.segments label:hover {
+  color: var(--accent);
+}
+.segments label:has(:checked) {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.segments label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.word {
+  display: block;
+  text-align: center;
+  font-size: 12px;
+  color: var(--soft);
+}
+/* The same setting for every side, like the bin from above. */
+.around {
+  display: grid;
+  grid-template: "top top top" auto "left middle right" auto "bottom bottom bottom" auto / 1fr 1fr 1fr;
+  gap: 4px;
+  align-items: center;
+  justify-items: center;
+}
+.around .top {
+  grid-area: top;
+}
+.around .left {
+  grid-area: left;
+}
+.around .right {
+  grid-area: right;
+}
+.around .bottom {
+  grid-area: bottom;
+}
+.around .middle,
+.around > .unit {
+  grid-area: middle;
+}
+.around.bool {
+  grid-template-columns: 24px 1fr 24px;
+  justify-items: stretch;
+}
+.around.bool input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 1.5px dashed var(--soft);
+  border-radius: 4px;
+  font-size: 12px;
+}
+.around.bool input::before {
+  content: attr(data-word);
+}
+.around.bool .bottom::before {
+  content: "front";
+}
+.around.bool .top::before {
+  content: "back";
+}
+.around.bool .left,
+.around.bool .right {
+  height: 44px;
+}
+.around.bool input:checked {
+  border: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.around.bool input:hover {
+  border-color: var(--accent);
+}
+.around .number {
+  width: 52px;
+}
+.around .number input {
+  text-align: center;
+  padding: 3px;
+}
+.around .number > .unit,
+.around .number > button {
+  display: none;
+}
+.marks .group summary {
+  padding: 6px 0;
+}
+#files {
+  display: contents;
+}
+#menu {
+  display: none;
+}
+/* A phone: the preview on top, the settings below it. */
+@media (max-width: 760px) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 46dvh minmax(0, 1fr);
+  }
+  #stage {
+    order: -1;
+  }
+  #settings {
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  header {
+    position: relative;
+    gap: 6px;
+    padding: 6px 10px;
+  }
+  nav button {
+    padding: 3px 7px;
+  }
+  .tools {
+    margin-left: 0;
+  }
+  #menu {
+    display: block;
+  }
+  #files {
+    display: none;
+  }
+  #files.open {
+    position: absolute;
+    top: 100%;
+    right: 10px;
+    z-index: 2;
+    display: grid;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+  }
 }

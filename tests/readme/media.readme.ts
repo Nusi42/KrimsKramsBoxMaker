@@ -23,11 +23,12 @@ test("hero", async ({ page }) => {
   await r.click(more(page, "columns"), 350);
   await r.click(more(page, "rows"), 500);
   await r.click(field(page, "scoop"), 500);
-  await r.choose(field(page, "label"), "Full width", 500);
+  await r.click(page.getByRole("radio", { name: "Full width", includeHidden: true }), 500);
   await r.type(field(page, "labelText"), "M3;M4;M5;Nuts;Keys;???", 700);
   await r.turn(-110, 60, 14, 900);
   await r.turn(170, -30, 14, 700);
-  await r.choose(page.getByLabel("Colours", { exact: true }), "Dark", 1500);
+  await r.click(page.getByRole("button", { name: /^Colours: / }), 300);
+  await r.click(page.getByRole("button", { name: /^Colours: / }), 1500);
   r.save("hero");
 });
 
@@ -135,7 +136,7 @@ test("socks", async ({ page }) => {
   await r.start();
   for (const hold of [250, 250, 500]) await r.click(more(page, "columns"), hold);
   await r.click(more(page, "rows"), 700);
-  await r.choose(field(page, "label"), "Full width", 500);
+  await r.click(page.getByRole("radio", { name: "Full width", includeHidden: true }), 500);
   await r.type(field(page, "labelText"), "Mon;Tue;Wed;Thu;Fri;Sat;Sun;Odd", 700);
   await r.choose(field(page, "wallPattern"), "Honeycomb", 900);
   await r.turn(-110, 50, 12, 2200);

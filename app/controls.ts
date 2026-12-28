@@ -1,5 +1,5 @@
 // The settings on the left, made from the table in engine/fields.ts.
-import type { Design } from "../engine/design.ts";
+import { changes, type Design } from "../engine/design.ts";
 import {
   applies,
   FIELD_KEYS,
@@ -12,29 +12,29 @@ import type { PlacedMark } from "../engine/decor.ts";
 import type { LengthUnit } from "../engine/units.ts";
 import { h } from "./dom.ts";
 import { cellEditor, wallEditor } from "./editors.ts";
-import { Inputs, type Simple } from "./inputs.ts";
+import { Inputs, type Control } from "./inputs.ts";
 import { MarksEditor } from "./marks.ts";
+import { rowsOf, type Row } from "./rows.ts";
 
 export interface Shown {
   design: Design;
   unit: LengthUnit;
 }
-type Pair = { control: HTMLElement; fill: Row["fill"] };
 type Set = (values: Partial<Design>, name?: string) => void;
 
-interface Row {
-  key: FieldKey;
-  element: HTMLElement;
-  /** Puts the design's value into the control. */
-  fill: (s: Shown) => void;
+interface Group {
+  element: HTMLDetailsElement;
+  keys: readonly FieldKey[];
+  rows: readonly Row<FieldKey>[];
+  /** Says how much in here is not the standard, for when the group is closed. */
+  count: HTMLElement;
 }
 
 export class Controls {
   private readonly panel: HTMLElement;
   private readonly set: Set;
   private kind: Kind | undefined;
-  private rows: Row[] = [];
-  private groups: { element: HTMLDetailsElement; keys: FieldKey[] }[] = [];
+  private groups: Group[] = [];
   private readonly inputs = new Inputs((key, value) => {
     this.set({ [key]: value }, key);
   });
@@ -49,6 +49,7 @@ export class Controls {
     ["Texts and pictures", false],
     ["Filaments", false],
     ["Walls", false],
+    ["Base", false],
     ["Lid", false],
     ["Outside edge", false],
     ["Grid standard", false],
@@ -61,13 +62,17 @@ export class Controls {
   }
 
   show(s: Shown): void {
-    this.inputs.shown = { of: s.design, unit: s.unit };
+    const shown = { of: s.design, unit: s.unit };
+    this.inputs.shown = shown;
     if (s.design.kind !== this.kind) this.make(s.design.kind);
-    for (const row of this.rows) {
-      row.element.hidden = !applies(row.key, s.design);
-      if (!row.element.hidden) row.fill(s);
+    const changed = changes(s.design);
+    const there = (key: FieldKey) => applies(key, s.design);
+    for (const g of this.groups) {
+      for (const row of g.rows) row.show(shown, there);
+      g.element.hidden = !g.keys.some(there);
+      const n = g.keys.filter((k) => there(k) && k in changed).length;
+      g.count.textContent = n === 0 ? "" : `${n} changed`;
     }
-    for (const g of this.groups) g.element.hidden = !g.keys.some((k) => applies(k, s.design));
   }
 
   /** Where the texts and pictures of the built design lie. */
@@ -77,84 +82,53 @@ export class Controls {
 
   private make(kind: Kind): void {
     this.kind = kind;
-    this.rows = [];
     this.groups = [];
-    const keys = FIELD_KEYS.filter((k) => fieldOf(k).kinds.includes(kind));
-    const names = [...new Set(keys.map((k) => fieldOf(k).group))];
+    const all = FIELD_KEYS.filter((k) => fieldOf(k).kinds.includes(kind));
+    const names = [...new Set(all.map((k) => fieldOf(k).group))];
     this.panel.replaceChildren(
       ...names.map((name) => {
-        const rows = keys.filter((k) => fieldOf(k).group === name).map((k) => this.row(k));
+        const keys = all.filter((k) => fieldOf(k).group === name);
+        const rows = this.rows(keys);
         const extra = this.extras[name];
+        const count = h("span", { class: "count" });
         const element = h(
           "details",
           { class: "group", open: this.open.get(name) ?? true },
-          h("summary", {}, name),
+          h("summary", {}, name, count),
           h("div", { class: "rows" }, ...rows.map((r) => r.element), ...(extra ? [extra] : [])),
         );
         element.addEventListener("toggle", () => this.open.set(name, element.open));
-        this.rows.push(...rows);
-        this.groups.push({ element, keys: rows.map((r) => r.key) });
+        this.groups.push({ element, keys, rows, count });
         return element;
       }),
     );
   }
 
-  private row(key: FieldKey): Row {
-    const field = fieldOf(key);
-    const id = `field-${key}`;
-    if (field.type === "marks") {
-      this.marks.element.dataset.key = key;
-      return {
-        key,
-        element: this.marks.element,
-        fill: (s) => {
-          this.marks.show(s.design, s.unit);
+  private rows(keys: readonly FieldKey[]): Row<FieldKey>[] {
+    if (keys.some((k) => fieldOf(k).type === "marks"))
+      return [
+        {
+          element: this.marks.element,
+          show: (v) => {
+            this.marks.show(v.of as unknown as Design, v.unit);
+          },
         },
-      };
-    }
-    if (field.type === "picture") throw new Error("no design holds a picture of its own");
-    const { control, fill } =
-      field.type === "set" ? this.drawing(key, field) : this.simple(key, field, id);
-    const help =
-      field.help === undefined ? [] : [h("p", { class: "help", id: `${id}-help` }, field.help)];
-    const wide =
-      field.type === "colours" ||
-      field.type === "set" ||
-      field.type === "text" ||
-      field.type === "lengths";
-    const label = h(
-      field.type === "set" || field.type === "colours" ? "span" : "label",
-      { for: field.type === "set" || field.type === "colours" ? undefined : id },
-      field.label,
-    );
-    const element = h(
-      "div",
-      { class: `row ${field.type}${wide ? " wide" : ""}`, "data-key": key },
-      label,
-      control,
-      ...help,
-    );
-    return { key, element, fill };
-  }
-
-  private simple(key: FieldKey, field: Simple, id: string): Pair {
-    const { control, fill } = this.inputs.make(key, field, id);
-    return {
-      control,
-      fill: (s) => {
-        fill({ of: s.design, unit: s.unit });
-      },
-    };
+      ];
+    return rowsOf(keys, fieldOf, "field", (key, field, id) => {
+      if (field.type === "picture" || field.type === "marks")
+        throw new Error("no design holds a picture of its own");
+      return field.type === "set" ? this.drawing(key, field) : this.inputs.make(key, field, id);
+    });
   }
 
   /** Walls or cells to click in a drawing. */
-  private drawing(key: FieldKey, field: Field & { type: "set" }): Pair {
+  private drawing(key: FieldKey, field: Field & { type: "set" }): Control {
     const box = h("div", { class: "editor", role: "group", "aria-label": field.label });
     return {
       control: box,
-      fill: (s) => {
+      fill: (v) => {
         const edit = field.editor === "walls" ? wallEditor : cellEditor;
-        const drawing = edit(s.design, (names) => {
+        const drawing = edit(v.of as unknown as Design, (names) => {
           this.set({ [key]: names }, key);
         });
         // Keeps the keyboard where it was.

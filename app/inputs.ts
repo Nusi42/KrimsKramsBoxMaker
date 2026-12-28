@@ -4,6 +4,7 @@ import { MAX_FILAMENTS } from "../engine/design.ts";
 import type { Field } from "../engine/fields.ts";
 import { formatLength, MM_PER_INCH, parseLength, type LengthUnit } from "../engine/units.ts";
 import { h } from "./dom.ts";
+import { hasIcon, icon } from "./icons.ts";
 
 /** Settings of any kind by their names, and the unit lengths are shown in. */
 export interface Values {
@@ -51,6 +52,8 @@ export class Inputs {
         return { control: input, fill: (v) => (input.checked = v.of[key] === true) };
       }
       case "choice": {
+        if (field.options.every((o) => hasIcon(`${key}-${o.value}`)))
+          return this.segments(key, field, id, described);
         const input = h(
           "select",
           { id, "aria-describedby": described },
@@ -101,6 +104,39 @@ export class Inputs {
       case "number":
         return this.number(key, field, id, described);
     }
+  }
+
+  /** A choice of few, each as an icon, with the name of the chosen one below. */
+  private segments(
+    key: string,
+    field: Field & { type: "choice" },
+    id: string,
+    described: string | undefined,
+  ): Control {
+    const word = h("span", { class: "word", "aria-hidden": "true" });
+    const all = field.options.map(({ value, label }) => {
+      const name = `${key}-${value}`;
+      const input = h("input", { type: "radio", name: id, value, "aria-label": label });
+      input.addEventListener("change", () => {
+        this.put(key, value);
+      });
+      const shape = hasIcon(name) ? [icon(name)] : [];
+      return { value, label, input, element: h("label", { title: label }, input, ...shape) };
+    });
+    return {
+      control: h(
+        "div",
+        { id, role: "radiogroup", "aria-label": field.label, "aria-describedby": described },
+        h("div", { class: "segments" }, ...all.map((a) => a.element)),
+        word,
+      ),
+      fill: (v) => {
+        for (const a of all) {
+          a.input.checked = a.value === v.of[key];
+          if (a.input.checked) word.textContent = a.label;
+        }
+      },
+    };
   }
 
   /** A text box that takes a value on Enter or when left, and shows what it cannot read. */

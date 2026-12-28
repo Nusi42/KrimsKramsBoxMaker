@@ -16,6 +16,7 @@ import { readStl, type Triangles } from "../engine/stl.ts";
 import { formatLength, parseLength } from "../engine/units.ts";
 import { Controls } from "./controls.ts";
 import { byId, h } from "./dom.ts";
+import { icon } from "./icons.ts";
 import { save, show } from "./maker.ts";
 import { messageOf } from "./message.ts";
 import { freePlace, printList, toPlan, type Plan } from "./plan-model.ts";
@@ -129,6 +130,7 @@ const viewButtons = views.map(({ value, label }) => {
 });
 byId("kinds", HTMLElement).append(...viewButtons.map((v) => v.b));
 
+for (const name of ["undo", "redo", "menu", "about"] as const) button(name).append(icon(name));
 button("undo").addEventListener("click", () => {
   state.undo();
 });
@@ -145,12 +147,31 @@ document.addEventListener("keydown", (e) => {
   else return;
   e.preventDefault();
 });
-select("unit").addEventListener("change", (e) => {
-  state.prefer({ unit: (e.target as HTMLSelectElement).value === "in" ? "in" : "mm" });
+const units = [...box("unit").querySelectorAll("input")];
+box("unit").addEventListener("change", () => {
+  state.prefer({ unit: units.find((u) => u.checked)?.value === "in" ? "in" : "mm" });
 });
-select("theme").addEventListener("change", (e) => {
-  const { value } = e.target as HTMLSelectElement;
-  state.prefer({ theme: value === "light" || value === "dark" ? value : "auto" });
+/** What one click after the other goes through. */
+const THEMES = { auto: "like the system", light: "light", dark: "dark" } as const;
+button("theme").addEventListener("click", () => {
+  const next = { auto: "light", light: "dark", dark: "auto" } as const;
+  state.prefer({ theme: next[state.preferences.theme] });
+});
+// On a phone the rarer buttons lie in a menu.
+const openMenu = (open: boolean) => {
+  button("menu").setAttribute("aria-expanded", String(open));
+  box("files").classList.toggle("open", open);
+};
+button("menu").addEventListener("click", () => {
+  openMenu(!box("files").classList.contains("open"));
+});
+document.addEventListener("click", (e) => {
+  if (e.target instanceof Node && !button("menu").contains(e.target)) openMenu(false);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !box("files").classList.contains("open")) return;
+  openMenu(false);
+  button("menu").focus();
 });
 const systemDark = matchMedia("(prefers-color-scheme: dark)");
 systemDark.addEventListener("change", () => {
@@ -328,7 +349,8 @@ planHalf.addEventListener("change", () => {
   changePlan({ half: planHalf.checked });
 });
 const onChosen = (id: string, text: string, does: (index: number) => void) => {
-  const b = h("button", { type: "button", id }, text);
+  const [word = ""] = text.split(" ");
+  const b = h("button", { type: "button", id, "aria-label": text, title: text }, word);
   b.addEventListener("click", () => {
     if (chosen !== undefined) does(chosen);
   });
@@ -364,7 +386,7 @@ box("plan-settings").append(
       { class: "help" },
       "Pull over free cells for a new bin. Drag a bin to move it, double-click it for its settings, press Delete to remove it.",
     ),
-    ...planButtons.map((b) => h("div", { class: "row" }, b)),
+    h("div", { class: "mark-tools" }, ...planButtons),
   ),
   h("h2", {}, "To print"),
   planList,
@@ -379,7 +401,8 @@ const looks: Record<keyof typeof DIRECTIONS, string> = {
   below: "Below",
 };
 for (const [name, text] of Object.entries(looks) as [keyof typeof DIRECTIONS, string][]) {
-  const b = h("button", { type: "button" }, text);
+  const title = `Look from: ${text.toLowerCase()}`;
+  const b = h("button", { type: "button", class: "square", "aria-label": text, title }, icon(name));
   b.addEventListener("click", () => viewer?.look(name));
   box("looks").append(b);
 }
@@ -442,7 +465,7 @@ function facts(): void {
     ? `, ${shown.parts.length} ${shown.parts.length === 1 ? "part" : "parts"}`
     : "";
   const weight = shown
-    ? `At most ${(volume * PLA_DENSITY).toFixed(0)} g of PLA (${volume.toFixed(1)} cm³ when printed solid)`
+    ? `At most ${(volume * PLA_DENSITY).toFixed(0)} g PLA, ${volume.toFixed(1)} cm³ if solid`
     : "";
   line.replaceChildren(`Outside ${size} ${unit}${count}`, h("br"), weight);
   const failed = result && "failed" in result ? result.failed : "";
@@ -483,8 +506,11 @@ function render(): void {
   const { work, preferences } = state;
   const dark = preferences.theme === "auto" ? systemDark.matches : preferences.theme === "dark";
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  select("theme").value = preferences.theme;
-  select("unit").value = preferences.unit;
+  const colours = `Colours: ${THEMES[preferences.theme]}`;
+  button("theme").title = colours;
+  button("theme").setAttribute("aria-label", colours);
+  button("theme").replaceChildren(icon(preferences.theme));
+  for (const u of units) u.checked = u.value === preferences.unit;
   button("undo").disabled = !state.canUndo;
   button("redo").disabled = !state.canRedo;
   button("share").disabled = work.planning;

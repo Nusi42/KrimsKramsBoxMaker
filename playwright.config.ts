@@ -8,6 +8,10 @@ export default defineConfig({
   outputDir: "test-results",
   fullyParallel: true,
   reporter: "list",
-  use: { viewport: { width: 1280, height: 800 }, locale: "de-DE" },
+  use: {
+    actionTimeout: 5_000,
+    viewport: { width: 1280, height: 800 },
+    locale: "de-DE",
+  },
   projects: [{ name: "chromium", use: { browserName: "chromium" } }],
 });

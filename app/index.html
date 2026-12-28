@@ -16,23 +16,45 @@
       <h1>KrimsKramsBoxMaker</h1>
       <nav id="kinds" aria-label="What to make"></nav>
       <div class="tools">
-        <button type="button" id="undo" title="Undo (Ctrl+Z)">Undo</button>
-        <button type="button" id="redo" title="Redo (Ctrl+Y)">Redo</button>
-        <select id="unit" aria-label="Unit of length">
-          <option value="mm">Millimetres</option>
-          <option value="in">Inches</option>
-        </select>
-        <select id="theme" aria-label="Colours">
-          <option value="auto">Like the system</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-        <button type="button" id="open">Open…</button>
-        <button type="button" id="store" title="Keep the design as a file to open again">
-          Keep…
-        </button>
-        <button type="button" id="share">Copy link</button>
-        <button type="button" id="about">About</button>
+        <button
+          type="button"
+          id="undo"
+          class="square"
+          aria-label="Undo"
+          title="Undo (Ctrl+Z)"
+        ></button>
+        <button
+          type="button"
+          id="redo"
+          class="square"
+          aria-label="Redo"
+          title="Redo (Ctrl+Y)"
+        ></button>
+        <div id="unit" class="segments" role="radiogroup" aria-label="Unit of length">
+          <label title="Millimetres"
+            ><input type="radio" name="unit" value="mm" aria-label="Millimetres" />mm</label
+          >
+          <label title="Inches"
+            ><input type="radio" name="unit" value="in" aria-label="Inches" />in</label
+          >
+        </div>
+        <button type="button" id="theme" class="square"></button>
+        <button
+          type="button"
+          id="menu"
+          class="square"
+          aria-label="File and about"
+          aria-expanded="false"
+          aria-controls="files"
+        ></button>
+        <div id="files">
+          <button type="button" id="open">Open…</button>
+          <button type="button" id="store" title="Keep the design as a file to open again">
+            Keep…
+          </button>
+          <button type="button" id="share">Copy link</button>
+          <button type="button" id="about" class="square" aria-label="About" title="About"></button>
+        </div>
       </div>
     </header>
     <main>
