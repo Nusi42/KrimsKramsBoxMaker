@@ -117,7 +117,6 @@ function Write-Entry([string]$Version, [string]$Range, [string]$Status, [string]
 
 # The releases, oldest first, with the commit range of each.
 $tags = @(& git -C $RepoRoot tag --list 'v*' --merged HEAD --sort=v:refname)
-$rootCommit = [string](& git -C $RepoRoot rev-list --max-parents=0 HEAD | Select-Object -First 1)
 $releases = @()
 $previous = $null
 foreach ($tag in $tags) {

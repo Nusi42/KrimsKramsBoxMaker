@@ -186,6 +186,10 @@ test("a design is told what it cannot have", async () => {
   assert.equal(await notes({ wallPattern: "honeycomb", floorPattern: "honeycomb" }), "");
   assert.match(await notes({ ...tiny, base: "flat", floorPattern: "honeycomb" }), /no pattern/);
   assert.match(await notes({ interior: "holes", holeSize: 99 }), /Not one hole fits/);
+  assert.match(
+    await notes({ interior: "holes", width: 10, depth: 10, holeSize: 2, holeSpacing: 1 }),
+    /no holes: \d+ are too many, 6000 is the most/,
+  );
   await assert.rejects(
     build(wasm, design({ kind: "baseplate", width: 1, depth: 1, plateCells: ["0.0"] })),
     /Nothing is left to print/,

@@ -599,8 +599,11 @@ function floorOpenings(
   });
 }
 
+/** More holes than this in a holder would keep the page busy for too long. */
+const MOST_HOLES = 6000;
+
 /** The holes of an item holder. */
-function itemHoles(s: Shapes, d: Design, m: BinSize, top: number): Manifold[] {
+function itemHoles(s: Shapes, d: Design, m: BinSize, top: number, notes: string[]): Manifold[] {
   const b = inset(m.outer, m.rim);
   const wide = d.holeSize + d.holeClearance;
   const long = (d.holeShape === "rectangle" ? d.holeLength : d.holeSize) + d.holeClearance;
@@ -613,11 +616,20 @@ function itemHoles(s: Shapes, d: Design, m: BinSize, top: number): Manifold[] {
   const nx = fit(b.x1 - b.x0, across, d.holeColumns);
   const ny = fit(b.y1 - b.y0, long, d.holeRows);
   const deep = Math.min(d.holeDepth, top - (d.base === "flat" ? 0 : FOOT_HEIGHT) - HOLE_FLOOR);
-  if (nx * ny === 0 || deep <= 0) return [];
+  if (nx * ny === 0 || deep <= 0) {
+    notes.push("Not one hole fits. Make the holes smaller or the bin larger.");
+    return [];
+  }
+  if (nx * ny > MOST_HOLES) {
+    notes.push(
+      `There are no holes: ${nx * ny} are too many, ${MOST_HOLES} is the most. Make them larger or set how many you want.`,
+    );
+    return [];
+  }
   const section =
     d.holeShape === "rectangle"
       ? s.k.CrossSection.square([wide, long], true)
-      : s.k.CrossSection.circle(across / 2, d.holeShape === "circle" ? 64 : 6);
+      : s.k.CrossSection.circle(across / 2, d.holeShape === "circle" ? roundness(across / 2) : 6);
   const c = Math.min(d.holeChamfer, deep, d.holeSpacing / 2);
   const one = [section.extrude(deep + OVER).translate([0, 0, top - deep])];
   if (c > 0) {
@@ -632,14 +644,16 @@ function itemHoles(s: Shapes, d: Design, m: BinSize, top: number): Manifold[] {
   const cut = s.union(one);
   const stepX = across + d.holeSpacing;
   const stepY = long + d.holeSpacing;
-  return Array.from({ length: nx * ny }, (_, i) =>
-    cut.translate([
-      ((i % nx) - (nx - 1) / 2) * stepX,
-      (Math.floor(i / nx) - (ny - 1) / 2) * stepY,
-      0,
-    ]),
-  );
+  const places = Array.from({ length: nx * ny }, (_, i): Vec2 => [
+    ((i % nx) - (nx - 1) / 2) * stepX,
+    (Math.floor(i / nx) - (ny - 1) / 2) * stepY,
+  ]);
+  return [s.copies(cut, places)];
 }
+
+/** The sides of a circle that is nowhere more than 0.01 off, in fours. */
+const roundness = (r: number) =>
+  Math.min(64, Math.max(16, 4 * Math.ceil(Math.PI / Math.acos(1 - 0.01 / r) / 4)));
 
 /** The user's own model, put where it is cut out of a solid bin. */
 function placeCutter(d: Design, model: Manifold, top: number): Manifold {
@@ -698,6 +712,8 @@ export function buildBin(
     SIDES.map((side) => [side, wallSurface(s, d, m, side)]),
   ) as Record<Side, Surface | undefined>;
   const cuts: Manifold[] = [];
+  // Thousands of holes are cut by themselves: joining them to the other cuts would take as long again.
+  const holes: Manifold[] = [];
   const extra: Part[] = [];
   if (d.interior === "compartments") {
     const g = gridOf(d);
@@ -744,12 +760,8 @@ export function buildBin(
     const top = Math.max(m.floor, m.roof - d.fillDrop);
     const last = m.inside.at(-1)?.z ?? m.top;
     cuts.push(s.loft(m.outer, BIN_RADIUS, clipRings(m.inside, Math.min(top, last - OVER), last)));
-    if (d.interior === "holes") {
-      const holes = itemHoles(s, d, m, top);
-      if (holes.length === 0)
-        decor.notes.push("Not one hole fits. Make the holes smaller or the bin larger.");
-      cuts.push(...holes);
-    } else if (cutter) cuts.push(placeCutter(d, cutter, top));
+    if (d.interior === "holes") holes.push(...itemHoles(s, d, m, top, decor.notes));
+    else if (cutter) cuts.push(placeCutter(d, cutter, top));
   }
   cuts.push(...baseCuts(s, d, m.floor));
   if (d.lid === "sliding") {
@@ -770,6 +782,7 @@ export function buildBin(
     );
   }
   if (raised.length > 0) bin = bin.add(s.union(raised));
+  bin = s.cut(bin, holes);
   const parts: Part[] = [{ name: "bin", solid: bin }];
   for (const colour of new Set(decor.parts.map((p) => p.colour))) {
     const solid = s.union(decor.parts.filter((p) => p.colour === colour).map((p) => p.solid));

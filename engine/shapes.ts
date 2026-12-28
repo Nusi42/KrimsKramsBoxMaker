@@ -108,6 +108,32 @@ export class Shapes {
     return cuts.length === 0 ? from : from.subtract(this.union(cuts));
   }
 
+  /**
+   * The same solid at every place. The copies must not touch: they are put
+   * into one mesh as they are, which is much faster than joining thousands.
+   */
+  copies(one: Manifold, places: readonly Vec2[]): Manifold {
+    const m = one.getMesh();
+    const from = m.vertProperties;
+    const width = m.numProp;
+    const count = from.length / width;
+    const corners = m.triVerts.length;
+    const vertices = new Float32Array(count * 3 * places.length);
+    const triangles = new Uint32Array(corners * places.length);
+    places.forEach(([x, y], n) => {
+      for (let i = 0; i < count; i++)
+        vertices.set(
+          [(from[i * width] ?? 0) + x, (from[i * width + 1] ?? 0) + y, from[i * width + 2] ?? 0],
+          (n * count + i) * 3,
+        );
+      for (let i = 0; i < corners; i++)
+        triangles[n * corners + i] = (m.triVerts[i] ?? 0) + n * count;
+    });
+    const mesh = new this.k.Mesh({ numProp: 3, vertProperties: vertices, triVerts: triangles });
+    mesh.merge();
+    return new this.k.Manifold(mesh);
+  }
+
   box(b: Box2, z0: number, z1: number): Manifold {
     return this.k.Manifold.cube([b.x1 - b.x0, b.y1 - b.y0, z1 - z0]).translate([b.x0, b.y0, z0]);
   }

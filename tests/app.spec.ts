@@ -246,6 +246,16 @@ test("texts are added, moved, turned and split, each compartment its own", async
   await page.keyboard.press("r");
   await expect(page.locator("#mark-turn")).toHaveValue("15");
   await expect(pieces.nth(1)).toBeFocused();
+  // Every one of quick steps counts, without waiting for the bin.
+  await ready(page);
+  const before = Number(await page.locator("#mark-y").inputValue());
+  await page.evaluate(() => {
+    for (let i = 0; i < 5; i++)
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+      );
+  });
+  await expect(page.locator("#mark-y")).toHaveValue(String(Math.round((before - 5) * 10) / 10));
 
   await page.locator("#mark-on").selectOption("front");
   await ready(page);
@@ -450,7 +460,8 @@ test("the version and the licences of what is inside are in the page", async ({ 
   await expect(page.getByText("Apache License", { exact: false }).first()).toBeVisible();
 });
 
-test("the website works again without a network once it was open", async ({ page, context }) => {
+/** Serves the built page, each file through `change`; `stop` ends it. */
+async function serve(change = (_name: string, content: string) => content) {
   const types: Record<string, string> = {
     html: "text/html",
     js: "text/javascript",
@@ -464,21 +475,53 @@ test("the website works again without a network once it was open", async ({ page
       .slice(1);
     const type = types[name.split(".").at(-1) ?? ""];
     if (!type || !/^[\w.]+$/.test(name)) response.writeHead(404).end();
-    else response.writeHead(200, { "Content-Type": type }).end(readFileSync(`dist/${name}`));
+    else
+      response
+        .writeHead(200, { "Content-Type": type })
+        .end(change(name, readFileSync(`dist/${name}`, "utf8")));
   });
   await new Promise<void>((done) => {
     server.listen(0, "127.0.0.1", done);
   });
-  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/`,
+    stop: () => {
+      server.closeAllConnections();
+      server.close();
+    },
+  };
+}
+const kept = (page: Page) =>
+  page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+
+test("the website works again without a network once it was open", async ({ page, context }) => {
+  const { url, stop } = await serve();
   try {
     await page.goto(url);
-    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+    await kept(page);
   } finally {
-    server.closeAllConnections();
-    server.close();
+    stop();
   }
   await context.setOffline(true);
   await page.goto(url);
   await ready(page);
   await expect(facts(page)).toContainText("Outside");
+});
+
+test("the website is the newest one even where no copy can be kept", async ({ page }) => {
+  let version = "first";
+  const { url, stop } = await serve((name, content) => {
+    if (name === "sw.js")
+      return `Cache.prototype.put = () => Promise.reject(new Error("full"));${content}`;
+    return content.replace("<title>", `<title>${version} `);
+  });
+  try {
+    await page.goto(url);
+    await kept(page);
+    version = "second";
+    await page.goto(url);
+    await expect(page).toHaveTitle(/^second/);
+  } finally {
+    stop();
+  }
 });

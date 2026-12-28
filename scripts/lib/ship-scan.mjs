@@ -99,47 +99,6 @@ function wholeWord(/** @type {Buffer} */ buf, at, len, encoding) {
   return !isWordByte(at > 0 ? buf[at - 1] : undefined) && !isWordByte(buf[at + len]);
 }
 
-/** How many bytes on each side of a short hit are measured (`isNoise`). */
-const NOISE_SIDE = 512;
-
-/**
- * Bits per byte from which such a side counts as compressed. A release exe's
- * 512-byte blocks fall into two groups: code and text below 6.8, compressed
- * assets above 7.2.
- */
-const NOISE_ENTROPY = 7;
-
-/** A readable run at least this long is text, wherever it stands. */
-const TEXT_RUN = 8;
-
-/** The Shannon entropy of `bytes`, in bits per byte. */
-function entropy(/** @type {Buffer} */ bytes) {
-  const counts = new Array(256).fill(0);
-  for (const b of bytes) counts[b]++;
-  let bits = 0;
-  for (const n of counts) if (n > 0) bits -= (n / bytes.length) * Math.log2(n / bytes.length);
-  return bits;
-}
-
-/**
- * Whether the UTF-8 hit at `at` to `end` is chance: a few readable bytes
- * with compressed data on both sides. The exe embeds megabytes of compressed
- * assets, where a four-letter value turns up by chance every few builds.
- */
-function isNoise(/** @type {Buffer} */ buf, /** @type {number} */ at, /** @type {number} */ end) {
-  if (at < NOISE_SIDE || end + NOISE_SIDE > buf.length) return false;
-  const readable = (/** @type {number} */ i) => buf[i] >= 0x20 && buf[i] <= 0x7e;
-  let from = at;
-  let to = end;
-  while (from > 0 && readable(from - 1) && to - from < TEXT_RUN) from--;
-  while (to < buf.length && readable(to) && to - from < TEXT_RUN) to++;
-  if (to - from >= TEXT_RUN) return false;
-  return (
-    entropy(buf.subarray(at - NOISE_SIDE, at)) >= NOISE_ENTROPY &&
-    entropy(buf.subarray(end, end + NOISE_SIDE)) >= NOISE_ENTROPY
-  );
-}
-
 /**
  * The byte ranges of the allowed strings, in both encodings.
  *
@@ -175,7 +134,6 @@ export function scanBuffer(buf, list, patterns = []) {
     const hay = n.fold ? folded : buf;
     for (let at = hay.indexOf(n.bytes); at !== -1; at = hay.indexOf(n.bytes, at + 1)) {
       if (n.word && !wholeWord(buf, at, n.bytes.length, n.encoding)) continue;
-      if (n.encoding === "utf8" && isNoise(buf, at, at + n.bytes.length)) continue;
       hits.push({ offset: at, end: at + n.bytes.length, kind: n.kind, encoding: n.encoding });
     }
   }
@@ -199,7 +157,6 @@ export function scanBuffer(buf, list, patterns = []) {
         for (const m of v.text.matchAll(re)) {
           if (m[0].length === 0) continue;
           const offset = m.index * v.scale + v.shift;
-          if (v.encoding === "utf8" && isNoise(buf, offset, offset + m[0].length)) continue;
           hits.push({
             offset,
             end: offset + m[0].length * v.scale,

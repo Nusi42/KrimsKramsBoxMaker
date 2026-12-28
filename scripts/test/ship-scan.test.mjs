@@ -3,7 +3,6 @@
 // Run: npm test
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -118,34 +117,12 @@ test("private patterns are found in both encodings and named by line", () => {
   ]);
 });
 
-test("a short value inside compressed data is chance; readable or beside plain bytes it is a finding", () => {
-  // As random as compressed data, and the same on every run.
-  const noise = (/** @type {string} */ seed) =>
-    Buffer.concat([
-      Buffer.from([0xe4]),
-      ...Array.from({ length: 32 }, (_, i) =>
-        createHash("sha256")
-          .update(seed + i)
-          .digest(),
-      ),
-      Buffer.from([0x7f]),
-    ]);
+test("a short value counts wherever it stands, between random bytes too", () => {
   const patterns = [{ file: "common/private-patterns.txt", line: 3, re: /\bsam\b/i }];
-  const scan = (/** @type {Buffer[]} */ ...parts) =>
-    kinds(scanBytes(Buffer.concat(parts), "a.exe", LIST, patterns));
-  const pattern = "private-pattern common/private-patterns.txt:3";
-  const [a, b] = [noise("a"), noise("b")];
-  const plain = Buffer.alloc(1024);
-
-  assert.deepEqual(scan(a, Buffer.from("SaM"), b), []);
-  assert.deepEqual(scan(a, Buffer.from("dev"), b), []);
-
-  assert.deepEqual(scan(a, Buffer.from("by sam, 2026"), b), [pattern], "readable text");
-  assert.deepEqual(scan(plain, Buffer.from("sam"), b), [pattern], "plain bytes before");
-  assert.deepEqual(scan(a, Buffer.from("sam"), plain), [pattern], "plain bytes after");
-  assert.deepEqual(scan(a, Buffer.from("sam")), [pattern], "the end of the file");
-  assert.deepEqual(scan(a, Buffer.from("/home/dev/x"), b), ["home"], "a folder");
-  assert.deepEqual(scan(a, Buffer.from("\0sam\0", "utf16le"), b), [pattern], "UTF-16");
+  const buf = Buffer.concat([Buffer.from([0xe4, 0x91]), Buffer.from("SaM"), Buffer.from([0x7f])]);
+  assert.deepEqual(kinds(scanBytes(buf, "a.html", LIST, patterns)), [
+    "private-pattern common/private-patterns.txt:3",
+  ]);
 });
 
 test("user names come from the environment and the home folder", () => {

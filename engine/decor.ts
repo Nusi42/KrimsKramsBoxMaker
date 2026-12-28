@@ -54,6 +54,28 @@ export interface Placed {
   move: (p: Vec2) => Vec2;
 }
 
+/** The room something takes when it is turned by so many degrees. */
+function turned(w: number, h: number, turn: number): Vec2 {
+  const a = (turn * Math.PI) / 180;
+  const [cos, sin] = [Math.abs(Math.cos(a)), Math.abs(Math.sin(a))];
+  return [w * cos + h * sin, w * sin + h * cos];
+}
+
+/** The middle of something that takes this room: moved from the area's middle, never over its edge. */
+function middleOf(area: Box2, [w, h]: Vec2, o: { x: number; y: number }): Vec2 {
+  const within = (v: number, from: number, to: number) => Math.min(to, Math.max(from, v));
+  return [
+    within((area.x0 + area.x1) / 2 + o.x, area.x0 + w / 2, area.x1 - w / 2),
+    within((area.y0 + area.y1) / 2 + o.y, area.y0 + h / 2, area.y1 - h / 2),
+  ];
+}
+
+/** The same mark after it was moved, before the bin is built again. */
+export function movedTo(p: PlacedMark, m: { x: number; y: number }): PlacedMark {
+  const [x, y] = middleOf(p.area, turned(p.width, p.height, p.turn), m);
+  return { ...p, x, y };
+}
+
 /**
  * As large as wanted and as fits, turned, with its middle moved from the
  * middle of the area but never over its edge.
@@ -68,13 +90,10 @@ export function place(
   if (w <= 0 || h <= 0 || wide <= 0 || deep <= 0) return undefined;
   const a = (o.turn * Math.PI) / 180;
   const [cos, sin] = [Math.cos(a), Math.sin(a)];
-  const across = w * Math.abs(cos) + h * Math.abs(sin);
-  const up = w * Math.abs(sin) + h * Math.abs(cos);
+  const [across, up] = turned(w, h, o.turn);
   const scale = Math.min(o.size / h, wide / across, deep / up);
+  const [x, y] = middleOf(area, [across * scale, up * scale], o);
   const [hw, hh] = [(across * scale) / 2, (up * scale) / 2];
-  const within = (v: number, from: number, to: number) => Math.min(to, Math.max(from, v));
-  const x = within((area.x0 + area.x1) / 2 + o.x, area.x0 + hw, area.x1 - hw);
-  const y = within((area.y0 + area.y1) / 2 + o.y, area.y0 + hh, area.y1 - hh);
   const [mx, my] = [(art.x0 + art.x1) / 2, (art.y0 + art.y1) / 2];
   return {
     x,

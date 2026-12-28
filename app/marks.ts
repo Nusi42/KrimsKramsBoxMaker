@@ -2,7 +2,7 @@
 // surface to move and turn them on, and the settings of the chosen one.
 import { binSize, gridOf } from "../engine/bin.ts";
 import { compartmentBlocks, dividers } from "../engine/compartments.ts";
-import type { PlacedMark } from "../engine/decor.ts";
+import { movedTo, type PlacedMark } from "../engine/decor.ts";
 import { toMark, type Design } from "../engine/design.ts";
 import { inCells, MARK_KEYS, markApplies, markField, newMark, type Mark } from "../engine/marks.ts";
 import { BIN_RADIUS } from "../engine/spec.ts";
@@ -326,8 +326,12 @@ export class MarksEditor {
         ArrowDown: [0, -step],
       };
       const way = ways[e.key];
-      if (way) put(moved(...way), "mark-move");
-      else if (e.key.toLowerCase() === "r")
+      if (way) {
+        const to = moved(...way);
+        // The next step starts from here, even before the bin is built again.
+        this.lying = this.lying.map((q) => (q.mark === p.mark ? movedTo(q, to) : q));
+        put(to, "mark-move");
+      } else if (e.key.toLowerCase() === "r")
         put({ turn: upTo180(m.turn + (e.shiftKey ? -15 : 15)) }, "mark-turn");
       else return;
       e.preventDefault();
