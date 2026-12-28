@@ -5,6 +5,7 @@ import type { Field } from "../engine/fields.ts";
 import { formatLength, MM_PER_INCH, parseLength, type LengthUnit } from "../engine/units.ts";
 import { h } from "./dom.ts";
 import { ANCHORS } from "../engine/fields.ts";
+import { t } from "./lang.ts";
 import { hasIcon, icon } from "./icons.ts";
 
 /** Settings of any kind by their names, and the unit lengths are shown in. */
@@ -135,7 +136,7 @@ export class Inputs {
       fill: (v) => {
         for (const a of all) {
           a.input.checked = a.value === v.of[key];
-          if (a.input.checked) word.textContent = a.label;
+          if (a.input.checked) word.textContent = t(a.label);
         }
       },
     };
@@ -295,7 +296,7 @@ export class Inputs {
       },
     });
     text.control.inputMode = "text";
-    if (label !== undefined) text.control.setAttribute("aria-label", label);
+    if (label !== undefined) text.control.setAttribute("aria-label", t(label));
     const picker = h("input", { type: "color", "aria-label": `${label ?? "Colour"}: pick` });
     picker.addEventListener("change", () => {
       take(picker.value);
@@ -357,7 +358,11 @@ export class Inputs {
               },
             );
             fill();
-            const remove = h("button", { type: "button", "aria-label": `Remove ${name}` }, "×");
+            const remove = h(
+              "button",
+              { type: "button", "aria-label": `Remove filament ${i + 1}` },
+              "×",
+            );
             remove.addEventListener("click", () => {
               this.put(key, now().toSpliced(i, 1));
             });

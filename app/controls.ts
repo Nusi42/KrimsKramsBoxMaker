@@ -14,6 +14,7 @@ import { h } from "./dom.ts";
 import { cellEditor, joinedEditor, pieceList, wallEditor } from "./editors.ts";
 import { ElementsEditor } from "./elements.ts";
 import { Inputs, type Control } from "./inputs.ts";
+import { t } from "./lang.ts";
 import { MarksEditor } from "./marks.ts";
 import { rowsOf, type Row } from "./rows.ts";
 
@@ -77,7 +78,7 @@ export class Controls {
       for (const row of g.rows) row.show(shown, there);
       g.element.hidden = !g.keys.some(there);
       const n = g.keys.filter((k) => there(k) && k in changed).length;
-      g.count.textContent = n === 0 ? "" : `${n} changed`;
+      g.count.textContent = n === 0 ? "" : t(`${n} changed`);
     }
   }
 
@@ -154,7 +155,7 @@ export class Controls {
         box.replaceChildren(drawing);
         if (field.editor === "joined")
           box.append(
-            h("p", { class: "pieces" }, `To print: ${pieceList(design) || "nothing yet"}.`),
+            h("p", { class: "pieces" }, t(`To print: ${pieceList(design) || "nothing yet"}.`)),
           );
         if (label) box.querySelector<SVGElement>(`[aria-label="${CSS.escape(label)}"]`)?.focus();
       },

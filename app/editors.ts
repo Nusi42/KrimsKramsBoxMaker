@@ -122,10 +122,9 @@ export function joinedEditor(d: Design, change: (names: string[]) => void): SVGS
 /** What there is to print, in words. */
 export function pieceList(d: Design): string {
   const { joints, walls } = pieces(d);
-  const units = (n: number) => `${n} ${n === 1 ? "unit" : "units"}`;
   return [
     ...joints.map(([kind, n]) => `${n} × ${kind} joint`),
-    ...walls.map(([length, n]) => `${n} × wall of ${units(length)}`),
+    ...walls.map(([length, n]) => `${n} × wall of ${length} ${length === 1 ? "unit" : "units"}`),
   ].join(", ");
 }
 

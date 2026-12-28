@@ -103,7 +103,7 @@ nav,
   gap: 6px;
 }
 .tools {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 main {
   display: grid;
@@ -115,7 +115,7 @@ main {
   /* The bar has its place, so nothing shifts when a group opens. */
   scrollbar-gutter: stable;
   background: var(--panel);
-  border-right: 1px solid var(--line);
+  border-inline-end: 1px solid var(--line);
   padding: 10px 6px 30px 14px;
 }
 .group {
@@ -175,7 +175,7 @@ span.number {
 .number input {
   width: 100%;
   min-width: 0;
-  text-align: right;
+  text-align: end;
 }
 .number button {
   flex: 0 0 30px;
@@ -215,6 +215,12 @@ span.number {
   stroke-width: 2.6;
   stroke-dasharray: none;
 }
+/* A browser frames drawn shapes after a click, too. */
+svg :focus:not(:focus-visible),
+.wall:focus {
+  outline: none;
+}
+.wall:focus-visible .grab,
 .wall:hover .grab {
   fill: color-mix(in srgb, var(--accent) 25%, transparent);
 }
@@ -262,7 +268,7 @@ span.number {
 #looks {
   position: absolute;
   top: 10px;
-  right: 10px;
+  inset-inline-end: 10px;
   display: flex;
   gap: 6px;
 }
@@ -341,7 +347,7 @@ footer {
   grid-column: 1 / -1;
   order: 3;
   margin: 0;
-  padding-left: 18px;
+  padding-inline-start: 18px;
 }
 #notes:empty {
   display: none;
@@ -468,7 +474,7 @@ ol.colours {
   display: grid;
   gap: 6px;
   margin: 0;
-  padding-left: 22px;
+  padding-inline-start: 22px;
 }
 ol.colours:empty {
   display: none;
@@ -482,7 +488,7 @@ ol.colours li::marker {
 ol.colours li > .swatch {
   display: inline-flex;
   width: calc(100% - 40px);
-  margin-right: 6px;
+  margin-inline-end: 6px;
   vertical-align: middle;
 }
 .icon {
@@ -529,7 +535,7 @@ button.info[aria-expanded="true"] {
   color: var(--accent);
 }
 .count {
-  margin-left: 8px;
+  margin-inline-start: 8px;
   font-weight: 400;
   font-size: 12px;
   color: var(--accent);
@@ -580,6 +586,17 @@ button.info[aria-expanded="true"] {
   color: var(--soft);
 }
 /* The same setting for every side, like the bin from above. */
+/* Left is left in every language. */
+.around,
+.pad,
+.editor,
+#plan,
+.segments {
+  direction: ltr;
+}
+nav .short {
+  display: none;
+}
 .around {
   display: grid;
   grid-template: "top top top" auto "left middle right" auto "bottom bottom bottom" auto / 1fr 1fr 1fr;
@@ -621,12 +638,6 @@ button.info[aria-expanded="true"] {
 .around.bool input::before {
   content: attr(data-word);
 }
-.around.bool .bottom::before {
-  content: "front";
-}
-.around.bool .top::before {
-  content: "back";
-}
 .around.bool .left,
 .around.bool .right {
   height: 44px;
@@ -659,6 +670,15 @@ button.info[aria-expanded="true"] {
 #menu {
   display: none;
 }
+/* Short names, so that the header stays one line. */
+@media (max-width: 1240px) {
+  nav .long {
+    display: none;
+  }
+  nav .short {
+    display: inline;
+  }
+}
 /* A phone: the preview on top, the settings below it. */
 @media (max-width: 760px) {
   main {
@@ -686,13 +706,9 @@ button.info[aria-expanded="true"] {
   }
   nav button {
     padding: 3px 7px;
-    text-transform: capitalize;
-  }
-  nav .long {
-    display: none;
   }
   .tools {
-    margin-left: 0;
+    margin-inline-start: 0;
   }
   #menu {
     display: block;
@@ -703,7 +719,7 @@ button.info[aria-expanded="true"] {
   #files.open {
     position: absolute;
     top: 100%;
-    right: 10px;
+    inset-inline-end: 10px;
     z-index: 2;
     display: grid;
     gap: 6px;
@@ -794,4 +810,30 @@ button.info[aria-expanded="true"] {
 .element .high {
   stroke: var(--text);
   stroke-width: 1.2;
+}
+/* The list of languages, behind an icon. */
+.language {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+}
+.language select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.language:hover {
+  border-color: var(--accent);
+}
+.language:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }

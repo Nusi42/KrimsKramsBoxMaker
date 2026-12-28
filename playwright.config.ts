@@ -11,7 +11,7 @@ export default defineConfig({
   use: {
     actionTimeout: 5_000,
     viewport: { width: 1280, height: 800 },
-    locale: "de-DE",
+    locale: "en-GB",
   },
   projects: [{ name: "chromium", use: { browserName: "chromium" } }],
 });

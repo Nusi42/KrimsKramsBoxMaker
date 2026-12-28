@@ -18,6 +18,7 @@ import { formatLength, parseLength } from "../engine/units.ts";
 import { Controls } from "./controls.ts";
 import { byId, h } from "./dom.ts";
 import { icon } from "./icons.ts";
+import { changeLanguage, language, LANGUAGES, t, translatePage } from "./lang.ts";
 import { save, show } from "./maker.ts";
 import { messageOf } from "./message.ts";
 import { freePlace, printList, toPlan, type Plan } from "./plan-model.ts";
@@ -44,6 +45,8 @@ const button = (id: string) => byId(id, HTMLButtonElement);
 const select = (id: string) => byId(id, HTMLSelectElement);
 const box = (id: string) => byId(id, HTMLElement);
 
+translatePage();
+
 const state = new State(() => {
   render();
 });
@@ -60,12 +63,12 @@ try {
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 function toast(text: string): void {
-  const t = box("toast");
-  t.textContent = text;
-  t.hidden = false;
+  const line = box("toast");
+  line.textContent = t(text);
+  line.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
-    t.hidden = true;
+    line.hidden = true;
   }, 5000);
 }
 
@@ -118,10 +121,18 @@ const views: { value: Kind | "plan"; label: string }[] = [
   ...KINDS,
   { value: "plan", label: "Drawer plan" },
 ];
+/** On a phone there is no room for all of these names. */
+const SHORT: Partial<Record<Kind | "plan", string>> = {
+  walls: "Walls",
+  cabinet: "Cabinet",
+  plan: "Plan",
+};
 const viewButtons = views.map(({ value, label }) => {
-  // A phone has no room for the first word of these.
-  const [first = "", ...rest] = label.split(/(?<=Drawer )/);
-  const words = rest.length > 0 ? [h("span", { class: "long" }, first), ...rest] : [first];
+  const short = SHORT[value];
+  const words =
+    short === undefined
+      ? [label]
+      : [h("span", { class: "long" }, label), h("span", { class: "short" }, short)];
   const b = h("button", { type: "button", "aria-label": label }, ...words);
   b.addEventListener("click", () => {
     if (value === "plan") state.change({ planning: true, editing: undefined });
@@ -150,6 +161,15 @@ document.addEventListener("keydown", (e) => {
   else if (key === "y" || (key === "z" && e.shiftKey)) state.redo();
   else return;
   e.preventDefault();
+});
+const languages = select("language");
+languages.append(
+  ...LANGUAGES.map(([code, name]) => h("option", { value: code, lang: code }, name)),
+);
+languages.value = language;
+languages.before(icon("language"));
+languages.addEventListener("change", () => {
+  changeLanguage(languages.value);
 });
 const units = [...box("unit").querySelectorAll("input")];
 box("unit").addEventListener("change", () => {
@@ -212,7 +232,7 @@ button("share").addEventListener("click", () => {
       const pictures = state.work.design.marks.some((m) => m.kind === "picture");
       toast(
         pictures
-          ? "The link is copied. It holds everything but the pictures: use “Keep…” for those."
+          ? "The link is copied. It holds everything but the pictures: use “Save design…” for those."
           : "The link is copied. It holds the whole design.",
       );
     } catch {
@@ -243,7 +263,8 @@ about.append(
   h(
     "p",
     {},
-    "Designs Gridfinity bins, baseplates and drawer cabinets. Everything is computed on this device; nothing is sent anywhere. ",
+    "Designs Gridfinity bins, baseplates and drawer cabinets. Everything is computed on this device; nothing is sent anywhere.",
+    " ",
     link(SOURCE, "Source code and help"),
     ".",
   ),
@@ -354,8 +375,7 @@ const planHalf = h("input", { type: "checkbox", id: "plan-half", role: "switch" 
 planHalf.addEventListener("change", () => {
   changePlan({ half: planHalf.checked });
 });
-const onChosen = (id: string, text: string, does: (index: number) => void) => {
-  const [word = ""] = text.split(" ");
+const onChosen = (id: string, word: string, text: string, does: (index: number) => void) => {
   const b = h("button", { type: "button", id, "aria-label": text, title: text }, word);
   b.addEventListener("click", () => {
     if (chosen !== undefined) does(chosen);
@@ -363,8 +383,8 @@ const onChosen = (id: string, text: string, does: (index: number) => void) => {
   return b;
 };
 const planButtons = [
-  onChosen("plan-edit", "Settings of the chosen bin", openItem),
-  onChosen("plan-copy", "Copy the chosen bin", (index) => {
+  onChosen("plan-edit", "Settings", "Settings of the chosen bin", openItem),
+  onChosen("plan-copy", "Copy", "Copy the chosen bin", (index) => {
     const { plan } = state.work;
     const item = plan.items[index];
     if (!item) return;
@@ -376,7 +396,7 @@ const planButtons = [
     chosen = plan.items.length;
     changePlan({ items: [...plan.items, { ...place, design: item.design }] });
   }),
-  onChosen("plan-remove", "Remove the chosen bin", removeItem),
+  onChosen("plan-remove", "Remove", "Remove the chosen bin", removeItem),
 ];
 const planList = h("ul", { class: "list", id: "plan-list" });
 box("plan-settings").append(
@@ -457,7 +477,7 @@ function facts(): void {
   if (planning) {
     notes.replaceChildren();
     const n = plan.items.length;
-    line.textContent = `${n} ${n === 1 ? "bin" : "bins"} and a baseplate for the drawer`;
+    line.textContent = t(`${n} ${n === 1 ? "bin" : "bins"} and a baseplate for the drawer`);
     return;
   }
   const { unit } = state.preferences;
@@ -468,12 +488,12 @@ function facts(): void {
   const shown = result && "parts" in result ? result : undefined;
   const volume = (shown?.parts ?? []).reduce((sum, p) => sum + p.volume, 0) / 1000;
   const count = shown
-    ? `, ${shown.parts.length} ${shown.parts.length === 1 ? "part" : "parts"}`
+    ? `, ${t(`${shown.parts.length} ${shown.parts.length === 1 ? "part" : "parts"}`)}`
     : "";
   const weight = shown
-    ? `At most ${(volume * PLA_DENSITY).toFixed(0)} g PLA, ${volume.toFixed(1)} cm³ if solid`
+    ? t(`At most ${(volume * PLA_DENSITY).toFixed(0)} g PLA, ${volume.toFixed(1)} cm³ if solid`)
     : "";
-  line.replaceChildren(`Outside ${size} ${unit}${count}`, h("br"), weight);
+  line.replaceChildren(`${t(`Outside ${size} ${unit}`)}${count}`, h("br"), weight);
   const failed = result && "failed" in result ? result.failed : "";
   notes.replaceChildren(
     ...[failed, viewerProblem].filter((t) => t !== "").map((t) => h("li", { class: "failed" }, t)),
@@ -512,7 +532,7 @@ function render(): void {
   const { work, preferences } = state;
   const dark = preferences.theme === "auto" ? systemDark.matches : preferences.theme === "dark";
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  const colours = `Colours: ${THEMES[preferences.theme]}`;
+  const colours = t(`Colours: ${THEMES[preferences.theme]}`);
   button("theme").title = colours;
   button("theme").setAttribute("aria-label", colours);
   button("theme").replaceChildren(icon(preferences.theme));
@@ -545,7 +565,7 @@ function render(): void {
     itemRow.hidden = work.design.interior !== "holes";
     modelName.textContent = cutter
       ? cutter.name
-      : "Its shape is cut out of the block. The file stays on this device.";
+      : t("Its shape is cut out of the block. The file stays on this device.");
     void refresh();
     viewer?.draw();
   }

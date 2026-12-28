@@ -6,6 +6,7 @@ import type { ElementKey } from "../engine/elements.ts";
 import type { MarkKey } from "../engine/marks.ts";
 import { h } from "./dom.ts";
 import { icon } from "./icons.ts";
+import { t } from "./lang.ts";
 import type { Control, Values } from "./inputs.ts";
 
 type AnyKey = FieldKey | MarkKey | ElementKey;
@@ -43,7 +44,8 @@ const SIDES: Partial<Record<AnyKey, [row: string, at: Place]>> = {
   cropTop: ["Cut off (%)", "top"],
   cropBottom: ["Cut off (%)", "bottom"],
 };
-const WORDS: Partial<Record<Place, string>> = { middle: "dividers" };
+/** What is written on their bars; the short ones have no room for it. */
+const WORDS: Partial<Record<Place, string>> = { top: "back", bottom: "front", middle: "dividers" };
 
 const WIDE = new Set<Field["type"]>(["colours", "set", "text"]);
 /** What is no single control has no `label` element, only its name. */
@@ -113,10 +115,10 @@ function around<K extends AnyKey>(
   for (const { field, at, c } of all) {
     c.control.classList.add("side", at);
     const input = c.control.matches("input") ? c.control : c.control.querySelector("input");
-    input?.setAttribute("aria-label", field.label);
-    input?.setAttribute("title", field.label);
+    input?.setAttribute("aria-label", t(field.label));
+    input?.setAttribute("title", t(field.label));
     const word = WORDS[at];
-    if (word !== undefined) input?.setAttribute("data-word", word);
+    if (word !== undefined) input?.setAttribute("data-word", t(word));
   }
   const lengths = all.some((a) => a.field.type === "number" && a.field.unit === "length");
   const element = h(

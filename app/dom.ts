@@ -1,13 +1,16 @@
 // Small helpers to make and find elements.
 
+import { SPOKEN, t } from "./lang.ts";
+
 type Attributes = Record<string, string | number | boolean | undefined>;
 
 function dress<E extends Element>(e: E, attributes: Attributes, children: (Node | string)[]): E {
   for (const [key, value] of Object.entries(attributes)) {
     if (value === undefined || value === false) continue;
-    e.setAttribute(key, value === true ? "" : String(value));
+    const text = value === true ? "" : String(value);
+    e.setAttribute(key, SPOKEN.has(key) ? t(text) : text);
   }
-  e.append(...children);
+  e.append(...children.map((c) => (typeof c === "string" ? t(c) : c)));
   return e;
 }
 

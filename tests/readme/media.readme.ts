@@ -112,6 +112,24 @@ test("walls", async ({ page }) => {
   r.save("walls");
 });
 
+test("elements", async ({ page }) => {
+  const r = await open(page, "kind=bin&width=2&depth=2&heightUnits=4");
+  await r.start();
+  await r.click(field(page, "customSize"), 600);
+  await r.type(field(page, "outsideWidth"), "113", 700);
+  await r.click(page.getByRole("radio", { name: "Front right" }), 900);
+  await r.click(page.getByRole("button", { name: "Add a ledge", includeHidden: true }), 700);
+  await r.click(page.getByRole("button", { name: "Add a wall", includeHidden: true }), 700);
+  await r.type(page.locator("#element-length"), "60", 500);
+  await r.type(page.locator("#element-turn"), "60", 700);
+  const wall = await page.locator(".mark.chosen .ink").boundingBox();
+  if (!wall) throw new Error("no wall to drag");
+  const at = { x: wall.x + wall.width / 2, y: wall.y + wall.height / 2 };
+  await r.drag(at, { x: at.x + 28, y: at.y + 12 }, 8, 1000);
+  await r.turn(130, 30, 12, 1200);
+  r.save("elements");
+});
+
 test("baseplate", async ({ page }) => {
   const r = await open(
     page,
@@ -200,7 +218,7 @@ test("marks", async ({ page }) => {
   await r.click(page.getByRole("button", { name: "Add a text", includeHidden: true }), 300);
   await r.type(page.locator("#mark-text"), "Do not wake", 500);
   await r.choose(page.locator("#mark-font"), "Handwriting (Caveat)", 700);
-  await r.moveTo(page.locator(".mark-list"));
+  await r.moveTo(page.locator(".mark-list").last());
   const at = await middle();
   await r.drag(at, { x: at.x, y: at.y + 36 }, 6, 700);
   // The file dialogue belongs to the system, so the picture comes without one.

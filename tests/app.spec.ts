@@ -210,7 +210,7 @@ test("walls are picked in a drawing, and the joints follow", async ({ page }) =>
 test("on a phone the rarer buttons lie in a menu", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
-  const store = page.getByRole("button", { name: "Keep…" });
+  const store = page.getByRole("button", { name: "Save design…" });
   await expect(store).toBeHidden();
   await page.getByRole("button", { name: "File and about" }).click();
   await expect(store).toBeVisible();
@@ -298,7 +298,7 @@ test("a design is kept as a file and opened again; other files are refused", asy
   await open(page, "#kind=cabinet&drawers=3");
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: "Keep…" }).click(),
+    page.getByRole("button", { name: "Save design…" }).click(),
   ]);
   const path = await download.path();
   await page.getByRole("button", { name: "Bin", exact: true }).click();
@@ -635,3 +635,95 @@ test("the website is the newest one even where no copy can be kept", async ({ pa
     stop();
   }
 });
+
+/** The page in another language than the browser's. */
+const inLanguage = (page: Page, code: string) =>
+  page.addInitScript((to) => {
+    localStorage.setItem("KrimsKramsBoxMaker.language", to);
+  }, code);
+
+test("every text of the page can be translated", async ({ page }) => {
+  test.slow();
+  // This language marks what it knows with brackets.
+  await inLanguage(page, "test");
+  const missed = new Set<string>();
+  const look = async () => {
+    await ready(page);
+    const found = await page.evaluate(() => {
+      const out: string[] = [];
+      // Names, units and file formats are the same everywhere.
+      const same = /^(KrimsKramsBoxMaker|mm|in|3MF|STL|STEP|OBJ|a\.svg)$/;
+      const check = (text: string | null) => {
+        const s = text?.trim() ?? "";
+        if (/[A-Za-z]{2}/.test(s) && !s.includes("⟦") && !same.test(s)) out.push(s);
+      };
+      const all = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = all.nextNode(); n; n = all.nextNode())
+        if (!n.parentElement?.closest("script, pre, #language, #plan-list, .item"))
+          check(n.textContent);
+      for (const e of document.querySelectorAll("body *"))
+        for (const name of ["aria-label", "title", "alt", "data-word"]) check(e.getAttribute(name));
+      return out;
+    });
+    for (const text of found) missed.add(text);
+  };
+  const marks = encodeURIComponent(
+    JSON.stringify([
+      { text: "7", style: "part" },
+      { text: "8", on: "ledge" },
+      { text: "9", cell: 9 },
+    ]),
+  );
+  const elements = encodeURIComponent('[{"is":"ledge","length":20},{"is":"scoop"},{}]');
+  for (const hash of [
+    "#kind=bin&columns=2&rows=2&label=full&scoop=true&magnets=glue&screws=true&floor=0.4",
+    `#kind=bin&customSize=true&columns=2&marks=${marks}&elements=${elements}`,
+    "#kind=bin&wallPattern=slats&patternCell=50&floorPattern=circles&cutFront=true&wall=0.4",
+    "#kind=bin&lip=none&lid=flat&heightUnits=1&insertSlots=2",
+    "#kind=bin&interior=holes&holeSize=200",
+    "#kind=bin&interior=holes&width=20&depth=20&holeSize=1&holeSpacing=0.5",
+    "#kind=bin&interior=solid",
+    "#kind=walls&width=2.5&depth=3&wallStart=all&spareWalls=2",
+    "#kind=walls&wallStart=none",
+    "#kind=baseplate&edgeEach=true&edgeCorner=30&edgeHeight=4",
+    "#kind=baseplate&fitDrawer=true&drawerWidth=50&plateStyle=solid&plateMagnets=true",
+    "#kind=cabinet",
+  ]) {
+    await page.goto("about:blank");
+    await open(page, hash);
+    await look();
+  }
+  await page.getByRole("button", { name: /Drawer plan/ }).click();
+  await look();
+  expect([...missed]).toEqual([]);
+});
+
+test("the language can be changed, and Arabic reads from the right", async ({ page }) => {
+  await open(page, "#kind=bin&width=3");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  const list = page.locator("#language");
+  await list.selectOption({ label: "Deutsch" });
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
+  await ready(page);
+  // The work is still there.
+  await expect(facts(page)).toContainText("125.5");
+  await expect(page.locator("#save")).toHaveText("Exportieren");
+  await page.getByRole("button", { name: "Boxwände", exact: true }).click();
+  await expect(page.locator(".pieces")).not.toContainText(/unit|wall/);
+  await list.selectOption({ label: "العربية" });
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+});
+
+for (const { locale, code } of [
+  { locale: "zh-TW", code: "zh-Hant" },
+  { locale: "zh-CN", code: "zh-Hans" },
+  { locale: "pt-BR", code: "pt" },
+  { locale: "fi-FI", code: "en" },
+])
+  test.describe(`a browser set to ${locale}`, () => {
+    test.use({ locale });
+    test(`gets the page in ${code}`, async ({ page }) => {
+      await open(page);
+      await expect(page.locator("html")).toHaveAttribute("lang", code);
+    });
+  });

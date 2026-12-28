@@ -83,10 +83,10 @@ export class Recorder {
   }
 
   async moveTo(target: Locator): Promise<void> {
-    // The settings scroll in one step, with room around what is used; its group opens first.
+    // The settings scroll in one step, with room around what is used; its groups open first.
     await target.evaluate((e) => {
-      const group = e.closest("details");
-      if (group) group.open = true;
+      for (let up = e.closest("details"); up; up = up.parentElement?.closest("details") ?? null)
+        up.open = true;
       const { top, bottom } = e.getBoundingClientRect();
       if (top < 60 || bottom > innerHeight - 40) e.scrollIntoView({ block: "center" });
     });
