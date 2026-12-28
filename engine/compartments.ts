@@ -124,6 +124,37 @@ export function blocks(g: Grid): CellRect[] {
 }
 
 /**
+ * The largest block of each compartment by its measures, the compartments read
+ * like a page: from the back left, row by row.
+ */
+export function compartmentBlocks(g: Grid): CellRect[] {
+  const group = new Map<string, number>();
+  const visit = (c: number, r: number, id: number): void => {
+    const key = `${c}.${r}`;
+    if (c < 0 || r < 0 || c >= g.cols || r >= g.rows || group.has(key)) return;
+    group.set(key, id);
+    if (!upright(g, c, r)) visit(c - 1, r, id);
+    if (!upright(g, c + 1, r)) visit(c + 1, r, id);
+    if (!crosswise(g, r, c)) visit(c, r - 1, id);
+    if (!crosswise(g, r + 1, c)) visit(c, r + 1, id);
+  };
+  let count = 0;
+  for (let r = g.rows - 1; r >= 0; r--)
+    for (let c = 0; c < g.cols; c++) if (!group.has(`${c}.${r}`)) visit(c, r, count++);
+  const area = (b: CellRect) => {
+    const { x0, x1, y0, y1 } = boxOf(g, b);
+    return (x1 - x0) * (y1 - y0);
+  };
+  const largest: CellRect[] = [];
+  for (const b of blocks(g)) {
+    const id = group.get(`${b.c0}.${b.r0}`) ?? 0;
+    const best = largest[id];
+    if (!best || area(b) > area(best) + 1e-6) largest[id] = b;
+  }
+  return largest;
+}
+
+/**
  * The stretches of wall on one side of the compartments, one for each
  * compartment and row, read like a page: the back row first, from the left.
  */

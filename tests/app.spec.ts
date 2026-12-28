@@ -211,6 +211,79 @@ test("a design is kept as a file and opened again; other files are refused", asy
   await expect(page.getByRole("alert")).toContainText("holds no design");
 });
 
+test("texts are added, moved, turned and split, each compartment its own", async ({ page }) => {
+  const errors = await open(page, "#kind=bin&width=3&depth=2&columns=2");
+  await page.locator("summary", { hasText: "Texts and pictures" }).click();
+  await page.getByRole("button", { name: "Add a text" }).click();
+  await page.locator("#mark-text").fill("M3\\;M4;Nuts");
+  await ready(page);
+  const pieces = page.locator(".mark");
+  await expect(pieces).toHaveCount(2);
+  await expect(pieces.first()).toContainText("M3;M4");
+  await page.getByRole("button", { name: "One for each compartment" }).click();
+  await ready(page);
+  await expect(page.locator(".mark-list button")).toHaveCount(2);
+
+  // The second one, by its box in the drawing.
+  await pieces.nth(1).click();
+  await expect(page.locator("#mark-cell")).toHaveValue("2");
+  await ready(page);
+  const box = await pieces.nth(1).locator("rect").boundingBox();
+  if (!box) throw new Error("no box");
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 10, y - 15, { steps: 3 });
+  await page.mouse.up();
+  await ready(page);
+  expect(Number(await page.locator("#mark-x").inputValue())).toBeLessThan(-1);
+  expect(Number(await page.locator("#mark-y").inputValue())).toBeGreaterThan(1);
+  await pieces.nth(1).focus();
+  await page.keyboard.press("r");
+  await expect(page.locator("#mark-turn")).toHaveValue("15");
+  await expect(pieces.nth(1)).toBeFocused();
+
+  await page.locator("#mark-on").selectOption("front");
+  await ready(page);
+  await expect(page.locator("#mark-cell")).toBeHidden();
+  await expect(pieces).toHaveCount(1);
+  await page.getByRole("button", { name: "Remove it" }).click();
+  await expect(page.locator(".mark-list button")).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test("a picture is converted, and is still there after a reload", async ({ page }) => {
+  const errors = await open(page, "#kind=bin");
+  await page.locator("summary", { hasText: "Texts and pictures" }).click();
+  const pick = async (name: string, mimeType: string, content: string) => {
+    const [chooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      page.getByRole("button", { name: "Add a picture…" }).click(),
+    ]);
+    await chooser.setFiles({ name, mimeType, buffer: Buffer.from(content) });
+  };
+  await pick("notes.png", "image/png", "no picture");
+  await expect(page.getByText("This file is no picture the browser can read.")).toBeVisible();
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>';
+  await pick("dot.svg", "image/svg+xml", svg);
+  await expect(page.locator(".mark")).toHaveCount(1);
+  await expect(page.locator("#mark-size")).toHaveValue("30");
+  await expect(page.locator("#mark-threshold")).toBeHidden();
+  await page.locator("#mark-autoThreshold").uncheck();
+  await expect(page.locator("#mark-threshold")).toBeVisible();
+  await page.locator("#mark-convert").selectOption("dots");
+  await expect(page.locator("#mark-dots")).toBeVisible();
+  await page.locator("#mark-convert").selectOption("steps");
+  await ready(page);
+  await expect(page.locator("#notes li")).toHaveCount(0);
+  await page.reload();
+  await ready(page);
+  await page.locator("summary", { hasText: "Texts and pictures" }).click();
+  await expect(page.locator(".mark path")).toHaveCount(4);
+  expect(errors).toEqual([]);
+});
+
 test("the colours follow the choice", async ({ page }) => {
   await open(page);
   await page.getByLabel("Colours").selectOption("dark");

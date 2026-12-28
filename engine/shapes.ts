@@ -179,6 +179,20 @@ export class Shapes {
     return solid.transform(m[side]);
   }
 
+  /**
+   * Puts a solid onto the outside of a wall. In its own coordinates it is seen
+   * from there: x to the right, y up and z out of the wall.
+   */
+  outside(side: Side, at: number, solid: Manifold): Manifold {
+    const m: Record<Side, Mat4> = {
+      front: [1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, at, 0, 1],
+      back: [-1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, at, 0, 1],
+      left: [0, -1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, at, 0, 0, 1],
+      right: [0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, at, 0, 0, 1],
+    };
+    return solid.transform(m[side]);
+  }
+
   /** A profile (distance from the wall, height) pulled along a wall from `from` to `to`. */
   along(side: Side, at: number, from: number, to: number, profile: Vec2[]): Manifold {
     // Extruded along z, then turned so that the extrusion runs along the wall.

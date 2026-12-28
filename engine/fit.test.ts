@@ -200,6 +200,6 @@ test("a model leaves its shape in a solid bin", async () => {
   const block = s.box(centred(20, 10), 0, 10);
   const over = { interior: "solid", cutterScale: 100, cutterSink: 5 } as const;
   const bare = part(s, "bin", over).volume();
-  const cut = make(s, over, block)[0]?.solid.volume() ?? 0;
+  const cut = make(s, over, { cutter: block })[0]?.solid.volume() ?? 0;
   near(bare - cut, 20 * 10 * 5, 0.5);
 });

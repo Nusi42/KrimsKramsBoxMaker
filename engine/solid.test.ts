@@ -1,7 +1,7 @@
 // Every kind of design is one closed body.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Design } from "./design.ts";
+import { toMark, type Design } from "./design.ts";
 import { FIELDS } from "./fields.ts";
 import { freshShapes, make } from "./testing.ts";
 
@@ -30,6 +30,33 @@ const DESIGNS: Record<string, Partial<Design>> = {
     scoop: true,
     label: "full",
     labelText: "M3x8;M4;Mutter ß;Ä12",
+  },
+  "text on the floor and the walls": {
+    columns: 3,
+    rows: 2,
+    openWalls: ["v1.0", "h1.0"],
+    floorPattern: "honeycomb",
+    wallPattern: "honeycomb",
+    scoop: true,
+    magnets: "glue",
+    marks: [
+      toMark({ text: "A;Long word;C;D;E" }),
+      ...["front", "back", "left", "right"].map((on) => toMark({ on, text: "Side", font: "slab" })),
+    ],
+  },
+  "raised text on a thin floor": {
+    base: "flat",
+    floor: 0.4,
+    marks: [toMark({ text: "Thin", style: "raised" })],
+  },
+  "engraved text on a thin floor": {
+    base: "flat",
+    floor: 0.4,
+    marks: [toMark({ text: "Thin", deep: 5 })],
+  },
+  "text on the walls of a solid block": {
+    interior: "solid",
+    marks: [toMark({ on: "front", text: "Block", style: "raised" })],
   },
   "raised text": { label: "center", labelText: "M3", labelStyle: "raised" },
   "patterned dividers and cutouts": {

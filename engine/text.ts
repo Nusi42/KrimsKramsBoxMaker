@@ -1,5 +1,19 @@
-// Label text: a small font drawn in strokes, so a nozzle can follow it.
-import type { CrossSection, Shapes, Vec2 } from "./shapes.ts";
+// Label text: a small font drawn in strokes, so a nozzle can follow it, and the
+// outline fonts of engine/fonts.ts.
+import { OUTLINES } from "./fonts.ts";
+import { boundsOf, type Art } from "./picture.ts";
+import { signedArea, type Vec2 } from "./shapes.ts";
+
+export const FONTS = [
+  { value: "strokes", label: "Lines, for small text" },
+  { value: "rounded", label: "Rounded (Nunito)" },
+  { value: "sans", label: "Plain (Inter)" },
+  { value: "narrow", label: "Narrow (Oswald)" },
+  { value: "slab", label: "With serifs (Roboto Slab)" },
+  { value: "hand", label: "Handwriting (Caveat)" },
+  { value: "stencil", label: "Stencil (Saira Stencil One)" },
+] as const;
+export type Font = (typeof FONTS)[number]["value"];
 
 /**
  * The strokes of each letter. A stroke is a row of points, a point two
@@ -72,6 +86,7 @@ const STROKES: Record<string, string> = {
   ".": "20 20",
   ",": "21 1a",
   ":": "21 21|24 24",
+  ";": "21 1a|24 24",
   "-": "13 33",
   _: "00 40",
   "+": "03 43|25 21",
@@ -114,6 +129,24 @@ const ADVANCE = 5.6;
 const STROKE = 0.95;
 /** Segments of a stroke's round end. */
 const ROUND = 12;
+/** The height of a capital in the outline fonts, and the short lines of one curve. */
+const OUTLINE_CAP = 600;
+const CURVE = 5;
+/** Drawn for a letter an outline font does not have: a frame. */
+const NO_LETTER = "420m40 0l340 0l0 600l-340 0zm60 60l0 480l220 0l0-480z";
+
+/** The words between the semicolons; `\;` is a semicolon in a word, `\\` a backslash. */
+export function labelWords(text: string): string[] {
+  const words: string[] = [];
+  let word = "";
+  for (const [piece] of text.matchAll(/\\[;\\]|[^]/gu)) {
+    if (piece === ";") {
+      words.push(word);
+      word = "";
+    } else word += /^\\./.test(piece) ? piece.slice(1) : piece;
+  }
+  return [...words, word].map((w) => w.trim());
+}
 
 /** The strokes of a line of text as rows of points, the first letter at 0, 0. */
 export function strokes(text: string): Vec2[][] {
@@ -128,29 +161,77 @@ export function strokes(text: string): Vec2[][] {
   });
 }
 
-/** A line of text as large as fits into `width` × `height`, centred on 0, 0. */
-export function textSection(
-  s: Shapes,
-  text: string,
-  width: number,
-  height: number,
-): CrossSection | undefined {
-  const lines = strokes(text);
-  if (lines.length === 0) return undefined;
-  const count = [...text].length;
-  const deep = lines.some((l) => l.some(([, y]) => y < 0)) ? BELOW : 0;
-  const wide = (count - 1) * ADVANCE + 4 + STROKE;
-  const high = CAP + deep + STROKE;
-  const scale = Math.min(width / wide, height / high);
-  if (scale <= 0) return undefined;
-  const dot = s.k.CrossSection.circle(STROKE / 2, ROUND);
-  const pieces = lines.flatMap((line) =>
-    line.slice(0, -1).map((a, i) => {
-      const b = line[i + 1] ?? a;
-      return s.k.CrossSection.hull([dot.translate(a), dot.translate(b)]);
-    }),
-  );
-  return s.k.CrossSection.union(pieces)
-    .translate([-(wide - STROKE) / 2, -(CAP - deep) / 2])
-    .scale(scale);
+/** One stroke's piece from `a` to `b` with round ends, anticlockwise. */
+function bar(a: Vec2, b: Vec2): Vec2[] {
+  const along = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  return Array.from({ length: ROUND + 2 }, (_, i): Vec2 => {
+    const second = i > ROUND / 2;
+    const turn = along + Math.PI / 2 + ((i - (second ? 1 : 0)) * 2 * Math.PI) / ROUND;
+    const [x, y] = second ? b : a;
+    return [x + (Math.cos(turn) * STROKE) / 2, y + (Math.sin(turn) * STROKE) / 2];
+  });
+}
+
+/** The outlines of one letter of a font, their curves as short lines. */
+function outline(path: string, from: number): Vec2[][] {
+  const loops: Vec2[][] = [];
+  let [x, y] = [from, 0];
+  for (const [, command, numbers = ""] of path.matchAll(/([mlqcz])([^mlqcz]*)/g)) {
+    const n = (numbers.match(/-?\d+/g) ?? []).map(Number);
+    const point = (i: number): Vec2 => [x + (n[i] ?? 0), y + (n[i + 1] ?? 0)];
+    const loop = loops.at(-1);
+    if (command === "m") loops.push([point(0)]);
+    else if (command === "l") loop?.push(point(0));
+    else if (command === "q" || command === "c") {
+      const p: Vec2[] = [[x, y], ...(command === "q" ? [0, 2] : [0, 2, 4]).map(point)];
+      const weights = command === "q" ? [1, 2, 1] : [1, 3, 3, 1];
+      for (let i = 1; i <= CURVE; i++) {
+        const t = i / CURVE;
+        const at = (axis: 0 | 1) =>
+          p.reduce(
+            (sum, q, k) =>
+              sum + q[axis] * (weights[k] ?? 0) * t ** k * (1 - t) ** (p.length - 1 - k),
+            0,
+          );
+        loop?.push([at(0), at(1)]);
+      }
+    }
+    if (n.length > 1) [x, y] = point(n.length - 2);
+  }
+  // Fonts differ in which way round they draw; here what is filled goes anticlockwise.
+  const area = loops.reduce((sum, l) => sum + signedArea(l), 0);
+  return area < 0 ? loops.map((l) => l.toReversed()) : loops;
+}
+
+/** A line of text as outlines; undefined when there is nothing to draw. */
+export function textArt(text: string, font: Font): Art | undefined {
+  const outlines = OUTLINES[font];
+  if (!outlines) {
+    const lines = strokes(text);
+    if (lines.length === 0) return undefined;
+    const polygons = lines.flatMap((line) =>
+      line.slice(0, -1).map((a, i) => bar(a, line[i + 1] ?? a)),
+    );
+    const deep = lines.some((l) => l.some(([, y]) => y < 0)) ? BELOW : 0;
+    const r = STROKE / 2;
+    return {
+      layers: [{ polygons, depth: 1 }],
+      x0: -r,
+      x1: ([...text].length - 1) * ADVANCE + 4 + r,
+      y0: -deep - r,
+      y1: CAP + r,
+    };
+  }
+  let x = 0;
+  const polygons = [...text].flatMap((letter) => {
+    const glyph = outlines[letter] ?? NO_LETTER;
+    const at = x;
+    x += Number.parseInt(glyph, 10);
+    return outline(glyph, at);
+  });
+  if (polygons.length === 0) return undefined;
+  const layers = [{ polygons, depth: 1 }];
+  const b = boundsOf(layers);
+  // Words with and without umlauts or tails still get letters of one size where they can.
+  return { layers, ...b, y0: Math.min(0, b.y0), y1: Math.max(OUTLINE_CAP, b.y1) };
 }

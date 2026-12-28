@@ -2,6 +2,9 @@
 // it applies. The page's controls, the share links, the saved files and the
 // checks on loaded values are all made from this table.
 
+import type { Mark } from "./marks.ts";
+import { FONTS } from "./text.ts";
+
 export const KINDS = [
   { value: "bin", label: "Bin" },
   { value: "baseplate", label: "Baseplate" },
@@ -24,6 +27,8 @@ interface NumberField extends Base {
   step: number;
   /** `length`: shown in millimetres or inches; otherwise a count or a ratio. */
   unit?: "length" | "grid" | "height";
+  /** Values between the steps are fine too. */
+  free?: true;
 }
 interface BoolField extends Base {
   type: "bool";
@@ -50,7 +55,25 @@ interface SetField extends Base {
   default: readonly string[];
   editor: "walls" | "cells";
 }
-export type Field = NumberField | BoolField | ChoiceField | TextField | LengthsField | SetField;
+/** Texts and pictures, each with settings of its own (engine/marks.ts). */
+interface MarksField extends Base {
+  type: "marks";
+  default: readonly unknown[];
+}
+/** A picture as a `data:` address. */
+interface PictureField extends Base {
+  type: "picture";
+  default: string;
+}
+export type Field =
+  | NumberField
+  | BoolField
+  | ChoiceField
+  | TextField
+  | LengthsField
+  | SetField
+  | MarksField
+  | PictureField;
 
 const BIN = ["bin"] as const;
 const PLATE = ["baseplate"] as const;
@@ -519,7 +542,15 @@ export const FIELDS = table({
     kinds: BIN,
     default: "",
     max: 600,
-    help: "One text per compartment, separated by semicolons: from the back left, row by row.",
+    help: "One text per compartment, separated by semicolons: from the back left, row by row. Write \\; for a semicolon in a text.",
+  },
+  labelFont: {
+    type: "choice",
+    label: "Font",
+    group: "Labels",
+    kinds: BIN,
+    default: "strokes",
+    options: FONTS,
   },
   labelStyle: {
     type: "choice",
@@ -532,6 +563,14 @@ export const FIELDS = table({
       { value: "raised", label: "Raised" },
       { value: "part", label: "Own part, for a second colour" },
     ],
+  },
+
+  marks: {
+    type: "marks",
+    label: "Texts and pictures",
+    group: "Texts and pictures",
+    kinds: BIN,
+    default: [],
   },
 
   // ---- walls ----------------------------------------------------------------
@@ -1169,7 +1208,9 @@ type ValueOf<F> = F extends { type: "number" }
         ? readonly number[]
         : F extends { type: "set" }
           ? readonly string[]
-          : string;
+          : F extends { type: "marks" }
+            ? readonly Mark[]
+            : string;
 
 export type Design = { kind: Kind } & { [K in FieldKey]: ValueOf<(typeof FIELDS)[K]> };
 
@@ -1177,6 +1218,7 @@ export const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];
 
 const open = (d: Design) => d.interior === "compartments";
 const holes = (d: Design) => d.interior === "holes";
+const ledge = (d: Design) => open(d) && d.label !== "none";
 const divided = (d: Design) =>
   open(d) && (d.columns > 1 || d.rows > 1 || d.columnsAt.length > 0 || d.rowsAt.length > 0);
 const baseHoles = (d: Design) => d.base === "standard";
@@ -1220,11 +1262,12 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
   cutterTurn: (d) => d.interior === "solid",
   cutterScale: (d) => d.interior === "solid",
   label: open,
-  labelRows: (d) => open(d) && d.label !== "none" && divided(d),
-  labelDepth: (d) => open(d) && d.label !== "none",
-  labelWidth: (d) => open(d) && d.label !== "none" && d.label !== "full",
-  labelText: (d) => open(d) && d.label !== "none",
-  labelStyle: (d) => open(d) && d.label !== "none" && d.labelText !== "",
+  labelRows: (d) => ledge(d) && divided(d),
+  labelDepth: ledge,
+  labelWidth: (d) => ledge(d) && d.label !== "full",
+  labelText: ledge,
+  labelFont: (d) => ledge(d) && d.labelText !== "",
+  labelStyle: (d) => ledge(d) && d.labelText !== "",
   wallPattern: open,
   patternFront: patterned,
   patternBack: patterned,

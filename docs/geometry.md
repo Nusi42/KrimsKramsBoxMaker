@@ -42,6 +42,28 @@ leaves out its lowest slope for a wider opening.
 `engine/fit.test.ts` puts the parts into each other and measures what they
 share: nothing where they belong, something as soon as they are moved.
 
+## Texts and pictures
+
+A mark keeps 1.5 from the walls, the rounded edge and the scoop of its
+compartment, gets smaller where it would not fit, and stops at that border when
+it is moved. In an L-shaped compartment it stays in the largest rectangle.
+Hollow feet and risers have no closed floor and carry none.
+
+| Surface | Deepest                                           | Highest            |
+| ------- | ------------------------------------------------- | ------------------ |
+| Floor   | the floor less 0.4, or half of it if that is more | 1 below the top    |
+| Wall    | the wall less 0.4, or half of it if that is more  | 0.2                |
+| Ledge   | 0.6 of its 1                                      | the ledge sinks so |
+
+Two bins side by side have 0.5 between them, so two raised walls still pass.
+Patterns leave the place of a mark closed.
+
+A picture is read as grey values at up to 800 pixels. Its outlines run between
+the pixels, where the value crosses the limit (marching squares); the limit is
+Otsu's unless set by hand. A relief has one outline for each step
+(`engine/picture.ts`). `npm run fonts` writes the fonts' outlines from their
+packages into `engine/fonts.ts`.
+
 ## Magnets and screws
 
 A hole sits 8 from the edges of its grid unit, in the foot and in the plate,

@@ -1,5 +1,6 @@
 // A design as a value: defaults, the check of anything that comes from
 // outside (a link, a file, the browser's storage), and the text of a link.
+import { MARK_KEYS, markChanges, markField, type Mark } from "./marks.ts";
 import { FIELD_KEYS, KINDS, fieldOf, type Design, type Field, type FieldKey } from "./fields.ts";
 
 export type { Design } from "./fields.ts";
@@ -11,6 +12,10 @@ export const defaults: Design = Object.freeze({
 
 /** At most this many entries in a list: enough for every divider and cell there can be. */
 const MAX_LIST = 2000;
+const MAX_MARKS = 200;
+/** A picture is kept as the page made it: small, and never an address elsewhere. */
+const MAX_PICTURE = 3_000_000;
+const PICTURE = /^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/;
 
 /** The value a field may hold that is nearest to `raw`; its default when nothing fits. */
 function accept(field: Field, raw: unknown): unknown {
@@ -19,8 +24,10 @@ function accept(field: Field, raw: unknown): unknown {
       const n = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
       if (typeof n !== "number" || !Number.isFinite(n)) return field.default;
       const within = Math.min(field.max, Math.max(field.min, n));
-      // Counts and grid units come in steps; lengths are free.
-      return field.unit === "length" ? within : Math.round(within / field.step) * field.step;
+      // Counts and grid units come in steps; lengths and some others are free.
+      return field.unit === "length" || field.free
+        ? within
+        : Math.round(within / field.step) * field.step;
     }
     case "bool":
       return typeof raw === "boolean" ? raw : field.default;
@@ -39,7 +46,24 @@ function accept(field: Field, raw: unknown): unknown {
       return raw
         .filter((s): s is string => typeof s === "string" && /^[a-z]?\d+\.\d+$/.test(s))
         .slice(0, MAX_LIST);
+    case "picture":
+      return typeof raw === "string" && raw.length <= MAX_PICTURE && PICTURE.test(raw)
+        ? raw
+        : field.default;
+    case "marks":
+      return Array.isArray(raw) ? raw.slice(0, MAX_MARKS).map(toMark) : field.default;
   }
+}
+
+/** A text or picture from anything, every value within its limits. */
+export function toMark(raw: unknown): Mark {
+  const from = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  return Object.fromEntries(
+    MARK_KEYS.map((k) => {
+      const field = markField(k);
+      return [k, k in from ? accept(field, from[k]) : field.default];
+    }),
+  ) as Mark;
 }
 
 /** A design from anything: unknown keys dropped, every value within its limits. */
@@ -58,16 +82,22 @@ export function toDesign(raw: unknown): Design {
 export function changes(d: Design): Record<string, unknown> {
   const out: Record<string, unknown> = { kind: d.kind };
   for (const key of FIELD_KEYS) {
-    if (JSON.stringify(d[key]) !== JSON.stringify(defaults[key])) out[key] = d[key];
+    if (JSON.stringify(d[key]) === JSON.stringify(defaults[key])) continue;
+    out[key] = key === "marks" ? d.marks.map(markChanges) : d[key];
   }
   return out;
 }
 
-/** The design as the part of a link after `#`, readable: `kind=bin&width=3`. */
+/**
+ * The design as the part of a link after `#`, readable: `kind=bin&width=3`.
+ * Pictures are left out: they are far too long for a link.
+ */
 export function toHash(d: Design): string {
   const q = new URLSearchParams();
-  for (const [key, value] of Object.entries(changes(d))) {
-    q.set(key, Array.isArray(value) ? value.join(" ") : String(value));
+  const marks = d.marks.filter((m) => m.kind !== "picture");
+  for (const [key, value] of Object.entries(changes({ ...d, marks }))) {
+    if (key === "marks") q.set(key, JSON.stringify(value));
+    else q.set(key, Array.isArray(value) ? value.join(" ") : String(value));
   }
   return q.toString();
 }
@@ -93,9 +123,16 @@ function fromText(key: FieldKey, text: string): unknown {
       return text.split(" ").filter(Boolean).map(Number);
     case "set":
       return text.split(" ").filter(Boolean);
+    case "marks":
+      try {
+        return JSON.parse(text);
+      } catch {
+        return undefined;
+      }
     case "number":
     case "choice":
     case "text":
+    case "picture":
       return text;
   }
 }

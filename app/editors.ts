@@ -9,7 +9,7 @@ import { svg, toggles } from "./dom.ts";
 const flipped = (names: readonly string[], name: string) =>
   names.includes(name) ? names.filter((n) => n !== name) : [...names, name];
 
-function drawing(x0: number, y0: number, width: number, height: number): SVGSVGElement {
+export function drawing(x0: number, y0: number, width: number, height: number): SVGSVGElement {
   const edge = Math.max(width, height) * 0.02;
   return svg("svg", {
     viewBox: `${x0 - edge} ${-y0 - height - edge} ${width + 2 * edge} ${height + 2 * edge}`,

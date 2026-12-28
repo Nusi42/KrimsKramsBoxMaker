@@ -123,8 +123,9 @@ test("cutlery", async ({ page }) => {
   await r.type(field(page, "rowsAt"), "155", 700);
   for (const column of [1, 2, 3])
     await r.click(wall(`Divider behind row 1, column ${column}`), 500);
-  await r.choose(field(page, "label"), "Full width", 500);
-  await r.type(field(page, "labelText"), "Knives;Forks;Spoons;Misc;Tea", 1200);
+  await r.click(page.getByRole("button", { name: "Add a text", includeHidden: true }), 400);
+  await r.type(page.locator("#mark-text"), "Knives;Forks;Spoons;Misc;Tea", 900);
+  await r.choose(page.locator("#mark-font"), "Rounded (Nunito)", 900);
   await r.turn(-110, 60, 12, 2200);
   r.save("cutlery");
 });
@@ -139,4 +140,44 @@ test("socks", async ({ page }) => {
   await r.choose(field(page, "wallPattern"), "Honeycomb", 900);
   await r.turn(-110, 50, 12, 2200);
   r.save("socks");
+});
+
+/** A sleeping cat, drawn for this page. */
+const CAT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80"><g fill="#222">
+<path d="M12 62C8 34 34 20 62 24C92 26 112 42 110 60C109 72 96 74 84 74H34C22 74 14 72 12 62Z"/>
+<path d="M14 40L12 18L26 28C32 25 40 25 46 28L58 18L58 42C58 56 48 62 36 62C24 62 14 54 14 40Z" stroke="#fff" stroke-width="3"/>
+<path d="M22 43q5 5 10 0M40 43q5 5 10 0M34 50l2 2l2-2" fill="none" stroke="#fff" stroke-width="2.5"/></g></svg>`;
+
+test("marks", async ({ page }) => {
+  const r = await open(page, "kind=bin&width=3&depth=2&heightUnits=6");
+  const shape = page.locator(".mark.chosen rect");
+  const middle = async () => {
+    const box = await shape.boundingBox();
+    if (!box) throw new Error("nothing to drag");
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  await r.start(400);
+  await r.click(page.getByRole("button", { name: "Top", exact: true }), 400);
+  await r.click(page.getByRole("button", { name: "Add a text", includeHidden: true }), 300);
+  await r.type(page.locator("#mark-text"), "Do not wake", 500);
+  await r.choose(page.locator("#mark-font"), "Handwriting (Caveat)", 700);
+  await r.moveTo(page.locator(".mark-list"));
+  const at = await middle();
+  await r.drag(at, { x: at.x, y: at.y + 36 }, 6, 700);
+  // The file dialogue belongs to the system, so the picture comes without one.
+  const chooser = page.waitForEvent("filechooser");
+  await r.click(page.getByRole("button", { name: "Add a picture…" }), 100);
+  await (
+    await chooser
+  ).setFiles({ name: "cat.svg", mimeType: "image/svg+xml", buffer: Buffer.from(CAT) });
+  await page.locator(".mark-list button").nth(1).waitFor();
+  await r.shot(900);
+  const cat = await middle();
+  await r.drag(cat, { x: cat.x, y: cat.y - 22 }, 6, 900);
+  await r.choose(page.locator("#mark-style"), "Flush, own part", 900);
+  await r.click(page.getByRole("button", { name: "Copy it" }), 500);
+  await r.choose(page.locator("#mark-on"), "Front wall, outside", 500);
+  await r.click(page.getByRole("button", { name: "Corner", exact: true }), 900);
+  await r.turn(-50, 30, 12, 2200);
+  r.save("marks");
 });

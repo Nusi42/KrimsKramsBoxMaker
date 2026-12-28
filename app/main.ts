@@ -1,5 +1,11 @@
 // The page: ties the settings, the 3D view, the drawer plan and the files together.
 import manifoldLicense from "../node_modules/manifold-3d/LICENSE?raw";
+import caveat from "../node_modules/@fontsource/caveat/LICENSE?raw";
+import inter from "../node_modules/@fontsource/inter/LICENSE?raw";
+import nunito from "../node_modules/@fontsource/nunito/LICENSE?raw";
+import oswald from "../node_modules/@fontsource/oswald/LICENSE?raw";
+import robotoSlab from "../node_modules/@fontsource/roboto-slab/LICENSE?raw";
+import saira from "../node_modules/@fontsource/saira-stencil-one/LICENSE?raw";
 import ownLicense from "../LICENSE?raw";
 import { outsideSize } from "../engine/build.ts";
 import { fromHash, toDesign, toHash, type Design } from "../engine/design.ts";
@@ -21,6 +27,15 @@ import { Viewer } from "./viewer.ts";
 import type { Shown } from "./worker.ts";
 
 const SOURCE = "https://github.com/Nusi42/KrimsKramsBoxMaker";
+
+const FONT_LICENSES = [
+  ["Nunito (OFL 1.1)", nunito],
+  ["Inter (OFL 1.1)", inter],
+  ["Oswald (OFL 1.1)", oswald],
+  ["Roboto Slab (Apache 2.0)", robotoSlab],
+  ["Caveat (OFL 1.1)", caveat],
+  ["Saira Stencil One (OFL 1.1)", saira],
+] as const;
 
 const button = (id: string) => byId(id, HTMLButtonElement);
 const select = (id: string) => byId(id, HTMLSelectElement);
@@ -172,7 +187,12 @@ button("share").addEventListener("click", () => {
     const page = location.origin + location.pathname;
     try {
       await navigator.clipboard.writeText(`${page}#${toHash(state.work.design)}`);
-      toast("The link is copied. It holds the whole design.");
+      const pictures = state.work.design.marks.some((m) => m.kind === "picture");
+      toast(
+        pictures
+          ? "The link is copied. It holds everything but the pictures: use “Keep…” for those."
+          : "The link is copied. It holds the whole design.",
+      );
     } catch {
       history.replaceState(null, "", `#${toHash(state.work.design)}`);
       toast("The browser does not allow copying. The link is in the address bar.");
@@ -212,6 +232,9 @@ about.append(
     {},
     h("summary", {}, "Manifold, the geometry library (Apache 2.0)"),
     h("pre", {}, manifoldLicense),
+  ),
+  ...FONT_LICENSES.map(([name, text]) =>
+    h("details", {}, h("summary", {}, `${name}, a font for labels`), h("pre", {}, text)),
   ),
   closeAbout,
 );
@@ -387,6 +410,7 @@ async function refresh(): Promise<void> {
       const shown = await show(design, mesh);
       result = shown;
       viewer?.show(shown, design.pitch);
+      controls.placed(shown.marks);
     } catch (e) {
       result = { failed: messageOf(e) };
     }

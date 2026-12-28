@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { holePlaces, subdivide, unitsAlong } from "./base.ts";
 import { chunks } from "./baseplate.ts";
-import { blocks, makeGrid, runs } from "./compartments.ts";
+import { blocks, compartmentBlocks, makeGrid, runs } from "./compartments.ts";
 import { changes, defaults, fromHash, toDesign, toHash } from "./design.ts";
 import { sharpEdges } from "./edges.ts";
 import { applies, FIELD_KEYS, FIELDS, fieldOf } from "./fields.ts";
 import { openings, shrink } from "./patterns.ts";
 import { centred, clipRings, signedArea } from "./shapes.ts";
 import { design } from "./testing.ts";
-import { strokes } from "./text.ts";
+import { labelWords, strokes } from "./text.ts";
 import { formatLength, parseLength } from "./units.ts";
 
 test("lengths are read the way people type them", () => {
@@ -183,6 +183,20 @@ test("openings keep their bar and stay inside the border", () => {
   assert.ok(kept.length > 0 && kept.every((p) => p.every(([x]) => Math.abs(x) >= 10)));
 });
 
+test("compartments are counted like the words of a page, an L-shape as one", () => {
+  const d = { ...defaults, columns: 3, rows: 2, openWalls: ["v1.0", "h1.0"] };
+  const g = makeGrid(d, centred(120, 60));
+  assert.deepEqual(
+    compartmentBlocks(g).map(({ c0, c1, r0, r1 }) => [c0, c1, r0, r1]),
+    [
+      [0, 0, 0, 1],
+      [1, 1, 1, 1],
+      [2, 2, 1, 1],
+      [2, 2, 0, 0],
+    ],
+  );
+});
+
 test("a shape shrinks evenly, down to nothing", () => {
   const square = [
     [0, 0],
@@ -209,7 +223,7 @@ test("a profile is cut at any height", () => {
 test("the font draws every letter a label needs", () => {
   const unknown = JSON.stringify(strokes("\u4e00"));
   const letters =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:-_+=/()#%&'\"!?*<>°Ø×½¼ÄÖÜäöüß";
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:;-_+=/()#%&'\"!?*<>°Ø×½¼ÄÖÜäöüß";
   for (const c of letters) {
     const lines = strokes(c);
     assert.notEqual(JSON.stringify(lines), unknown, c);
@@ -217,6 +231,18 @@ test("the font draws every letter a label needs", () => {
       assert.ok(x >= 0 && x <= 4 && y >= -2 && y <= 6, `${c}: ${x}, ${y}`);
   }
   assert.deepEqual(strokes(" "), []);
+});
+
+test("label texts are separated by semicolons, and \\; is one", () => {
+  const cases: [string, string[]][] = [
+    ["M3; M4 ;", ["M3", "M4", ""]],
+    ["a\\;b;c", ["a;b", "c"]],
+    ["a\\\\;b", ["a\\", "b"]],
+    ["1\\2\\", ["1\\2\\"]],
+    ["Ä½", ["Ä½"]],
+    ["", [""]],
+  ];
+  for (const [text, words] of cases) assert.deepEqual(labelWords(text), words, text);
 });
 
 test("only sharp edges are drawn", () => {

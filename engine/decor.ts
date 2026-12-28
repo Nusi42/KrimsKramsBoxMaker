@@ -1,0 +1,264 @@
+// Puts texts and pictures on surfaces: how large, where, and as which solid.
+import type { Design } from "./fields.ts";
+import { inCells, type Mark } from "./marks.ts";
+import { trace, type Art, type Pixels } from "./picture.ts";
+import { OVER, type Box2, type Manifold, type Shapes, type Vec2 } from "./shapes.ts";
+import { labelWords, textArt } from "./text.ts";
+
+/** The decoded pictures, by their `data:` address. */
+export type Pictures = ReadonlyMap<string, Pixels>;
+
+/** Where something may lie, in the coordinates of its surface: x to the right, y up. */
+export interface Surface {
+  area: Box2;
+  /** The deepest it may go in, and the highest it may stand out. */
+  deepest: number;
+  highest: number;
+  /** Puts a solid that stands on z = 0 onto the surface. */
+  put: (solid: Manifold) => Manifold;
+}
+
+/** Where a mark ended up, for the drawing in the settings. */
+export interface PlacedMark {
+  /** Its place in the design's list, and the compartment, counted from 1; 0 on a wall. */
+  mark: number;
+  cell: number;
+  area: Box2;
+  /** Its middle, its size before turning, and the turn in degrees. */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  turn: number;
+  word: string;
+  /** Its outlines as SVG paths around its middle, y down, before turning; one for each depth. */
+  paths: string[];
+}
+
+export interface Placed {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** What it covers, turned. */
+  box: Box2;
+  /** From the art's own coordinates to the surface's. */
+  move: (p: Vec2) => Vec2;
+}
+
+/**
+ * As large as wanted and as fits, turned, with its middle moved from the
+ * middle of the area but never over its edge.
+ */
+export function place(
+  art: Art,
+  area: Box2,
+  o: { size: number; x: number; y: number; turn: number; mirror?: boolean },
+): Placed | undefined {
+  const [w, h] = [art.x1 - art.x0, art.y1 - art.y0];
+  const [wide, deep] = [area.x1 - area.x0, area.y1 - area.y0];
+  if (w <= 0 || h <= 0 || wide <= 0 || deep <= 0) return undefined;
+  const a = (o.turn * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(a), Math.sin(a)];
+  const across = w * Math.abs(cos) + h * Math.abs(sin);
+  const up = w * Math.abs(sin) + h * Math.abs(cos);
+  const scale = Math.min(o.size / h, wide / across, deep / up);
+  const [hw, hh] = [(across * scale) / 2, (up * scale) / 2];
+  const within = (v: number, from: number, to: number) => Math.min(to, Math.max(from, v));
+  const x = within((area.x0 + area.x1) / 2 + o.x, area.x0 + hw, area.x1 - hw);
+  const y = within((area.y0 + area.y1) / 2 + o.y, area.y0 + hh, area.y1 - hh);
+  const [mx, my] = [(art.x0 + art.x1) / 2, (art.y0 + art.y1) / 2];
+  return {
+    x,
+    y,
+    width: w * scale,
+    height: h * scale,
+    box: { x0: x - hw, x1: x + hw, y0: y - hh, y1: y + hh },
+    move: ([px, py]) => {
+      const u = (px - mx) * scale * (o.mirror ? -1 : 1);
+      const v = (py - my) * scale;
+      return [x + u * cos - v * sin, y + u * sin + v * cos];
+    },
+  };
+}
+
+/** What stands on z = 0: raised upwards, or as the pocket below. */
+function solidOf(
+  s: Shapes,
+  art: Art,
+  at: Placed,
+  o: { high: number; raised: boolean; area: Box2; grow: number; outline: number; mirror: boolean },
+): Manifold | undefined {
+  const bounds = s.section([
+    [
+      [o.area.x0, o.area.y0],
+      [o.area.x1, o.area.y0],
+      [o.area.x1, o.area.y1],
+      [o.area.x0, o.area.y1],
+    ],
+  ]);
+  const pieces = art.layers.flatMap(({ polygons, depth }) => {
+    let flat = new s.k.CrossSection(
+      polygons.map((loop) => {
+        const moved = loop.map(at.move);
+        return o.mirror ? moved.reverse() : moved;
+      }),
+    );
+    if (o.outline > 0) flat = flat.subtract(flat.offset(-o.outline, "Round", 2, 16));
+    if (o.grow !== 0) flat = flat.offset(o.grow, "Round", 2, 16);
+    if (o.grow > 0) flat = flat.intersect(bounds);
+    if (flat.isEmpty()) return [];
+    const high = o.high * depth;
+    return [o.raised ? flat.extrude(high) : flat.extrude(high + OVER).translate([0, 0, -high])];
+  });
+  return pieces.length === 0 ? undefined : s.union(pieces);
+}
+
+export interface Decor {
+  /** Cut out of the bin, added to it, and parts of their own. */
+  cuts: Manifold[];
+  raised: Manifold[];
+  parts: Manifold[];
+  placed: PlacedMark[];
+  /** What the marks cover, by the surface they are on. */
+  boxes: Map<Surface, Box2[]>;
+  notes: string[];
+}
+
+export const emptyDecor = (): Decor => ({
+  cuts: [],
+  raised: [],
+  parts: [],
+  placed: [],
+  boxes: new Map(),
+  notes: [],
+});
+
+/** Puts one piece of art onto a surface, in the chosen way. */
+export function decorate(
+  s: Shapes,
+  out: Decor,
+  surface: Surface,
+  art: Art,
+  at: Placed,
+  o: Pick<Mark, "style" | "deep" | "grow" | "outline" | "mirror">,
+): void {
+  const stands = o.style === "raised" || o.style === "part";
+  const high = Math.min(o.deep, stands ? surface.highest : surface.deepest);
+  const { area } = surface;
+  const solid = (raised: boolean) => {
+    const made = solidOf(s, art, at, { ...o, high, raised, area });
+    return made && surface.put(made);
+  };
+  const first = solid(stands);
+  if (!first) return;
+  if (o.style === "engraved") out.cuts.push(first);
+  else if (o.style === "raised") out.raised.push(first);
+  else if (o.style === "part") out.parts.push(first);
+  else {
+    // It fills its own pocket up to the surface.
+    out.cuts.push(first);
+    const { x0, x1, y0, y1 } = area;
+    const below = surface.put(
+      s.box({ x0: x0 - 1, x1: x1 + 1, y0: y0 - 1, y1: y1 + 1 }, -high - 1, 0),
+    );
+    out.parts.push(first.intersect(below));
+  }
+  out.boxes.set(surface, [...(out.boxes.get(surface) ?? []), at.box]);
+}
+
+function pathsOf(art: Art, scale: number, mirror: boolean): string[] {
+  const [mx, my] = [(art.x0 + art.x1) / 2, (art.y0 + art.y1) / 2];
+  const n = (v: number) => String(Math.round(v * scale * 100) / 100);
+  return art.layers.map(({ polygons }) =>
+    polygons
+      .map(
+        (loop) =>
+          `M${loop.map(([x, y]) => `${n(mirror ? mx - x : x - mx)} ${n(my - y)}`).join("L")}Z`,
+      )
+      .join(""),
+  );
+}
+
+const PLACES: Record<Mark["on"], string> = {
+  floor: "the floor",
+  ledge: "a label ledge",
+  front: "the front wall",
+  back: "the back wall",
+  left: "the left wall",
+  right: "the right wall",
+};
+
+/** All texts and pictures of a design on the surfaces it has. */
+export function decorateAll(
+  s: Shapes,
+  d: Design,
+  surfaces: (on: Mark["on"]) => readonly (Surface | undefined)[],
+  pictures: Pictures,
+  out: Decor,
+): void {
+  const traced = new Map<string, Art | undefined>();
+  d.marks.forEach((m, index) => {
+    const name = m.kind === "text" ? `The text “${m.text}”` : `Picture ${index + 1}`;
+    if (m.kind === "text" ? m.text.trim() === "" : m.picture === "") return;
+    const all = surfaces(m.on);
+    const every = inCells(m) && m.cell === 0;
+    if (!all.some(Boolean)) {
+      out.notes.push(`${name} has no place: this bin has no room for it on ${PLACES[m.on]}.`);
+      return;
+    }
+    if (inCells(m) && m.cell > all.length) {
+      out.notes.push(`${name} is for compartment ${m.cell}, but there are only ${all.length}.`);
+      return;
+    }
+    const words = m.kind === "text" && every ? labelWords(m.text) : [];
+    const artOf = (word: string): Art | undefined => {
+      if (m.kind === "text") return textArt(word, m.font);
+      const pixels = pictures.get(m.picture);
+      if (!pixels) return undefined;
+      if (!traced.has(String(index))) traced.set(String(index), trace(pixels, m));
+      return traced.get(String(index));
+    };
+    let shown = 0;
+    all.forEach((surface, i) => {
+      if (!surface || (inCells(m) && !every && m.cell !== i + 1)) return;
+      const word = m.kind === "picture" ? "" : every ? (words[i] ?? "") : m.text.trim();
+      const art = artOf(word);
+      if (!art) return;
+      const { area } = surface;
+      // Growing takes its own room, so that nothing is cut off at the edge.
+      const grow = Math.max(0, m.grow);
+      const inner = {
+        x0: area.x0 + grow,
+        x1: area.x1 - grow,
+        y0: area.y0 + grow,
+        y1: area.y1 - grow,
+      };
+      const long = area.y1 - area.y0 > 2 * (area.x1 - area.x0);
+      const along = m.kind === "text" && m.on === "floor" && m.lengthwise && long;
+      const turn = m.turn + (along ? 90 : 0);
+      const at = place(art, inner, { ...m, turn });
+      if (!at) return;
+      decorate(s, out, surface, art, at, m);
+      shown++;
+      out.placed.push({
+        mark: index,
+        cell: inCells(m) ? i + 1 : 0,
+        area,
+        x: at.x,
+        y: at.y,
+        width: at.width,
+        height: at.height,
+        turn,
+        word,
+        paths: pathsOf(art, at.width / (art.x1 - art.x0), m.mirror),
+      });
+    });
+    if (shown === 0 && m.kind === "picture")
+      out.notes.push(
+        pictures.has(m.picture)
+          ? `${name} is empty with these settings: change the conversion.`
+          : `${name} cannot be read.`,
+      );
+  });
+}

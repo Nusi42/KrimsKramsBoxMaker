@@ -4,6 +4,7 @@ import { baseCuts, feetOf, footHollow, holePlaces } from "./base.ts";
 import {
   blocks,
   boxOf,
+  compartmentBlocks,
   crosswise,
   makeGrid,
   runs,
@@ -13,6 +14,15 @@ import {
   type Run,
 } from "./compartments.ts";
 import { applies, anyCut, type Design } from "./fields.ts";
+import {
+  decorate,
+  decorateAll,
+  emptyDecor,
+  place,
+  type Decor,
+  type Pictures,
+  type Surface,
+} from "./decor.ts";
 import { dropInLid } from "./lid.ts";
 import type { Part } from "./parts.ts";
 import { openings, type PatternOptions } from "./patterns.ts";
@@ -38,10 +48,16 @@ import {
   LIP_SUPPORT,
   type Ring,
 } from "./spec.ts";
-import { textSection } from "./text.ts";
+import { labelWords, textArt } from "./text.ts";
 
 /** Raised letters stand this high, engraved ones go this deep. */
 const TEXT_HEIGHT = 0.4;
+/** What stays free around texts and pictures. */
+const MARK_MARGIN = 1.5;
+/** On a wall no more than this stands out: two bins side by side have 0.5 between them. */
+const WALL_RAISED = 0.2;
+/** How thick a label ledge is at its front. */
+const LEDGE = 1;
 /** A shell thinner than this does not hold as a foot. */
 const MIN_SHELL = 0.8;
 /** Radius of a compartment's corners at a divider. */
@@ -189,14 +205,20 @@ function runPlace(
   };
 }
 
+/** How far a scoop reaches into its compartment, and how high it goes. */
+function scoopSize(d: Design, m: BinSize, outer: boolean, depth: number) {
+  // At the outer wall the scoop ends under the lip's edge, not behind it.
+  const lead = outer ? m.rim - d.wall : 0;
+  const r = Math.min(d.scoopRadius, depth - lead - 1, m.roof - d.dividerDrop - m.floor - 0.5);
+  return { lead, r };
+}
+
 /** The scoops along the front of every compartment, as what is left standing. */
 function scoops(s: Shapes, d: Design, m: BinSize, g: Grid): Manifold[] {
   return runs(g, "front").flatMap((run) => {
     const p = runPlace(g, "front", run);
-    // At the outer wall the scoop ends under the lip's edge, not behind it.
-    const lead = p.outer ? m.rim - d.wall : 0;
+    const { lead, r } = scoopSize(d, m, p.outer, p.depth);
     const top = p.outer ? m.roof : m.roof - d.dividerDrop;
-    const r = Math.min(d.scoopRadius, p.depth - lead - 1, m.roof - d.dividerDrop - m.floor - 0.5);
     if (r <= 0.5) return [];
     const arc = Array.from({ length: 25 }, (_, i): Vec2 => {
       const a = Math.PI * 1.5 - (i / 24) * (Math.PI / 2);
@@ -215,16 +237,17 @@ function scoops(s: Shapes, d: Design, m: BinSize, g: Grid): Manifold[] {
 
 interface Label {
   ledge: Manifold;
-  /** The middle of the text, and the room it has. */
-  x: number;
-  y: number;
-  z: number;
-  width: number;
-  height: number;
+  surface: Surface;
 }
 
 function labels(s: Shapes, d: Design, m: BinSize, g: Grid): Label[] {
-  const raised = d.labelText !== "" && d.labelStyle !== "engraved" ? TEXT_HEIGHT : 0;
+  // What stands on a ledge stays below the lip and the bin above.
+  const raised = Math.max(
+    d.labelText !== "" && d.labelStyle !== "engraved" ? TEXT_HEIGHT : 0,
+    ...d.marks
+      .filter((k) => k.on === "ledge" && (k.style === "raised" || k.style === "part"))
+      .map((k) => k.deep),
+  );
   return runs(g, "back").flatMap((run) => {
     const p = runPlace(g, "back", run);
     if (d.labelRows === "back" && !p.outer) return [];
@@ -242,10 +265,11 @@ function labels(s: Shapes, d: Design, m: BinSize, g: Grid): Label[] {
     const profile: Vec2[] = [
       [-OVER, top],
       [deep, top],
-      [deep, top - 1],
+      [deep, top - LEDGE],
       // Down at 45°, which prints without supports.
-      [-OVER, top - 1 - deep - OVER],
+      [-OVER, top - LEDGE - deep - OVER],
     ];
+    const side = Math.max(1.5, m.rim - d.wall);
     const ends = (at: number, edge: number, by: number) =>
       Math.abs(at - edge) < 1e-6 ? at + by : at;
     return [
@@ -257,37 +281,86 @@ function labels(s: Shapes, d: Design, m: BinSize, g: Grid): Label[] {
           ends(from + wide, p.to, OVER),
           profile,
         ),
-        x: from + wide / 2,
-        y: p.at - (lead + deep) / 2,
-        z: top,
-        width: wide - 2 * Math.max(1.5, m.rim - d.wall),
-        height: deep - lead - 2.5,
+        surface: {
+          area: {
+            x0: from + side,
+            x1: from + wide - side,
+            y0: p.at - deep + 1.25,
+            y1: p.at - lead - 1.25,
+          },
+          deepest: LEDGE - 0.4,
+          highest: raised,
+          put: (solid) => solid.translate([0, 0, top]),
+        },
       },
     ];
   });
 }
 
-/** The room inside a bin with compartments, and what is printed on its labels. */
+/** A closed floor; that of hollow feet and a riser's carry nothing. */
+export const hasFloor = (d: Design): boolean => d.base === "standard" || d.base === "flat";
+
+/** How deep something may go into a floor or wall this thick: half of it, or all but 0.4. */
+export const deepestIn = (thick: number) => Math.max(thick / 2, thick - 0.4);
+
+/** The free floor of each compartment, none where something takes all of it. */
+function floors(d: Design, m: BinSize, g: Grid): (Surface | undefined)[] {
+  if (!hasFloor(d)) return [];
+  const slotted = applies("insertSlots", d) ? slotPlaces(d, m) : [];
+  return compartmentBlocks(g).map((block) => {
+    const b = inset(boxOf(g, block), Math.max(m.rim - d.wall, d.floorEdge) + MARK_MARGIN);
+    if (d.scoop) {
+      const [near, far] = span(g.y, block.r0, block.r0);
+      const { lead, r } = scoopSize(d, m, block.r0 === 0, far - near);
+      if (r > 0.5) b.y0 = Math.max(b.y0, near + lead + r + MARK_MARGIN);
+    }
+    const first = slotted[0];
+    if (first !== undefined) {
+      // In front of the first removable divider, which stands on the floor, and between the posts.
+      b.x0 += SLOT_GRIP;
+      b.x1 -= SLOT_GRIP;
+      b.y1 = Math.min(b.y1, first - d.insertThickness / 2 - SLOT_PLAY - 0.5);
+    }
+    if (b.x1 - b.x0 < 1 || b.y1 - b.y0 < 1) return undefined;
+    return {
+      area: b,
+      deepest: deepestIn(d.floor),
+      highest: Math.max(0.1, m.roof - m.floor - 1),
+      put: (solid) => solid.translate([0, 0, m.floor]),
+    };
+  });
+}
+
+/** The free outside of a wall, as it is seen from there. */
+function wallSurface(s: Shapes, d: Design, m: BinSize, side: Side): Surface | undefined {
+  const w = wallOf(m.outer, side);
+  const half = (w.to - w.from) / 2 - BIN_RADIUS - 1;
+  const cut = d.interior === "compartments" ? cutout(d, m, side) : undefined;
+  const area = {
+    x0: -half,
+    x1: half,
+    y0: (d.base === "flat" ? 0.4 : FOOT_HEIGHT) + 1,
+    y1: Math.min(m.body - 0.5, m.roof - 0.5, cut ? cut.y0 - 1 : Infinity),
+  };
+  if (area.x1 - area.x0 < 1 || area.y1 - area.y0 < 1) return undefined;
+  return {
+    area,
+    deepest: deepestIn(d.wall),
+    highest: WALL_RAISED,
+    put: (solid) => s.outside(side, w.at, solid),
+  };
+}
+
+/** The room inside a bin with compartments, and its label ledges. */
 function compartments(
   s: Shapes,
   d: Design,
   m: BinSize,
   g: Grid,
-): { room: Manifold; texts: Manifold[] } {
-  const texts: Manifold[] = [];
+): { room: Manifold; ledges: Label[] } {
   const standing: Manifold[] = d.scoop ? scoops(s, d, m, g) : [];
-  if (d.label !== "none") {
-    const all = labels(s, d, m, g);
-    standing.push(...all.map((l) => l.ledge));
-    const words = d.labelText.split(";").map((t) => t.trim());
-    const from = (z: number) => (d.labelStyle === "engraved" ? z - TEXT_HEIGHT : z);
-    all.forEach((l, i) => {
-      const section = textSection(s, words[i] ?? "", l.width, l.height);
-      if (!section) return;
-      const high = d.labelStyle === "engraved" ? TEXT_HEIGHT + OVER : TEXT_HEIGHT;
-      texts.push(section.extrude(high).translate([l.x, l.y, from(l.z)]));
-    });
-  }
+  const ledges = d.label === "none" ? [] : labels(s, d, m, g);
+  standing.push(...ledges.map((l) => l.ledge));
   const removable = applies("insertSlots", d) ? slots(s, d, m) : { posts: [], grooves: [] };
   standing.push(...removable.posts);
 
@@ -312,7 +385,19 @@ function compartments(
   room = room.intersect(bound(low));
   const above = Math.min(open, last - OVER);
   // What stands at the outer walls reaches higher than a lowered divider.
-  return { room: s.union([room, s.cut(bound(above), standing), ...removable.grooves]), texts };
+  return { room: s.union([room, s.cut(bound(above), standing), ...removable.grooves]), ledges };
+}
+
+/** The words of the label text on the ledges. */
+function labelTexts(s: Shapes, d: Design, ledges: readonly Label[], out: Decor): void {
+  const words = labelWords(d.labelText);
+  ledges.forEach(({ surface }, i) => {
+    const art = textArt(words[i] ?? "", d.labelFont);
+    const at = art && place(art, surface.area, { size: Infinity, x: 0, y: 0, turn: 0 });
+    if (!at) return;
+    const plain = { deep: TEXT_HEIGHT, grow: 0, outline: 0, mirror: false };
+    decorate(s, out, surface, art, at, { ...plain, style: d.labelStyle });
+  });
 }
 
 /** Where the removable dividers stand, front to back. */
@@ -346,7 +431,13 @@ function slots(s: Shapes, d: Design, m: BinSize): { posts: Manifold[]; grooves: 
 }
 
 /** The openings of the outer walls and the dividers. */
-function wallOpenings(s: Shapes, d: Design, m: BinSize, g: Grid): Manifold[] {
+function wallOpenings(
+  s: Shapes,
+  d: Design,
+  m: BinSize,
+  g: Grid,
+  marked: (side: Side) => Box2[],
+): Manifold[] {
   const cuts: Manifold[] = [];
   const o: PatternOptions = { cell: d.patternCell, rib: d.patternRib, crop: d.patternCrop };
   const on = {
@@ -369,7 +460,7 @@ function wallOpenings(s: Shapes, d: Design, m: BinSize, g: Grid): Manifold[] {
         y1: m.rimFrom - d.patternBorder,
       };
       const cut = cutout(d, m, side);
-      const avoid = cut ? [inset(cut, -d.patternRib)] : [];
+      const avoid = [...marked(side), ...(cut ? [cut] : [])].map((b) => inset(b, -d.patternRib));
       const holes = openings(d.wallPattern, area, { ...o, avoid });
       if (holes.length === 0) continue;
       const pins = s
@@ -438,7 +529,13 @@ function fingerHole(s: Shapes, b: Box2, top: number) {
 }
 
 /** The openings through the floor. */
-function floorOpenings(s: Shapes, d: Design, m: BinSize, g: Grid): Manifold[] {
+function floorOpenings(
+  s: Shapes,
+  d: Design,
+  m: BinSize,
+  g: Grid,
+  marked: readonly Box2[],
+): Manifold[] {
   const shell = Math.max(MIN_SHELL, d.wall);
   const magnet = d.magnetDiameter / 2 + 1;
   const holes = d.base === "standard" && (d.magnets !== "none" || d.screws) ? holePlaces(d) : [];
@@ -456,6 +553,8 @@ function floorOpenings(s: Shapes, d: Design, m: BinSize, g: Grid): Manifold[] {
       }),
     );
   }
+  // The floor stays closed around texts and pictures.
+  avoid.push(...marked.map((b) => inset(b, -1)));
   // Nothing goes through a divider.
   const half = d.dividerThickness / 2;
   avoid.push(
@@ -570,16 +669,41 @@ function looseDividers(s: Shapes, d: Design, m: BinSize): Part[] {
   }));
 }
 
-export function buildBin(s: Shapes, d: Design, cutter?: Manifold): Part[] {
+export function buildBin(
+  s: Shapes,
+  d: Design,
+  { cutter, pictures = new Map() }: { cutter?: Manifold; pictures?: Pictures } = {},
+): { parts: Part[]; decor: Decor } {
   const m = binSize(d);
+  const decor = emptyDecor();
+  const walls = Object.fromEntries(
+    SIDES.map((side) => [side, wallSurface(s, d, m, side)]),
+  ) as Record<Side, Surface | undefined>;
   const cuts: Manifold[] = [];
   const extra: Part[] = [];
-  let raised: Manifold[] = [];
   if (d.interior === "compartments") {
     const g = makeGrid(d, inset(m.outer, d.wall));
-    const { room, texts } = compartments(s, d, m, g);
+    const { room, ledges } = compartments(s, d, m, g);
     cuts.push(room);
-    if (d.wallPattern !== "none" || anyCut(d)) cuts.push(...wallOpenings(s, d, m, g));
+    if (d.label !== "none") labelTexts(s, d, ledges, decor);
+    const floor = floors(d, m, g);
+    decorateAll(
+      s,
+      d,
+      (on) =>
+        on === "floor" ? floor : on === "ledge" ? ledges.map((l) => l.surface) : [walls[on]],
+      pictures,
+      decor,
+    );
+    const boxes = (surface: Surface | undefined) => (surface && decor.boxes.get(surface)) ?? [];
+    if (d.wallPattern !== "none" || anyCut(d)) {
+      // A wall is read from outside: there the back and the left one run the other way.
+      const marked = (side: Side) =>
+        boxes(walls[side]).map((b) =>
+          side === "back" || side === "left" ? { ...b, x0: -b.x1, x1: -b.x0 } : b,
+        );
+      cuts.push(...wallOpenings(s, d, m, g, marked));
+    }
     for (const side of SIDES) {
       const cut = cutout(d, m, side);
       if (!cut) continue;
@@ -589,13 +713,10 @@ export function buildBin(s: Shapes, d: Design, cutter?: Manifold): Part[] {
       cuts.push(s.against(side, wallOf(m.outer, side).at, hole));
     }
     if (applies("floorPattern", d) && d.floorPattern !== "none")
-      cuts.push(...floorOpenings(s, d, m, g));
-    if (d.labelStyle === "engraved") cuts.push(...texts);
-    else if (d.labelStyle === "raised") raised = texts;
-    else if (texts.length > 0)
-      extra.push({ name: "label-text", solid: s.union(texts), inPlace: true });
+      cuts.push(...floorOpenings(s, d, m, g, floor.flatMap(boxes)));
     if (applies("insertSlots", d) && d.insertSlots > 0) extra.push(...looseDividers(s, d, m));
   } else {
+    decorateAll(s, d, (on) => (on in walls ? [walls[on as Side]] : []), pictures, decor);
     const top = Math.max(m.floor, m.roof - d.fillDrop);
     const last = m.inside.at(-1)?.z ?? m.top;
     cuts.push(s.loft(m.outer, BIN_RADIUS, clipRings(m.inside, Math.min(top, last - OVER), last)));
@@ -612,7 +733,8 @@ export function buildBin(s: Shapes, d: Design, cutter?: Manifold): Part[] {
     );
     extra.push(slidingLid(s, d, m));
   }
-  let bin = s.cut(body(s, d, m), cuts);
+  let bin = s.cut(body(s, d, m), [...cuts, ...decor.cuts]);
+  const { raised } = decor;
   if (d.ears) {
     const b = d.base === "flat" ? m.outer : inset(m.outer, insetAt(FOOT, 0));
     raised.push(
@@ -620,7 +742,10 @@ export function buildBin(s: Shapes, d: Design, cutter?: Manifold): Part[] {
     );
   }
   if (raised.length > 0) bin = bin.add(s.union(raised));
-  const parts: Part[] = [{ name: "bin", solid: bin }, ...extra];
+  const parts: Part[] = [{ name: "bin", solid: bin }];
+  if (decor.parts.length > 0)
+    parts.push({ name: "label-text", solid: s.union(decor.parts), inPlace: true });
+  parts.push(...extra);
   if (d.lid === "flat" || d.lid === "stackable") parts.push(dropInLid(s, d));
-  return parts;
+  return { parts, decor };
 }

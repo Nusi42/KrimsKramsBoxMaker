@@ -50,10 +50,19 @@ and its shape is cut out.
 ### The cutlery drawer
 
 Knives, forks and spoons need long slots; teaspoons do not. Type where the
-dividers go, click away the ones in the way, and write on the labels what is
-supposed to be where. At 6 × 6 units it fits a 256 mm print bed.
+dividers go, click away the ones in the way, and write on the floor what is
+supposed to be where. Long, narrow slots get their text lengthwise. At 6 × 6 units it fits a 256 mm print bed.
 
-<img src="docs/media/cutlery.gif" alt="A large bin is divided into three long slots and two short ones, labelled Knives, Forks, Spoons, Misc and Tea." width="100%">
+<img src="docs/media/cutlery.gif" alt="A large bin is divided into three long slots and two short ones, with Knives, Forks, Spoons, Misc and Tea written on the floor." width="100%">
+
+### Write on it, draw on it
+
+Texts and pictures go on label ledges, on the floor and on the outside of the
+walls. Drag them where they belong and turn them by their handle. Seven fonts
+are built in. A picture becomes a shape, lines, dots or a relief, engraved,
+raised, or as a part of its own for a second colour.
+
+<img src="docs/media/marks.gif" alt="The words “Do not wake” and a sleeping cat are placed on a bin's floor by dragging them in a drawing; then the cat goes on the front wall in a second colour." width="100%">
 
 ### The sock drawer
 
@@ -87,7 +96,8 @@ cabinet for that, and its drawers take bins.
 
 - **Bins** in any size, half units too, with the height in units, millimetres
   or inches
-  - compartments of any layout, removable dividers, scoops, labels with text
+  - compartments of any layout, removable dividers, scoops and label ledges
+  - texts in seven fonts and converted pictures, on ledges, floors and walls
   - holders with round, hexagonal or rectangular holes, or your own STL cut out
   - patterns in walls and floors
   - holes for magnets and screws, a thumbscrew thread, half and quarter feet
@@ -154,6 +164,8 @@ Gridfinity was invented by [Zack Freedman](https://www.youtube.com/@ZackFreedman
 ([the video that started it](https://www.youtube.com/watch?v=ra_9zU-mnl8)).
 KrimsKramsBoxMaker is independent of him.
 [Manifold](https://github.com/elalish/manifold) computes the solids.
+The fonts are Nunito, Inter, Oswald, Caveat and Saira Stencil One (SIL Open Font
+License 1.1) and Roboto Slab (Apache License 2.0); **About** shows the licences.
 
 ## License
 

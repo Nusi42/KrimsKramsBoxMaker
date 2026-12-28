@@ -174,5 +174,8 @@ test("a model that is not closed is refused in plain words", async () => {
     positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
     triangles: new Uint32Array([0, 1, 2]),
   };
-  await assert.rejects(build(wasm, design({ interior: "solid" }), open), /cannot be cut out/);
+  await assert.rejects(
+    build(wasm, design({ interior: "solid" }), { cutter: open }),
+    /cannot be cut out/,
+  );
 });

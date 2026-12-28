@@ -1,8 +1,9 @@
 // From a design to meshes: what the page's worker and the tests call.
 import { feetOf, holePlaces } from "./base.ts";
 import { buildBaseplate, plateLayout } from "./baseplate.ts";
-import { binSize, buildBin } from "./bin.ts";
+import { binSize, buildBin, deepestIn } from "./bin.ts";
 import { buildCabinet, cabinetSize } from "./cabinet.ts";
+import type { PlacedMark, Pictures } from "./decor.ts";
 import type { Design } from "./fields.ts";
 import { loadKernel } from "./kernel.ts";
 import { layOut, type Part } from "./parts.ts";
@@ -24,12 +25,20 @@ export interface Built {
   parts: PartMesh[];
   /** What the design asks for and does not get, in plain words. */
   notes: string[];
+  /** Where the texts and pictures lie. */
+  marks: PlacedMark[];
 }
 
-export function buildParts(s: Shapes, d: Design, cutter?: Manifold): Part[] {
+/** What a design needs besides its settings. */
+export interface Extras {
+  cutter?: Manifold;
+  pictures?: Pictures;
+}
+
+export function buildParts(s: Shapes, d: Design, extras: Extras = {}): Part[] {
   switch (d.kind) {
     case "bin":
-      return buildBin(s, d, cutter);
+      return buildBin(s, d, extras).parts;
     case "baseplate":
       return buildBaseplate(s, d);
     case "cabinet":
@@ -53,11 +62,22 @@ function cutterSolid(s: Shapes, mesh: Triangles): Manifold {
   }
 }
 
-export async function build(wasm: Uint8Array, d: Design, cutter?: Triangles): Promise<Built> {
+export async function build(
+  wasm: Uint8Array,
+  d: Design,
+  { cutter, pictures = new Map() }: { cutter?: Triangles; pictures?: Pictures } = {},
+): Promise<Built> {
   const s = new Shapes(await loadKernel(wasm));
-  const useCutter = cutter && d.kind === "bin" && d.interior === "solid";
-  const parts = layOut(buildParts(s, d, useCutter ? cutterSolid(s, cutter) : undefined));
-  return { parts: parts.map(meshOf), notes: notes(d) };
+  if (d.kind !== "bin") {
+    return { parts: layOut(buildParts(s, d)).map(meshOf), notes: notes(d), marks: [] };
+  }
+  const model = cutter && d.interior === "solid" ? cutterSolid(s, cutter) : undefined;
+  const { parts, decor } = buildBin(s, d, { pictures, ...(model && { cutter: model }) });
+  return {
+    parts: layOut(parts).map(meshOf),
+    notes: [...notes(d), ...decor.notes],
+    marks: decor.placed,
+  };
 }
 
 /** Corners the kernel keeps apart although they are one point, made one again. */
@@ -109,6 +129,9 @@ function notes(d: Design): string[] {
   if (m.roof - m.floor < 5) {
     out.push("Hardly any room is left inside. Make the bin higher, or the floor or lid thinner.");
   }
+  const cutIntoFloor = d.marks
+    .filter((k) => k.on === "floor" && (k.style === "engraved" || k.style === "inlay"))
+    .map((k) => Math.min(k.deep, deepestIn(d.floor)));
   if (d.base === "standard" && (d.magnets !== "none" || d.screws)) {
     if (holePlaces(d).length === 0) {
       out.push("No foot is large enough for a magnet or screw hole, so there are none.");
@@ -119,7 +142,7 @@ function notes(d: Design): string[] {
         ? 0
         : d.magnetDepth + (d.magnets === "enclosed" || d.magnets === "side" ? 0.4 : 0),
     );
-    if (deep > m.floor - 0.4)
+    if (deep > m.floor - Math.max(0, ...cutIntoFloor) - 0.4)
       out.push(
         "The holes in the base go through the floor. Make them shallower or the floor thicker.",
       );
