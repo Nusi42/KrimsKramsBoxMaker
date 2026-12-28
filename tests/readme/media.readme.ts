@@ -93,9 +93,11 @@ test("plan", async ({ page }) => {
   await pull("5.1", "6.3");
   await pull("0.2", "0.4");
   await pull("1.3", "4.4");
-  await pull("1.2", "1.2");
+  // One cell: a mere click would only let go of the bin that is chosen.
+  const { x, y } = await centre(1, 2);
+  await r.drag({ x: x - 8, y: y + 6 }, { x: x + 8, y: y - 6 }, 4, 350);
   await pull("5.4", "6.4");
-  await r.moveTo(page.getByRole("button", { name: "Save", exact: true }));
+  await r.moveTo(page.getByRole("button", { name: "Export drawer" }));
   await r.shot(1600);
   r.save("plan");
 });
@@ -122,6 +124,8 @@ test("elements", async ({ page }) => {
   await r.click(page.getByRole("button", { name: "Add a wall", includeHidden: true }), 700);
   await r.type(page.locator("#element-length"), "60", 500);
   await r.type(page.locator("#element-turn"), "60", 700);
+  // The drawing may have been scrolled away.
+  await r.moveTo(page.locator(".mark.chosen .ink"));
   const wall = await page.locator(".mark.chosen .ink").boundingBox();
   if (!wall) throw new Error("no wall to drag");
   const at = { x: wall.x + wall.width / 2, y: wall.y + wall.height / 2 };
@@ -140,9 +144,37 @@ test("baseplate", async ({ page }) => {
   await r.click(cell("Cell 4, row 3"));
   await r.click(cell("Cell 4, row 2"));
   await r.click(cell("Cell 1, row 1"), 1200);
-  await r.click(page.getByRole("button", { name: "Drawer cabinet" }), 900);
   await r.turn(130, 30, 12, 1500);
   r.save("baseplate");
+});
+
+test("floors", async ({ page }) => {
+  const r = await open(page, "kind=walls&width=5&depth=4&heightUnits=5&wallsTurned=v2.0 v2.1");
+  const box = (name: string) => page.getByRole("checkbox", { name });
+  await r.start();
+  await r.choose(field(page, "wallStands"), "Walls", 1200);
+  await r.click(box("Wall behind row 2, piece 3"), 450);
+  await r.click(box("Wall behind row 2, piece 4"), 900);
+  await r.choose(field(page, "floorStyle"), "Tiles with feet", 1200);
+  await r.choose(field(page, "floorPattern"), "Honeycomb", 1000);
+  await r.turn(110, 40, 12, 900);
+  await r.click(page.getByRole("radio", { name: "Laid out" }), 1800);
+  r.save("floors");
+});
+
+test("cabinet", async ({ page }) => {
+  const r = await open(page, "kind=cabinet&width=3&depth=2&drawers=3&drawerUnits=3");
+  await r.start();
+  await r.click(field(page, "drawerGrid"), 700);
+  await r.click(more(page, "columns"), 300);
+  await r.click(more(page, "columns"), 500);
+  await r.click(field(page, "scoop"), 700);
+  await r.click(page.getByRole("button", { name: "Add a text", includeHidden: true }), 400);
+  await r.type(page.locator("#mark-text"), "Bolts;Nuts;Lost", 900);
+  await r.choose(field(page, "handle"), "On the right", 900);
+  await r.choose(field(page, "cabinetPattern"), "Honeycomb", 900);
+  await r.turn(110, 30, 14, 1800);
+  r.save("cabinet");
 });
 
 test("cutlery", async ({ page }) => {

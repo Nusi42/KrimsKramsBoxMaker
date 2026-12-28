@@ -89,7 +89,7 @@ and you can see what is inside.
 
 ### Plan the whole drawer
 
-Type in what your drawer measures and pull bins open on the grid. **Save** puts
+Type in what your drawer measures and pull bins open on the grid. **Export** puts
 every bin and the baseplate into one file, each counted.
 
 <img src="docs/media/plan.gif" alt="Bins of different sizes are pulled open on the grid of a drawer until it is full; the list of things to print grows beside it." width="100%">
@@ -100,12 +100,32 @@ No whole bin needed? Click the walls you want. The page works out the L, T,
 cross, straight and end joints, and how many of each. The joints click into a
 baseplate, the walls slide in from above, and next year you rearrange them.
 
+Or give the walls feet of their own: they click into the baseplate by
+themselves, caps hold their tops together, and floors fill the cells between.
+
+<img src="docs/media/floors.gif" alt="Walls get feet of their own with caps on their corners; floors with a honeycomb pattern fill the cells between, and all parts are laid out for printing." width="100%">
+
+<img src="docs/media/walls.gif" alt="Walls are clicked into a drawing of a grid; the joints and walls to print change along with it, then every wall gets a honeycomb pattern." width="100%">
+
+### Your drawer is 11.3 cm wide
+
+Of course it is. Give the bin any size, say where it meets the grid, and put
+walls, ledges and scoops where you want them, crooked ones too.
+
+<img src="docs/media/elements.gif" alt="A bin gets a width in millimetres and its feet are aligned to a corner; then a ledge and a turned wall are put in and moved with the mouse." width="100%">
+
 ### Baseplates in the shape of your problem
 
-A post in the corner? Click the cells away. No drawer at all? There is a
-cabinet for that, and its drawers take bins.
+A post in the corner? Click the cells away.
 
-<img src="docs/media/baseplate.gif" alt="Cells are clicked out of a baseplate's corners; then a cabinet with three drawers is shown and turned." width="100%">
+<img src="docs/media/baseplate.gif" alt="Cells are clicked out of a baseplate's corners, and the plate is turned around." width="100%">
+
+### No drawer? Print some
+
+A cabinet's drawers take bins, or have compartments, labels and scoops of
+their own. `Bolts;Nuts;Lost` puts one word on each.
+
+<img src="docs/media/cabinet.gif" alt="The drawers of a cabinet get three compartments with scoops and a word each on the front; the cabinet's sides get a honeycomb pattern." width="100%">
 
 ## What it makes
 
@@ -121,17 +141,26 @@ cabinet for that, and its drawers take bins.
   - patterns in walls and floors
   - holes for magnets and screws, a thumbscrew thread, half and quarter feet
   - hollow feet that save filament, risers, and flat, stackable or sliding lids
-- **Bin walls**: single walls and the joints that hold them on a baseplate, plus
-  spare ones, in full and half units
+- **Bin walls**: single walls and the joints that hold them on a baseplate, or
+  walls with feet, caps and floors, plus spare ones, in full and half units
 - **Baseplates**, light or solid, with magnets or screws, in any shape, fitted
   to your drawer and split into pieces that fit your printer, with an outside
   edge as strong as you like, a rim, and a rounded underside for drawers whose
   floor curves up into the sides
-- **Drawer cabinets** whose drawers take bins
-- **Drawer plans** that save everything there is to print at once
+- **Drawer cabinets** whose drawers take bins, or have an inside like a bin:
+  compartments, scoops, labels, patterns, texts and pictures, one word for each
+  drawer; the cabinet itself has patterns and texts, too
+- **Drawer plans** that save everything there is to print at once, with the
+  settings of each bin beside the plan
 
-Save as **3MF** or **STL** for the slicer, **STEP** for CAD programs, or
-**OBJ**. **Keep…** saves a design as a file to open again.
+The page speaks 23 languages: English, العربية, বাংলা, Čeština, Deutsch, Español,
+Français, हिन्दी, Bahasa Indonesia, Italiano, 日本語, 한국어, Nederlands, Polski,
+Português, Русский, Svenska, Türkçe, Українська, اردو, Tiếng Việt, 简体中文 and
+繁體中文. It starts in your browser's; the globe changes it. The translations were
+made by a machine, so corrections are welcome: they are in `app/lang/`.
+
+Export as **3MF** or **STL** for the slicer, **STEP** for CAD programs, or
+**OBJ**. **Save design file…** keeps a design to go on with later.
 
 ## Getting started
 
