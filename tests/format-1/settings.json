@@ -1,0 +1,1252 @@
+{
+  "kinds": ["bin", "walls", "baseplate", "cabinet"],
+  "design": {
+    "width": {
+      "type": "number",
+      "default": 2,
+      "min": 0.5,
+      "max": 20,
+      "step": 0.5
+    },
+    "depth": {
+      "type": "number",
+      "default": 2,
+      "min": 0.5,
+      "max": 20,
+      "step": 0.5
+    },
+    "customSize": {
+      "type": "bool",
+      "default": false
+    },
+    "outsideWidth": {
+      "type": "number",
+      "default": 100,
+      "min": 20,
+      "max": 840,
+      "step": 1
+    },
+    "outsideDepth": {
+      "type": "number",
+      "default": 100,
+      "min": 20,
+      "max": 840,
+      "step": 1
+    },
+    "alignment": {
+      "type": "choice",
+      "default": "front-left",
+      "options": [
+        "back-left",
+        "back",
+        "back-right",
+        "left",
+        "center",
+        "right",
+        "front-left",
+        "front",
+        "front-right"
+      ]
+    },
+    "restFeet": {
+      "type": "bool",
+      "default": false
+    },
+    "halfAt": {
+      "type": "choice",
+      "default": "end",
+      "options": ["end", "start"]
+    },
+    "heightMode": {
+      "type": "choice",
+      "default": "units",
+      "options": ["units", "body", "total", "inside"]
+    },
+    "heightUnits": {
+      "type": "number",
+      "default": 6,
+      "min": 1,
+      "max": 40,
+      "step": 1
+    },
+    "height": {
+      "type": "number",
+      "default": 42,
+      "min": 5,
+      "max": 400,
+      "step": 1
+    },
+    "heightSnap": {
+      "type": "bool",
+      "default": false
+    },
+    "lip": {
+      "type": "choice",
+      "default": "standard",
+      "options": ["standard", "slim", "none"]
+    },
+    "wallStands": {
+      "type": "choice",
+      "default": "joints",
+      "options": ["joints", "rim", "feet"]
+    },
+    "wallsAt": {
+      "type": "choice",
+      "default": "middle",
+      "options": ["middle", "lines"]
+    },
+    "rimAround": {
+      "type": "bool",
+      "default": true
+    },
+    "rimPlay": {
+      "type": "number",
+      "default": 0.05,
+      "min": -0.3,
+      "max": 0.5,
+      "step": 0.05
+    },
+    "wallFeet": {
+      "type": "choice",
+      "default": "1",
+      "options": ["1", "2"]
+    },
+    "wallStart": {
+      "type": "choice",
+      "default": "outer",
+      "options": ["outer", "all", "none"]
+    },
+    "wallsTurned": {
+      "type": "set",
+      "default": []
+    },
+    "floorStyle": {
+      "type": "choice",
+      "default": "none",
+      "options": ["none", "tiles", "flat"]
+    },
+    "floorsOut": {
+      "type": "set",
+      "default": []
+    },
+    "floorLargest": {
+      "type": "number",
+      "default": 4,
+      "min": 0.5,
+      "max": 20,
+      "step": 0.5
+    },
+    "wallFloor": {
+      "type": "number",
+      "default": 1.2,
+      "min": 0.4,
+      "max": 10,
+      "step": 0.1
+    },
+    "panel": {
+      "type": "number",
+      "default": 1.6,
+      "min": 0.8,
+      "max": 4,
+      "step": 0.1
+    },
+    "wallPlay": {
+      "type": "number",
+      "default": 0.15,
+      "min": 0,
+      "max": 0.5,
+      "step": 0.05
+    },
+    "wallLongest": {
+      "type": "number",
+      "default": 4,
+      "min": 0.5,
+      "max": 20,
+      "step": 0.5
+    },
+    "eachOnce": {
+      "type": "bool",
+      "default": false
+    },
+    "spareEnd": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 50,
+      "step": 1
+    },
+    "spareStraight": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 50,
+      "step": 1
+    },
+    "spareL": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 50,
+      "step": 1
+    },
+    "spareT": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 50,
+      "step": 1
+    },
+    "spareCross": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 50,
+      "step": 1
+    },
+    "spareWalls": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 50,
+      "step": 1
+    },
+    "spareWallLength": {
+      "type": "number",
+      "default": 1,
+      "min": 0.5,
+      "max": 20,
+      "step": 0.5
+    },
+    "drawers": {
+      "type": "number",
+      "default": 3,
+      "min": 1,
+      "max": 12,
+      "step": 1
+    },
+    "drawerUnits": {
+      "type": "number",
+      "default": 3,
+      "min": 1,
+      "max": 20,
+      "step": 1
+    },
+    "cabinetTop": {
+      "type": "bool",
+      "default": true
+    },
+    "cabinetWall": {
+      "type": "number",
+      "default": 2,
+      "min": 1.2,
+      "max": 8,
+      "step": 0.1
+    },
+    "drawerWall": {
+      "type": "number",
+      "default": 1.6,
+      "min": 0.8,
+      "max": 6,
+      "step": 0.1
+    },
+    "drawerClearance": {
+      "type": "number",
+      "default": 0.4,
+      "min": 0.1,
+      "max": 2,
+      "step": 0.05
+    },
+    "drawerFloor": {
+      "type": "number",
+      "default": 1.2,
+      "min": 0.6,
+      "max": 10,
+      "step": 0.1
+    },
+    "handle": {
+      "type": "choice",
+      "default": "center",
+      "options": ["center", "left", "right", "none"]
+    },
+    "cabinetPattern": {
+      "type": "choice",
+      "default": "none",
+      "options": [
+        "none",
+        "honeycomb",
+        "squares",
+        "diamonds",
+        "circles",
+        "triangles",
+        "bricks",
+        "slats",
+        "star",
+        "voronoi"
+      ]
+    },
+    "drawerGrid": {
+      "type": "bool",
+      "default": true
+    },
+    "interior": {
+      "type": "choice",
+      "default": "compartments",
+      "options": ["compartments", "holes", "solid"]
+    },
+    "columns": {
+      "type": "number",
+      "default": 1,
+      "min": 1,
+      "max": 20,
+      "step": 1
+    },
+    "rows": {
+      "type": "number",
+      "default": 1,
+      "min": 1,
+      "max": 20,
+      "step": 1
+    },
+    "columnsAt": {
+      "type": "lengths",
+      "default": []
+    },
+    "rowsAt": {
+      "type": "lengths",
+      "default": []
+    },
+    "openWalls": {
+      "type": "set",
+      "default": []
+    },
+    "dividerThickness": {
+      "type": "number",
+      "default": 1.2,
+      "min": 0.4,
+      "max": 10,
+      "step": 0.1
+    },
+    "dividerDrop": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 200,
+      "step": 1
+    },
+    "scoop": {
+      "type": "bool",
+      "default": false
+    },
+    "scoopRadius": {
+      "type": "number",
+      "default": 15,
+      "min": 2,
+      "max": 100,
+      "step": 1
+    },
+    "insertSlots": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 30,
+      "step": 1
+    },
+    "insertThickness": {
+      "type": "number",
+      "default": 1.6,
+      "min": 0.8,
+      "max": 5,
+      "step": 0.1
+    },
+    "insertCount": {
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 30,
+      "step": 1
+    },
+    "holeShape": {
+      "type": "choice",
+      "default": "circle",
+      "options": ["circle", "hexagon", "rectangle"]
+    },
+    "holeSize": {
+      "type": "number",
+      "default": 14.5,
+      "min": 1,
+      "max": 200,
+      "step": 0.1
+    },
+    "holeLength": {
+      "type": "number",
+      "default": 14.5,
+      "min": 1,
+      "max": 400,
+      "step": 0.1
+    },
+    "holeClearance": {
+      "type": "number",
+      "default": 0.4,
+      "min": 0,
+      "max": 3,
+      "step": 0.1
+    },
+    "holeDepth": {
+      "type": "number",
+      "default": 25,
+      "min": 1,
+      "max": 300,
+      "step": 1
+    },
+    "holeSpacing": {
+      "type": "number",
+      "default": 2,
+      "min": 0.4,
+      "max": 50,
+      "step": 0.1
+    },
+    "holeColumns": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 60,
+      "step": 1
+    },
+    "holeRows": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 60,
+      "step": 1
+    },
+    "holeChamfer": {
+      "type": "number",
+      "default": 0.5,
+      "min": 0,
+      "max": 5,
+      "step": 0.1
+    },
+    "fillDrop": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 300,
+      "step": 1
+    },
+    "cutterX": {
+      "type": "number",
+      "default": 0,
+      "min": -500,
+      "max": 500,
+      "step": 1
+    },
+    "cutterY": {
+      "type": "number",
+      "default": 0,
+      "min": -500,
+      "max": 500,
+      "step": 1
+    },
+    "cutterSink": {
+      "type": "number",
+      "default": 10,
+      "min": 0,
+      "max": 300,
+      "step": 1
+    },
+    "cutterTurn": {
+      "type": "number",
+      "default": 0,
+      "min": -180,
+      "max": 180,
+      "step": 15
+    },
+    "cutterScale": {
+      "type": "number",
+      "default": 101,
+      "min": 1,
+      "max": 2540,
+      "step": 1
+    },
+    "elements": {
+      "type": "elements",
+      "default": []
+    },
+    "label": {
+      "type": "choice",
+      "default": "none",
+      "options": ["none", "full", "left", "center", "right"]
+    },
+    "labelRows": {
+      "type": "choice",
+      "default": "all",
+      "options": ["all", "back"]
+    },
+    "labelDepth": {
+      "type": "number",
+      "default": 12,
+      "min": 4,
+      "max": 40,
+      "step": 1
+    },
+    "labelWidth": {
+      "type": "number",
+      "default": 36,
+      "min": 5,
+      "max": 400,
+      "step": 1
+    },
+    "labelText": {
+      "type": "text",
+      "default": "",
+      "max": 600
+    },
+    "labelFont": {
+      "type": "choice",
+      "default": "strokes",
+      "options": ["strokes", "rounded", "sans", "narrow", "slab", "hand", "stencil"]
+    },
+    "labelStyle": {
+      "type": "choice",
+      "default": "engraved",
+      "options": ["engraved", "raised", "part"]
+    },
+    "marks": {
+      "type": "marks",
+      "default": []
+    },
+    "filaments": {
+      "type": "colours",
+      "default": []
+    },
+    "wall": {
+      "type": "number",
+      "default": 0.95,
+      "min": 0.4,
+      "max": 5,
+      "step": 0.05
+    },
+    "wallPattern": {
+      "type": "choice",
+      "default": "none",
+      "options": [
+        "none",
+        "honeycomb",
+        "squares",
+        "diamonds",
+        "circles",
+        "triangles",
+        "bricks",
+        "slats",
+        "star",
+        "voronoi"
+      ]
+    },
+    "patternFront": {
+      "type": "bool",
+      "default": true
+    },
+    "patternBack": {
+      "type": "bool",
+      "default": true
+    },
+    "patternLeft": {
+      "type": "bool",
+      "default": true
+    },
+    "patternRight": {
+      "type": "bool",
+      "default": true
+    },
+    "patternDividers": {
+      "type": "bool",
+      "default": false
+    },
+    "patternCell": {
+      "type": "number",
+      "default": 8,
+      "min": 2,
+      "max": 60,
+      "step": 0.5
+    },
+    "patternRib": {
+      "type": "number",
+      "default": 1.6,
+      "min": 0.4,
+      "max": 20,
+      "step": 0.1
+    },
+    "patternBorder": {
+      "type": "number",
+      "default": 2,
+      "min": 0,
+      "max": 50,
+      "step": 0.5
+    },
+    "patternCrop": {
+      "type": "bool",
+      "default": false
+    },
+    "patternDepth": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 5,
+      "step": 0.1
+    },
+    "cutFront": {
+      "type": "bool",
+      "default": false
+    },
+    "cutBack": {
+      "type": "bool",
+      "default": false
+    },
+    "cutLeft": {
+      "type": "bool",
+      "default": false
+    },
+    "cutRight": {
+      "type": "bool",
+      "default": false
+    },
+    "cutDividers": {
+      "type": "bool",
+      "default": false
+    },
+    "cutWidth": {
+      "type": "number",
+      "default": 60,
+      "min": 10,
+      "max": 100,
+      "step": 5
+    },
+    "cutDepth": {
+      "type": "number",
+      "default": 60,
+      "min": 5,
+      "max": 100,
+      "step": 5
+    },
+    "base": {
+      "type": "choice",
+      "default": "standard",
+      "options": ["standard", "lite", "flat", "riser"]
+    },
+    "feet": {
+      "type": "choice",
+      "default": "1",
+      "options": ["1", "2", "4"]
+    },
+    "floor": {
+      "type": "number",
+      "default": 2.25,
+      "min": 0.4,
+      "max": 20,
+      "step": 0.05
+    },
+    "floorEdge": {
+      "type": "number",
+      "default": 2.8,
+      "min": 0,
+      "max": 20,
+      "step": 0.1
+    },
+    "floorPattern": {
+      "type": "choice",
+      "default": "none",
+      "options": [
+        "none",
+        "honeycomb",
+        "squares",
+        "diamonds",
+        "circles",
+        "triangles",
+        "bricks",
+        "slats",
+        "star",
+        "voronoi"
+      ]
+    },
+    "magnets": {
+      "type": "choice",
+      "default": "none",
+      "options": ["none", "glue", "press", "enclosed", "side"]
+    },
+    "screws": {
+      "type": "bool",
+      "default": false
+    },
+    "magnetDiameter": {
+      "type": "number",
+      "default": 6.5,
+      "min": 2,
+      "max": 12,
+      "step": 0.05
+    },
+    "magnetDepth": {
+      "type": "number",
+      "default": 2.4,
+      "min": 0.5,
+      "max": 6,
+      "step": 0.1
+    },
+    "screwDiameter": {
+      "type": "number",
+      "default": 3,
+      "min": 1,
+      "max": 6,
+      "step": 0.1
+    },
+    "screwDepth": {
+      "type": "number",
+      "default": 6,
+      "min": 2,
+      "max": 20,
+      "step": 0.5
+    },
+    "holesAtCornersOnly": {
+      "type": "bool",
+      "default": true
+    },
+    "bridging": {
+      "type": "bool",
+      "default": true
+    },
+    "magnetRelease": {
+      "type": "bool",
+      "default": false
+    },
+    "thumbscrew": {
+      "type": "bool",
+      "default": false
+    },
+    "ears": {
+      "type": "bool",
+      "default": false
+    },
+    "lid": {
+      "type": "choice",
+      "default": "none",
+      "options": ["none", "flat", "stackable", "sliding"]
+    },
+    "lidThickness": {
+      "type": "number",
+      "default": 2,
+      "min": 1.6,
+      "max": 6,
+      "step": 0.1
+    },
+    "lidClearance": {
+      "type": "number",
+      "default": 0.2,
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    "fitDrawer": {
+      "type": "bool",
+      "default": false
+    },
+    "drawerWidth": {
+      "type": "number",
+      "default": 300,
+      "min": 21,
+      "max": 2000,
+      "step": 1
+    },
+    "drawerDepth": {
+      "type": "number",
+      "default": 400,
+      "min": 21,
+      "max": 2000,
+      "step": 1
+    },
+    "drawerHalf": {
+      "type": "bool",
+      "default": false
+    },
+    "borderX": {
+      "type": "choice",
+      "default": "center",
+      "options": ["center", "start", "end"]
+    },
+    "borderY": {
+      "type": "choice",
+      "default": "center",
+      "options": ["center", "start", "end"]
+    },
+    "plateGrid": {
+      "type": "choice",
+      "default": "1",
+      "options": ["1", "2"]
+    },
+    "plateCells": {
+      "type": "set",
+      "default": []
+    },
+    "plateStyle": {
+      "type": "choice",
+      "default": "frame",
+      "options": ["frame", "solid", "skeleton", "weighted"]
+    },
+    "plateFloor": {
+      "type": "number",
+      "default": 1.2,
+      "min": 0.4,
+      "max": 20,
+      "step": 0.1
+    },
+    "edge": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 100,
+      "step": 0.5
+    },
+    "edgeEach": {
+      "type": "bool",
+      "default": false
+    },
+    "edgeFront": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 100,
+      "step": 0.5
+    },
+    "edgeBack": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 100,
+      "step": 0.5
+    },
+    "edgeLeft": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 100,
+      "step": 0.5
+    },
+    "edgeRight": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 100,
+      "step": 0.5
+    },
+    "edgeHeight": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 100,
+      "step": 0.5
+    },
+    "edgeCorner": {
+      "type": "number",
+      "default": 4,
+      "min": 0,
+      "max": 100,
+      "step": 0.5
+    },
+    "coveRadius": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 50,
+      "step": 0.5
+    },
+    "plateMagnets": {
+      "type": "bool",
+      "default": false
+    },
+    "mountHoles": {
+      "type": "choice",
+      "default": "none",
+      "options": ["none", "plain", "countersunk", "counterbore"]
+    },
+    "mountDiameter": {
+      "type": "number",
+      "default": 3.4,
+      "min": 1.5,
+      "max": 6,
+      "step": 0.1
+    },
+    "split": {
+      "type": "bool",
+      "default": true
+    },
+    "bedWidth": {
+      "type": "number",
+      "default": 250,
+      "min": 60,
+      "max": 1000,
+      "step": 1
+    },
+    "bedDepth": {
+      "type": "number",
+      "default": 250,
+      "min": 60,
+      "max": 1000,
+      "step": 1
+    },
+    "joints": {
+      "type": "bool",
+      "default": true
+    },
+    "jointClearance": {
+      "type": "number",
+      "default": 0.1,
+      "min": 0,
+      "max": 0.5,
+      "step": 0.05
+    },
+    "pitch": {
+      "type": "number",
+      "default": 42,
+      "min": 20,
+      "max": 100,
+      "step": 1
+    },
+    "unitHeight": {
+      "type": "number",
+      "default": 7,
+      "min": 2,
+      "max": 50,
+      "step": 1
+    }
+  },
+  "mark": {
+    "kind": {
+      "type": "choice",
+      "default": "text",
+      "options": ["text", "picture"]
+    },
+    "text": {
+      "type": "text",
+      "default": "",
+      "max": 600
+    },
+    "picture": {
+      "type": "picture",
+      "default": ""
+    },
+    "on": {
+      "type": "choice",
+      "default": "floor",
+      "options": [
+        "floor",
+        "ledge",
+        "front",
+        "back",
+        "left",
+        "right",
+        "cabinet-left",
+        "cabinet-right",
+        "cabinet-top"
+      ]
+    },
+    "cell": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 999,
+      "step": 1
+    },
+    "size": {
+      "type": "number",
+      "default": 15,
+      "min": 1,
+      "max": 400,
+      "step": 1
+    },
+    "x": {
+      "type": "number",
+      "default": 0,
+      "min": -1000,
+      "max": 1000,
+      "step": 1
+    },
+    "y": {
+      "type": "number",
+      "default": 0,
+      "min": -1000,
+      "max": 1000,
+      "step": 1
+    },
+    "turn": {
+      "type": "number",
+      "default": 0,
+      "min": -360,
+      "max": 360,
+      "step": 15
+    },
+    "lengthwise": {
+      "type": "bool",
+      "default": true
+    },
+    "font": {
+      "type": "choice",
+      "default": "strokes",
+      "options": ["strokes", "rounded", "sans", "narrow", "slab", "hand", "stencil"]
+    },
+    "style": {
+      "type": "choice",
+      "default": "engraved",
+      "options": ["engraved", "raised", "part", "inlay"]
+    },
+    "colour": {
+      "type": "colour",
+      "default": ""
+    },
+    "deep": {
+      "type": "number",
+      "default": 0.4,
+      "min": 0.1,
+      "max": 5,
+      "step": 0.1
+    },
+    "grow": {
+      "type": "number",
+      "default": 0,
+      "min": -2,
+      "max": 3,
+      "step": 0.05
+    },
+    "outline": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 5,
+      "step": 0.1
+    },
+    "mirror": {
+      "type": "bool",
+      "default": false
+    },
+    "convert": {
+      "type": "choice",
+      "default": "shape",
+      "options": ["shape", "edges", "dots", "steps", "colours"]
+    },
+    "colourFrom": {
+      "type": "choice",
+      "default": "filaments",
+      "options": ["filaments", "picture"]
+    },
+    "colours": {
+      "type": "number",
+      "default": 4,
+      "min": 1,
+      "max": 16,
+      "step": 1
+    },
+    "background": {
+      "type": "bool",
+      "default": true
+    },
+    "channel": {
+      "type": "choice",
+      "default": "brightness",
+      "options": ["brightness", "red", "green", "blue", "colour", "opacity"]
+    },
+    "invert": {
+      "type": "bool",
+      "default": false
+    },
+    "brightness": {
+      "type": "number",
+      "default": 0,
+      "min": -100,
+      "max": 100,
+      "step": 5
+    },
+    "contrast": {
+      "type": "number",
+      "default": 0,
+      "min": -100,
+      "max": 100,
+      "step": 5
+    },
+    "autoThreshold": {
+      "type": "bool",
+      "default": true
+    },
+    "threshold": {
+      "type": "number",
+      "default": 50,
+      "min": 1,
+      "max": 99,
+      "step": 1
+    },
+    "steps": {
+      "type": "number",
+      "default": 4,
+      "min": 2,
+      "max": 8,
+      "step": 1
+    },
+    "dots": {
+      "type": "number",
+      "default": 32,
+      "min": 4,
+      "max": 80,
+      "step": 1
+    },
+    "dotShape": {
+      "type": "choice",
+      "default": "round",
+      "options": ["round", "square", "lines"]
+    },
+    "blur": {
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 20,
+      "step": 0.5
+    },
+    "detail": {
+      "type": "number",
+      "default": 300,
+      "min": 20,
+      "max": 800,
+      "step": 20
+    },
+    "simplify": {
+      "type": "number",
+      "default": 0.3,
+      "min": 0,
+      "max": 10,
+      "step": 0.1
+    },
+    "speck": {
+      "type": "number",
+      "default": 3,
+      "min": 0,
+      "max": 100,
+      "step": 1
+    },
+    "fillHoles": {
+      "type": "bool",
+      "default": false
+    },
+    "trim": {
+      "type": "bool",
+      "default": true
+    },
+    "cropLeft": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 95,
+      "step": 1
+    },
+    "cropRight": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 95,
+      "step": 1
+    },
+    "cropTop": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 95,
+      "step": 1
+    },
+    "cropBottom": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 95,
+      "step": 1
+    }
+  },
+  "element": {
+    "is": {
+      "type": "choice",
+      "default": "wall",
+      "options": ["wall", "ledge", "scoop"]
+    },
+    "align": {
+      "type": "choice",
+      "default": "center",
+      "options": [
+        "back-left",
+        "back",
+        "back-right",
+        "left",
+        "center",
+        "right",
+        "front-left",
+        "front",
+        "front-right"
+      ]
+    },
+    "x": {
+      "type": "number",
+      "default": 0,
+      "min": -1000,
+      "max": 1000,
+      "step": 1
+    },
+    "y": {
+      "type": "number",
+      "default": 0,
+      "min": -1000,
+      "max": 1000,
+      "step": 1
+    },
+    "turn": {
+      "type": "number",
+      "default": 0,
+      "min": -180,
+      "max": 180,
+      "step": 15
+    },
+    "length": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 1000,
+      "step": 1
+    },
+    "thick": {
+      "type": "number",
+      "default": 1.2,
+      "min": 0.4,
+      "max": 50,
+      "step": 0.1
+    },
+    "deep": {
+      "type": "number",
+      "default": 12,
+      "min": 2,
+      "max": 200,
+      "step": 1
+    },
+    "radius": {
+      "type": "number",
+      "default": 15,
+      "min": 2,
+      "max": 200,
+      "step": 1
+    },
+    "drop": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 300,
+      "step": 1
+    }
+  },
+  "plan": {
+    "width": 336,
+    "depth": 252,
+    "cove": 0,
+    "half": false,
+    "items": []
+  }
+}

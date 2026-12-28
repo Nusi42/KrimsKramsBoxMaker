@@ -1,6 +1,7 @@
 // Walls, ledges and scoops put into a bin by hand: what each can be set to, in
 // a table like the design's own (engine/fields.ts), and where it then stands.
 import { ANCHORS, sideOfAnchor, table, type ValueOf } from "./fields.ts";
+import type { Region } from "./regions.ts";
 import { OVER, type Box2, type Manifold, type Shapes, type Vec2 } from "./shapes.ts";
 
 const PLACE = { group: "Place", kinds: ["bin"] as const };
@@ -128,6 +129,9 @@ const WHEN: Partial<Record<ElementKey, Element["is"][]>> = {
 export const elementApplies = (key: ElementKey, e: Element): boolean =>
   WHEN[key]?.includes(e.is) ?? true;
 
+/** The top plate of a ledge. */
+const LEDGE = 1;
+
 /** How far it reaches across its length. */
 const depthOf = (e: Element): number => ({ wall: e.thick, ledge: e.deep, scoop: e.radius })[e.is];
 
@@ -163,8 +167,46 @@ export function standing(e: Element, room: Box2): Standing {
   };
 }
 
-/** The top plate of a ledge. */
-const LEDGE = 1;
+/** The box around an element, as far as the room goes. */
+export function elementRegion(
+  e: Element,
+  room: Box2,
+  floor: number,
+  top: number,
+  name: string,
+): Region {
+  const p = standing(e, room);
+  const a = (p.turn * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(a), Math.sin(a)];
+  // Along its length from its middle to where it leaves the room.
+  const reach = (way: 1 | -1) => {
+    const to = (at: number, step: number, low: number, high: number) =>
+      Math.abs(step) < 1e-9 ? Infinity : ((step > 0 ? high : low) - at) / step;
+    const free = Math.min(
+      to(p.x, way * cos, room.x0, room.x1),
+      to(p.y, way * sin, room.y0, room.y1),
+    );
+    return way * Math.min(p.length / 2, Math.max(0, free));
+  };
+  const [from, end] = [reach(-1), reach(1)];
+  const high = Math.max(floor + 0.5, top - e.drop);
+  const [z0, z1] = {
+    wall: [floor, high],
+    ledge: [high - LEDGE - p.deep, high],
+    scoop: [floor, floor + Math.min(e.radius, top - floor)],
+  }[e.is] as [number, number];
+  const [long, deep] = [(end - from) / 2 + 0.05, p.deep / 2 + 0.05];
+  const middle = (from + end) / 2;
+  return {
+    name,
+    middle: [p.x + middle * cos, p.y + middle * sin, (z0 + z1) / 2],
+    half: [
+      [long * cos, long * sin, 0],
+      [-deep * sin, deep * cos, 0],
+      [0, 0, (z1 - z0) / 2 + 0.05],
+    ],
+  };
+}
 
 /** The element as a solid that reaches into whatever it touches. */
 export function elementSolid(

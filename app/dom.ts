@@ -59,10 +59,18 @@ export function toggles(
   label: string,
   on: boolean,
   flip: () => void,
+  /** Its name in the design. */
+  piece: string,
 ): SVGElement {
   dress(
     shape,
-    { role: "checkbox", tabindex: 0, "aria-label": label, "aria-checked": String(on) },
+    {
+      role: "checkbox",
+      tabindex: 0,
+      "aria-label": label,
+      "aria-checked": String(on),
+      "data-piece": piece,
+    },
     [],
   );
   shape.addEventListener("click", flip);

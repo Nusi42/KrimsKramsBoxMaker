@@ -1,0 +1,15 @@
+{
+  "program": "KrimsKramsBoxMaker",
+  "format": 1,
+  "version": "1.0.0",
+  "design": {
+    "kind": "baseplate",
+    "width": 5,
+    "depth": 4,
+    "plateGrid": "2",
+    "plateCells": ["0.0", "4.3"],
+    "plateStyle": "weighted",
+    "edge": 6,
+    "edgeCorner": 8
+  }
+}

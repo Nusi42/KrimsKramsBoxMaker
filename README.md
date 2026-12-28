@@ -91,7 +91,7 @@ and you can see what is inside.
 
 Type in what your drawer measures and pull bins open on the grid. **Export** puts
 every bin and the baseplate into one file, each counted. One click shows the
-whole drawer in 3D.
+whole drawer in 3D, and a click on a bin there opens its settings.
 
 <img src="docs/media/plan.gif" alt="Bins of different sizes are pulled open on the grid of a drawer until it is full; the list of things to print grows beside it." width="100%">
 
@@ -152,17 +152,22 @@ their own. `Bolts;Nuts;Lost` puts one word on each.
 - **Drawer cabinets** whose drawers take bins, or have an inside like a bin:
   compartments, scoops, labels, patterns, texts and pictures, one word for each
   drawer; the cabinet itself has patterns and texts, too
+- **A 3D view to click in**: what the pointer is on lights up, and a click opens
+  its settings. Lines beside the model say how large it is, in mm or inches
 - **Drawer plans** that save everything there is to print at once, with the
   settings of each bin beside the plan
 
 The page speaks 23 languages: English, العربية, বাংলা, Čeština, Deutsch, Español,
 Français, हिन्दी, Bahasa Indonesia, Italiano, 日本語, 한국어, Nederlands, Polski,
 Português, Русский, Svenska, Türkçe, Українська, اردو, Tiếng Việt, 简体中文 and
-繁體中文. It starts in your browser's; the globe changes it. The translations were
+繁體中文. It starts in your browser's; the “…” menu changes it. The translations were
 made by a machine, so corrections are welcome: they are in `app/lang/`.
 
 Export as **3MF** or **STL** for the slicer, **STEP** for CAD programs, or
-**OBJ**. **Save** keeps a design to go on with later.
+**OBJ**. **Save** keeps a design to go on with later, in a
+small file that later versions still read
+([docs/design-file.md](docs/design-file.md)). It holds your pictures, but not an
+STL model you cut out.
 
 ## Getting started
 

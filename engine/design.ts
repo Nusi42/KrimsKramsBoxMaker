@@ -6,6 +6,13 @@ import { FIELD_KEYS, KINDS, fieldOf, type Design, type Field, type FieldKey } fr
 
 export type { Design } from "./fields.ts";
 
+/**
+ * The number of the format that files, links and the stored work are written
+ * in. It goes up when what is already written would mean something else; a new
+ * setting alone does not raise it. See docs/design-file.md.
+ */
+export const FORMAT: number = 1;
+
 export const defaults: Design = Object.freeze({
   kind: "bin",
   ...Object.fromEntries(FIELD_KEYS.map((k) => [k, fieldOf(k).default])),
@@ -109,6 +116,47 @@ export function toDesign(raw: unknown): Design {
   } as Design;
 }
 
+/** Whether a value came through `accept` as it was; a link has its numbers as text. */
+const kept = (field: Field, raw: unknown, to: unknown): boolean =>
+  field.type === "number"
+    ? Math.abs(Number(raw) - Number(to)) < 1e-6
+    : JSON.stringify(raw) === JSON.stringify(to);
+
+function lostOf<K extends string>(
+  raw: unknown,
+  keys: readonly K[],
+  field: (key: K) => Field,
+): string[] {
+  return Object.entries(record(raw)).flatMap(([name, value]) => {
+    const key = keys.find((k) => k === name);
+    if (key === undefined) return [name.slice(0, 40)];
+    const f = field(key);
+    if (f.type !== "marks" && f.type !== "elements")
+      return kept(f, value, accept(f, value)) ? [] : [f.label];
+    if (!Array.isArray(value)) return [f.label];
+    const each =
+      f.type === "marks"
+        ? (one: unknown) => lostOf(one, MARK_KEYS, markField)
+        : (one: unknown) => lostOf(one, ELEMENT_KEYS, (k) => ELEMENT_FIELDS[k]);
+    return [...(value.length > MAX_MARKS ? [f.label] : []), ...value.flatMap(each)];
+  });
+}
+
+/**
+ * What `toDesign` cannot take over as it is: settings and choices this version
+ * does not know, by their key, and values out of their limits, by their label.
+ */
+export function lostIn(raw: unknown): string[] {
+  const { kind, ...rest } = record(raw);
+  const known = kind === undefined || KINDS.some((k) => k.value === kind);
+  return [
+    ...new Set([
+      ...(known ? [] : [(typeof kind === "string" ? kind : "kind").slice(0, 40)]),
+      ...lostOf(rest, FIELD_KEYS, fieldOf),
+    ]),
+  ];
+}
+
 /** Only what differs from the defaults: short links, and files that say what was chosen. */
 export function changes(d: Design): Record<string, unknown> {
   const out: Record<string, unknown> = { kind: d.kind };
@@ -138,17 +186,33 @@ export function toHash(d: Design): string {
   return q.toString();
 }
 
-/** The design of a link; undefined when the link holds none. */
-export function fromHash(hash: string): Design | undefined {
+/** The entries of a link, not checked yet; undefined when it holds no design. */
+function rawHash(hash: string): Record<string, unknown> | undefined {
   const q = new URLSearchParams(hash.replace(/^#/, ""));
   if (!q.has("kind")) return undefined;
-  const raw: Record<string, unknown> = { kind: q.get("kind") };
-  for (const key of FIELD_KEYS) {
-    const text = q.get(key);
-    if (text === null) continue;
-    raw[key] = fromText(key, text);
-  }
-  return toDesign(raw);
+  return Object.fromEntries(
+    [...q].map(([name, text]) => {
+      const key = FIELD_KEYS.find((k) => k === name);
+      return [name, key === undefined ? text : fromText(key, text)];
+    }),
+  );
+}
+
+/**
+ * The design of a link; undefined when the link holds none. A link without a
+ * `format` is of the first one; later ones have to name theirs. Throws, in
+ * words for the user, when a newer format wrote it.
+ */
+export function fromHash(hash: string): Design | undefined {
+  return openHash(hash)?.design;
+}
+/** The same with what is lost, see `lostIn`. */
+export function openHash(hash: string): { design: Design; lost: string[] } | undefined {
+  const raw = rawHash(hash);
+  if (!raw) return undefined;
+  const { format = "1", ...rest } = raw;
+  if (Number(format) > FORMAT) throw new Error("This link needs a newer version of this program.");
+  return { design: toDesign(rest), lost: lostIn(rest) };
 }
 
 function fromText(key: FieldKey, text: string): unknown {

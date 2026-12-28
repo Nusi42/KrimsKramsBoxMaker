@@ -12,6 +12,8 @@ import { messageOf } from "./message.ts";
 export interface Preview extends Built {
   /** For every part, the lines drawn over it. */
   edges: Float32Array[];
+  /** Of a drawer: which of its `Standing`s each part belongs to. */
+  owners?: number[];
 }
 
 export interface Job {
@@ -84,9 +86,10 @@ let known = new Map<string, Preview>();
 
 /** Everything of a drawer where it stands. Lids and loose dividers would only hide the inside. */
 async function drawer(all: Standing[], model: number, cutter?: Triangles): Promise<Preview> {
-  const out: Preview = { parts: [], edges: [], notes: [], marks: [], count: 0, volume: 0 };
+  const owners: number[] = [];
+  const out: Preview = { parts: [], edges: [], owners, notes: [], marks: [], count: 0, volume: 0 };
   const used: typeof known = new Map();
-  for (const { design, x, y, colour } of all) {
+  for (const [owner, { design, x, y, colour }] of all.entries()) {
     const key = `${model} ${JSON.stringify(design)}`;
     let one = used.get(key) ?? known.get(key);
     if (!one) {
@@ -112,11 +115,14 @@ async function drawer(all: Standing[], model: number, cutter?: Triangles): Promi
     body.forEach((p, i) => {
       out.parts.push({
         ...p,
+        // A click means the whole bin.
+        regions: [],
         positions: move(new Float32Array(p.positions)),
         min: corner(p.min),
         max: corner(p.max),
         ...(colour !== undefined && { colour }),
       });
+      owners.push(owner);
       out.edges.push(move(one.edges[i] ?? new Float32Array()));
     });
   }

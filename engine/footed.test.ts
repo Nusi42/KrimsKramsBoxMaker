@@ -34,7 +34,7 @@ const cases: [string, Partial<Design>, Partial<Design>][] = [
   ["here and there", inner, {}],
   ["thick, with a pattern", { ...inner, panel: 3, wallPattern: "honeycomb" }, {}],
   ["split", { width: 5, depth: 2, wallLongest: 2 }, {}],
-  ["on the half grid", { width: 2, depth: 2, wallFeet: "0.5" }, { plateGrid: "2" }],
+  ["on the half grid", { width: 2, depth: 2, wallFeet: "2" }, { plateGrid: "2" }],
   ["in a single cell", { width: 1, depth: 1 }, {}],
 ];
 

@@ -15,6 +15,7 @@ import { applies, type Design } from "./fields.ts";
 import type { Mark } from "./marks.ts";
 import type { Part } from "./parts.ts";
 import { openings } from "./patterns.ts";
+import { moveRegions } from "./regions.ts";
 import {
   centred,
   inset,
@@ -132,6 +133,7 @@ export function buildCabinet(
     // On its back: no shelf hangs in the air.
     solid: p.solid.rotate([-90, 0, 0]),
     home: p.solid,
+    ...(p.regions && { homeRegions: p.regions }),
   }));
 
   const plain = drawerDesign(d);
@@ -176,7 +178,12 @@ export function buildCabinet(
       ...one.parts.map((p, n): Part => {
         const loose = n > 0 && !p.inPlace;
         const name = `drawer-${i + 1}${n === 0 ? "" : `-${p.name}`}`;
-        const home = loose ? {} : { home: p.solid.translate([0, front - out, floor]) };
+        const home = loose
+          ? {}
+          : {
+              home: p.solid.translate([0, front - out, floor]),
+              homeRegions: moveRegions(p.regions, [0, front - out, floor]),
+            };
         return { ...p, name, ...home };
       }),
     );
@@ -266,7 +273,13 @@ function buildShell(
   }
   shell = s.cut(shell, cuts);
   if (decor.raised.length > 0) shell = shell.add(s.union(decor.raised));
-  return { parts: [{ name: "cabinet", solid: shell }, ...ownParts(s, decor)], decor };
+  return {
+    parts: [{ name: "cabinet", solid: shell }, ...ownParts(s, decor)].map((p) => ({
+      ...p,
+      regions: decor.regions,
+    })),
+    decor,
+  };
 }
 
 const HANDLE_SIDE = 6;

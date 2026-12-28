@@ -1,5 +1,5 @@
 // The drawer plan: a drawer's inside and the bins put into it. No page in here.
-import { defaults, record, toDesign, type Design } from "../engine/design.ts";
+import { changes, defaults, lostIn, record, toDesign, type Design } from "../engine/design.ts";
 import { reachOf, type Reach } from "../engine/base.ts";
 import { drawerUnits } from "../engine/baseplate.ts";
 import { FIELDS } from "../engine/fields.ts";
@@ -26,7 +26,30 @@ export interface Plan {
 }
 
 export const emptyPlan: Plan = { width: 336, depth: 252, cove: 0, half: false, items: [] };
-const MOST_ITEMS = 400;
+export const MOST_ITEMS = 400;
+
+/** The plan with only what was chosen for its bins. */
+export const planChanges = (p: Plan) => ({
+  ...p,
+  items: p.items.map((i) => ({ ...i, design: changes(i.design) })),
+});
+
+/** What `toPlan` cannot take over as it is, like `lostIn`. */
+export function lostInPlan(raw: unknown): string[] {
+  const { items, ...rest } = record(raw);
+  const plan = toPlan(raw);
+  const all = Array.isArray(items) ? items.map(record) : [];
+  const own = Object.entries(rest).flatMap(([key, value]) =>
+    key in plan && plan[key as keyof Plan] === value ? [] : [key.slice(0, 40)],
+  );
+  const bins = all.flatMap(({ x, y, design, ...more }, i) => {
+    const item = plan.items[i];
+    if (!item) return ["Bin"];
+    const placed = item.x === x && item.y === y ? [] : ["Place"];
+    return [...placed, ...Object.keys(more).map((k) => k.slice(0, 40)), ...lostIn(design)];
+  });
+  return [...new Set([...own, ...bins])];
+}
 
 export function toPlan(raw: unknown): Plan {
   const from = record(raw);

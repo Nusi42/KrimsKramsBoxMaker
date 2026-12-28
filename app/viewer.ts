@@ -1,5 +1,8 @@
 // Shows the parts: WebGL 2, drawn only when something changed.
 import { rgbOf } from "../engine/colour.ts";
+import { regionAt, type Region } from "../engine/regions.ts";
+import { h } from "./dom.ts";
+import { firstHit } from "./pick.ts";
 import type { Preview } from "./worker.ts";
 
 const VERTEX = `#version 300 es
@@ -10,6 +13,8 @@ void main() { place = at; gl_Position = view * vec4(at, 1.0); gl_Position.z -= n
 const FRAGMENT = `#version 300 es
 precision highp float;
 uniform vec3 colour; uniform vec3 eye; uniform bool lit;
+// What the pointer is on: how much of the other colour, and the box it is within.
+uniform float glow; uniform vec3 glowing; uniform bool boxed; uniform vec3 middle; uniform mat3 box;
 in vec3 place; out vec4 pixel;
 void main() {
   if (!lit) { pixel = vec4(colour, 1.0); return; }
@@ -17,7 +22,10 @@ void main() {
   vec3 v = normalize(eye - place);
   float key = max(dot(n, normalize(vec3(-0.35, -0.55, 0.9))), 0.0);
   float head = max(dot(n, v), 0.0);
-  pixel = vec4(colour * (0.34 + 0.46 * key + 0.28 * head), 1.0);
+  vec3 q = abs((place - middle) * box);
+  bool on = !boxed || max(q.x, max(q.y, q.z)) <= 1.0;
+  vec3 own = mix(colour, glowing, on ? glow : 0.0);
+  pixel = vec4(own * (0.34 + 0.46 * key + 0.28 * head), 1.0);
 }`;
 
 type Mat = number[];
@@ -52,7 +60,38 @@ interface Drawn {
   colour: string;
 }
 
+/** A place on a part, and what it belongs to there. */
+export interface Hit {
+  part: number;
+  region?: Region;
+}
+/** What is highlighted: whole parts, or what of them lies in a region. */
+export interface Aim {
+  parts: readonly number[];
+  region?: Region;
+  title: string;
+}
+/** Further than this in pixels the pointer turns the view and clicks nothing. */
+const STILL = 5;
+
 export class Viewer {
+  /** What the pointer would choose at a place, and what happens when it does. */
+  aimAt: (hit: Hit) => Aim | undefined = () => undefined;
+  choose: (hit: Hit, by: { touch: boolean }) => void = () => undefined;
+  /** Writes a length in mm the way the user reads it. */
+  measure: (mm: number) => string = String;
+  /** Parts that are chosen already. */
+  private chosen: readonly number[] = [];
+  private aim: Aim | undefined;
+  private pointer: { x: number; y: number } | undefined;
+  private parts: Preview["parts"] = [];
+  private low: V3 = [0, 0, 0];
+  private high: V3 = [0, 0, 0];
+  private sizes: Batch | undefined;
+  /** Width, depth and height, written beside their lines. */
+  private readonly labels = [0, 1, 2].map(() =>
+    h("span", { class: "size", "aria-hidden": "true" }),
+  );
   private readonly canvas: HTMLCanvasElement;
   private readonly gl: WebGL2RenderingContext;
   private readonly program: WebGLProgram;
@@ -91,6 +130,7 @@ export class Viewer {
       throw new Error(gl.getProgramInfoLog(program) ?? "the shaders do not link");
     }
     this.program = program;
+    canvas.after(...this.labels);
     this.listen();
     new ResizeObserver(() => {
       this.draw();
@@ -131,14 +171,52 @@ export class Viewer {
       lines: this.batch(edges[i] ?? new Float32Array()),
       colour: p.colour ?? (p.inPlace ? "--part-second" : "--part"),
     }));
+    this.parts = parts;
+    this.chosen = this.chosen.filter((i) => i < parts.length);
+    this.aim = undefined;
     const least = (a: number) => Math.min(...parts.map((p) => p.min[a] ?? 0));
     const most = (a: number) => Math.max(...parts.map((p) => p.max[a] ?? 0));
     const size = [0, 1, 2].map((a) => most(a) - least(a));
+    this.low = [0, 1, 2].map(least) as V3;
+    this.high = [0, 1, 2].map(most) as V3;
     this.middle = [0, 1, 2].map((a) => (most(a) + least(a)) / 2) as V3;
     this.radius = Math.max(20, Math.hypot(...size) / 2);
     if (this.floor) this.drop(this.floor);
     this.floor = this.batch(grid(Math.max(size[0] ?? 0, size[1] ?? 0) / 2, pitch));
     this.draw();
+  }
+
+  /** Highlights parts for as long as they are chosen. */
+  mark(parts: readonly number[]): void {
+    if (parts.join() === this.chosen.join()) return;
+    this.chosen = parts;
+    this.draw();
+  }
+
+  /** What lies under a point of the screen. */
+  private under(p: { x: number; y: number }): Hit | undefined {
+    const { canvas } = this;
+    const { left, top, width, height } = canvas.getBoundingClientRect();
+    const reach = Math.tan(FIELD_OF_VIEW / 2);
+    const u = (((p.x - left) / width) * 2 - 1) * reach * (width / height);
+    const v = (1 - ((p.y - top) / height) * 2) * reach;
+    const [right, up, back] = this.axes();
+    const way = back.map((b, i) => (right[i] ?? 0) * u + (up[i] ?? 0) * v - b) as V3;
+    const hit = firstHit(this.parts, this.eye(), way);
+    if (!hit) return undefined;
+    const region = regionAt(this.parts[hit.part]?.regions ?? [], hit.place);
+    return { part: hit.part, ...(region && { region }) };
+  }
+
+  /** Highlights what the pointer is on, once before the next frame. */
+  private follow(): void {
+    const { pointer, canvas } = this;
+    this.pointer = undefined;
+    if (!pointer) return;
+    const hit = this.under(pointer);
+    this.aim = hit && this.aimAt(hit);
+    canvas.title = this.aim?.title ?? "";
+    canvas.classList.toggle("aimed", this.aim !== undefined);
   }
 
   look(direction: keyof typeof DIRECTIONS): void {
@@ -154,6 +232,7 @@ export class Viewer {
     this.queued = true;
     requestAnimationFrame(() => {
       this.queued = false;
+      this.follow();
       this.paint();
     });
   }
@@ -161,6 +240,81 @@ export class Viewer {
   private get distance(): number {
     const aspect = this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight);
     return (this.radius * 1.12) / Math.sin(FIELD_OF_VIEW / 2) / Math.min(1, aspect) / this.zoom;
+  }
+
+  private get target(): V3 {
+    return this.middle.map((m, i) => m + (this.pan[i] ?? 0)) as V3;
+  }
+
+  private eye(): V3 {
+    const [, , back] = this.axes();
+    const far = this.distance;
+    return this.target.map((t, i) => t + (back[i] ?? 0) * far) as V3;
+  }
+
+  /** The lines beside the parts that say how large they are, on the sides nearest to the eye. */
+  private rulers(eye: V3): [V3, V3][] {
+    const { low, high } = this;
+    const [x, y] = [0, 1].map((a) =>
+      (eye[a] ?? 0) < (this.middle[a] ?? 0)
+        ? { at: low[a] ?? 0, way: -1 }
+        : { at: high[a] ?? 0, way: 1 },
+    ) as [{ at: number; way: number }, { at: number; way: number }];
+    const off = this.radius * 0.09;
+    const other = x.way < 0 ? high[0] + off : low[0] - off;
+    const front = y.at + y.way * off;
+    const side = x.at + x.way * off;
+    return [
+      [
+        [low[0], front, low[2]],
+        [high[0], front, low[2]],
+      ],
+      [
+        [side, low[1], low[2]],
+        [side, high[1], low[2]],
+      ],
+      [
+        [other, y.at, low[2]],
+        [other, y.at, high[2]],
+      ],
+    ];
+  }
+
+  /** Draws them, each with a stroke at its ends, and puts their labels beside them. */
+  private paintSizes(eye: V3, seen: Mat): void {
+    const { gl, canvas } = this;
+    const tick = this.radius * 0.025;
+    const lines = this.rulers(eye);
+    const points = lines.flatMap(([from, to], i) => {
+      const across: V3 = i === 0 ? [0, tick, 0] : [tick, 0, 0];
+      const ends = [from, to].flatMap((p) =>
+        [-1, 1].flatMap((s) => p.map((n, a) => n + s * (across[a] ?? 0))),
+      );
+      return [...from, ...to, ...ends];
+    });
+    if (this.sizes) this.drop(this.sizes);
+    this.sizes = this.batch(new Float32Array(points));
+    gl.bindVertexArray(this.sizes.array);
+    gl.drawArrays(gl.LINES, 0, this.sizes.count);
+    const onScreen = (p: V3): [number, number] => {
+      const at = (row: number) =>
+        [...p, 1].reduce((sum, n, i) => sum + n * (seen[row + i * 4] ?? 0), 0);
+      const w = at(3);
+      return [
+        ((at(0) / w + 1) / 2) * canvas.clientWidth,
+        ((1 - at(1) / w) / 2) * canvas.clientHeight,
+      ];
+    };
+    lines.forEach(([from, to], i) => {
+      const label = this.labels[i];
+      if (!label) return;
+      const [a, b] = [onScreen(from), onScreen(to)];
+      // Seen from its end a line has no room for what it says.
+      label.hidden = this.parts.length === 0 || Math.hypot(a[0] - b[0], a[1] - b[1]) < 26;
+      label.textContent = this.measure((this.high[i] ?? 0) - (this.low[i] ?? 0));
+      label.style.left = `${(a[0] + b[0]) / 2}px`;
+      label.style.top = `${(a[1] + b[1]) / 2}px`;
+    });
   }
 
   /** Right, up and back of the camera in the world. */
@@ -191,8 +345,7 @@ export class Viewer {
 
     const [right, up, back] = this.axes();
     const far = this.distance;
-    const target = this.middle.map((m, i) => m + (this.pan[i] ?? 0)) as V3;
-    const eye = target.map((t, i) => t + (back[i] ?? 0) * far) as V3;
+    const eye = this.eye();
     const away = (axis: V3) => -axis.reduce((sum, a, i) => sum + a * (eye[i] ?? 0), 0);
     const camera = [right, up, back];
     const view: Mat = [0, 1, 2].flatMap((c) => [...camera.map((a) => a[c] ?? 0), 0]);
@@ -221,7 +374,8 @@ export class Viewer {
 
     gl.useProgram(this.program);
     const at = (name: string) => gl.getUniformLocation(this.program, name);
-    gl.uniformMatrix4fv(at("view"), false, multiply(lens, view));
+    const seen = multiply(lens, view);
+    gl.uniformMatrix4fv(at("view"), false, seen);
     gl.uniform3fv(at("eye"), eye);
     const style = getComputedStyle(canvas);
     const colour = (name: string) => {
@@ -235,7 +389,25 @@ export class Viewer {
       gl.uniform1f(at("nearer"), on ? 0 : nearer);
     };
     lit(true);
-    for (const d of this.drawn) {
+    gl.uniform3fv(at("glowing"), rgb(style.getPropertyValue("--part-glow")));
+    const { aim } = this;
+    if (aim?.region) {
+      const { middle, half } = aim.region;
+      gl.uniform3fv(at("middle"), [...middle]);
+      // Its sides become 1: each half divided by its length twice.
+      gl.uniformMatrix3fv(
+        at("box"),
+        false,
+        half.flatMap((side) => {
+          const long = side.reduce((sum, n) => sum + n * n, 0);
+          return side.map((n) => n / long);
+        }),
+      );
+    }
+    for (const [i, d] of this.drawn.entries()) {
+      const aimed = aim?.parts.includes(i) === true;
+      gl.uniform1i(at("boxed"), aimed && aim.region ? 1 : 0);
+      gl.uniform1f(at("glow"), aimed ? 0.7 : this.chosen.includes(i) ? 0.45 : 0);
       if (d.colour.startsWith("--")) colour(d.colour);
       else gl.uniform3fv(at("colour"), rgb(d.colour));
       gl.bindVertexArray(d.faces.array);
@@ -254,12 +426,16 @@ export class Viewer {
       gl.bindVertexArray(this.floor.array);
       gl.drawArrays(gl.LINES, 0, this.floor.count);
     }
+    colour("--soft");
+    this.paintSizes(eye, seen);
     gl.bindVertexArray(null);
   }
 
   private listen(): void {
     const { canvas } = this;
     const held = new Map<number, { x: number; y: number }>();
+    /** Where the pointer went down, for as long as it may still be a click. */
+    let down: { x: number; y: number } | undefined;
     const move = (dx: number, dy: number) => {
       const step = (2 * this.distance * Math.tan(FIELD_OF_VIEW / 2)) / canvas.clientHeight;
       const [right, up] = this.axes();
@@ -273,13 +449,34 @@ export class Viewer {
     canvas.addEventListener("pointerdown", (e) => {
       canvas.setPointerCapture(e.pointerId);
       held.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      down = held.size === 1 && e.button === 0 ? { x: e.clientX, y: e.clientY } : undefined;
+    });
+    canvas.addEventListener("pointerup", (e) => {
+      const hit = down && this.under(down);
+      down = undefined;
+      if (hit) this.choose(hit, { touch: e.pointerType === "touch" });
+    });
+    canvas.addEventListener("pointerleave", () => {
+      this.pointer = this.aim = undefined;
+      canvas.title = "";
+      this.draw();
     });
     for (const end of ["pointerup", "pointercancel"] as const) {
       canvas.addEventListener(end, (e) => held.delete(e.pointerId));
     }
     canvas.addEventListener("pointermove", (e) => {
       const before = held.get(e.pointerId);
-      if (!before) return;
+      if (!before) {
+        if (e.pointerType === "touch") return;
+        this.pointer = { x: e.clientX, y: e.clientY };
+        this.draw();
+        return;
+      }
+      if (down) {
+        if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < STILL) return;
+        down = undefined;
+      }
+      this.aim = undefined;
       const now = { x: e.clientX, y: e.clientY };
       const dx = now.x - before.x;
       const dy = now.y - before.y;

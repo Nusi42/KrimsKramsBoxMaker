@@ -7,6 +7,7 @@ import type { PlacedMark, Pictures } from "./decor.ts";
 import { applies, type Design } from "./fields.ts";
 import { loadKernel } from "./kernel.ts";
 import { layOut, type Part } from "./parts.ts";
+import type { Region } from "./regions.ts";
 import { clampOutside } from "./rim.ts";
 import { Shapes, type Manifold } from "./shapes.ts";
 import { GAP, KEPT } from "./spec.ts";
@@ -25,6 +26,8 @@ export interface PartMesh extends Triangles {
   colour?: string;
   min: [number, number, number];
   max: [number, number, number];
+  /** What its places belong to, see engine/regions.ts. */
+  regions: readonly Region[];
 }
 
 export interface Built {
@@ -94,7 +97,11 @@ export async function build(
     const together = assembled ? parts.filter((p) => p.home !== undefined) : [];
     const shown = meshes(
       together.length > 0
-        ? together.map((p) => ({ ...p, solid: p.home ?? p.solid }))
+        ? together.map((p) => ({
+            ...p,
+            solid: p.home ?? p.solid,
+            regions: p.homeRegions ?? [],
+          }))
         : layOut(parts),
       d,
     );
@@ -153,6 +160,7 @@ function meshOf(part: Part): Omit<PartMesh, "filament"> {
     inPlace: part.inPlace === true,
     min,
     max,
+    regions: part.regions ?? [],
   };
 }
 

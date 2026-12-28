@@ -154,8 +154,7 @@ export class MarksEditor {
           labelOf(m, i),
         );
         b.addEventListener("click", () => {
-          this.chosen = i;
-          this.show(design, this.unit);
+          this.choose(i);
         });
         return b;
       }),
@@ -174,6 +173,11 @@ export class MarksEditor {
     if (help) help.textContent = t(fronts ? ONE_PER_DRAWER : (markField("text").help ?? ""));
     this.each.hidden = !inCells(mark) || mark.cell !== 0 || this.cells() < 2;
     this.draw();
+  }
+
+  choose(i: number): void {
+    this.chosen = i;
+    if (this.design) this.show(this.design, this.unit);
   }
 
   placed(marks: readonly PlacedMark[]): void {
@@ -300,9 +304,7 @@ export class MarksEditor {
           put({ turn: upTo180(m.turn + by) }, name && `mark-${name}`);
         },
         click: () => {
-          if (this.chosen === p.mark || !this.design) return;
-          this.chosen = p.mark;
-          this.show(this.design, this.unit);
+          if (this.chosen !== p.mark) this.choose(p.mark);
         },
         cancel: () => {
           this.draw();

@@ -185,6 +185,88 @@ test("a custom size starts as the size there is, in the same place", async ({ pa
   await expect(shown("Depth")).toHaveValue("1.5");
 });
 
+test("a click into the 3D view leads to the setting of what is there", async ({ page }) => {
+  const marks = JSON.stringify([{ text: "Hi", on: "front", size: 20 }]);
+  await open(page, `#kind=bin&width=2&depth=2&columns=2&marks=${encodeURIComponent(marks)}`);
+  const view = page.locator("#view");
+  const box = await view.boundingBox();
+  if (!box) throw new Error("no view");
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const text = page.locator("#mark-text");
+  await expect(text).toBeHidden();
+  await page.getByRole("button", { name: "Front", exact: true }).click();
+  await page.mouse.move(x, y);
+  await expect(view).toHaveAttribute("title", "Texts and pictures");
+  await page.mouse.click(x, y);
+  await expect(text).toHaveValue("Hi");
+  // From above, the divider between the two compartments.
+  await page.getByRole("button", { name: "Top", exact: true }).click();
+  await page.mouse.click(x, y);
+  await expect(page.locator('[data-piece="v1.0"]')).toBeFocused();
+  // Turning the view is no click.
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y, { steps: 4 });
+  await page.mouse.up();
+  await expect(view).toBeFocused();
+});
+
+test("the view says how large things are, in the chosen unit", async ({ page }) => {
+  await open(page, "#kind=bin&width=3&depth=2");
+  await expect(page.locator(".size").first()).toHaveText("125.5 mm");
+  await expect(page.locator("#scale")).toHaveText("1 square = 42 mm");
+  await page.getByRole("radio", { name: "Inches" }).check();
+  await expect(page.locator(".size").first()).toHaveText("4.94 in");
+  await expect(page.locator("#scale")).toHaveText("1 square = 1.65 in");
+});
+
+test("a bin of the drawer is chosen by a click in 3D", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  await page.locator(".plan .socket").nth(0).click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#plan-bin")).toBeHidden();
+  await page.getByRole("radio", { name: "In 3D" }).check();
+  await ready(page);
+  await page.getByRole("button", { name: "Top", exact: true }).click();
+  const view = page.locator("#view");
+  const box = await view.boundingBox();
+  if (!box) throw new Error("no view");
+  // The bin stands in a corner of the drawer: look for it from the middle out.
+  for (let n = 0; n < 40 && !(await view.getAttribute("title"))?.startsWith("Bin"); n++) {
+    await page.mouse.move(
+      box.x + box.width * (0.5 - n * 0.01),
+      box.y + box.height * (0.5 + n * 0.01),
+    );
+    await page.waitForTimeout(30);
+  }
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(page.locator("#plan-bin")).toBeVisible();
+});
+
+test("a file and a link of a newer format are refused, and what is lost is named", async ({
+  page,
+}) => {
+  await open(page, "#kind=bin&width=3&glow=1");
+  await expect(page.getByRole("alert")).toContainText("Not known to this version");
+  await page.goto("about:blank");
+  await open(page, "#kind=bin&width=5&format=2");
+  await expect(page.getByRole("alert")).toContainText("needs a newer version");
+  await expect(page.locator("#field-width")).toHaveValue("3");
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.locator("#open").click(),
+  ]);
+  const file = { program: "KrimsKramsBoxMaker", format: 2, version: "7.0.0", design: {} };
+  await chooser.setFiles({
+    name: "x.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(file)),
+  });
+  await expect(page.getByRole("alert")).toContainText("7.0.0 or later");
+});
+
 test("a ledge and a wall are put in, moved and turned", async ({ page }) => {
   const errors = await open(page, "#kind=bin");
   await unfold(page, "Extra walls, ledges, scoops");
@@ -864,7 +946,7 @@ test("every text of the page can be translated", async ({ page }) => {
       };
       const all = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n = all.nextNode(); n; n = all.nextNode())
-        if (!n.parentElement?.closest("script, pre, #language, #plan-list, .item"))
+        if (!n.parentElement?.closest("script, pre, #language, #plan-list, .item, .size"))
           check(n.textContent);
       for (const e of document.querySelectorAll("body *"))
         for (const name of ["aria-label", "title", "alt", "data-word"]) check(e.getAttribute(name));

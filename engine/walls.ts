@@ -8,6 +8,7 @@ import type { Design } from "./fields.ts";
 import { capSolid, floorSolid, footedPieces, footedPlan, standingWall } from "./footed.ts";
 import type { Part } from "./parts.ts";
 import { openings } from "./patterns.ts";
+import { standingOn, type Region } from "./regions.ts";
 import { clampTop } from "./rim.ts";
 import { centred, type Box2, type Manifold, type Shapes } from "./shapes.ts";
 import { BIN_RADIUS, FOOT, FOOT_HEIGHT, GAP } from "./spec.ts";
@@ -100,7 +101,7 @@ export function movedWalls(d: Design, after: Design): string[] {
 }
 
 export function wallPlan(d: Design): WallPlan {
-  const units = Number(d.wallFeet);
+  const units = 1 / Number(d.wallFeet);
   const step = d.pitch * units;
   const cellsIn = (size: number) => Math.max(1, Math.floor(size / units + 1e-9));
   const [cols, rows] = [cellsIn(d.width), cellsIn(d.depth)];
@@ -249,7 +250,7 @@ export const pieceCount = (d: Design): number => {
 /** The width across a joint's arm, and how far the arm reaches from the middle. */
 export function armOf(d: Design): { half: number; reach: number } {
   const half = d.panel / 2 + d.wallPlay + CHEEK;
-  const step = d.pitch * Number(d.wallFeet);
+  const step = d.pitch / Number(d.wallFeet);
   return { half, reach: Math.min(half + GRIP, (step - APART) / 2) };
 }
 
@@ -279,7 +280,7 @@ export function jointSolid(s: Shapes, d: Design, kind: Joint): Manifold {
   const { half, reach } = armOf(d);
   const top = wallTop(d);
   const slot = d.panel / 2 + d.wallPlay;
-  const size = d.pitch * Number(d.wallFeet) - GAP;
+  const size = d.pitch / Number(d.wallFeet) - GAP;
   const turnedTo = (b: Box2, quarter: number, z0: number, z1: number) =>
     s.box(b, z0, z1).rotate([0, 0, quarter * 90]);
   const solid = s.union([
@@ -319,6 +320,30 @@ export function wallSolid(s: Shapes, d: Design, units: number): Manifold {
   ]);
 }
 
+/** Every wall that stands, by its name in the drawing of the settings. */
+function stretchRegions(d: Design): Region[] {
+  // The clamps at the rim are wider than the wall on them.
+  const half = byThemselves(d) ? CLAMP_REACH : d.panel / 2 + 0.05;
+  const { stretches } = wallPlan(d);
+  return stretches
+    .filter((s) => s.stands)
+    .map(({ name, upright, lane, at, from, to }) => {
+      const across = [at - half, at + half] as const;
+      // At the corners the clamps go around the outside.
+      const last = !stretches.some((s) => s.upright === upright && s.lane > lane);
+      const long = [from - (lane === 0 ? half : 0), to + (last ? half : 0)] as const;
+      const [x, y] = upright ? [across, long] : [long, across];
+      return standingOn(
+        `stretch:${name}`,
+        { x0: x[0], x1: x[1], y0: y[0], y1: y[1] },
+        0,
+        wallTop(d) + 1,
+      );
+    });
+}
+/** How far feet and clamps reach out beside a wall. */
+const CLAMP_REACH = 5;
+
 export function buildWalls(s: Shapes, d: Design): Part[] {
   const total = pieceCount(d);
   if (total === 0) throw new Error("No wall stands. Click one in the drawing.");
@@ -336,6 +361,7 @@ export function buildWalls(s: Shapes, d: Design): Part[] {
       return { name: `${name}-${i + 1}`, solid, ...(home && { home }) };
     });
   };
+  const regions = stretchRegions(d);
   const put = (m: Manifold, p: { x: number; y: number; turn: number }) =>
     m.rotate([0, 0, p.turn]).translate([p.x, p.y, 0]);
   if (byThemselves(d)) {
@@ -345,12 +371,19 @@ export function buildWalls(s: Shapes, d: Design): Part[] {
       ...walls.flatMap((w) => {
         const solid = standingWall(s, d, w.shape);
         const homes = plan.walls.filter((p) => p.key === w.key).map((p) => put(solid, p));
-        return times(w.name, w.count, solid, homes);
+        return times(w.name, w.count, solid, homes).map((p) => ({ ...p, homeRegions: regions }));
       }),
       ...floors.flatMap((f) => {
         const solid = floorSolid(s, d, f.shape);
         const homes = plan.floors.filter((p) => p.key === f.key).map((p) => put(solid, p));
-        return times(f.name, f.count, solid, homes);
+        const cells = plan.free
+          .filter((c) => c.filled)
+          .map(({ name, x, y }) => {
+            const half = plan.step / 2;
+            const cell = { x0: x - half, x1: x + half, y0: y - half, y1: y + half };
+            return standingOn(`floor:${name}`, cell, 0, wallTop(d));
+          });
+        return times(f.name, f.count, solid, homes).map((p) => ({ ...p, homeRegions: cells }));
       }),
       ...caps.flatMap(([kind, n]) => {
         const solid = capSolid(s, d, kind);
@@ -380,7 +413,10 @@ export function buildWalls(s: Shapes, d: Design): Part[] {
             w.upright ? { x: w.at, y: middle, turn: 90 } : { x: middle, y: w.at, turn: 0 },
           );
         });
-      return times(`wall-${units}-units`, n, solid, homes);
+      return times(`wall-${units}-units`, n, solid, homes).map((p) => ({
+        ...p,
+        homeRegions: regions,
+      }));
     }),
   ];
 }

@@ -21,7 +21,7 @@ import {
   type Grid,
   type Run,
 } from "./compartments.ts";
-import { elementSolid } from "./elements.ts";
+import { elementRegion, elementSolid } from "./elements.ts";
 import { applies, anyCut, hasFloor, type Design } from "./fields.ts";
 import {
   decorate,
@@ -36,6 +36,7 @@ import {
 import { dropInLid } from "./lid.ts";
 import type { Part } from "./parts.ts";
 import { openings, type PatternOptions } from "./patterns.ts";
+import { boxAround, standingOn, type Region } from "./regions.ts";
 import {
   centred,
   clipRings,
@@ -389,14 +390,33 @@ function compartments(
   d: Design,
   m: BinSize,
   g: Grid,
+  regions: Region[],
 ): { room: Manifold; ledges: Label[] } {
   const standing: Manifold[] = d.scoop ? scoops(s, d, m, g) : [];
+  const named = (name: string, solid: Manifold) => {
+    const { min, max } = solid.boundingBox();
+    regions.push(boxAround(name, min, max));
+  };
+  d.elements.forEach((e, i) => {
+    regions.push(
+      elementRegion(e, roomOf(d), m.floor, Math.max(m.floor, m.dividers), `element:${i}`),
+    );
+  });
+  for (const { name, upright, at, from, to, stands } of dividers(g)) {
+    const [low, high] = [at - d.dividerThickness / 2, at + d.dividerThickness / 2];
+    const box = upright
+      ? { x0: low, x1: high, y0: from, y1: to }
+      : { x0: from, x1: to, y0: low, y1: high };
+    if (stands) regions.push(standingOn(`divider:${name}`, box, m.floor, m.dividers));
+  }
+  for (const scoop of standing) named("scoop", scoop);
   // Down through hollow feet, too.
   const own = d.elements.map((e) =>
     elementSolid(s, e, inset(roomOf(d), -OVER), m.floor, Math.max(m.floor, m.dividers), -2),
   );
   standing.push(...own);
   const ledges = d.label === "none" ? [] : labels(s, d, m, g);
+  for (const { ledge } of ledges) named("label", ledge);
   standing.push(...ledges.map((l) => l.ledge));
   const removable = applies("insertSlots", d) ? slots(s, d, m) : { posts: [], grooves: [] };
   standing.push(...removable.posts);
@@ -433,7 +453,7 @@ function labelTexts(s: Shapes, d: Design, ledges: readonly Label[], out: Decor):
     const at = art && place(art, surface.area, { size: Infinity, x: 0, y: 0, turn: 0 });
     if (!at) return;
     const plain = { deep: TEXT_HEIGHT, grow: 0, outline: 0, mirror: false, colour: "" };
-    decorate(s, out, surface, art, at, { ...plain, style: d.labelStyle });
+    decorate(s, out, surface, art, at, { ...plain, style: d.labelStyle }, "label");
   });
 }
 
@@ -725,6 +745,30 @@ function looseDividers(s: Shapes, d: Design, m: BinSize): Part[] {
   }));
 }
 
+/** What the places on the outside of a bin belong to. */
+function shellRegions(d: Design, m: BinSize, handle?: Box2): Region[] {
+  const { x0, x1, y0, y1 } = m.outer;
+  const feet = d.base === "flat" ? 0 : FOOT_HEIGHT;
+  const [w, out] = [d.wall + 0.05, WALL_RAISED];
+  const wall = (name: Side, b: Box2) => standingOn(`wall:${name}`, b, feet, m.body);
+  return [
+    ...(handle ? [standingOn("handle", { ...m.outer, y0: y0 - 50, y1: y0 - 0.05 }, 0, m.top)] : []),
+    ...(m.top > m.body ? [standingOn("lip", m.outer, m.body, m.top)] : []),
+    ...(feet > 0 ? [standingOn("feet", m.outer, 0, feet - 0.05)] : []),
+    wall("front", { x0, x1, y0: y0 - out, y1: y0 + w }),
+    wall("back", { x0, x1, y0: y1 - w, y1: y1 + out }),
+    wall("left", { x0: x0 - out, x1: x0 + w, y0, y1 }),
+    wall("right", { x0: x1 - w, x1: x1 + out, y0, y1 }),
+    // Its floor, or the block that is filled.
+    standingOn(
+      "inside",
+      m.outer,
+      feet,
+      d.interior === "compartments" ? m.floor + d.floorEdge + 0.05 : m.body,
+    ),
+  ];
+}
+
 export function buildBin(
   s: Shapes,
   d: Design,
@@ -751,9 +795,10 @@ export function buildBin(
   // Thousands of holes are cut by themselves: joining them to the other cuts would take as long again.
   const holes: Manifold[] = [];
   const extra: Part[] = [];
+  const inside: Region[] = [];
   if (d.interior === "compartments") {
     const g = gridOf(d);
-    const { room, ledges } = compartments(s, d, m, g);
+    const { room, ledges } = compartments(s, d, m, g, inside);
     cuts.push(room);
     if (d.label !== "none") labelTexts(s, d, ledges, decor);
     const floor = grid ? [] : floors(d, m, g);
@@ -826,7 +871,11 @@ export function buildBin(
   bin = s.cut(bin, holes);
   if (d.interior === "compartments" && d.elements.length > 0 && bin.decompose().length > 1)
     decor.notes.push("An element hangs in the air. Put it at a wall or make it longer.");
-  const parts: Part[] = [{ name: "bin", solid: bin }, ...ownParts(s, decor)];
+  const regions = [...decor.regions, ...inside, ...shellRegions(d, m, handle)];
+  const parts: Part[] = [
+    { name: "bin", solid: bin, regions },
+    ...ownParts(s, decor).map((p) => ({ ...p, regions: decor.regions })),
+  ];
   parts.push(...extra);
   if (d.lid === "flat" || d.lid === "stackable") parts.push(dropInLid(s, d));
   return { parts, decor };

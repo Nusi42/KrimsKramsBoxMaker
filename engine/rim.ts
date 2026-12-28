@@ -199,7 +199,7 @@ const along = (s: Shapes, section: Vec2[], from: number, to: number) =>
 /** A wall as it stands on the rim, along x around 0. */
 export function rimWall(s: Shapes, d: Design, shape: RimShape): Manifold {
   const { cells, outer, from, to, ends } = shape;
-  const step = d.pitch * Number(d.wallFeet);
+  const step = d.pitch / Number(d.wallFeet);
   const top = wallTop(d);
   // A wall that ends alone ends on the crossing; where others are it goes on to them.
   const past = (i: 0 | 1) => (ends[i].length === 0 ? -SPLIT : 2 * jaw(d));
@@ -245,7 +245,7 @@ export function rimWall(s: Shapes, d: Design, shape: RimShape): Manifold {
 
 /** What a floor leaves free beside a wall on this side of a cell around 0, 0. */
 export function besideClamp(s: Shapes, d: Design, way: Way, outer: boolean): Manifold {
-  const step = d.pitch * Number(d.wallFeet);
+  const step = d.pitch / Number(d.wallFeet);
   const t = d.panel / 2;
   const gap = GAP / 2;
   const wide = Math.max(jaw(d), outer ? onEdge(d) + t : t) + gap;

@@ -1,0 +1,16 @@
+{
+  "program": "KrimsKramsBoxMaker",
+  "format": 1,
+  "version": "1.0.0",
+  "design": {
+    "kind": "walls",
+    "width": 4,
+    "depth": 3,
+    "wallStands": "rim",
+    "rimPlay": 0.1,
+    "wallFeet": "2",
+    "wallsTurned": ["v1.0", "l0.2"],
+    "floorStyle": "tiles",
+    "floorsOut": ["1.1"]
+  }
+}

@@ -4,7 +4,8 @@ import type { Kind } from "../engine/fields.ts";
 import { movedWalls } from "../engine/walls.ts";
 import { GAP } from "../engine/spec.ts";
 import type { LengthUnit } from "../engine/units.ts";
-import { emptyPlan, toPlan, type Plan } from "./plan-model.ts";
+import { envelope } from "./design-file.ts";
+import { emptyPlan, planChanges, toPlan, type Plan } from "./plan-model.ts";
 
 /** The size a design has, for the other way to give it: so nothing jumps when that changes. */
 export function sameSize(d: Design, custom: boolean): Partial<Design> {
@@ -35,6 +36,10 @@ export interface Preferences {
   filaments: readonly string[];
 }
 
+/**
+ * The work of format 1. A later format gets a key of its own and reads this one
+ * when it has none yet: so an older page never writes over newer work.
+ */
 const WORK = "KrimsKramsBoxMaker.work";
 const PREFERENCES = "KrimsKramsBoxMaker.preferences";
 const MOST_STEPS = 200;
@@ -48,35 +53,19 @@ function read(key: string): Record<string, unknown> {
   }
 }
 
-function write(key: string, value: unknown): void {
+/** Whether it could be kept: storage may be full or switched off. */
+function write(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    // The page works without; only the next visit starts afresh.
+    return false;
   }
-}
-
-const planChanges = (p: Plan) => ({
-  ...p,
-  items: p.items.map((i) => ({ ...i, design: changes(i.design) })),
-});
-
-/** What is being worked on as a file: the plan with its bins, or the design. */
-export const toFile = (w: Work) => ({
-  format: 1,
-  planning: w.planning,
-  ...(w.planning ? { plan: planChanges(w.plan) } : { design: changes(w.design) }),
-});
-
-/** The plan or the design of a file, never both: opening one leaves the other alone. */
-export function fromFile(raw: unknown): { plan: Plan } | { design: Design } | undefined {
-  const from = record(raw);
-  if (from.planning === true && "plan" in from) return { plan: toPlan(from.plan) };
-  return "design" in from ? { design: toDesign(from.design) } : undefined;
 }
 
 /** Everything, for the next visit. */
 const toStore = (w: Work) => ({
+  ...envelope(VERSION),
   // An open bin of the plan is kept in the plan; the next visit starts there.
   planning: w.planning || w.editing !== undefined,
   design: changes(w.editing === undefined ? w.design : (w.others.bin ?? defaults)),
@@ -97,6 +86,8 @@ function fromStore(from: Record<string, unknown>): Work {
 export class State {
   work: Work;
   readonly preferences: Preferences;
+  /** The last change is kept for the next visit. */
+  stored = true;
   private readonly past: Work[] = [];
   private future: Work[] = [];
   /** What the last step changed, to join typing into one step. */
@@ -246,7 +237,7 @@ export class State {
 
   private show(work: Work): void {
     this.work = work;
-    write(WORK, toStore(work));
+    this.stored = write(WORK, toStore(work));
     this.changed();
   }
 }

@@ -14,6 +14,7 @@
   --part-second: #f7f5f0;
   --part-plate: #8b919a;
   --part-edge: #5a2710;
+  --part-glow: #3f8cff;
   --bed-line: #cdc8be;
 }
 :root[data-theme="dark"] {
@@ -31,6 +32,7 @@
   --part-second: #f7f5f0;
   --part-plate: #8b919a;
   --part-edge: #3a1808;
+  --part-glow: #3f8cff;
   --bed-line: #343941;
 }
 * {
@@ -289,6 +291,50 @@ svg :focus:not(:focus-visible),
 }
 #view:active {
   cursor: grabbing;
+}
+#view.aimed {
+  cursor: pointer;
+}
+/* How large the parts are, beside their lines. */
+.size,
+#scale {
+  position: absolute;
+  margin: 0;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--back) 80%, transparent);
+  color: var(--soft);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.size {
+  direction: ltr;
+  translate: -50% -50%;
+}
+#scale {
+  bottom: 8px;
+  inset-inline-start: 10px;
+}
+/* The setting a click into the view leads to. */
+@keyframes shown {
+  from {
+    background: color-mix(in srgb, var(--part-glow) 45%, transparent);
+  }
+}
+@keyframes piece-shown {
+  from {
+    fill: var(--part-glow);
+    stroke: var(--part-glow);
+  }
+}
+.editor .shown,
+.editor .shown .ink {
+  animation: piece-shown 1.6s ease-out;
+}
+.shown {
+  border-radius: 6px;
+  animation: shown 1.6s ease-out;
 }
 #looks {
   position: absolute;

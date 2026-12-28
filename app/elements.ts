@@ -126,7 +126,7 @@ export class ElementsEditor {
     this.draw(this.design);
   }
 
-  private choose(i: number): void {
+  choose(i: number): void {
     this.chosen = i;
     if (this.design) this.show(this.design, this.shown);
   }

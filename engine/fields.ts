@@ -303,7 +303,7 @@ export const FIELDS = table({
     default: "1",
     options: [
       { value: "1", label: "Full grid" },
-      { value: "0.5", label: "Half grid" },
+      { value: "2", label: "Half grid" },
     ],
     help: "The half grid gives more places for walls. It needs a baseplate with half cells.",
   },

@@ -9,24 +9,34 @@ import saira from "../node_modules/@fontsource/saira-stencil-one/LICENSE?raw";
 import ownLicense from "../LICENSE?raw";
 import aboutPicture from "../docs/media/about.png?inline";
 import { outsideSize } from "../engine/build.ts";
-import { fromHash, toDesign, toHash, type Design } from "../engine/design.ts";
+import { openHash, toDesign, toHash, type Design } from "../engine/design.ts";
 import { reachOf } from "../engine/base.ts";
-import { KINDS, type Kind } from "../engine/fields.ts";
+import { applies, KINDS, type Kind } from "../engine/fields.ts";
 import { FORMATS, nameOf, type Format } from "../engine/files.ts";
 import { PITCH, PLA_DENSITY } from "../engine/spec.ts";
 import { readStl, type Triangles } from "../engine/stl.ts";
-import { formatLength, parseLength } from "../engine/units.ts";
+import { formatLength, MM_PER_INCH, parseLength } from "../engine/units.ts";
 import { Controls } from "./controls.ts";
 import { byId, h } from "./dom.ts";
 import { does, icon, type IconName } from "./icons.ts";
 import { changeLanguage, language, LANGUAGES, t, translatePage } from "./lang.ts";
 import { save, show, showDrawer } from "./maker.ts";
 import { messageOf } from "./message.ts";
-import { freePlace, misplaced, printList, standing, toPlan, type Plan } from "./plan-model.ts";
+import {
+  freePlace,
+  misplaced,
+  MOST_ITEMS,
+  printList,
+  standing,
+  toPlan,
+  type Plan,
+} from "./plan-model.ts";
 import { PlanView } from "./plan.ts";
 import { openFile, saveFile } from "./platform.ts";
 import { ITEMS, STARTS } from "./presets.ts";
-import { fromFile, State, toFile } from "./state.ts";
+import { fromFile, toFile } from "./design-file.ts";
+import { targetOf } from "./pick.ts";
+import { State } from "./state.ts";
 import type { DIRECTIONS } from "./viewer.ts";
 import { Viewer } from "./viewer.ts";
 import type { Preview } from "./worker.ts";
@@ -75,11 +85,27 @@ function toast(text: string): void {
   }, 5000);
 }
 
+/** Whether what is saved has a model cut out that no file or link holds. */
+const cutsModel = () =>
+  cutter !== undefined &&
+  (state.work.planning ? state.work.plan.items.map((i) => i.design) : [state.work.design]).some(
+    (d) => applies("cutterX", d),
+  );
+
 /** Runs what a button asks for and says what went wrong. */
 function act(work: () => Promise<void>): void {
   work().catch((e: unknown) => {
     toast(messageOf(e));
   });
+}
+
+/** Says what a file or link had that is not in the design now. */
+function tellLost(lost: readonly string[]): void {
+  if (lost.length === 0) return;
+  const names = lost.slice(0, 6).map((name) => t(name));
+  toast(
+    `Not known to this version, so left out or changed: ${names.join(", ")}${lost.length > 6 ? "…" : ""}`,
+  );
 }
 
 /** The chosen bin of the plan. */
@@ -220,9 +246,17 @@ systemDark.addEventListener("change", () => {
 button("open").prepend(icon("open"));
 button("store").prepend(icon("store"));
 button("store").addEventListener("click", () => {
-  const bytes = new TextEncoder().encode(JSON.stringify(toFile(state.work), null, 2));
+  const { work } = state;
+  const bytes = new TextEncoder().encode(
+    JSON.stringify(
+      toFile(work.planning ? { plan: work.plan } : { design: work.design }, VERSION),
+      null,
+      2,
+    ),
+  );
   const name = state.work.planning ? "drawer-plan" : nameOf(state.work.design);
   saveFile({ name: `${name}.json`, bytes });
+  if (cutsModel()) toast("The model that is cut out is not in the file. Keep its STL file, too.");
 });
 button("open").addEventListener("click", () => {
   act(async () => {
@@ -237,8 +271,10 @@ button("open").addEventListener("click", () => {
     const opened = fromFile(raw);
     if (!opened) throw new Error("This file holds no design of this program.");
     chosen = undefined;
+    cutter = undefined;
     if ("plan" in opened) state.openPlan(opened.plan);
     else state.open(opened.design);
+    tellLost(opened.lost);
   });
 });
 // A page opened from disk has no address for others, only the folder it lies in.
@@ -250,9 +286,11 @@ button("share").addEventListener("click", () => {
       await navigator.clipboard.writeText(`${page}#${toHash(state.work.design)}`);
       const pictures = state.work.design.marks.some((m) => m.kind === "picture");
       toast(
-        pictures
-          ? "The link is copied. It holds everything but the pictures: use “Save” for those."
-          : "The link is copied. It holds the whole design.",
+        cutsModel()
+          ? "The link is copied. It does not hold the model that is cut out: send its STL file, too."
+          : pictures
+            ? "The link is copied. It holds everything but the pictures: use “Save” for those."
+            : "The link is copied. It holds the whole design.",
       );
     } catch {
       history.replaceState(null, "", `#${toHash(state.work.design)}`);
@@ -261,11 +299,19 @@ button("share").addEventListener("click", () => {
   });
 });
 function takeHash(): void {
-  const design = fromHash(location.hash);
-  if (location.hash === "") return;
+  const { hash } = location;
+  if (hash === "") return;
   // Taken once; a later visit goes on with the work of this one.
   history.replaceState(null, "", location.pathname + location.search);
-  if (design) state.open(design);
+  try {
+    const opened = openHash(hash);
+    if (!opened) return;
+    cutter = undefined;
+    state.open(opened.design);
+    tellLost(opened.lost);
+  } catch (e) {
+    toast(messageOf(e));
+  }
 }
 addEventListener("hashchange", takeHash);
 
@@ -363,9 +409,14 @@ const removeItem = (index: number) => {
   chosen = undefined;
   changePlan({ items: state.work.plan.items.filter((_, i) => i !== index) });
 };
+const FULL = `A drawer holds at most ${MOST_ITEMS} bins.`;
 const planView = new PlanView(box("plan"), {
   add: (x, y, width, depth) => {
     const { items: old } = state.work.plan;
+    if (old.length >= MOST_ITEMS) {
+      toast(FULL);
+      return;
+    }
     // The new bin is like the chosen one, or like the last.
     const like = (chosen === undefined ? undefined : old[chosen]) ?? old.at(-1);
     const design = state.equipped(
@@ -457,6 +508,10 @@ box("plan-bin").append(
     const item = plan.items[index];
     if (!item) return;
     const place = freePlace(plan, reachOf(item.design));
+    if (plan.items.length >= MOST_ITEMS) {
+      toast(FULL);
+      return;
+    }
     if (!place) {
       toast("There is no free place of this size in the drawer.");
       return;
@@ -535,12 +590,51 @@ async function refreshDrawer(): Promise<void> {
   facts();
 }
 
+/** The parts of the view that belong to the same bin of the drawer. */
+const partsOf = (owner: number) =>
+  (drawer?.owners ?? []).flatMap((o, i) => (o === owner ? [i] : []));
+if (viewer) {
+  // In a drawer the plate comes first, then its bins; elsewhere a place leads to its setting.
+  viewer.aimAt = ({ part, region }) => {
+    const design = shown();
+    if (state.work.planning) {
+      const owner = drawer?.owners?.[part] ?? 0;
+      const item = state.work.plan.items[owner - 1];
+      if (!item) return undefined;
+      const name = nameOf(item.design).replace(/^bin-/, "").replaceAll("x", "×");
+      return { parts: partsOf(owner), title: t(`Bin ${name}`) };
+    }
+    const built = viewed?.parts[part];
+    if (!design || !built) return undefined;
+    const title = controls.nameOf(targetOf(design.kind, built.name, region?.name));
+    return { parts: [part], title, ...(region && { region }) };
+  };
+  viewer.choose = ({ part, region }, { touch }) => {
+    const design = shown();
+    if (state.work.planning) {
+      const owner = drawer?.owners?.[part] ?? 0;
+      choose(owner > 0 ? owner - 1 : undefined);
+      return;
+    }
+    const built = viewed?.parts[part];
+    if (!design || !built) return;
+    controls.reveal(targetOf(design.kind, built.name, region?.name), !touch);
+  };
+  viewer.measure = (mm) => roughly(mm);
+}
+/** A length to read beside a drawing. */
+const roughly = (mm: number) =>
+  state.preferences.unit === "mm"
+    ? `${Number(mm.toFixed(1))} mm`
+    : `${Number((mm / MM_PER_INCH).toFixed(2))} in`;
+
 /** What the 3D view holds: one design, or the whole drawer. */
 let viewed: Preview | undefined;
 function view(): void {
   const { planning } = state.work;
   if (planning && !solid) return;
   const next = planning ? drawer : result && "parts" in result ? result : undefined;
+  viewer?.mark(planning && chosen !== undefined ? partsOf(chosen + 1) : []);
   if (!next || next === viewed) return;
   viewed = next;
   viewer?.show(next, planning ? PITCH : (shown()?.pitch ?? PITCH));
@@ -664,6 +758,7 @@ saveButton.addEventListener("click", () => {
 
 // ---- Everything at once -------------------------------------------------------------
 
+let toldUnstored = false;
 function render(): void {
   const { work, preferences } = state;
   const dark = preferences.theme === "auto" ? systemDark.matches : preferences.theme === "dark";
@@ -716,8 +811,15 @@ function render(): void {
       : t("Its shape is cut out of the block. The file stays on this device.");
     void refresh(design);
   }
+  box("scale").textContent = t(
+    `1 square = ${roughly(work.planning ? PITCH : (design?.pitch ?? PITCH))}`,
+  );
   viewer?.draw();
   facts();
+  if (!state.stored && !toldUnstored) {
+    toldUnstored = true;
+    toast("The browser cannot keep your work for the next visit. Use “Save”.");
+  }
 }
 
 takeHash();

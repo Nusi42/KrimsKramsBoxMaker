@@ -85,8 +85,8 @@ test("outer walls keep their choice when the size changes", () => {
 
 for (const [name, over, plate] of [
   ["on the full grid", {}, {}],
-  ["on the half grid", { wallFeet: "0.5" }, { plateGrid: "2" }],
-  ["with thick walls on the half grid", { wallFeet: "0.5", panel: 3 }, { plateGrid: "2" }],
+  ["on the half grid", { wallFeet: "2" }, { plateGrid: "2" }],
+  ["with thick walls on the half grid", { wallFeet: "2", panel: 3 }, { plateGrid: "2" }],
 ] satisfies [string, Partial<Design>, Partial<Design>][]) {
   test(`joints and walls fit each other and a baseplate ${name}`, async () => {
     const s = await freshShapes();
@@ -156,5 +156,5 @@ test("each kind once says how many are needed, and far too many parts are made s
 test("the size is that of the cells it needs, and nothing at all is said in words", async () => {
   assert.deepEqual(outsideSize(walls({ width: 4, depth: 2.5 })), [167.5, 83.5, 42]);
   await assert.rejects(build(wasm, walls({ wallStart: "none" })), /No wall stands/);
-  await assert.rejects(build(wasm, walls({ wallFeet: "0.5", panel: 4, pitch: 20 })), /too thick/);
+  await assert.rejects(build(wasm, walls({ wallFeet: "2", panel: 4, pitch: 20 })), /too thick/);
 });

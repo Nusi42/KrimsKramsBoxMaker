@@ -9,6 +9,7 @@ import { ElementsEditor } from "./elements.ts";
 import { Inputs, type Control } from "./inputs.ts";
 import { t } from "./lang.ts";
 import { MarksEditor } from "./marks.ts";
+import type { Target } from "./pick.ts";
 import { LAYOUT, there, type Extra } from "./layout.ts";
 import { rowsOf, type Row } from "./rows.ts";
 
@@ -66,6 +67,41 @@ export class Controls {
       const n = g.keys.filter((k) => k in changed && there(k, s.design)).length;
       g.count.textContent = n === 0 ? "" : t(`${n} changed`);
     }
+  }
+
+  /** The group a setting lies in. */
+  private groupOf(key: FieldKey): Group | undefined {
+    return this.groups.find((g) => g.keys.includes(key));
+  }
+
+  /** The name of the group that a click on something leads to. */
+  nameOf({ key }: Target): string {
+    const at = this.kind && LAYOUT[this.kind].find((g) => g.keys.includes(key));
+    return at ? t(at.name) : "";
+  }
+
+  /** Opens the group of a setting and shows the row, or the wall or cell in its drawing. */
+  reveal({ key, item, piece }: Target, focus: boolean): void {
+    const group = this.groupOf(key);
+    if (!group || group.element.hidden) return;
+    group.element.open = true;
+    if (item !== undefined) (key === "marks" ? this.marks : this.elements).choose(item);
+    const inside = group.element;
+    const control =
+      piece !== undefined
+        ? inside.querySelector<SVGElement>(`[data-piece="${CSS.escape(piece)}"]`)
+        : item !== undefined
+          ? inside.querySelector<HTMLElement>(".mark-list")
+          : inside.querySelector<HTMLElement>(`#field-${key}`);
+    const row = control?.closest<HTMLElement>(".row:not([hidden]), .editor, .mark-list");
+    const seen = (piece === undefined ? row : control) ?? inside;
+    seen.scrollIntoView({ block: "nearest" });
+    // Once more, also when it was the last one.
+    seen.classList.remove("shown");
+    seen.getBoundingClientRect();
+    seen.classList.add("shown");
+    // On a phone the focus would bring up the keyboard.
+    if (focus && row && item === undefined) control?.focus({ preventScroll: true });
   }
 
   /** Where the texts and pictures of the built design lie. */

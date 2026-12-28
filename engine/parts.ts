@@ -1,4 +1,5 @@
 // What a design is made of: solids with names, laid out side by side.
+import { moveRegions, type Region, type Vec3 } from "./regions.ts";
 import type { Manifold } from "./shapes.ts";
 
 export interface Part {
@@ -9,6 +10,9 @@ export interface Part {
   inPlace?: boolean;
   /** The same solid where it belongs when everything is put together. */
   home?: Manifold;
+  /** What its places belong to, for the solid as it is and for `home`. */
+  regions?: readonly Region[];
+  homeRegions?: readonly Region[];
   /** As `#rrggbb`; without one it is the first filament, or the second when in place. */
   colour?: string;
 }
@@ -54,10 +58,12 @@ export function layOut(parts: readonly Part[]): Part[] {
   });
   const right = Math.max(0, ...placed.map((g) => g.at.x + g.wide));
   const back = Math.max(0, ...placed.map((g) => g.at.y + g.deep));
-  return placed.flatMap(({ group, min, at }) =>
-    group.map((part) => ({
+  return placed.flatMap(({ group, min, at }) => {
+    const by: Vec3 = [at.x - min[0] - right / 2, at.y - min[1] - back / 2, -min[2]];
+    return group.map((part) => ({
       ...part,
-      solid: part.solid.translate([at.x - min[0] - right / 2, at.y - min[1] - back / 2, -min[2]]),
-    })),
-  );
+      solid: part.solid.translate([...by]),
+      regions: moveRegions(part.regions, by),
+    }));
+  });
 }

@@ -1,0 +1,74 @@
+{
+  "program": "KrimsKramsBoxMaker",
+  "format": 1,
+  "version": "1.0.0",
+  "plan": {
+    "width": 400,
+    "depth": 300.5,
+    "cove": 4,
+    "half": true,
+    "items": [
+      {
+        "x": 0,
+        "y": 0,
+        "design": {
+          "kind": "bin",
+          "width": 3,
+          "depth": 1.5,
+          "halfAt": "start",
+          "heightUnits": 5,
+          "lip": "slim",
+          "columns": 3,
+          "rows": 2,
+          "openWalls": ["v1.0", "h1.2"],
+          "scoop": true,
+          "elements": [
+            {
+              "is": "ledge",
+              "align": "back-left",
+              "x": 2,
+              "length": 20
+            },
+            {
+              "turn": 30
+            }
+          ],
+          "label": "full",
+          "labelText": "M3;M4;Nuts\\; bolts",
+          "marks": [
+            {
+              "text": "Hi",
+              "on": "front",
+              "x": 3.5,
+              "turn": 45
+            },
+            {
+              "kind": "picture",
+              "picture": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+              "cell": 2,
+              "convert": "colours"
+            }
+          ],
+          "filaments": ["#ff0000", "#00ff00"],
+          "wallPattern": "honeycomb",
+          "patternFront": false
+        }
+      },
+      {
+        "x": 3.5,
+        "y": 2,
+        "design": {
+          "kind": "bin",
+          "customSize": true,
+          "outsideWidth": 113.4,
+          "outsideDepth": 62.25,
+          "alignment": "back-right",
+          "heightMode": "total",
+          "height": 37.5,
+          "columnsAt": [20, 55.5],
+          "cutFront": true
+        }
+      }
+    ]
+  }
+}

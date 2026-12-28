@@ -1,0 +1,14 @@
+{
+  "program": "KrimsKramsBoxMaker",
+  "format": 1,
+  "version": "1.0.0",
+  "design": {
+    "kind": "cabinet",
+    "width": 3,
+    "drawers": 4,
+    "drawerUnits": 4,
+    "handle": "right",
+    "cabinetPattern": "honeycomb",
+    "columns": 2
+  }
+}

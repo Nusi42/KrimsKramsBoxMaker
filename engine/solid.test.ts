@@ -119,7 +119,7 @@ const DESIGNS: Record<string, Partial<Design>> = {
   "patterned walls on the half grid": {
     kind: "walls",
     width: 2.5,
-    wallFeet: "0.5",
+    wallFeet: "2",
     wallsTurned: ["v2.0", "f0.1"],
     wallPattern: "honeycomb",
     spareStraight: 1,

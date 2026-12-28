@@ -341,7 +341,7 @@ function shareOf(s: Shapes, step: number, share: Share): CrossSection {
 
 /** A wall on its own feet, along x around 0. */
 export function footedWall(s: Shapes, d: Design, shape: FootedShape): Manifold {
-  const step = d.pitch * Number(d.wallFeet);
+  const step = d.pitch / Number(d.wallFeet);
   const n = shape.cells.length;
   const parts = shape.cells.map((share, i) =>
     shareOf(s, step, share).translate([(i - (n - 1) / 2) * step, 0]),
@@ -439,7 +439,7 @@ export function floorSolid(
   d: Design,
   { cells, walls, cols, rows }: FloorShape,
 ): Manifold {
-  const step = d.pitch * Number(d.wallFeet);
+  const step = d.pitch / Number(d.wallFeet);
   const boxes = cells.map(([c, r]): Box2 => {
     const [x, y] = [(c - cols / 2) * step, (r - rows / 2) * step];
     return { x0: x, x1: x + step, y0: y, y1: y + step };

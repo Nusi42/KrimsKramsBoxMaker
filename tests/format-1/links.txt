@@ -1,0 +1,2 @@
+kind=bin&width=3&depth=1.5&halfAt=start&heightUnits=5&lip=slim&columns=3&rows=2&openWalls=v1.0+h1.2&scoop=true&elements=%5B%7B%22is%22%3A%22ledge%22%2C%22align%22%3A%22back-left%22%2C%22x%22%3A2%2C%22length%22%3A20%7D%2C%7B%22turn%22%3A30%7D%5D&label=full&labelText=M3%3BM4%3BNuts%5C%3B+bolts&marks=%5B%7B%22text%22%3A%22Hi%22%2C%22on%22%3A%22front%22%2C%22x%22%3A3.5%2C%22turn%22%3A45%7D%5D&filaments=%23ff0000+%2300ff00&wallPattern=honeycomb&patternFront=false
+kind=walls&wallStands=feet&wallsTurned=h1.0

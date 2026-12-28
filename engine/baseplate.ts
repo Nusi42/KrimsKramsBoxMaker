@@ -3,6 +3,7 @@
 import { holesAlong, subdivide, unitsAlong, type Unit } from "./base.ts";
 import type { Design } from "./fields.ts";
 import type { Part } from "./parts.ts";
+import { standingOn } from "./regions.ts";
 import {
   centred,
   insetAt,
@@ -192,6 +193,15 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
   const missing = new Set(d.plateCells);
   const floor = plateFloor(d);
   const top = floor + SOCKET_HEIGHT;
+
+  const cells = xs.map((x, c) =>
+    ys.map((y, r) => {
+      const box = { x0: x.from, x1: x.from + x.size, y0: y.from, y1: y.from + y.size };
+      return standingOn(`cell:${c}.${r}`, box, 0, top);
+    }),
+  );
+
+  cells.push([standingOn("edge", outline, 0, top + d.edgeHeight + 1)]);
 
   // The outline: the whole rectangle without the cells left out.
   const cellBox = (c: number, r: number): Box2 | undefined => {
@@ -401,7 +411,9 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
         corners.filter(([x, y]) => x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1),
       );
       solid = s.cut(solid, mounts);
-      return [{ name: one ? "baseplate" : `baseplate-${j + 1}-${i + 1}`, solid }];
+      return [
+        { name: one ? "baseplate" : `baseplate-${j + 1}-${i + 1}`, solid, regions: cells.flat() },
+      ];
     }),
   );
   const key = (k: typeof SHORT_KEY, name: string, count: number): Part[] =>

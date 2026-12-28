@@ -3,6 +3,7 @@ import type { Design } from "./fields.ts";
 import { inCells, type Mark } from "./marks.ts";
 import type { Part } from "./parts.ts";
 import { trace, type Art, type Pixels } from "./picture.ts";
+import { boxAround, type Region } from "./regions.ts";
 import {
   boxPolygon,
   inset,
@@ -162,6 +163,7 @@ export interface Decor {
   placed: PlacedMark[];
   /** What the marks cover, by the surface they are on. */
   boxes: Map<Surface, Box2[]>;
+  regions: Region[];
   notes: string[];
 }
 
@@ -171,6 +173,7 @@ export const emptyDecor = (): Decor => ({
   parts: [],
   placed: [],
   boxes: new Map(),
+  regions: [],
   notes: [],
 });
 
@@ -182,6 +185,8 @@ export function decorate(
   art: Art,
   at: Placed,
   o: Pick<Mark, "style" | "deep" | "grow" | "outline" | "mirror" | "colour">,
+  /** What a click on it means. */
+  name: string,
   body?: string,
 ): void {
   // Colours are parts of their own: raised ones, or flush with the surface.
@@ -209,6 +214,8 @@ export function decorate(
     }
   }
   const covered = inset(at.box, -Math.max(0, o.grow));
+  const { min, max } = surface.put(s.box(covered, -high, high)).boundingBox();
+  out.regions.push(boxAround(name, min, max));
   out.boxes.set(surface, [...(out.boxes.get(surface) ?? []), covered]);
 }
 
@@ -305,7 +312,7 @@ export function decorateAll(
         crowded = true;
         return;
       }
-      decorate(s, out, surface, art, at, m, d.filaments[0]);
+      decorate(s, out, surface, art, at, m, `mark:${index}`, d.filaments[0]);
       shown++;
       out.placed.push({
         mark: index,

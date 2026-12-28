@@ -75,6 +75,7 @@ export function wallEditor(of: Design, change: (names: string[]) => void): SVGSV
         () => {
           change(flipped(d.openWalls, name));
         },
+        name,
       ),
     );
   }
@@ -111,9 +112,15 @@ export function floorsEditor(d: Design, change: (names: string[]) => void): SVGS
   for (const { name, x, y, filled } of free) {
     const [c = 0, r = 0] = name.split(".").map(Number);
     root.append(
-      toggles(cellAt("cell", x, y, step), `Floor in column ${c + 1}, row ${r + 1}`, filled, () => {
-        change(flipped(d.floorsOut, name));
-      }),
+      toggles(
+        cellAt("cell", x, y, step),
+        `Floor in column ${c + 1}, row ${r + 1}`,
+        filled,
+        () => {
+          change(flipped(d.floorsOut, name));
+        },
+        name,
+      ),
     );
   }
   for (const s of wallPlan(d).stretches)
@@ -141,6 +148,7 @@ export function joinedEditor(d: Design, change: (names: string[]) => void): SVGS
         () => {
           change(flipped(d.wallsTurned, s.name));
         },
+        s.name,
       ),
     );
   }
@@ -193,9 +201,15 @@ export function cellEditor(d: Design, change: (names: string[]) => void): SVGSVG
         rx: PLATE_RADIUS,
       });
       root.append(
-        toggles(cell, `Cell ${c + 1}, row ${r + 1}`, !d.plateCells.includes(name), () => {
-          change(flipped(d.plateCells, name));
-        }),
+        toggles(
+          cell,
+          `Cell ${c + 1}, row ${r + 1}`,
+          !d.plateCells.includes(name),
+          () => {
+            change(flipped(d.plateCells, name));
+          },
+          name,
+        ),
       );
     });
   });
