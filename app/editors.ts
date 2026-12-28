@@ -84,17 +84,10 @@ export function wallEditor(d: Design, change: (names: string[]) => void): SVGSVG
 }
 
 export function cellEditor(d: Design, change: (names: string[]) => void): SVGSVGElement {
-  const { xs, ys, outline } = plateLayout(d);
-  const root = drawing(outline.x0, outline.y0, outline.x1 - outline.x0, outline.y1 - outline.y0);
+  const { xs, ys, reach, path } = plateLayout(d);
+  const root = drawing(reach.x0, reach.y0, reach.x1 - reach.x0, reach.y1 - reach.y0);
   root.append(
-    svg("rect", {
-      class: "outline",
-      x: outline.x0,
-      y: -outline.y1,
-      width: outline.x1 - outline.x0,
-      height: outline.y1 - outline.y0,
-      rx: 4,
-    }),
+    svg("polygon", { class: "outline", points: path.map(([x, y]) => `${x},${-y}`).join(" ") }),
   );
   xs.forEach((x, c) => {
     ys.forEach((y, r) => {

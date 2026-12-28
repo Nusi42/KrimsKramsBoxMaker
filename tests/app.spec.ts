@@ -284,6 +284,28 @@ test("a picture is converted, and is still there after a reload", async ({ page 
   expect(errors).toEqual([]);
 });
 
+test("a baseplate's edge is set for all sides, each side, and curved", async ({ page }) => {
+  const errors = await open(page, "#kind=baseplate&width=3&depth=2");
+  await page.locator("summary", { hasText: "Outside edge" }).click();
+  const type = async (name: string, value: string) => {
+    await page.locator(`#field-${name}`).fill(value);
+    await page.locator(`#field-${name}`).press("Enter");
+    await ready(page);
+  };
+  await type("edge", "5");
+  await expect(facts(page)).toContainText("136 × 94 mm");
+  await page.locator("#field-edgeEach").check();
+  await expect(page.locator("#field-edge")).toBeHidden();
+  await type("edgeLeft", "10");
+  await expect(facts(page)).toContainText("136 × 84 mm");
+  await page.locator("#field-curved").check();
+  await type("curveBack", "7");
+  await expect(facts(page)).toContainText("136 × 91 mm");
+  await type("edgeCorner", "30");
+  await expect(page.locator("#notes")).toContainText("The corner is only 4.0 mm round");
+  expect(errors).toEqual([]);
+});
+
 test("the colours follow the choice", async ({ page }) => {
   await open(page);
   await page.getByLabel("Colours").selectOption("dark");

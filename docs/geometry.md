@@ -90,6 +90,23 @@ magnets, screw heads or weights need the room. Split plates are cut on the
 grid lines into pieces that fit the bed and are about equally large. Bow-tie
 keys go into pockets under the seams, where two bars cross.
 
+### The outside edge
+
+The bars of a plate end in a sharp ridge at the top, the outer ones too. **Extra
+width** puts solid material around the grid; in a drawer it is taken from the
+border, and the grid gets a unit smaller where that is not enough. The rim
+stands only outside the cells, so bins keep their play.
+
+A curved side is an arc through the drawer's corners, given by how far its
+middle lies out. A side that bulges inwards pushes the whole grid away by that
+much; the grid stays a rectangle and the edge fills the rest.
+
+Corners and the lower edge are rounded only as far as the narrowest place of
+the edge allows, so that no socket is cut: a corner over an edge of width _e_
+up to ((_e_ + 4) × √2 − 4 − _t_) / (√2 − 1), which leaves _t_ = 1.2 of the edge
+at the corner, or all of a narrower one; the lower edge up to _e_ + 1.2. The lower
+edge is rounded in steps of one layer (0.2).
+
 ## Files
 
 3MF, STL and OBJ hold triangles, STEP holds the same body with its flat faces

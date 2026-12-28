@@ -121,6 +121,26 @@ const DESIGNS: Record<string, Partial<Design>> = {
     drawerDepth: 300,
     drawerHalf: true,
   },
+  "a baseplate with a strong edge": {
+    kind: "baseplate",
+    edge: 6,
+    edgeHeight: 5,
+    edgeCorner: 12,
+    edgeBevel: 5,
+  },
+  "a baseplate for a curved drawer": {
+    kind: "baseplate",
+    fitDrawer: true,
+    drawerWidth: 240,
+    drawerDepth: 200,
+    curved: true,
+    curveFront: 12,
+    curveLeft: -6,
+    curveBack: 3,
+    edgeHeight: 3,
+    edgeBevel: 3,
+    split: false,
+  },
   "a cabinet": { kind: "cabinet" },
 };
 

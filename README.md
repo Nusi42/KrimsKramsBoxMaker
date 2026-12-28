@@ -103,7 +103,8 @@ cabinet for that, and its drawers take bins.
   - holes for magnets and screws, a thumbscrew thread, half and quarter feet
   - hollow feet that save filament, risers, and flat, stackable or sliding lids
 - **Baseplates**, light or solid, with magnets or screws, in any shape, fitted
-  to your drawer and split into pieces that fit your printer
+  to your drawer and split into pieces that fit your printer, with an outside
+  edge as strong as you like, a rim, and curved sides for drawers that have them
 - **Drawer cabinets** whose drawers take bins
 - **Drawer plans** that save everything there is to print at once
 

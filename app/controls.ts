@@ -49,6 +49,7 @@ export class Controls {
     ["Texts and pictures", false],
     ["Walls", false],
     ["Lid", false],
+    ["Outside edge", false],
     ["Grid standard", false],
   ]);
 
