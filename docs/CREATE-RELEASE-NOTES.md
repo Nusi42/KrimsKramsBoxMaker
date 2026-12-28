@@ -2,7 +2,7 @@
 
 Update `HISTORY.md` with the entry for `v$TARGET_VERSION`. This is a non-interactive automation run; do not ask for confirmation. If something is ambiguous, state your assumption in one line and proceed.
 
-The script that invokes you is `scripts/release-notes.ps1`.
+The script that invokes you is `scripts/release/run-release-notes-catchup.ps1`.
 
 ## Inputs (env vars)
 
@@ -19,7 +19,7 @@ If an **"Additional instruction from the maintainer for this run"** section foll
 
 1. Read `README.md` and the top of `HISTORY.md`, so tone, structure and ordering match.
 2. Run `git log --reverse --stat "$COMMIT_RANGE"`, then `git show <hash>` on every commit that may change what a user experiences. Commit messages are only an introduction: open the diff. Skip pictures and lockfiles.
-3. Write the entry. The entry is the text of the GitHub release: it names no file, script or internal of this repository. Newest first, under the header block:
+3. Write the entry. `HISTORY.md` ships with the app: it names no file, script or internal of this repository. Newest first, under the header block:
    - `new-entry`: a new section directly above the newest `## vX.Y.Z` (or below the header, for the first one).
    - `unreleased-extend`: amend the existing `v$TARGET_VERSION` block; do not repeat its heading.
 

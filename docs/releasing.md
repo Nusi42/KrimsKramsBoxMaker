@@ -1,33 +1,67 @@
 # Releasing
 
-In the master checkout, the only one that pushes to GitHub:
+Releases are built on the maintainer's machine, in the master checkout, from a
+clean tree. There is no hosted build. What ships is one file, the page with
+everything in it, attached to the GitHub release as `KrimsKramsBoxMaker.html`.
 
 ```sh
-npm run release-notes:catchup -- -Version X.Y.Z   # HISTORY.md: the new entry
-git commit -am "docs(history): add X.Y.Z"         # review it first
-npm version X.Y.Z -m "chore(release): %s"         # sets the version, commits, tags vX.Y.Z
-git push github main --follow-tags
+npm run release-notes:catchup   # HISTORY.md: the entry of the coming version
+git commit -am "docs(history): add X.Y.Z"   # after reading it
+npm run release:win             # gates, build, scan, commit, tag, next version
+npm run release:publish         # push, and the GitHub release; asks first
 ```
 
-The version lives in `package.json` (`npm version` keeps `package-lock.json`
-in step); the page shows it under **About**. `npm version` refuses a dirty
-tree and a version without its `## vX.Y.Z` entry in `HISTORY.md`. After the
-latter, `git restore package.json package-lock.json` takes the number back.
+## The version
 
-The pushed tag starts `.github/workflows/release.yml`. It runs
-`npm run check`, puts the page on GitHub Pages, and makes the GitHub release:
-the entry as its text, the page as `KrimsKramsBoxMaker.html`. **Run workflow**
-on the Actions tab updates only the website, from `main`.
+It lives in `package.json` (`package-lock.json` records it;
+`npm run check:version` holds them together), and the page shows it under
+**About**. Between releases it is `X.Y.Z-dev`. `release:win` ships `X.Y.Z` and
+then moves the tree on to the next `-dev`: `-- -Bump minor` or
+`-- -Bump major` for another step than a patch.
 
-Set up once in the repository's settings: **Pages**, source "GitHub Actions";
-**Environments**, `github-pages`, deployment rules for the branch `main` and
-the tag pattern `v*` (by default a tag may not deploy).
+## release:win
+
+`scripts/release/release-win.ps1`, in this order:
+
+1. Refuses a dirty tree, a version already tagged or built, and one without
+   its `## vX.Y.Z` entry in `HISTORY.md`.
+2. Sets the version, removes `dist/`, runs `npm ci`.
+3. Version guard, content guard, then `npm run check`. It asks about the last
+   one and runs it after five seconds without an answer.
+4. Builds the page and scans it (below).
+5. Puts it into `releases/KrimsKramsBoxMaker_X.Y.Z.html`, commits
+   `chore(release): X.Y.Z`, tags it `vX.Y.Z` locally, writes the manifest that
+   names the commit, and commits the next development version.
+
+A failure before the commit puts the version files back. `-- -SkipTests` and
+`-- -NoClean` are for a second try after a late failure.
+
+`npm run release:win-dev` only builds, scans and drops the page, with the
+`-dev` version and nothing written to the tree.
+
+## release:publish
+
+`scripts/release/publish-release.ps1` takes the newest manifest in `releases/`
+(or `-- -Version X.Y.Z`), checks everything, shows it and waits for `yes`.
+Then it pushes `main` with its tags to the remote `github` and makes the GitHub
+release, with the entry from `HISTORY.md` as its text. Done steps are skipped,
+so it can run again after a failure. A published tag never moves.
+
+It needs the GitHub CLI, logged in (`gh auth login`). No token is stored in
+the repository or read from a file.
+
+## The privacy scan
+
+`scripts/check-shipped.mjs` searches the page, and the release text, byte for
+byte for this machine's folders and user name and for the private patterns
+(CONTRIBUTING.md, "Private data and secrets"), inside embedded data too. A
+finding stops the release; it names the place and the kind, never the value.
+Without a pattern file nothing ships.
 
 ## Release notes
 
 `npm run release-notes:catchup` drives Claude over the commits since the last
-`vX.Y.Z` tag and writes the entry of the version `-Version` names, and the
-entry of any tagged release that lacks one (`-All`: every one). The prompts
-are `docs/CREATE-RELEASE-NOTES.md` and `docs/RELEASE-NOTES-QUOTE.md`, which
-ends the entry with one movie quote (`-NoQuote` skips it). Claude never
-commits. A clone without tags runs `git fetch --tags` first.
+`vX.Y.Z` tag and writes the entry of the coming version, and of the newest
+tagged release if it lacks one (`-- -All`: of every one). The prompts are
+`docs/CREATE-RELEASE-NOTES.md` and `docs/RELEASE-NOTES-QUOTE.md`, which ends
+the entry with one movie quote (`-- -NoQuote` skips it). Claude never commits.

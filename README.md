@@ -1,65 +1,137 @@
-# KrimsKramsBoxMaker
+<!-- The GitHub front page centres its banner and shows its images at full width, which only HTML can do; the banner image is the title. -->
+<!-- markdownlint-disable MD033 MD041 -->
 
-Design [Gridfinity](https://gridfinity.xyz/) bins, baseplates and drawer
-cabinets, look at them in 3D and save them for your 3D printer. It runs in the
-browser, online or offline. Everything is computed on your device; nothing is
-sent anywhere.
+<p align="center">
+  <img src="docs/media/banner.svg" alt="KrimsKramsBoxMaker: a screw, a battery, a key, a button, a nut and a coin drop into the compartments of an orange bin." width="100%">
+</p>
 
-![A bin with compartments, scoops and labels, with its settings on the left](docs/media/bin.png)
+<p align="center">
+  <b>Design Gridfinity bins, baseplates and drawer cabinets, see them in 3D, and save them for your 3D printer.</b><br>
+  one HTML file · nothing to install · works offline · 3MF, STL, STEP, OBJ
+</p>
 
-## Get it
+<p align="center">
+  <a href="#a-tour">Tour</a> ·
+  <a href="#what-it-makes">Features</a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#how-it-is-built">Architecture</a> ·
+  <a href="#license">License</a>
+</p>
 
-- **Website**: <https://nusi42.github.io/KrimsKramsBoxMaker/>. Once opened, it
-  also works without a network.
-- **Offline file**:
-  [KrimsKramsBoxMaker.html](https://github.com/Nusi42/KrimsKramsBoxMaker/releases/latest/download/KrimsKramsBoxMaker.html).
-  One file, nothing to install: open it in a browser.
+---
+
+<img src="docs/media/hero.gif" alt="An empty bin gets wider, is divided into six compartments, gets scoops and engraved labels, is turned around in 3D, and the page changes to its dark colours." width="100%">
+
+## Why “KrimsKrams”?
+
+_Krimskrams_ is German for the stuff in that one drawer: three odd screws, a
+key to nothing, batteries of unknown charge, and the thing you must not throw
+away because it belongs to something. It cannot be sorted. But it can be given
+a box that fits exactly, and this makes the box.
+
+## A tour
+
+### Click a divider, lose a divider
+
+Set columns and rows, then click walls in the layout to join compartments. The
+bin on the right is the real solid, rebuilt with every click, not a sketch
+of it.
+
+<img src="docs/media/dividers.gif" alt="Dividers are clicked away in the layout and compartments merge in the 3D view; a click brings one back." width="100%">
+
+### Holes for the things you own
+
+Batteries, hex bits, SD cards, collets: pick one and the block fills with as
+many holes as fit. Anything else goes by its measurements, or give an STL file
+and its shape is cut out.
+
+<img src="docs/media/holders.gif" alt="A bin becomes a holder for AA batteries, then for hex bits, SD cards and 18650 cells." width="100%">
+
+### Walls with holes, on purpose
+
+Honeycomb, Voronoi, star lattice, bricks and five more. They save filament,
+and you can see what is inside.
+
+<img src="docs/media/patterns.gif" alt="The walls of a basket change from honeycomb to Voronoi, star lattice, bricks and triangles." width="100%">
+
+### Plan the whole drawer
+
+Type in what your drawer measures and pull bins open on the grid. **Save** puts
+every bin and the baseplate into one file, each counted.
+
+<img src="docs/media/plan.gif" alt="Bins of different sizes are pulled open on the grid of a drawer until it is full; the list of things to print grows beside it." width="100%">
+
+### Baseplates in the shape of your problem
+
+A post in the corner? Click the cells away. No drawer at all? There is a
+cabinet for that, and its drawers take bins.
+
+<img src="docs/media/baseplate.gif" alt="Cells are clicked out of a baseplate's corners; then a cabinet with three drawers is shown and turned." width="100%">
 
 ## What it makes
 
-**Bins** in any size, half units too, with the height in units, millimetres or
-inches:
-
-- compartments of any layout, removable dividers, scoops, and labels with text
-- holders with round, hexagonal or rectangular holes, sized for batteries,
-  bits, cards and collets, or with your own STL model cut out
-- walls and floors with honeycomb, Voronoi, star lattice and other patterns
-- holes for magnets and screws, a thumbscrew thread, half and quarter feet
-- hollow feet that save filament, risers, and flat, stackable or sliding lids
-
-**Baseplates**, light or solid, with magnets or screws, in any shape, fitted to
-your drawer and split into pieces that fit your printer.
-
-**Drawer cabinets** whose drawers take bins.
-
-**Drawer plans**: give the inside of a drawer, pull bins open on its grid, and
-save everything there is to print at once.
-
-| ![A basket with honeycomb walls](docs/media/basket.png) | ![A holder with round holes](docs/media/holder.png)          |
-| ------------------------------------------------------- | ------------------------------------------------------------ |
-| ![A baseplate for magnets](docs/media/baseplate.png)    | ![The plan of a drawer with eight bins](docs/media/plan.png) |
+- **Bins** in any size, half units too, with the height in units, millimetres
+  or inches
+  - compartments of any layout, removable dividers, scoops, labels with text
+  - holders with round, hexagonal or rectangular holes, or your own STL cut out
+  - patterns in walls and floors
+  - holes for magnets and screws, a thumbscrew thread, half and quarter feet
+  - hollow feet that save filament, risers, and flat, stackable or sliding lids
+- **Baseplates**, light or solid, with magnets or screws, in any shape, fitted
+  to your drawer and split into pieces that fit your printer
+- **Drawer cabinets** whose drawers take bins
+- **Drawer plans** that save everything there is to print at once
 
 Save as **3MF** or **STL** for the slicer, **STEP** for CAD programs, or
-**OBJ**. **Copy link** shares a design as a link, **Keep…** saves it as a file
-to open again.
+**OBJ**. **Keep…** saves a design as a file to open again.
 
-The dimensions and how they fit together: [docs/geometry.md](docs/geometry.md).
+## Getting started
 
-## Development
+1. Download
+   [**KrimsKramsBoxMaker.html**](https://github.com/Nusi42/KrimsKramsBoxMaker/releases/latest/download/KrimsKramsBoxMaker.html)
+   from the latest release.
+2. Open it in a browser.
 
-Needs Node 24 or newer.
+That was the installation. Everything is computed on your device; nothing is
+sent anywhere, and it needs no network. What changed in each version is in
+[HISTORY.md](HISTORY.md).
+
+## How it is built
+
+```mermaid
+flowchart LR
+  subgraph file [KrimsKramsBoxMaker.html]
+    page["The page<br/>settings, drawer plan"]
+    viewer["3D view<br/>(WebGL 2)"]
+    subgraph worker [Worker]
+      engine["engine/<br/>design to solids"]
+      kernel["Manifold<br/>(WebAssembly)"]
+    end
+  end
+  files["3MF · STL · STEP · OBJ"]
+  page -- design --> engine
+  engine <--> kernel
+  engine -- triangles --> viewer
+  engine --> files
+```
+
+`engine/` turns a design into solids and files and knows nothing of the page;
+`app/` is the page. Vite puts it all into one file. The dimensions and how they
+fit together: [docs/geometry.md](docs/geometry.md).
+
+To work on it you need Node 24 or newer:
 
 ```sh
 npm ci                            # also turns on the git hooks
 npx playwright install chromium   # once, for the page tests
 npm run dev                       # the page, at the address it prints
-npm run build                     # dist/index.html: website and offline file
+npm run build                     # dist/index.html, the whole program
 npm run check                     # every check there is
 ```
 
-`engine/` turns a design into solids and files and knows nothing of the page;
-`app/` is the page. See
-[CONTRIBUTING.md](CONTRIBUTING.md) and [docs/releasing.md](docs/releasing.md).
+The animations on this page are recorded from the program itself with
+`npm run readme:media`. See [CONTRIBUTING.md](CONTRIBUTING.md) and
+[docs/releasing.md](docs/releasing.md).
 
 ## Credits
 

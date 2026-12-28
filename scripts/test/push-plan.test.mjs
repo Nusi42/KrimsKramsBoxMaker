@@ -14,6 +14,9 @@ import {
   FULL_CHECK,
   LINEAR,
   MESSAGES,
+  PRIVATE_PUSHED,
+  PUBLIC_REMOTE,
+  PUBLISH_BRANCH,
   checkoutRole,
   isLocalUrl,
   isMasterUrl,
@@ -54,9 +57,10 @@ test("a remote URL is local when it names a path", () => {
   for (const url of NETWORK_URLS) assert.equal(isLocalUrl(url), false, url);
 });
 
-test("a plain clone runs the linear check and the full check for every push", () => {
+test("a plain clone runs the private-data guard, the linear check and the full check for every push", () => {
   for (const url of [...LOCAL_URLS, ...NETWORK_URLS]) {
     assert.deepEqual(ids(pushPlan({ role: "plain", url, refs: [MAIN] })), [
+      PRIVATE_PUSHED.id,
       LINEAR.id,
       FULL_CHECK.id,
     ]);
@@ -67,6 +71,7 @@ test("a work folder pushes to a local path with the messages, the linear check a
   for (const url of LOCAL_URLS) {
     const branch = { localRef: "refs/heads/WIN2", remoteRef: "refs/heads/WIN2" };
     assert.deepEqual(ids(pushPlan({ role: "work", url, refs: [branch] })), [
+      PRIVATE_PUSHED.id,
       MESSAGES.id,
       LINEAR.id,
       FULL_CHECK.id,
@@ -83,6 +88,15 @@ test("a work folder never pushes to a network remote, and is told the master's c
   }
 });
 
+test("the publish script pushes the same remote and branch", () => {
+  const script = fs.readFileSync(
+    path.join(import.meta.dirname, "..", "release", "publish-release.ps1"),
+    "utf8",
+  );
+  assert.equal(/\$Remote = "([^"]+)"/.exec(script)?.[1], PUBLIC_REMOTE);
+  assert.equal(/\$Branch = "([^"]+)"/.exec(script)?.[1], PUBLISH_BRANCH);
+});
+
 test("the master never pushes to a local path", () => {
   for (const url of LOCAL_URLS) {
     const plan = pushPlan({ role: "master", url, refs: [MAIN] });
@@ -95,6 +109,7 @@ test("the master publishes main and release tags with checks that build nothing"
   for (const url of NETWORK_URLS) {
     for (const refs of [[MAIN], [TAG], [MAIN, TAG], []]) {
       assert.deepEqual(ids(pushPlan({ role: "master", url, refs })), [
+        PRIVATE_PUSHED.id,
         MESSAGES.id,
         LINEAR.id,
         CLEAN_TREE.id,

@@ -14,15 +14,15 @@ body:
     attributes:
       label: KrimsKramsBoxMaker version
       description: "Shown when you press **About**."
-      placeholder: "0.9.3"
+      placeholder: "0.1.0"
     validations:
       required: true
   - type: input
     id: where
     attributes:
       label: Where does it run?
-      description: "The website or the offline file, with the browser and the system."
-      placeholder: "Offline file, Firefox 140, Windows 11"
+      description: "The browser and the system."
+      placeholder: "Firefox 140, Windows 11"
     validations:
       required: true
   - type: input

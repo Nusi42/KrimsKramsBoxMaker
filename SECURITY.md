@@ -28,4 +28,4 @@ come from a file or a link (`engine/design.ts`, `app/plan-model.ts`). A damaged 
 error, never a crash or worse.
 
 KrimsKramsBoxMaker builds everything on your own computer. Designs and models
-are never sent anywhere; the website only loads itself. Please test only on your own computer.
+are never sent anywhere; the page loads nothing from the network. Please test only on your own computer.

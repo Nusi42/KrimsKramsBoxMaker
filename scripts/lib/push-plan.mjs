@@ -6,15 +6,15 @@
 // - The master (`KRIMSKRAMSBOXMAKER_CHECKOUT_ROLE=master`) is the only checkout that
 //   publishes: it pushes `main` and release tags (`v<semver>`) to a network
 //   remote and runs only checks that build nothing: the public identity and
-//   the message rule on every pushed commit, no merge commits, and the
-//   content guard on every tracked file. `main` only moves to commits that
+//   the message rule on every pushed commit, no private data or secret in
+//   them, no merge commits, and the content guard on every tracked file. `main` only moves to commits that
 //   passed `npm run check` in a work folder, so it is not repeated there.
 // - A work folder (its `origin` is the master) pushes only to a local path,
 //   a sibling work folder (its `origin` push URL leads nowhere, so the
-//   master pulls instead): the identity, the message rule, no merge
-//   commits, then `npm run check`.
-// - A plain clone (no master, e.g. a contributor's) runs no merge commits and
-//   `npm run check` for every push; it is not held to the public identity.
+//   master pulls instead): the same checks of the commits, then
+//   `npm run check`.
+// - A plain clone (no master, e.g. a contributor's) runs no private data or
+//   secret, no merge commits and `npm run check` for every push; it is not held to the public identity.
 // - Every other combination is refused, with the command to use instead.
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -243,6 +243,14 @@ export const MESSAGES = {
 };
 
 /** @type {PushStep} */
+export const PRIVATE_PUSHED = {
+  id: "private-push",
+  title: "No private data and no secret in the pushed commits (messages, identities, added lines)",
+  args: ["scripts/check-clean.mjs", "--push"],
+  stdin: true,
+};
+
+/** @type {PushStep} */
 export const LINEAR = {
   id: "linear",
   title: "No merge commits in the pushed history",
@@ -283,9 +291,9 @@ export function pushPlan({ role, url, refs, master = "<master>", intoMaster = fa
         "Push to a sibling work folder, or let the master fetch this one.",
     };
   }
-  if (role === "plain") return { steps: [LINEAR, FULL_CHECK] };
+  if (role === "plain") return { steps: [PRIVATE_PUSHED, LINEAR, FULL_CHECK] };
   if (role === "work") {
-    if (local) return { steps: [MESSAGES, LINEAR, FULL_CHECK] };
+    if (local) return { steps: [PRIVATE_PUSHED, MESSAGES, LINEAR, FULL_CHECK] };
     return {
       refusal:
         `a work folder pushes only to a sibling work folder, not to ${url}.\n` +
@@ -308,5 +316,5 @@ export function pushPlan({ role, url, refs, master = "<master>", intoMaster = fa
         `${other.map((r) => `${r.localRef} -> ${r.remoteRef}`).join(", ")}.`,
     };
   }
-  return { steps: [MESSAGES, LINEAR, CLEAN_TREE] };
+  return { steps: [PRIVATE_PUSHED, MESSAGES, LINEAR, CLEAN_TREE] };
 }

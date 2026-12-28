@@ -23,7 +23,6 @@ test("a login is allowed in its GitHub forms only", () => {
   const login = [parsePatterns("\\bsomeone\\b", "x/p.txt")];
   assert.equal(findPrivate("someone <1+someone@users.noreply.github.com>", login, "a").length, 0);
   assert.equal(findPrivate("https://github.com/someone/repo", login, "a").length, 0);
-  assert.equal(findPrivate("https://someone.github.io/repo/", login, "a").length, 0);
   assert.equal(findPrivate("https://someone.example.com/", login, "a").length, 1);
   assert.equal(findPrivate("by someone", login, "a").length, 1);
 });

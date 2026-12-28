@@ -5,8 +5,9 @@
 //   ~/.config/krimskramsboxmaker/private-patterns.txt  this repository's own
 //
 // or in the files `KRIMSKRAMSBOXMAKER_PRIVATE_PATTERNS` names (a list, separated like
-// PATH). A missing file is skipped; with none, the guard passes with a notice
-// (a contributor's clone). One JavaScript regular expression per line, matched
+// PATH). A missing file is skipped. The master and its work folders must
+// have at least one: without any the guards fail there instead of passing with
+// nothing checked. A plain clone (a contributor's) passes without one. One JavaScript regular expression per line, matched
 // case-insensitively (`(?-i:…)` makes one case-sensitive); `#` starts a
 // comment line.
 //
@@ -64,8 +65,7 @@ export function loadPatterns(env = process.env) {
 
 /**
  * `text` with the GitHub forms of an account blanked out: its no-reply
- * address (and the login as the name before it) github.com URLs
- * and its github.io website. The
+ * address (and the login as the name before it) and github.com URLs. The
  * login is a pattern elsewhere; these are the forms it may take in public.
  *
  * @param {string} text
@@ -75,8 +75,7 @@ export function maskGitHub(text) {
   return text
     .replace(/\b([\w-]+) <\d+\+\1@users\.noreply\.github\.com>/g, blank)
     .replace(/\d+\+[\w-]+@users\.noreply\.github\.com/g, blank)
-    .replace(/github\.com\/[\w./-]+/g, blank)
-    .replace(/https:\/\/[\w-]+\.github\.io\//g, blank);
+    .replace(/github\.com\/[\w./-]+/g, blank);
 }
 
 /**

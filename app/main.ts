@@ -20,7 +20,6 @@ import type { DIRECTIONS } from "./viewer.ts";
 import { Viewer } from "./viewer.ts";
 import type { Shown } from "./worker.ts";
 
-const HOME_PAGE = "https://nusi42.github.io/KrimsKramsBoxMaker/";
 const SOURCE = "https://github.com/Nusi42/KrimsKramsBoxMaker";
 
 const button = (id: string) => byId(id, HTMLButtonElement);
@@ -166,10 +165,11 @@ button("open").addEventListener("click", () => {
     state.change(work);
   });
 });
+// A page opened from disk has no address for others, only the folder it lies in.
+button("share").hidden = !location.protocol.startsWith("http");
 button("share").addEventListener("click", () => {
   act(async () => {
-    const here = location.protocol.startsWith("http");
-    const page = here ? location.origin + location.pathname : HOME_PAGE;
+    const page = location.origin + location.pathname;
     try {
       await navigator.clipboard.writeText(`${page}#${toHash(state.work.design)}`);
       toast("The link is copied. It holds the whole design.");

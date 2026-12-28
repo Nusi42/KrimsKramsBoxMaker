@@ -5,7 +5,7 @@ const { version } = JSON.parse(readFileSync("package.json", "utf8")) as { versio
 
 /**
  * Puts the scripts and styles into index.html. That one file is the whole
- * program: the website, and the file to open without a network.
+ * program, opened from disk or served by any web server.
  */
 function oneFile(): Plugin {
   return {

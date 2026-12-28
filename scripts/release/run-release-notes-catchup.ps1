@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
   Writes the release notes: drives Claude over the commits of each release
-  that HISTORY.md lacks, and the release to come.
+  that HISTORY.md lacks, and the release being developed now.
 
 .DESCRIPTION
-  Releases are found by their `vX.Y.Z` tags (`npm version` writes them). For
+  Releases are found by their `vX.Y.Z` tags (release:win writes them). For
   the newest tagged release without a `## vX.Y.Z` entry (every one with
-  -All), and for -Version (the release to come), Claude
+  -All), and for the version in package.json (the release to come), Claude
   reads the commits since the previous tag and writes the entry
   (docs/CREATE-RELEASE-NOTES.md). A last pass ends each entry with one movie
   quote that fits it (docs/RELEASE-NOTES-QUOTE.md); -NoQuote skips it.
@@ -16,9 +16,6 @@
   Environment overrides:
     RELEASE_NOTES_MODEL=<model>    The model (default 'sonnet'; empty: the CLI's default).
     RELEASE_NOTES_QUOTE=0          Same as -NoQuote.
-
-.PARAMETER Version
-  The release to come (X.Y.Z). Without it only tagged releases are looked at.
 
 .PARAMETER All
   Every tagged release missing from HISTORY.md, not only the newest.
@@ -33,15 +30,14 @@
   No closing movie quote.
 
 .EXAMPLE
-  npm run release-notes:catchup -- -Version 1.2.0
+  npm run release-notes:catchup
 
 .EXAMPLE
-  npm run release-notes:catchup -- -Version 1.2.0 -Note "Lead with the new lids."
+  npm run release-notes:catchup -- -Note "Lead with the solid for printing."
 #>
 
 [CmdletBinding()]
 param(
-  [ValidatePattern('^(\d+\.\d+\.\d+)?$')][string]$Version,
   [switch]$All,
   [Alias('Prompt')][string]$Note,
   [string]$Date,
@@ -55,7 +51,9 @@ $ErrorActionPreference = 'Stop'
 # and every dash, quote mark and emoji of a prompt would arrive as '?'.
 $OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 
-$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+. (Join-Path $PSScriptRoot 'version.ps1')
+. (Join-Path $PSScriptRoot 'release-common.ps1')
 $HistoryPath = Join-Path $RepoRoot 'HISTORY.md'
 $PromptMain = Join-Path $RepoRoot 'docs\CREATE-RELEASE-NOTES.md'
 $PromptQuote = Join-Path $RepoRoot 'docs\RELEASE-NOTES-QUOTE.md'
@@ -67,10 +65,9 @@ if (-not (Get-Command claude -ErrorAction SilentlyContinue)) {
   throw 'claude (Claude Code) is not on PATH.'
 }
 
-function Test-HasEntry([string]$Of) {
+function Test-HasEntry([string]$Version) {
   if (-not (Test-Path $HistoryPath)) { return $false }
-  & node (Join-Path $PSScriptRoot 'history-entry.mjs') $Of | Out-Null
-  return $LASTEXITCODE -eq 0
+  return $null -ne (Get-HistoryEntry -HistoryText ([System.IO.File]::ReadAllText($HistoryPath)) -Version $Version)
 }
 
 # Runs Claude with the prompt and the run's context on stdin (a release's
@@ -137,11 +134,12 @@ $missing = @($releases | Where-Object { -not (Test-HasEntry $_.Version) })
 if (-not $All -and $missing.Count -gt 1) { $missing = @($missing[-1]) }
 foreach ($r in $missing) { Write-Entry $r.Version $r.Range 'new-entry' $r.Date }
 
-# The release to come.
-if ($Version -and -not ($releases | Where-Object { $_.Version -eq $Version })) {
+# The release being developed now.
+$coming = Get-ReleaseVersion -Version (Get-AppVersion -Root $RepoRoot)
+if (-not ($releases | Where-Object { $_.Version -eq $coming })) {
   $range = if ($previous) { "$previous..HEAD" } else { 'HEAD' }
-  $status = if (Test-HasEntry $Version) { 'unreleased-extend' } else { 'new-entry' }
-  Write-Entry $Version $range $status $Date
+  $status = if (Test-HasEntry $coming) { 'unreleased-extend' } else { 'new-entry' }
+  Write-Entry $coming $range $status $Date
 }
 
 Write-Host "`nDone. Review HISTORY.md and commit it." -ForegroundColor Green
