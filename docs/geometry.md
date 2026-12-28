@@ -165,6 +165,45 @@ Walls in one line are one piece until they reach another wall or the longest
 length; there a joint has to be. Above 300 parts each kind is made once, with
 the number needed in its name.
 
+### Walls with feet, caps and floors
+
+Walls can have feet of their own (`engine/footed.ts`). They stand in the middle
+of cells, or beside the line between two cells. Every cell a wall stands in has
+a foot. Where walls meet in one cell they share it: each gets the part of the
+foot nearest to it, with 0.2 between them, so each piece goes in and out by
+itself. On the lines an outer wall goes through and the others end at it.
+
+| What                                     | Size                                 |
+| ---------------------------------------- | ------------------------------------ |
+| Floor on the feet, tiles and flat plates | 1.2 thick, from 4.75 up              |
+| Outer wall on a line                     | 2 from the edge of the cell          |
+| Inner wall on a line                     | 0.25 from the edge of the cell       |
+| Cap                                      | 8 high, 1.2 of it above the walls    |
+| Cap around the wall                      | 1.6 on each side, with 0.15 play     |
+| Reach of a cap                           | 5 beyond the crossing, less if close |
+
+The walls are lower by 1.2 where a cap sits, so its top is level with theirs,
+and it stays within the outside size. Caps are printed upside down. An outer
+wall on a line stands further in than an inner one because a cap needs that
+room outside it.
+
+Cells without a wall can have a floor. Neighbouring ones are one piece until it
+is larger than **Largest floor** each way. Tiles have feet; flat plates lie on
+the baseplate. Equal pieces are counted together, however they are turned.
+
+## Drawer cabinets
+
+A drawer is a bin with a flat base and without a lip (`drawerDesign` in
+`engine/cabinet.ts`): 0.4 lower and narrower on each side than its room. With a
+grid for bins its floor is 4.65 higher and the grid is cut into it; without one
+it can have everything a bin has inside. Its size in millimetres is the outside
+of one drawer; as many whole units as fit are in the middle of it.
+
+The handle is 40 wide and 14 deep, and stands 6 from the side of the drawer
+where it is not in the middle. A text on the front takes the wider side beside
+it. The openings of a cabinet's wall pattern keep away from the shelves by the
+closed border. The cabinet is printed on its back.
+
 ## Files
 
 A 3MF names every part's filament twice: as a material with its colour, as the

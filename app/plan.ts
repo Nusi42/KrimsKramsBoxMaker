@@ -90,6 +90,7 @@ export class PlanView {
         return { x, y, w: high(start.x, now.x, cols) - x, d: high(start.y, now.y, rows) - y };
       };
       let last = area(start);
+      let pulled = false;
       const paint = () => {
         const free = isFree(plan, last.x, last.y, roomFor(last.w, last.d));
         ghost.classList.toggle("wrong", !free);
@@ -104,12 +105,15 @@ export class PlanView {
       };
       paint();
       const move = (m: PointerEvent) => {
+        pulled ||= Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) > 4;
         last = area(place(m));
         paint();
       };
       follow(root, e, move, (letGo) => {
         ghost.remove();
-        if (letGo && isFree(plan, last.x, last.y, roomFor(last.w, last.d)))
+        // A mere click lets go of the chosen bin first.
+        if (letGo && !pulled && chosen !== undefined) this.act.choose(undefined);
+        else if (letGo && isFree(plan, last.x, last.y, roomFor(last.w, last.d)))
           this.act.add(last.x, last.y, last.w, last.d);
       });
     });

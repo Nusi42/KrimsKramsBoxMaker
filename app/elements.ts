@@ -12,7 +12,7 @@ import {
   type ElementKey,
 } from "../engine/elements.ts";
 import { h, svg } from "./dom.ts";
-import { floorDrawing } from "./editors.ts";
+import { floorDrawing, insideOf } from "./editors.ts";
 import { does } from "./icons.ts";
 import { Inputs, type Values } from "./inputs.ts";
 import { at, handleOf, movable, upTo180 } from "./movable.ts";
@@ -105,7 +105,7 @@ export class ElementsEditor {
   }
 
   show(design: Design, unit: Values["unit"]): void {
-    this.design = design;
+    this.design = insideOf(design);
     this.shown = unit;
     const { elements } = design;
     this.chosen = Math.max(0, Math.min(this.chosen, elements.length - 1));
@@ -123,7 +123,7 @@ export class ElementsEditor {
     if (!one) return;
     this.inputs.shown = { of: one, unit };
     for (const row of this.rows) row.show(this.inputs.shown, (key) => elementApplies(key, one));
-    this.draw(design);
+    this.draw(this.design);
   }
 
   private choose(i: number): void {

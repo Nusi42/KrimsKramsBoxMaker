@@ -40,6 +40,9 @@ export const MARK_FIELDS = table({
       { value: "back", label: "Back wall, outside" },
       { value: "left", label: "Left wall, outside" },
       { value: "right", label: "Right wall, outside" },
+      { value: "cabinet-left", label: "Cabinet, left side" },
+      { value: "cabinet-right", label: "Cabinet, right side" },
+      { value: "cabinet-top", label: "Cabinet, top" },
     ],
   },
   cell: {
@@ -56,7 +59,7 @@ export const MARK_FIELDS = table({
     ...PLACE,
     type: "number",
     unit: "length",
-    label: "Height",
+    label: "Size (height)",
     default: 15,
     min: 1,
     max: 400,

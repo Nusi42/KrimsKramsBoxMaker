@@ -1,10 +1,14 @@
 // What the page works on, kept in the browser between visits, with undo.
 import { changes, defaults, record, toDesign, type Design } from "../engine/design.ts";
+import type { Kind } from "../engine/fields.ts";
+import { movedWalls } from "../engine/walls.ts";
 import type { LengthUnit } from "../engine/units.ts";
 import { emptyPlan, toPlan, type Plan } from "./plan-model.ts";
 
 export interface Work {
   design: Design;
+  /** The designs of the other kinds, and the single bin while one of the plan is open. */
+  others: Partial<Record<Kind, Design>>;
   plan: Plan;
   /** The bin of the plan whose settings are open. */
   editing: number | undefined;
@@ -15,6 +19,8 @@ export interface Work {
 export interface Preferences {
   unit: LengthUnit;
   theme: "auto" | "light" | "dark";
+  /** Walls and cabinets are shown put together, not laid out for printing. */
+  assembled: boolean;
   /** The filaments entered last: a new design starts with them. */
   filaments: readonly string[];
 }
@@ -40,21 +46,41 @@ function write(key: string, value: unknown): void {
   }
 }
 
-/** The design as a file: what was chosen, and the plan. */
+const planChanges = (p: Plan) => ({
+  ...p,
+  items: p.items.map((i) => ({ ...i, design: changes(i.design) })),
+});
+
+/** What is being worked on as a file: the plan with its bins, or the design. */
 export const toFile = (w: Work) => ({
   format: 1,
   planning: w.planning,
-  design: changes(w.design),
-  plan: { ...w.plan, items: w.plan.items.map((i) => ({ ...i, design: changes(i.design) })) },
+  ...(w.planning ? { plan: planChanges(w.plan) } : { design: changes(w.design) }),
 });
 
-export function fromFile(raw: unknown): Work | undefined {
-  if (typeof raw !== "object" || raw === null || !("design" in raw)) return undefined;
+/** The plan or the design of a file, never both: opening one leaves the other alone. */
+export function fromFile(raw: unknown): { plan: Plan } | { design: Design } | undefined {
+  const from = record(raw);
+  if (from.planning === true && "plan" in from) return { plan: toPlan(from.plan) };
+  return "design" in from ? { design: toDesign(from.design) } : undefined;
+}
+
+/** Everything, for the next visit. */
+const toStore = (w: Work) => ({
+  // An open bin of the plan is kept in the plan; the next visit starts there.
+  planning: w.planning || w.editing !== undefined,
+  design: changes(w.editing === undefined ? w.design : (w.others.bin ?? defaults)),
+  others: Object.values(w.others).map(changes),
+  plan: planChanges(w.plan),
+});
+function fromStore(from: Record<string, unknown>): Work {
+  const others = Array.isArray(from.others) ? from.others.map(toDesign) : [];
   return {
-    design: toDesign(raw.design),
-    plan: toPlan("plan" in raw ? raw.plan : undefined),
+    design: "design" in from ? toDesign(from.design) : defaults,
+    others: Object.fromEntries(others.map((d) => [d.kind, d])),
+    plan: "plan" in from ? toPlan(from.plan) : emptyPlan,
     editing: undefined,
-    planning: "planning" in raw && raw.planning === true,
+    planning: from.planning === true,
   };
 }
 
@@ -69,12 +95,7 @@ export class State {
 
   constructor(changed: () => void) {
     this.changed = changed;
-    const work = fromFile(read(WORK)) ?? {
-      design: defaults,
-      plan: emptyPlan,
-      editing: undefined,
-      planning: false,
-    };
+    const work = fromStore(read(WORK));
     const p = read(PREFERENCES);
     this.preferences = {
       // Without a choice yet, the country's usual one.
@@ -84,6 +105,7 @@ export class State {
           : /^en-(US|LR)$/.test(navigator.language)
             ? "in"
             : "mm",
+      assembled: p.assembled !== false,
       theme: p.theme === "light" || p.theme === "dark" ? p.theme : "auto",
       filaments: toDesign({ filaments: p.filaments }).filaments,
     };
@@ -107,19 +129,77 @@ export class State {
     this.show({ ...this.work, ...next });
   }
 
-  /** Changes settings of the design, and of the plan's bin when one is open. */
-  set(values: Partial<Design>, name = ""): void {
-    const design = toDesign({ ...this.work.design, ...values });
+  /** The design whose settings are shown: the chosen bin while planning, if there is one. */
+  shown(chosen: number | undefined): Design | undefined {
+    const { planning, plan, design } = this.work;
+    if (!planning) return design;
+    return chosen === undefined ? undefined : plan.items[chosen]?.design;
+  }
+
+  /** Changes settings of the design that is shown, in the plan too when it belongs there. */
+  set(values: Partial<Design>, name = "", chosen?: number): void {
+    const before = this.shown(chosen);
+    if (!before) return;
+    const design = toDesign({
+      ...before,
+      // Other walls to start with: what was clicked before means something else then.
+      ...("wallStart" in values && { wallsTurned: [] }),
+      ...(values.wallsAt &&
+        values.wallsAt !== before.wallsAt &&
+        !("wallsTurned" in values) && { wallsTurned: movedWalls(before, values.wallsAt) }),
+      ...values,
+    });
     if (values.filaments) {
       this.preferences.filaments = design.filaments;
       write(PREFERENCES, this.preferences);
     }
-    const { plan, editing } = this.work;
+    const { plan, planning } = this.work;
+    const editing = planning ? chosen : this.work.editing;
     const items =
       editing === undefined
         ? plan.items
         : plan.items.map((i, n) => (n === editing ? { ...i, design } : i));
-    this.change({ design, plan: { ...plan, items } }, name);
+    const next = planning
+      ? {}
+      : { design, ...(design.kind !== before.kind && { others: this.kept() }) };
+    this.change({ ...next, plan: { ...plan, items } }, name);
+  }
+
+  /** The other designs with the present one among them; a bin of the plan is kept there. */
+  private kept(): Work["others"] {
+    const { design, others, editing } = this.work;
+    return editing === undefined ? { ...others, [design.kind]: design } : others;
+  }
+
+  /** Opens a kind of part as it was left. */
+  go(kind: Kind): void {
+    const others = this.kept();
+    this.open(others[kind] ?? toDesign({ kind }));
+  }
+
+  open(design: Design): void {
+    const others = this.kept();
+    this.change({ design: this.equipped(design), others, planning: false, editing: undefined });
+  }
+
+  /** Opens the plan, or another one. */
+  openPlan(plan = this.work.plan): void {
+    const others = this.kept();
+    const design = this.work.editing === undefined ? this.work.design : others.bin;
+    this.change({
+      design: design ?? this.equipped(defaults),
+      others,
+      plan,
+      planning: true,
+      editing: undefined,
+    });
+  }
+
+  /** Opens a bin of the plan by itself. */
+  edit(index: number): void {
+    const item = this.work.plan.items[index];
+    if (!item) return;
+    this.change({ design: item.design, others: this.kept(), editing: index, planning: false });
   }
 
   get canUndo(): boolean {
@@ -154,7 +234,7 @@ export class State {
 
   private show(work: Work): void {
     this.work = work;
-    write(WORK, toFile(work));
+    write(WORK, toStore(work));
     this.changed();
   }
 }

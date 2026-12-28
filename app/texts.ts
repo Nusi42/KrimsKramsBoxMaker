@@ -5,6 +5,7 @@ import { ELEMENT_FIELDS } from "../engine/elements.ts";
 import { FIELDS, KINDS, type Field } from "../engine/fields.ts";
 import { FORMATS } from "../engine/files.ts";
 import { MARK_FIELDS } from "../engine/marks.ts";
+import { LAYOUT } from "./layout.ts";
 import { ITEMS, STARTS } from "./presets.ts";
 
 /** `{0}`, `{1}` stand for values: numbers, sizes, or another text of these. */
@@ -26,19 +27,25 @@ const PAGE = [
   "Colours: like the system",
   "Colours: light",
   "Colours: dark",
-  "File and about",
-  "Open…",
-  "Save design…",
+  "Templates",
+  "Start from a finished design",
+  "Choose a bin of the plan first",
+  "Reset to standard settings",
+  "Done. Undo brings your design back.",
+  "Files and about",
+  "Open design file…",
+  "Save design file…",
   "Keep the design as a file to open again",
   "Copy link",
   "About",
   "The link is copied. It holds the whole design.",
-  "The link is copied. It holds everything but the pictures: use “Save design…” for those.",
+  "The link is copied. It holds everything but the pictures: use “Save design file…” for those.",
   "The browser does not allow copying. The link is in the address bar.",
   "This file holds no design of this program.",
   // The box about the program.
   "Close",
   "Version {0}",
+  "Colourful bins on a baseplate, made with this program",
   "Designs Gridfinity bins, baseplates and drawer cabinets. Everything is computed on this device; nothing is sent anywhere.",
   "Source code and help",
   "Gridfinity was invented by Zack Freedman. This program is independent of him.",
@@ -47,9 +54,7 @@ const PAGE = [
   "{0}, a font for labels",
   // The settings.
   "Settings",
-  "Start from",
   "Choose…",
-  "The standard settings",
   "Holes to fit",
   "Choose an STL file…",
   "Its shape is cut out of the block. The file stays on this device.",
@@ -83,6 +88,13 @@ const PAGE = [
   "Wall behind row {0}, piece {1}",
   "To print: {0}.",
   "nothing yet",
+  "Floor in column {0}, row {1}",
+  "{0} × floor",
+  "{0} × end cap",
+  "{0} × straight cap",
+  "{0} × L cap",
+  "{0} × T cap",
+  "{0} × cross cap",
   "{0} × end joint",
   "{0} × straight joint",
   "{0} × L joint",
@@ -91,6 +103,8 @@ const PAGE = [
   "{0} × wall of 1 unit",
   "{0} × wall of {1} units",
   // Texts, pictures and elements.
+  "Drawer fronts",
+  "One text for each drawer, from the top, separated by semicolons: Nuts;Bolts;Tape. A single one goes on every drawer.",
   "Add a text",
   "Add a picture…",
   "Another one…",
@@ -115,23 +129,30 @@ const PAGE = [
   "Drawer: inside depth",
   "Drawer: radius of a rounded joint",
   "Half units",
-  "Pull over free cells for a new bin. Drag a bin to move it, double-click it for its settings, press Delete to remove it.",
+  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.",
   "Pull over the grid to put a bin there.",
-  "Settings of the chosen bin",
+  "Drawer",
+  "Back to the drawer",
+  "Bin {0}",
+  "Show the chosen bin in 3D",
   "Copy the chosen bin",
   "Copy",
   "Remove the chosen bin",
   "Remove",
   "There is no free place of this size in the drawer.",
-  "To print",
   "Drawer, {0} by {1} units, seen from above, front at the bottom",
   "Bin {0} at column {1}, row {2}",
   "Bin {0} at column {1}, row {2}, does not fit here",
+  "1 bin sticks out of the drawer. Move it or make it smaller.",
+  "{0} bins overlap or stick out. Move them or make them smaller.",
   "1 bin and a baseplate for the drawer",
   "{0} bins and a baseplate for the drawer",
   // The preview and the files.
   "Preview",
   "3D view. Drag to turn, scroll to zoom, right-drag to move; arrow keys and plus and minus work too.",
+  "Show the parts",
+  "Assembled",
+  "Laid out",
   "Look from",
   "Look from: corner",
   "Look from: front",
@@ -146,7 +167,8 @@ const PAGE = [
   "{0} parts",
   "At most {0} g PLA, {1} cm³ if solid",
   "File format",
-  "Save",
+  "Export",
+  "Export drawer",
   "This browser cannot show 3D (WebGL 2 is missing). Saving files still works.",
   "This file is no picture the browser can read.",
   "This is not an STL file, or it is damaged.",
@@ -156,13 +178,14 @@ const PAGE = [
 
 /** What the engine says about a design it could not make as asked. */
 const NOTES = [
+  "Half units need the half grid; this size is rounded down.",
+  "The cabinet has no pattern: its openings do not fit there, or there would be too many. Change their size.",
   "This model cannot be cut out: its surface has holes or crosses itself. Repair it in a slicer first.",
   "Nothing is left to print: every cell is left out.",
   "{0}: the solid could not be made ({1})",
   "No wall stands. Click one in the drawing.",
   "The walls are too thick for joints this close. Make them thinner.",
   "An element hangs in the air. Put it at a wall or make it longer.",
-  "Half units need joints on the half grid; this size is rounded down.",
   "Hardly any room is left inside. Make the bin higher, or the floor or lid thinner.",
   "No foot is large enough for a magnet or screw hole, so there are none.",
   "No wall pattern on this side: {0}. Its openings do not fit there, or there would be too many. Change their size.",
@@ -187,15 +210,24 @@ const NOTES = [
   "the back wall",
   "the left wall",
   "the right wall",
+  "the left side",
+  "the right side",
+  "the top",
 ];
 
 export function allTexts(): string[] {
   const all = new Set([...PAGE, ...NOTES, ...KINDS.map((k) => k.label)]);
   for (const fields of [FIELDS, MARK_FIELDS, ELEMENT_FIELDS])
     for (const f of Object.values<Field>(fields)) {
-      all.add(f.label).add(f.group);
+      all.add(f.label);
+      if (f.group !== undefined) all.add(f.group);
       if (f.help !== undefined) all.add(f.help);
       if (f.type === "choice") for (const o of f.options) all.add(o.label);
+    }
+  for (const groups of Object.values(LAYOUT))
+    for (const g of groups) {
+      all.add(g.name);
+      if (g.instead !== undefined) all.add(g.instead);
     }
   for (const f of FORMATS) all.add(f.help);
   for (const { label } of [...STARTS, ...ITEMS]) all.add(label);

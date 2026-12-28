@@ -17,6 +17,7 @@ const SHOWN = new Set<AnyKey>([
   "openWalls",
   "wallsTurned",
   "plateCells",
+  "floorsOut",
   "labelText",
   "text",
   "holeColumns",

@@ -27,6 +27,7 @@ import {
   decorate,
   decorateAll,
   emptyDecor,
+  ownParts,
   place,
   type Decor,
   type Pictures,
@@ -347,8 +348,18 @@ function floors(d: Design, m: BinSize, g: Grid): (Surface | undefined)[] {
   });
 }
 
+/** A wall is read from outside: there the back and the left one run the other way. */
+export const fromInside = (side: Side, b: Box2): Box2 =>
+  side === "back" || side === "left" ? { ...b, x0: -b.x1, x1: -b.x0 } : b;
+
 /** The free outside of a wall, as it is seen from there. */
-function wallSurface(s: Shapes, d: Design, m: BinSize, side: Side): Surface | undefined {
+function wallSurface(
+  s: Shapes,
+  d: Design,
+  m: BinSize,
+  side: Side,
+  handle?: Box2,
+): Surface | undefined {
   const w = wallOf(m.outer, side);
   const half = (w.to - w.from) / 2 - BIN_RADIUS - 1;
   const cut = d.interior === "compartments" ? cutout(d, m, side) : undefined;
@@ -358,6 +369,11 @@ function wallSurface(s: Shapes, d: Design, m: BinSize, side: Side): Surface | un
     y0: (d.base === "flat" ? FLAT_BEVEL : FOOT_HEIGHT) + 1,
     y1: Math.min(m.body - 0.5, m.roof - 0.5, cut ? cut.y0 - 1 : Infinity),
   };
+  if (side === "front" && handle) {
+    // The wider side of the handle.
+    if (handle.x0 - area.x0 >= area.x1 - handle.x1 - 1e-6) area.x1 = handle.x0 - MARK_MARGIN;
+    else area.x0 = handle.x1 + MARK_MARGIN;
+  }
   if (area.x1 - area.x0 < 1 || area.y1 - area.y0 < 1) return undefined;
   return {
     area,
@@ -712,12 +728,24 @@ function looseDividers(s: Shapes, d: Design, m: BinSize): Part[] {
 export function buildBin(
   s: Shapes,
   d: Design,
-  { cutter, pictures = new Map() }: { cutter?: Manifold; pictures?: Pictures } = {},
+  {
+    cutter,
+    pictures = new Map(),
+    handle,
+    grid = false,
+  }: {
+    cutter?: Manifold;
+    pictures?: Pictures;
+    /** What stands on the front, as it is seen from there. */
+    handle?: Box2;
+    /** Its floor is a grid for bins: nothing can lie on it. */
+    grid?: boolean;
+  } = {},
 ): { parts: Part[]; decor: Decor } {
   const m = binSize(d);
   const decor = emptyDecor();
   const walls = Object.fromEntries(
-    SIDES.map((side) => [side, wallSurface(s, d, m, side)]),
+    SIDES.map((side) => [side, wallSurface(s, d, m, side, handle)]),
   ) as Record<Side, Surface | undefined>;
   const cuts: Manifold[] = [];
   // Thousands of holes are cut by themselves: joining them to the other cuts would take as long again.
@@ -728,21 +756,26 @@ export function buildBin(
     const { room, ledges } = compartments(s, d, m, g);
     cuts.push(room);
     if (d.label !== "none") labelTexts(s, d, ledges, decor);
-    const floor = floors(d, m, g);
+    const floor = grid ? [] : floors(d, m, g);
     decorateAll(
       s,
       d,
       (on) =>
-        on === "floor" ? floor : on === "ledge" ? ledges.map((l) => l.surface) : [walls[on]],
+        on === "floor"
+          ? floor
+          : on === "ledge"
+            ? ledges.map((l) => l.surface)
+            : on in walls
+              ? [walls[on as Side]]
+              : [],
       pictures,
       decor,
     );
     const boxes = (surface: Surface | undefined) => (surface && decor.boxes.get(surface)) ?? [];
     if (d.wallPattern !== "none" || anyCut(d)) {
-      // A wall is read from outside: there the back and the left one run the other way.
       const marked = (side: Side) =>
-        boxes(walls[side]).map((b) =>
-          side === "back" || side === "left" ? { ...b, x0: -b.x1, x1: -b.x0 } : b,
+        [...boxes(walls[side]).map((b) => fromInside(side, b))].concat(
+          side === "front" && handle ? [handle] : [],
         );
       cuts.push(...wallOpenings(s, d, m, g, marked, decor.notes));
     }
@@ -793,15 +826,7 @@ export function buildBin(
   bin = s.cut(bin, holes);
   if (d.interior === "compartments" && d.elements.length > 0 && bin.decompose().length > 1)
     decor.notes.push("An element hangs in the air. Put it at a wall or make it longer.");
-  const parts: Part[] = [{ name: "bin", solid: bin }];
-  for (const colour of new Set(decor.parts.map((p) => p.colour))) {
-    const solid = s.union(decor.parts.filter((p) => p.colour === colour).map((p) => p.solid));
-    parts.push(
-      colour === undefined
-        ? { name: "label-text", solid, inPlace: true }
-        : { name: `colour-${colour.slice(1)}`, solid, inPlace: true, colour },
-    );
-  }
+  const parts: Part[] = [{ name: "bin", solid: bin }, ...ownParts(s, decor)];
   parts.push(...extra);
   if (d.lid === "flat" || d.lid === "stackable") parts.push(dropInLid(s, d));
   return { parts, decor };

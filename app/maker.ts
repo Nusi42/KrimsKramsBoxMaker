@@ -31,8 +31,8 @@ function ask(request: Without<Request>): Promise<Preview | ZipEntry> {
   });
 }
 
-export const show = (design: Design, cutter?: Triangles): Promise<Preview> =>
-  ask({ do: "show", design, ...(cutter && { cutter }) }) as Promise<Preview>;
+export const show = (design: Design, assembled: boolean, cutter?: Triangles): Promise<Preview> =>
+  ask({ do: "show", design, assembled, ...(cutter && { cutter }) }) as Promise<Preview>;
 
 export const save = (jobs: Job[], format: Format, name: string): Promise<ZipEntry> =>
   ask({ do: "save", jobs, format, name }) as Promise<ZipEntry>;

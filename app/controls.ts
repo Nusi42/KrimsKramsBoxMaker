@@ -1,21 +1,15 @@
 // The settings on the left, made from the table in engine/fields.ts.
 import { changes, type Design } from "../engine/design.ts";
-import {
-  applies,
-  FIELD_KEYS,
-  fieldOf,
-  type Field,
-  type FieldKey,
-  type Kind,
-} from "../engine/fields.ts";
+import { fieldOf, type Field, type FieldKey, type Kind } from "../engine/fields.ts";
 import type { PlacedMark } from "../engine/decor.ts";
 import type { LengthUnit } from "../engine/units.ts";
 import { h } from "./dom.ts";
-import { cellEditor, joinedEditor, pieceList, wallEditor } from "./editors.ts";
+import { cellEditor, floorsEditor, joinedEditor, pieceList, wallEditor } from "./editors.ts";
 import { ElementsEditor } from "./elements.ts";
 import { Inputs, type Control } from "./inputs.ts";
 import { t } from "./lang.ts";
 import { MarksEditor } from "./marks.ts";
+import { LAYOUT, there, type Extra } from "./layout.ts";
 import { rowsOf, type Row } from "./rows.ts";
 
 export interface Shown {
@@ -26,8 +20,10 @@ type Set = (values: Partial<Design>, name?: string) => void;
 
 interface Group {
   element: HTMLDetailsElement;
-  keys: readonly FieldKey[];
-  rows: readonly Row<FieldKey>[];
+  keys: readonly (FieldKey | Extra)[];
+  rows: readonly Row<FieldKey | Extra>[];
+  /** What is said where nothing of it applies. */
+  instead?: HTMLElement;
   /** Says how much in here is not the standard, for when the group is closed. */
   count: HTMLElement;
 }
@@ -37,6 +33,8 @@ export class Controls {
   private readonly set: Set;
   private kind: Kind | undefined;
   private groups: Group[] = [];
+  /** Groups the user opened or closed, by kind and name. */
+  private readonly open = new Map<string, boolean>();
   private readonly inputs = new Inputs((key, value) => {
     this.set({ [key]: value }, key);
   });
@@ -46,23 +44,10 @@ export class Controls {
   private readonly elements = new ElementsEditor((elements, name) => {
     this.set({ elements }, name);
   });
-  /** Rows that are no setting, shown at the end of a group. */
-  private readonly extras: Record<string, HTMLElement>;
-  /** Groups the user opened or closed, by name. */
-  private readonly open = new Map([
-    ["Labels", false],
-    ["Elements", false],
-    ["Texts and pictures", false],
-    ["Filaments", false],
-    ["Walls", false],
-    ["Base", false],
-    ["Lid", false],
-    ["Spare parts", false],
-    ["Outside edge", false],
-    ["Grid standard", false],
-  ]);
+  /** Rows that are no setting. */
+  private readonly extras: Record<Extra, HTMLElement>;
 
-  constructor(panel: HTMLElement, set: Set, extras: Record<string, HTMLElement>) {
+  constructor(panel: HTMLElement, set: Set, extras: Record<Extra, HTMLElement>) {
     this.panel = panel;
     this.set = set;
     this.extras = extras;
@@ -73,11 +58,12 @@ export class Controls {
     this.inputs.shown = shown;
     if (s.design.kind !== this.kind) this.make(s.design.kind);
     const changed = changes(s.design);
-    const there = (key: FieldKey) => applies(key, s.design);
     for (const g of this.groups) {
-      for (const row of g.rows) row.show(shown, there);
-      g.element.hidden = !g.keys.some(there);
-      const n = g.keys.filter((k) => there(k) && k in changed).length;
+      for (const row of g.rows) row.show(shown, (key) => there(key, s.design));
+      const some = g.keys.some((key) => there(key, s.design));
+      g.element.hidden = !some && !g.instead;
+      if (g.instead) g.instead.hidden = some;
+      const n = g.keys.filter((k) => k in changed && there(k, s.design)).length;
       g.count.textContent = n === 0 ? "" : t(`${n} changed`);
     }
   }
@@ -90,28 +76,49 @@ export class Controls {
   private make(kind: Kind): void {
     this.kind = kind;
     this.groups = [];
-    const all = FIELD_KEYS.filter((k) => fieldOf(k).kinds.includes(kind));
-    const names = [...new Set(all.map((k) => fieldOf(k).group))];
     this.panel.replaceChildren(
-      ...names.map((name) => {
-        const keys = all.filter((k) => fieldOf(k).group === name);
+      ...LAYOUT[kind].map(({ name, keys, open, instead: words }) => {
         const rows = this.rows(keys);
-        const extra = this.extras[name];
         const count = h("span", { class: "count" });
+        const instead = words === undefined ? undefined : h("p", { class: "help" }, words);
+        const id = `${kind} ${name}`;
         const element = h(
           "details",
-          { class: "group", open: this.open.get(name) ?? true },
+          { class: "group", open: this.open.get(id) ?? open ?? false },
           h("summary", {}, name, count),
-          h("div", { class: "rows" }, ...rows.map((r) => r.element), ...(extra ? [extra] : [])),
+          h("div", { class: "rows" }, ...rows.map((r) => r.element), ...(instead ? [instead] : [])),
         );
-        element.addEventListener("toggle", () => this.open.set(name, element.open));
-        this.groups.push({ element, keys, rows, count });
+        element.addEventListener("toggle", () => this.open.set(id, element.open));
+        this.groups.push({ element, keys, rows, count, ...(instead && { instead }) });
         return element;
       }),
     );
   }
 
-  private rows(keys: readonly FieldKey[]): Row<FieldKey>[] {
+  private rows(all: readonly (FieldKey | Extra)[]): Row<FieldKey | Extra>[] {
+    const rows: Row<FieldKey | Extra>[] = [];
+    let keys: FieldKey[] = [];
+    const settle = () => {
+      rows.push(...this.settings(keys));
+      keys = [];
+    };
+    for (const key of all) {
+      if (key === "@items" || key === "@model") {
+        settle();
+        const element = this.extras[key];
+        rows.push({
+          element,
+          show: (_, applies) => {
+            element.hidden = !applies(key);
+          },
+        });
+      } else keys.push(key);
+    }
+    settle();
+    return rows;
+  }
+
+  private settings(keys: readonly FieldKey[]): Row<FieldKey>[] {
     if (keys.some((k) => fieldOf(k).type === "marks"))
       return [
         {
@@ -144,7 +151,12 @@ export class Controls {
       control: box,
       fill: (v) => {
         const design = v.of as unknown as Design;
-        const edit = { walls: wallEditor, cells: cellEditor, joined: joinedEditor }[field.editor];
+        const edit = {
+          walls: wallEditor,
+          cells: cellEditor,
+          joined: joinedEditor,
+          floors: floorsEditor,
+        }[field.editor];
         const drawing = edit(design, (names) => {
           this.set({ [key]: names }, key);
         });

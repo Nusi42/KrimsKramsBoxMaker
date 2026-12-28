@@ -22,7 +22,7 @@ export interface Job {
 }
 
 export type Request =
-  | { id: number; do: "show"; design: Design; cutter?: Triangles }
+  | { id: number; do: "show"; design: Design; assembled: boolean; cutter?: Triangles }
   | { id: number; do: "save"; jobs: Job[]; format: Format; name: string };
 export type Answer = { id: number } & ({ ok: Preview | ZipEntry } | { error: string });
 
@@ -57,14 +57,15 @@ async function picturesOf(design: Design): Promise<Map<string, Pixels>> {
   return (decoded = found);
 }
 
-const make = async (design: Design, cutter?: Triangles) =>
+const make = async (design: Design, cutter?: Triangles, assembled = false) =>
   build(await wasm, design, {
+    assembled,
     pictures: await picturesOf(design),
     ...(cutter && { cutter }),
   });
 
-async function show(design: Design, cutter?: Triangles): Promise<Preview> {
-  const built = await make(design, cutter);
+async function show(design: Design, assembled: boolean, cutter?: Triangles): Promise<Preview> {
+  const built = await make(design, cutter, assembled);
   return { ...built, edges: built.parts.map(sharpEdges) };
 }
 
@@ -82,7 +83,9 @@ async function save(jobs: Job[], format: Format, name: string): Promise<ZipEntry
 async function answer(r: Request): Promise<Answer> {
   try {
     const ok =
-      r.do === "show" ? await show(r.design, r.cutter) : await save(r.jobs, r.format, r.name);
+      r.do === "show"
+        ? await show(r.design, r.assembled, r.cutter)
+        : await save(r.jobs, r.format, r.name);
     return { id: r.id, ok };
   } catch (e) {
     return { id: r.id, error: messageOf(e) };

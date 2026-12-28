@@ -16,8 +16,9 @@ import {
 import { labelWords } from "../engine/text.ts";
 import type { LengthUnit } from "../engine/units.ts";
 import { h, svg } from "./dom.ts";
-import { drawing, floorDrawing } from "./editors.ts";
+import { cabinetDrawing, drawing, floorDrawing, insideOf } from "./editors.ts";
 import { does } from "./icons.ts";
+import { t } from "./lang.ts";
 import { Inputs, type Values } from "./inputs.ts";
 import { messageOf } from "./message.ts";
 import { at, handleOf, movable, upTo180 } from "./movable.ts";
@@ -25,6 +26,11 @@ import { openFile, readPicture } from "./platform.ts";
 import { rowsOf, type Row } from "./rows.ts";
 
 type Change = (marks: readonly Mark[], name?: string) => void;
+
+export const DRAWER_FRONTS = "Drawer fronts";
+const FRONT = "Front wall, outside";
+export const ONE_PER_DRAWER =
+  "One text for each drawer, from the top, separated by semicolons: Nuts;Bolts;Tape. A single one goes on every drawer.";
 
 const labelOf = (m: Mark, i: number) =>
   m.kind === "picture" ? `${i + 1}: Picture` : `${i + 1}: ${m.text.trim() || "Text"}`;
@@ -80,7 +86,7 @@ export class MarksEditor {
         "remove",
       ),
     );
-    const names = [...new Set(MARK_KEYS.map((k) => markField(k).group))];
+    const names = [...new Set(MARK_KEYS.map((k) => markField(k).group ?? ""))];
     this.groups = names.map((name) => {
       const keys = MARK_KEYS.filter((k) => markField(k).group === name);
       const rows = rowsOf(keys, markField, "mark", (key, field, id) => {
@@ -102,12 +108,12 @@ export class MarksEditor {
         "div",
         { class: "mark-tools" },
         does("Add a text", () => {
-          this.replace([...this.marks, newMark], this.marks.length);
+          this.replace([...this.marks, this.first], this.marks.length);
           this.element.querySelector<HTMLInputElement>("#mark-text")?.focus();
         }),
         does("Add a picture…", () => {
           void this.pick((picture) => {
-            const mark = toMark({ kind: "picture", picture, size: 30 });
+            const mark = toMark({ ...this.first, kind: "picture", picture, size: 30 });
             this.replace([...this.marks, mark], this.marks.length);
           });
         }),
@@ -120,6 +126,11 @@ export class MarksEditor {
     );
   }
 
+  /** A new one lies where there is room: on the fronts of drawers. */
+  private get first(): Mark {
+    return this.design?.kind === "cabinet" ? { ...newMark, on: "front" } : newMark;
+  }
+
   private get marks(): readonly Mark[] {
     return this.design?.marks ?? [];
   }
@@ -127,6 +138,12 @@ export class MarksEditor {
   show(design: Design, unit: LengthUnit): void {
     this.design = design;
     this.unit = unit;
+    // A bin has no cabinet around it, and a drawer has a front where a bin has a wall.
+    const cabinet = design.kind === "cabinet";
+    for (const o of this.element.querySelectorAll<HTMLOptionElement>("#mark-on option")) {
+      o.hidden = o.disabled = o.value.startsWith("cabinet-") && !cabinet;
+      if (o.value === "front") o.textContent = t(cabinet ? DRAWER_FRONTS : FRONT);
+    }
     const { marks } = design;
     this.chosen = Math.max(0, Math.min(this.chosen, marks.length - 1));
     this.list.replaceChildren(
@@ -152,6 +169,9 @@ export class MarksEditor {
       element.hidden = rows.every((row) => row.element.hidden);
     }
     if (!mark) return;
+    const help = this.element.querySelector("#mark-text-help");
+    const fronts = cabinet && mark.on === "front";
+    if (help) help.textContent = t(fronts ? ONE_PER_DRAWER : (markField("text").help ?? ""));
     this.each.hidden = !inCells(mark) || mark.cell !== 0 || this.cells() < 2;
     this.draw();
   }
@@ -174,7 +194,7 @@ export class MarksEditor {
   }
 
   private cells(): number {
-    return this.design ? compartmentBlocks(gridOf(this.design)).length : 0;
+    return this.design ? compartmentBlocks(gridOf(insideOf(this.design))).length : 0;
   }
 
   /** From one for all to one for each, which can then be moved by themselves. */
@@ -295,7 +315,9 @@ export class MarksEditor {
 }
 
 /** A wall from outside, or the bin from above with its dividers. */
-function surfaceOf(d: Design, on: Mark["on"]): SVGSVGElement {
+function surfaceOf(of: Design, on: Mark["on"]): SVGSVGElement {
+  if (on.startsWith("cabinet-")) return cabinetDrawing(of, on);
+  const d = insideOf(of);
   const { outer, body } = binSize(d);
   if (on !== "floor" && on !== "ledge") {
     const wide = on === "front" || on === "back" ? outer.x1 - outer.x0 : outer.y1 - outer.y0;

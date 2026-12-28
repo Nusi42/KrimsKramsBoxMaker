@@ -7,6 +7,8 @@ export interface Part {
   solid: Manifold;
   /** Belongs exactly where it is on the part before it, such as the letters on a label. */
   inPlace?: boolean;
+  /** The same solid where it belongs when everything is put together. */
+  home?: Manifold;
   /** As `#rrggbb`; without one it is the first filament, or the second when in place. */
   colour?: string;
 }

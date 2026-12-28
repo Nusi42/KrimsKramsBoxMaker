@@ -1,6 +1,7 @@
 // Puts texts and pictures on surfaces: how large, where, and as which solid.
 import type { Design } from "./fields.ts";
 import { inCells, type Mark } from "./marks.ts";
+import type { Part } from "./parts.ts";
 import { trace, type Art, type Pixels } from "./picture.ts";
 import {
   boxPolygon,
@@ -211,6 +212,16 @@ export function decorate(
   out.boxes.set(surface, [...(out.boxes.get(surface) ?? []), covered]);
 }
 
+/** The parts of their own, one for each colour, in place on the part before them. */
+export function ownParts(s: Shapes, { parts }: Decor): Part[] {
+  return [...new Set(parts.map((p) => p.colour))].map((colour) => {
+    const solid = s.union(parts.filter((p) => p.colour === colour).map((p) => p.solid));
+    return colour === undefined
+      ? { name: "label-text", solid, inPlace: true }
+      : { name: `colour-${colour.slice(1)}`, solid, inPlace: true, colour };
+  });
+}
+
 function pathsOf(art: Art, scale: number, mirror: boolean): PlacedMark["paths"] {
   const [mx, my] = [(art.x0 + art.x1) / 2, (art.y0 + art.y1) / 2];
   const n = (v: number) => String(Math.round(v * scale * 100) / 100);
@@ -232,6 +243,9 @@ const PLACES: Record<Mark["on"], string> = {
   back: "the back wall",
   left: "the left wall",
   right: "the right wall",
+  "cabinet-left": "the left side",
+  "cabinet-right": "the right side",
+  "cabinet-top": "the top",
 };
 
 /** All texts and pictures of a design on the surfaces it has. */

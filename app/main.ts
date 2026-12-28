@@ -7,6 +7,7 @@ import oswald from "../node_modules/@fontsource/oswald/LICENSE?raw";
 import robotoSlab from "../node_modules/@fontsource/roboto-slab/LICENSE?raw";
 import saira from "../node_modules/@fontsource/saira-stencil-one/LICENSE?raw";
 import ownLicense from "../LICENSE?raw";
+import aboutPicture from "../docs/media/about.png?inline";
 import { outsideSize } from "../engine/build.ts";
 import { fromHash, toDesign, toHash, type Design } from "../engine/design.ts";
 import { reachOf } from "../engine/base.ts";
@@ -17,11 +18,11 @@ import { readStl, type Triangles } from "../engine/stl.ts";
 import { formatLength, parseLength } from "../engine/units.ts";
 import { Controls } from "./controls.ts";
 import { byId, h } from "./dom.ts";
-import { icon } from "./icons.ts";
+import { does, icon, type IconName } from "./icons.ts";
 import { changeLanguage, language, LANGUAGES, t, translatePage } from "./lang.ts";
 import { save, show } from "./maker.ts";
 import { messageOf } from "./message.ts";
-import { freePlace, printList, toPlan, type Plan } from "./plan-model.ts";
+import { freePlace, misplaced, printList, toPlan, type Plan } from "./plan-model.ts";
 import { PlanView } from "./plan.ts";
 import { openFile, saveFile } from "./platform.ts";
 import { ITEMS, STARTS } from "./presets.ts";
@@ -79,6 +80,14 @@ function act(work: () => Promise<void>): void {
   });
 }
 
+/** The chosen bin of the plan. */
+let chosen: number | undefined;
+/** Changes the settings of what is shown: the design, or the chosen bin of the plan. */
+const set = (values: Partial<Design>, name = "") => {
+  const which = state.work.planning ? chosen : undefined;
+  state.set(values, name && `${name} ${which ?? ""}`, which);
+};
+
 // ---- Rows that are no setting -------------------------------------------------
 
 const items = h(
@@ -89,7 +98,7 @@ const items = h(
 );
 items.addEventListener("change", () => {
   const item = ITEMS[Number(items.value)];
-  if (items.value !== "" && item) state.set(item.values);
+  if (items.value !== "" && item) set(item.values);
   items.value = "";
 });
 const itemRow = h("div", { class: "row" }, h("label", { for: "items" }, "Holes to fit"), items);
@@ -106,13 +115,10 @@ pickModel.addEventListener("click", () => {
 });
 const modelRow = h("div", { class: "row" }, pickModel, modelName);
 
-const controls = new Controls(
-  box("controls"),
-  (values, name) => {
-    state.set(values, name);
-  },
-  { Inside: itemRow, "Cutout from a model": modelRow },
-);
+const controls = new Controls(box("controls"), set, {
+  "@items": itemRow,
+  "@model": modelRow,
+});
 
 // ---- The header ---------------------------------------------------------------
 
@@ -135,17 +141,14 @@ const viewButtons = views.map(({ value, label }) => {
       : [h("span", { class: "long" }, label), h("span", { class: "short" }, short)];
   const b = h("button", { type: "button", "aria-label": label }, ...words);
   b.addEventListener("click", () => {
-    if (value === "plan") state.change({ planning: true, editing: undefined });
-    else {
-      const design: Design = { ...state.work.design, kind: value };
-      state.change({ planning: false, editing: undefined, design });
-    }
+    if (value === "plan") state.openPlan();
+    else state.go(value);
   });
   return { value, b };
 });
 byId("kinds", HTMLElement).append(...viewButtons.map((v) => v.b));
 
-for (const name of ["undo", "redo", "menu", "about"] as const) button(name).append(icon(name));
+for (const name of ["undo", "redo", "menu"] as const) button(name).append(icon(name));
 button("undo").addEventListener("click", () => {
   state.undo();
 });
@@ -181,7 +184,14 @@ button("theme").addEventListener("click", () => {
   const next = { auto: "light", light: "dark", dark: "auto" } as const;
   state.prefer({ theme: next[state.preferences.theme] });
 });
-// On a phone the rarer buttons lie in a menu.
+// The rarer buttons lie in a menu, on a phone the preferences too.
+const phone = matchMedia("(max-width: 760px)");
+const arrange = () => {
+  if (phone.matches) box("files").prepend(box("prefs"));
+  else button("menu").before(box("prefs"));
+};
+phone.addEventListener("change", arrange);
+arrange();
 const openMenu = (open: boolean) => {
   button("menu").setAttribute("aria-expanded", String(open));
   box("files").classList.toggle("open", open);
@@ -190,7 +200,8 @@ button("menu").addEventListener("click", () => {
   openMenu(!box("files").classList.contains("open"));
 });
 document.addEventListener("click", (e) => {
-  if (e.target instanceof Node && !button("menu").contains(e.target)) openMenu(false);
+  if (!(e.target instanceof Node)) return;
+  if (!button("menu").contains(e.target) && !box("prefs").contains(e.target)) openMenu(false);
 });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || !box("files").classList.contains("open")) return;
@@ -217,9 +228,11 @@ button("open").addEventListener("click", () => {
     } catch {
       raw = undefined;
     }
-    const work = fromFile(raw);
-    if (!work) throw new Error("This file holds no design of this program.");
-    state.change(work);
+    const opened = fromFile(raw);
+    if (!opened) throw new Error("This file holds no design of this program.");
+    chosen = undefined;
+    if ("plan" in opened) state.openPlan(opened.plan);
+    else state.open(opened.design);
   });
 });
 // A page opened from disk has no address for others, only the folder it lies in.
@@ -232,7 +245,7 @@ button("share").addEventListener("click", () => {
       const pictures = state.work.design.marks.some((m) => m.kind === "picture");
       toast(
         pictures
-          ? "The link is copied. It holds everything but the pictures: use “Save design…” for those."
+          ? "The link is copied. It holds everything but the pictures: use “Save design file…” for those."
           : "The link is copied. It holds the whole design.",
       );
     } catch {
@@ -246,11 +259,16 @@ function takeHash(): void {
   if (location.hash === "") return;
   // Taken once; a later visit goes on with the work of this one.
   history.replaceState(null, "", location.pathname + location.search);
-  if (design) state.change({ design: state.equipped(design), planning: false, editing: undefined });
+  if (design) state.open(design);
 }
 addEventListener("hashchange", takeHash);
 
 const about = byId("about-box", HTMLDialogElement);
+const picture = h("img", {
+  src: aboutPicture,
+  class: "about-picture",
+  alt: "Colourful bins on a baseplate, made with this program",
+});
 const closeAbout = h("button", { type: "button", class: "main" }, "Close");
 closeAbout.addEventListener("click", () => {
   about.close();
@@ -259,6 +277,7 @@ const link = (href: string, text: string) =>
   h("a", { href, target: "_blank", rel: "noopener" }, text);
 about.append(
   h("h2", { id: "about-title" }, "KrimsKramsBoxMaker"),
+  picture,
   h("p", {}, `Version ${VERSION}`),
   h(
     "p",
@@ -288,29 +307,50 @@ button("about").addEventListener("click", () => {
 // ---- The settings of a part -----------------------------------------------------
 
 const starts = select("starts");
+const START_GROUPS = [
+  ["bin", "Bin"],
+  ["walls", "Bin walls"],
+  ["baseplate", "Baseplate"],
+  ["cabinet", "Drawer cabinet"],
+] as const;
 starts.append(
-  h("option", { value: "" }, "Choose…"),
-  h("option", { value: "empty" }, "The standard settings"),
-  ...STARTS.map((s, i) => h("option", { value: i }, s.label)),
+  h("option", { value: "" }, "Templates"),
+  h("option", { value: "empty" }, "Reset to standard settings"),
+  ...START_GROUPS.map(([kind, label]) =>
+    h(
+      "optgroup",
+      { label: t(label), "data-kind": kind },
+      ...STARTS.flatMap((s, i) =>
+        (s.values.kind ?? "bin") === kind ? [h("option", { value: i }, s.label)] : [],
+      ),
+    ),
+  ),
 );
 const fresh = (values: Partial<Design>) => state.equipped(toDesign(values));
 starts.addEventListener("change", () => {
-  const { kind } = state.work.design;
-  const start = STARTS[Number(starts.value)];
-  if (starts.value === "empty") state.set(fresh({ kind }));
-  else if (starts.value !== "" && start) state.set(fresh({ kind: "bin", ...start.values }));
+  const now = shown();
+  const start = starts.value === "empty" ? undefined : STARTS[Number(starts.value)];
+  if (now && starts.value !== "") {
+    // In the plan a bin keeps the place it takes.
+    const { width, depth, customSize, outsideWidth, outsideDepth, alignment } = now;
+    const place = { width, depth, customSize, outsideWidth, outsideDepth, alignment };
+    set({
+      ...fresh({ kind: start ? "bin" : now.kind, ...start?.values }),
+      ...((state.work.planning || state.work.editing !== undefined) && place),
+    });
+    toast("Done. Undo brings your design back.");
+  }
   starts.value = "";
 });
 
 // ---- The plan -------------------------------------------------------------------
 
-let chosen: number | undefined;
 const changePlan = (plan: Partial<Plan>, name = "") => {
   state.change({ plan: { ...state.work.plan, ...plan } }, name);
 };
+const shown = () => state.shown(chosen);
 const openItem = (index: number) => {
-  const item = state.work.plan.items[index];
-  if (item) state.change({ design: item.design, editing: index, planning: false });
+  state.edit(index);
 };
 const removeItem = (index: number) => {
   chosen = undefined;
@@ -332,15 +372,14 @@ const planView = new PlanView(box("plan"), {
     changePlan({ items: state.work.plan.items.map((i, n) => (n === index ? { ...i, x, y } : i)) });
   },
   choose: (index) => {
-    chosen = index;
-    render();
+    choose(index);
   },
   open: openItem,
   remove: removeItem,
 });
 button("back").addEventListener("click", () => {
   chosen = state.work.editing;
-  state.change({ planning: true, editing: undefined });
+  state.openPlan();
 });
 
 const planLength = (id: string, text: string, key: "width" | "depth" | "cove") => {
@@ -375,16 +414,38 @@ const planHalf = h("input", { type: "checkbox", id: "plan-half", role: "switch" 
 planHalf.addEventListener("change", () => {
   changePlan({ half: planHalf.checked });
 });
-const onChosen = (id: string, word: string, text: string, does: (index: number) => void) => {
-  const b = h("button", { type: "button", id, "aria-label": text, title: text }, word);
-  b.addEventListener("click", () => {
-    if (chosen !== undefined) does(chosen);
-  });
-  return b;
+const onChosen = (text: string, as: IconName, run: (index: number) => void) =>
+  does(
+    text,
+    () => {
+      if (chosen !== undefined) run(chosen);
+    },
+    as,
+  );
+const choose = (index: number | undefined) => {
+  chosen = index;
+  render();
 };
-const planButtons = [
-  onChosen("plan-edit", "Settings", "Settings of the chosen bin", openItem),
-  onChosen("plan-copy", "Copy", "Copy the chosen bin", (index) => {
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !state.work.planning || chosen === undefined) return;
+  if (box("files").classList.contains("open") || about.open) return;
+  choose(undefined);
+});
+const backToDrawer = h(
+  "button",
+  { type: "button", id: "to-drawer", "aria-label": "Back to the drawer" },
+  icon("back"),
+  "Drawer",
+);
+backToDrawer.addEventListener("click", () => {
+  choose(undefined);
+});
+const binName = h("h2", {});
+box("plan-bin").append(
+  backToDrawer,
+  binName,
+  onChosen("Show the chosen bin in 3D", "view", openItem),
+  onChosen("Copy the chosen bin", "copy", (index) => {
     const { plan } = state.work;
     const item = plan.items[index];
     if (!item) return;
@@ -396,10 +457,11 @@ const planButtons = [
     chosen = plan.items.length;
     changePlan({ items: [...plan.items, { ...place, design: item.design }] });
   }),
-  onChosen("plan-remove", "Remove", "Remove the chosen bin", removeItem),
-];
+  onChosen("Remove the chosen bin", "remove", removeItem),
+);
 const planList = h("ul", { class: "list", id: "plan-list" });
 box("plan-settings").append(
+  h("h2", {}, "Drawer"),
   h(
     "div",
     { class: "rows" },
@@ -410,11 +472,10 @@ box("plan-settings").append(
     h(
       "p",
       { class: "help" },
-      "Pull over free cells for a new bin. Drag a bin to move it, double-click it for its settings, press Delete to remove it.",
+      "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.",
     ),
-    h("div", { class: "mark-tools" }, ...planButtons),
   ),
-  h("h2", {}, "To print"),
+  h("h2", {}, "Parts to print"),
   planList,
 );
 
@@ -433,18 +494,24 @@ for (const [name, text] of Object.entries(looks) as [keyof typeof DIRECTIONS, st
   box("looks").append(b);
 }
 
+const together = [...box("together").querySelectorAll("input")];
+box("together").addEventListener("change", () => {
+  state.prefer({ assembled: together.some((i) => i.checked && i.value === "yes") });
+});
+
 let building = false;
 /** What is shown or being built, to build only what changed. */
-let wanted: { design: Design; cutter: Triangles | undefined } | undefined;
+let wanted: { design: Design; assembled: boolean; cutter: Triangles | undefined } | undefined;
 let stale = false;
 let result: Preview | { failed: string } | undefined;
 
 /** Builds the design; of the changes made meanwhile only the last one counts. */
-async function refresh(): Promise<void> {
-  const next = { design: state.work.design, cutter: cutter?.mesh };
+async function refresh(design: Design): Promise<void> {
+  const next = { design, assembled: state.preferences.assembled, cutter: cutter?.mesh };
   if (
     wanted &&
     wanted.cutter === next.cutter &&
+    wanted.assembled === next.assembled &&
     JSON.stringify(wanted.design) === JSON.stringify(next.design)
   )
     return;
@@ -454,9 +521,9 @@ async function refresh(): Promise<void> {
   building = true;
   while (stale) {
     stale = false;
-    const { design, cutter: mesh } = wanted;
+    const { design, assembled, cutter: mesh } = wanted;
     try {
-      const shown = await show(design, mesh);
+      const shown = await show(design, assembled, mesh);
       result = shown;
       viewer?.show(shown, design.pitch);
       controls.placed(shown.marks);
@@ -469,35 +536,53 @@ async function refresh(): Promise<void> {
 }
 
 function facts(): void {
-  const { planning, design, plan } = state.work;
+  const { planning, plan } = state.work;
+  const design = shown();
   const notes = box("notes");
   const line = box("facts");
   // Tests and screenshots wait for this.
-  document.body.dataset.ready = String(!building && result !== undefined);
+  document.body.dataset.ready = String(!building && (result !== undefined || !design));
+  const failed = result && "failed" in result && design ? result.failed : "";
+  const made = result && "parts" in result && design ? result : undefined;
+  const wrong = planning ? misplaced(plan).size : 0;
+  notes.replaceChildren(
+    ...[failed, planning ? "" : viewerProblem]
+      .filter((s) => s !== "")
+      .map((s) => h("li", { class: "failed" }, s)),
+    ...(wrong > 0
+      ? [
+          h(
+            "li",
+            { class: "failed" },
+            wrong === 1
+              ? "1 bin sticks out of the drawer. Move it or make it smaller."
+              : `${wrong} bins overlap or stick out. Move them or make them smaller.`,
+          ),
+        ]
+      : []),
+    ...(made?.notes ?? []).map((s) => h("li", {}, s)),
+  );
+  const { unit } = state.preferences;
+  const size = design
+    ? outsideSize(design)
+        .filter((n) => n > 0)
+        .map((n) => formatLength(n, unit))
+        .join(" × ")
+    : "";
   if (planning) {
-    notes.replaceChildren();
     const n = plan.items.length;
     line.textContent = t(`${n} ${n === 1 ? "bin" : "bins"} and a baseplate for the drawer`);
+    binName.title = design ? t(`Outside ${size} ${unit}`) : "";
     return;
   }
-  const { unit } = state.preferences;
-  const size = outsideSize(design)
-    .filter((n) => n > 0)
-    .map((n) => formatLength(n, unit))
-    .join(" × ");
-  const shown = result && "parts" in result ? result : undefined;
-  const volume = (shown?.parts ?? []).reduce((sum, p) => sum + p.volume, 0) / 1000;
-  const count = shown
-    ? `, ${t(`${shown.parts.length} ${shown.parts.length === 1 ? "part" : "parts"}`)}`
-    : "";
-  const weight = shown
+  const volume = (made?.volume ?? 0) / 1000;
+  const count = made ? `, ${t(`${made.count} ${made.count === 1 ? "part" : "parts"}`)}` : "";
+  const weight = made
     ? t(`At most ${(volume * PLA_DENSITY).toFixed(0)} g PLA, ${volume.toFixed(1)} cm³ if solid`)
     : "";
-  line.replaceChildren(`${t(`Outside ${size} ${unit}`)}${count}`, h("br"), weight);
-  const failed = result && "failed" in result ? result.failed : "";
-  notes.replaceChildren(
-    ...[failed, viewerProblem].filter((t) => t !== "").map((t) => h("li", { class: "failed" }, t)),
-    ...(shown?.notes ?? []).map((t) => h("li", {}, t)),
+  line.replaceChildren(
+    `${t(`Outside ${size} ${unit}`)}${count}`,
+    h("span", { class: "weight" }, weight),
   );
 }
 
@@ -542,31 +627,42 @@ function render(): void {
   button("share").disabled = work.planning;
   const view = work.planning || work.editing !== undefined ? "plan" : work.design.kind;
   for (const { value, b } of viewButtons) b.setAttribute("aria-pressed", String(value === view));
-  box("part-settings").hidden = work.planning;
-  box("plan-settings").hidden = !work.planning;
+  if (chosen !== undefined && chosen >= work.plan.items.length) chosen = undefined;
+  const design = shown();
+  box("part-settings").hidden = !design;
+  box("plan-settings").hidden = !work.planning || design !== undefined;
+  box("plan-bin").hidden = !work.planning || design === undefined;
   box("model").hidden = work.planning;
   box("plan").hidden = !work.planning;
   box("editing").hidden = work.planning || work.editing === undefined;
   if (work.planning) {
-    if (chosen !== undefined && chosen >= work.plan.items.length) chosen = undefined;
     planWidth.fill();
     planDepth.fill();
     planCove.fill();
     planHalf.checked = work.plan.half;
-    for (const b of planButtons) b.disabled = chosen === undefined;
     planList.replaceChildren(
       ...printList(work.plan).map((p) =>
         h("li", {}, `${p.count} × ${p.name.replace(/^\d+x-/, "")}`),
       ),
     );
     planView.show(work.plan, chosen);
-  } else {
-    controls.show({ design: work.design, unit: preferences.unit });
-    itemRow.hidden = work.design.interior !== "holes";
+  }
+  const bound = work.planning || work.editing !== undefined;
+  starts.disabled = !design;
+  starts.title = t(design ? "Start from a finished design" : "Choose a bin of the plan first");
+  saveButton.textContent = t(work.planning ? "Export drawer" : "Export");
+  for (const o of starts.querySelectorAll<HTMLElement>("optgroup"))
+    o.hidden = bound && o.dataset.kind !== "bin";
+  if (design) {
+    controls.show({ design, unit: preferences.unit });
+    if (work.planning)
+      binName.textContent = t(`Bin ${nameOf(design).replace(/^bin-/, "").replaceAll("x", "×")}`);
+    box("together").hidden = design.kind !== "walls" && design.kind !== "cabinet";
+    for (const i of together) i.checked = (i.value === "yes") === preferences.assembled;
     modelName.textContent = cutter
       ? cutter.name
       : t("Its shape is cut out of the block. The file stays on this device.");
-    void refresh();
+    void refresh(design);
     viewer?.draw();
   }
   facts();

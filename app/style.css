@@ -139,8 +139,31 @@ main {
 .row.wide {
   grid-template-columns: minmax(0, 1fr);
 }
-.row.start {
+#starts {
+  max-width: 190px;
+}
+#plan-bin {
+  /* Stays in reach however far down the settings are. */
+  position: sticky;
+  top: -10px;
+  z-index: 1;
+  margin: -10px 0 0;
+  padding-top: 10px;
+  background: var(--panel);
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding-bottom: 10px;
+}
+#plan-bin h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+}
+.about-picture {
+  display: block;
+  width: min(100%, 460px);
+  margin: 0 auto;
 }
 .row > select,
 .row.wide > input,
@@ -664,11 +687,58 @@ nav .short {
 .marks .group summary {
   padding: 6px 0;
 }
-#files {
-  display: contents;
+header {
+  position: relative;
 }
-#menu {
+#files {
   display: none;
+}
+#files.open {
+  position: absolute;
+  top: 100%;
+  inset-inline-end: 10px;
+  z-index: 2;
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 20%);
+}
+#prefs {
+  display: flex;
+  gap: 6px;
+}
+#together {
+  position: absolute;
+  top: 10px;
+  inset-inline-start: 10px;
+  z-index: 1;
+}
+.segments.words label {
+  flex: none;
+  padding: 0 12px;
+}
+#to-drawer {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-inline-start: 3px;
+}
+#to-drawer .icon {
+  width: 18px;
+  height: 18px;
+}
+#plan-settings h2 {
+  margin: 4px 0 10px;
+  font-size: 15px;
+}
+.weight {
+  display: block;
+}
+#files button {
+  text-align: start;
 }
 /* Short names, so that the header stays one line. */
 @media (max-width: 1240px) {
@@ -677,6 +747,9 @@ nav .short {
   }
   nav .short {
     display: inline;
+  }
+  #starts {
+    max-width: 130px;
   }
 }
 /* A phone: the preview on top, the settings below it. */
@@ -700,33 +773,27 @@ nav .short {
     clip-path: inset(50%);
   }
   header {
-    position: relative;
     gap: 6px;
     padding: 6px 10px;
   }
   nav button {
     padding: 3px 7px;
   }
-  .tools {
-    margin-inline-start: 0;
+  header {
+    flex-wrap: wrap;
   }
-  #menu {
-    display: block;
+  nav {
+    flex: 1 0 100%;
   }
-  #files {
+  #starts {
+    flex: 1;
+    max-width: none;
+  }
+  #facts {
+    min-height: 0;
+  }
+  .weight {
     display: none;
-  }
-  #files.open {
-    position: absolute;
-    top: 100%;
-    inset-inline-end: 10px;
-    z-index: 2;
-    display: grid;
-    gap: 6px;
-    padding: 8px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--panel);
   }
 }
 .joined .socket {

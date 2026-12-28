@@ -15,6 +15,7 @@
     <header>
       <h1>KrimsKramsBoxMaker</h1>
       <nav id="kinds" aria-label="What to make"></nav>
+      <select id="starts" aria-label="Templates" title="Start from a finished design"></select>
       <div class="tools">
         <button
           type="button"
@@ -30,44 +31,44 @@
           aria-label="Redo"
           title="Redo (Ctrl+Y)"
         ></button>
-        <div id="unit" class="segments" role="radiogroup" aria-label="Unit of length">
-          <label title="Millimetres"
-            ><input type="radio" name="unit" value="mm" aria-label="Millimetres" />mm</label
-          >
-          <label title="Inches"
-            ><input type="radio" name="unit" value="in" aria-label="Inches" />in</label
-          >
+        <div id="prefs">
+          <div id="unit" class="segments" role="radiogroup" aria-label="Unit of length">
+            <label title="Millimetres"
+              ><input type="radio" name="unit" value="mm" aria-label="Millimetres" />mm</label
+            >
+            <label title="Inches"
+              ><input type="radio" name="unit" value="in" aria-label="Inches" />in</label
+            >
+          </div>
+          <button type="button" id="theme" class="square"></button>
+          <span class="language"><select id="language" aria-label="Language"></select></span>
         </div>
-        <button type="button" id="theme" class="square"></button>
-        <span class="language"><select id="language" aria-label="Language"></select></span>
         <button
           type="button"
           id="menu"
           class="square"
-          aria-label="File and about"
+          aria-label="Files and about"
+          title="Files and about"
           aria-expanded="false"
           aria-controls="files"
         ></button>
         <div id="files">
-          <button type="button" id="open">Open…</button>
+          <button type="button" id="open">Open design file…</button>
           <button type="button" id="store" title="Keep the design as a file to open again">
-            Save design…
+            Save design file…
           </button>
           <button type="button" id="share">Copy link</button>
-          <button type="button" id="about" class="square" aria-label="About" title="About"></button>
+          <button type="button" id="about">About</button>
         </div>
       </div>
     </header>
     <main>
       <aside id="settings" aria-label="Settings">
+        <div id="plan-settings" hidden></div>
+        <div id="plan-bin" hidden></div>
         <div id="part-settings">
-          <div class="row start">
-            <label for="starts">Start from</label>
-            <select id="starts"></select>
-          </div>
           <div id="controls"></div>
         </div>
-        <div id="plan-settings" hidden></div>
       </aside>
       <section id="stage" aria-label="Preview">
         <div id="editing" hidden>
@@ -80,6 +81,10 @@
             tabindex="0"
             aria-label="3D view. Drag to turn, scroll to zoom, right-drag to move; arrow keys and plus and minus work too."
           ></canvas>
+          <div id="together" class="segments words" role="radiogroup" aria-label="Show the parts">
+            <label><input type="radio" name="together" value="yes" />Assembled</label>
+            <label><input type="radio" name="together" value="no" />Laid out</label>
+          </div>
           <div id="looks" role="group" aria-label="Look from"></div>
         </div>
         <div id="plan" hidden></div>
@@ -88,7 +93,7 @@
           <ul id="notes"></ul>
           <div class="export">
             <select id="format" aria-label="File format"></select>
-            <button type="button" id="save" class="main">Save</button>
+            <button type="button" id="save" class="main">Export</button>
           </div>
         </footer>
       </section>

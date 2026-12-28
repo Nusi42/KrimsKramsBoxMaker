@@ -17,7 +17,8 @@ export type Kind = (typeof KINDS)[number]["value"];
 
 interface Base {
   label: string;
-  group: string;
+  /** Where it lies among others of its table. */
+  group?: string;
   /** The kinds of part the setting is for. */
   kinds: readonly Kind[];
   help?: string;
@@ -30,6 +31,8 @@ interface NumberField extends Base {
   step: number;
   /** `length`: shown in millimetres or inches; otherwise a count or a ratio. */
   unit?: "length" | "grid" | "height";
+  /** The buttons go to the next whole number. */
+  whole?: true;
   /** Values between the steps are fine too. */
   free?: true;
 }
@@ -56,7 +59,7 @@ interface LengthsField extends Base {
 interface SetField extends Base {
   type: "set";
   default: readonly string[];
-  editor: "walls" | "cells" | "joined";
+  editor: "walls" | "cells" | "joined" | "floors";
 }
 /** Texts and pictures, each with settings of its own (engine/marks.ts). */
 interface MarksField extends Base {
@@ -99,6 +102,8 @@ const BIN = ["bin"] as const;
 const PLATE = ["baseplate"] as const;
 const CABINET = ["cabinet"] as const;
 const WALLS = ["walls"] as const;
+/** What has an inside: bins, and the drawers of a cabinet. */
+const BOXES = ["bin", "cabinet"] as const;
 
 const PATTERNS = [
   { value: "none", label: "None" },
@@ -143,30 +148,29 @@ export const FIELDS = table({
     type: "number",
     unit: "grid",
     label: "Width",
-    group: "Size",
     kinds: [...BIN, ...PLATE, ...CABINET, ...WALLS],
     default: 2,
     min: 0.5,
     max: 20,
     step: 0.5,
-    help: "In grid units. Half units work: 1.5 is one and a half.",
+    whole: true,
+    help: "In grid units. Half units work, too: type 1.5 for one and a half.",
   },
   depth: {
     type: "number",
     unit: "grid",
     label: "Depth",
-    group: "Size",
     kinds: [...BIN, ...PLATE, ...CABINET, ...WALLS],
     default: 2,
     min: 0.5,
     max: 20,
     step: 0.5,
+    whole: true,
   },
   customSize: {
     type: "bool",
     label: "Size in mm or inches",
-    group: "Size",
-    kinds: BIN,
+    kinds: BOXES,
     default: false,
     help: "For a bin that fills a drawer up to its side: any outside size, with feet where whole grid units fit.",
   },
@@ -175,7 +179,6 @@ export const FIELDS = table({
   alignment: {
     type: "choice",
     label: "Feet lie at the",
-    group: "Size",
     kinds: BIN,
     default: "front-left",
     options: ANCHORS,
@@ -184,7 +187,6 @@ export const FIELDS = table({
   restFeet: {
     type: "bool",
     label: "Cut feet below the rest",
-    group: "Size",
     kinds: BIN,
     default: false,
     help: "Prints without supports, but the rest then needs cells below it and not the solid border of a baseplate.",
@@ -192,7 +194,6 @@ export const FIELDS = table({
   halfAt: {
     type: "choice",
     label: "Half unit sits",
-    group: "Size",
     kinds: BIN,
     default: "end",
     options: [
@@ -203,7 +204,6 @@ export const FIELDS = table({
   heightMode: {
     type: "choice",
     label: "Height is",
-    group: "Size",
     kinds: BIN,
     default: "units",
     options: [
@@ -218,7 +218,6 @@ export const FIELDS = table({
     type: "number",
     unit: "height",
     label: "Height",
-    group: "Size",
     kinds: [...BIN, ...WALLS],
     default: 6,
     min: 1,
@@ -229,7 +228,6 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Height",
-    group: "Size",
     kinds: BIN,
     default: 42,
     min: 5,
@@ -239,7 +237,6 @@ export const FIELDS = table({
   heightSnap: {
     type: "bool",
     label: "Round up to full height units",
-    group: "Size",
     kinds: BIN,
     default: false,
     help: "Keeps the bin level with others when stacked.",
@@ -247,7 +244,6 @@ export const FIELDS = table({
   lip: {
     type: "choice",
     label: "Top edge",
-    group: "Size",
     kinds: BIN,
     default: "standard",
     options: [
@@ -259,22 +255,42 @@ export const FIELDS = table({
   },
 
   // ---- walls and joints in place of a bin ------------------------------------
+  wallStands: {
+    type: "choice",
+    label: "Feet are on",
+    kinds: WALLS,
+    default: "joints",
+    options: [
+      { value: "joints", label: "Joints" },
+      { value: "feet", label: "Walls" },
+    ],
+    help: "Joints: they stand on the baseplate and the walls slide into them. Walls: each one stands by itself, and caps on top only hold them together.",
+  },
+  wallsAt: {
+    type: "choice",
+    label: "Walls stand",
+    kinds: WALLS,
+    default: "middle",
+    options: [
+      { value: "middle", label: "On cells" },
+      { value: "lines", label: "Between cells" },
+    ],
+    help: "On cells a wall takes a row of them and stands firmest. Between cells the room beside it is made of whole cells; its feet reach to one side.",
+  },
   wallFeet: {
     type: "choice",
-    label: "Joints stand on the",
-    group: "Size",
+    label: "Grid",
     kinds: WALLS,
     default: "1",
     options: [
       { value: "1", label: "Full grid" },
       { value: "0.5", label: "Half grid" },
     ],
-    help: "Each joint has a foot in the middle of a cell of a baseplate, and walls run from joint to joint. The half grid needs a baseplate with half cells.",
+    help: "The half grid gives more places for walls. It needs a baseplate with half cells.",
   },
   wallStart: {
     type: "choice",
     label: "Start with",
-    group: "Which walls",
     kinds: WALLS,
     default: "outer",
     options: [
@@ -287,16 +303,56 @@ export const FIELDS = table({
     type: "set",
     editor: "joined",
     label: "Walls",
-    group: "Which walls",
     kinds: WALLS,
     default: [],
-    help: "Click a wall to add it or take it out. The joints follow by themselves.",
+    help: "Click a wall to add it or take it out. The joints or caps follow by themselves.",
+  },
+  floorStyle: {
+    type: "choice",
+    label: "Floors between the walls",
+    kinds: WALLS,
+    default: "none",
+    options: [
+      { value: "none", label: "None" },
+      { value: "tiles", label: "Tiles with feet" },
+      { value: "flat", label: "Flat plates" },
+    ],
+    help: "Tiles sit in the baseplate; flat plates only lie on it and print faster. Both are level with the feet of the walls.",
+  },
+  floorsOut: {
+    type: "set",
+    editor: "floors",
+    label: "Floors",
+    kinds: WALLS,
+    default: [],
+    help: "Click a cell to leave its floor out or put it back.",
+  },
+  floorLargest: {
+    type: "number",
+    unit: "grid",
+    label: "Largest floor",
+    kinds: WALLS,
+    default: 4,
+    min: 0.5,
+    max: 20,
+    step: 0.5,
+    help: "In grid units each way. A larger area is made of several floors.",
+  },
+  wallFloor: {
+    type: "number",
+    unit: "length",
+    label: "Floor thickness",
+    kinds: WALLS,
+    default: 1.2,
+    min: 0.4,
+    max: 10,
+    step: 0.1,
+    help: "Measured above the feet; the feet of the walls are as thick.",
   },
   panel: {
     type: "number",
     unit: "length",
     label: "Wall thickness",
-    group: "Walls and joints",
     kinds: WALLS,
     default: 1.6,
     min: 0.8,
@@ -306,8 +362,7 @@ export const FIELDS = table({
   wallPlay: {
     type: "number",
     unit: "length",
-    label: "Play in the joints",
-    group: "Walls and joints",
+    label: "Play in joints and caps",
     kinds: WALLS,
     default: 0.15,
     min: 0,
@@ -319,7 +374,6 @@ export const FIELDS = table({
     type: "number",
     unit: "grid",
     label: "Longest wall",
-    group: "Walls and joints",
     kinds: WALLS,
     default: 4,
     min: 0.5,
@@ -330,22 +384,20 @@ export const FIELDS = table({
   eachOnce: {
     type: "bool",
     label: "Each kind only once",
-    group: "Walls and joints",
     kinds: WALLS,
     default: false,
     help: "The name of a part then says how many of it you need, such as joint-T-x4.",
   },
   spareEnd: spare("End joints"),
-  spareStraight: spare("Straight joints"),
-  spareL: spare("L joints"),
-  spareT: spare("T joints"),
-  spareCross: spare("Cross joints"),
+  spareStraight: spare("Straight joints or caps"),
+  spareL: spare("L joints or caps"),
+  spareT: spare("T joints or caps"),
+  spareCross: spare("Cross joints or caps"),
   spareWalls: spare("Walls"),
   spareWallLength: {
     type: "number",
     unit: "grid",
     label: "Length of these walls",
-    group: "Spare parts",
     kinds: WALLS,
     default: 1,
     min: 0.5,
@@ -354,12 +406,108 @@ export const FIELDS = table({
     help: "In grid units.",
   },
 
+  // ---- cabinet --------------------------------------------------------------
+  drawers: {
+    type: "number",
+    label: "Drawers",
+    kinds: CABINET,
+    default: 3,
+    min: 1,
+    max: 12,
+    step: 1,
+  },
+  drawerUnits: {
+    type: "number",
+    unit: "height",
+    label: "Drawer height, in units",
+    kinds: CABINET,
+    default: 3,
+    min: 1,
+    max: 20,
+    step: 1,
+    help: "The tallest bin, in height units, that fits into a drawer.",
+  },
+  cabinetTop: {
+    type: "bool",
+    label: "Baseplate grid on top",
+    kinds: CABINET,
+    default: true,
+  },
+  cabinetWall: {
+    type: "number",
+    unit: "length",
+    label: "Cabinet wall",
+    kinds: CABINET,
+    default: 2,
+    min: 1.2,
+    max: 8,
+    step: 0.1,
+  },
+  drawerWall: {
+    type: "number",
+    unit: "length",
+    label: "Drawer wall",
+    kinds: CABINET,
+    default: 1.6,
+    min: 0.8,
+    max: 6,
+    step: 0.1,
+  },
+  drawerClearance: {
+    type: "number",
+    unit: "length",
+    label: "Gap around a drawer",
+    kinds: CABINET,
+    default: 0.4,
+    min: 0.1,
+    max: 2,
+    step: 0.05,
+  },
+
+  drawerFloor: {
+    type: "number",
+    unit: "length",
+    label: "Drawer floor",
+    kinds: CABINET,
+    default: 1.2,
+    min: 0.6,
+    max: 10,
+    step: 0.1,
+  },
+  handle: {
+    type: "choice",
+    label: "Handle",
+    kinds: CABINET,
+    default: "center",
+    options: [
+      { value: "center", label: "In the middle" },
+      { value: "left", label: "On the left" },
+      { value: "right", label: "On the right" },
+      { value: "none", label: "None" },
+    ],
+    help: "At a side it leaves more room for a text on the front. A finger cutout in the front takes its place.",
+  },
+  cabinetPattern: {
+    type: "choice",
+    label: "Cabinet wall pattern",
+    kinds: CABINET,
+    default: "none",
+    options: PATTERNS,
+    help: "Openings in the sides and the back of the cabinet, as large as set below.",
+  },
+
   // ---- inside ---------------------------------------------------------------
+  drawerGrid: {
+    type: "bool",
+    label: "Grid for bins in the drawers",
+    kinds: CABINET,
+    default: true,
+    help: "Off: the drawers get compartments, scoops, labels and everything else a bin can have.",
+  },
   interior: {
     type: "choice",
-    label: "Inside",
-    group: "Inside",
-    kinds: BIN,
+    label: "Filled with",
+    kinds: BOXES,
     default: "compartments",
     options: [
       { value: "compartments", label: "Compartments" },
@@ -370,8 +518,7 @@ export const FIELDS = table({
   columns: {
     type: "number",
     label: "Columns",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: 1,
     min: 1,
     max: 20,
@@ -380,8 +527,7 @@ export const FIELDS = table({
   rows: {
     type: "number",
     label: "Rows",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: 1,
     min: 1,
     max: 20,
@@ -390,24 +536,21 @@ export const FIELDS = table({
   columnsAt: {
     type: "lengths",
     label: "Dividers at, from the left",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: [],
     help: "For compartments of different widths: distances from the left inner wall, separated by semicolons. Empty: evenly spaced columns.",
   },
   rowsAt: {
     type: "lengths",
     label: "Dividers at, from the front",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: [],
   },
   openWalls: {
     type: "set",
     editor: "walls",
     label: "Layout",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: [],
     help: "Click a divider to take it out and join two compartments.",
   },
@@ -415,8 +558,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Divider thickness",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: 1.2,
     min: 0.4,
     max: 10,
@@ -426,8 +568,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Dividers lower by",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: 0,
     min: 0,
     max: 200,
@@ -436,8 +577,7 @@ export const FIELDS = table({
   scoop: {
     type: "bool",
     label: "Scoop",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: false,
     help: "A curved ramp at the front of every compartment, to slide small parts out.",
   },
@@ -445,8 +585,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Scoop radius",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: 15,
     min: 2,
     max: 100,
@@ -455,8 +594,7 @@ export const FIELDS = table({
   insertSlots: {
     type: "number",
     label: "Slots for removable dividers",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: 0,
     min: 0,
     max: 30,
@@ -467,8 +605,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Removable divider thickness",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: 1.6,
     min: 0.8,
     max: 5,
@@ -477,8 +614,7 @@ export const FIELDS = table({
   insertCount: {
     type: "number",
     label: "Loose dividers to make",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: 1,
     min: 0,
     max: 30,
@@ -487,8 +623,7 @@ export const FIELDS = table({
   holeShape: {
     type: "choice",
     label: "Hole shape",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: "circle",
     options: [
       { value: "circle", label: "Round" },
@@ -500,8 +635,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Hole size",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: 14.5,
     min: 1,
     max: 200,
@@ -512,8 +646,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Hole length",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: 14.5,
     min: 1,
     max: 400,
@@ -523,8 +656,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Clearance",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: 0.4,
     min: 0,
     max: 3,
@@ -535,8 +667,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Hole depth",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: 25,
     min: 1,
     max: 300,
@@ -546,8 +677,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Wall between holes",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: 2,
     min: 0.4,
     max: 50,
@@ -556,8 +686,7 @@ export const FIELDS = table({
   holeColumns: {
     type: "number",
     label: "Holes across",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: 0,
     min: 0,
     max: 60,
@@ -567,8 +696,7 @@ export const FIELDS = table({
   holeRows: {
     type: "number",
     label: "Holes deep",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: 0,
     min: 0,
     max: 60,
@@ -578,8 +706,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Bevel at the hole's rim",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: 0.5,
     min: 0,
     max: 5,
@@ -589,8 +716,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Block lower by",
-    group: "Inside",
-    kinds: BIN,
+    kinds: BOXES,
     default: 0,
     min: 0,
     max: 300,
@@ -600,8 +726,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Cutout: left / right",
-    group: "Cutout from a model",
-    kinds: BIN,
+    kinds: BOXES,
     default: 0,
     min: -500,
     max: 500,
@@ -611,8 +736,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Cutout: front / back",
-    group: "Cutout from a model",
-    kinds: BIN,
+    kinds: BOXES,
     default: 0,
     min: -500,
     max: 500,
@@ -622,8 +746,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Cutout: how deep it sits",
-    group: "Cutout from a model",
-    kinds: BIN,
+    kinds: BOXES,
     default: 10,
     min: 0,
     max: 300,
@@ -632,8 +755,7 @@ export const FIELDS = table({
   cutterTurn: {
     type: "number",
     label: "Cutout: turn (degrees)",
-    group: "Cutout from a model",
-    kinds: BIN,
+    kinds: BOXES,
     default: 0,
     min: -180,
     max: 180,
@@ -643,8 +765,7 @@ export const FIELDS = table({
   cutterScale: {
     type: "number",
     label: "Cutout: size (percent)",
-    group: "Cutout from a model",
-    kinds: BIN,
+    kinds: BOXES,
     default: 101,
     min: 1,
     max: 2540,
@@ -655,8 +776,7 @@ export const FIELDS = table({
   elements: {
     type: "elements",
     label: "Elements",
-    group: "Elements",
-    kinds: BIN,
+    kinds: BOXES,
     default: [],
   },
 
@@ -664,8 +784,7 @@ export const FIELDS = table({
   label: {
     type: "choice",
     label: "Label ledge",
-    group: "Labels",
-    kinds: BIN,
+    kinds: BOXES,
     default: "none",
     options: [
       { value: "none", label: "None" },
@@ -678,8 +797,7 @@ export const FIELDS = table({
   labelRows: {
     type: "choice",
     label: "Label on",
-    group: "Labels",
-    kinds: BIN,
+    kinds: BOXES,
     default: "all",
     options: [
       { value: "all", label: "Every compartment" },
@@ -690,8 +808,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Label depth",
-    group: "Labels",
-    kinds: BIN,
+    kinds: BOXES,
     default: 12,
     min: 4,
     max: 40,
@@ -701,8 +818,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Label width",
-    group: "Labels",
-    kinds: BIN,
+    kinds: BOXES,
     default: 36,
     min: 5,
     max: 400,
@@ -711,8 +827,7 @@ export const FIELDS = table({
   labelText: {
     type: "text",
     label: "Label text",
-    group: "Labels",
-    kinds: BIN,
+    kinds: BOXES,
     default: "",
     max: 600,
     help: "One text per compartment, separated by semicolons: from the back left, row by row. Write \\; for a semicolon in a text.",
@@ -720,16 +835,14 @@ export const FIELDS = table({
   labelFont: {
     type: "choice",
     label: "Font",
-    group: "Labels",
-    kinds: BIN,
+    kinds: BOXES,
     default: "strokes",
     options: FONTS,
   },
   labelStyle: {
     type: "choice",
     label: "Text is",
-    group: "Labels",
-    kinds: BIN,
+    kinds: BOXES,
     default: "engraved",
     options: [
       { value: "engraved", label: "Engraved" },
@@ -741,15 +854,13 @@ export const FIELDS = table({
   marks: {
     type: "marks",
     label: "Texts and pictures",
-    group: "Texts and pictures",
-    kinds: BIN,
+    kinds: BOXES,
     default: [],
   },
 
   filaments: {
     type: "colours",
     label: "Filaments in the printer",
-    group: "Filaments",
     kinds: [...BIN, ...PLATE, ...CABINET, ...WALLS],
     default: [],
     help: "In the order of the printer's slots; the first is what the part itself is made of. Pictures can be split into these colours. Write them as #e8743b, as RGB (232 116 59) or as CMYK in per cent (0 50 75 9), which is only close: it depends on the ink.",
@@ -760,7 +871,6 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Wall thickness",
-    group: "Walls",
     kinds: BIN,
     default: 0.95,
     min: 0.4,
@@ -770,8 +880,7 @@ export const FIELDS = table({
   wallPattern: {
     type: "choice",
     label: "Wall pattern",
-    group: "Walls",
-    kinds: [...BIN, ...WALLS],
+    kinds: [...BOXES, ...WALLS],
     default: "none",
     options: PATTERNS,
     help: "Openings in the walls: less filament, and you see what is inside.",
@@ -779,44 +888,38 @@ export const FIELDS = table({
   patternFront: {
     type: "bool",
     label: "Wall pattern: front",
-    group: "Walls",
-    kinds: BIN,
+    kinds: BOXES,
     default: true,
   },
   patternBack: {
     type: "bool",
     label: "Wall pattern: back",
-    group: "Walls",
-    kinds: BIN,
+    kinds: BOXES,
     default: true,
   },
   patternLeft: {
     type: "bool",
     label: "Wall pattern: left",
-    group: "Walls",
-    kinds: BIN,
+    kinds: BOXES,
     default: true,
   },
   patternRight: {
     type: "bool",
     label: "Wall pattern: right",
-    group: "Walls",
-    kinds: BIN,
+    kinds: BOXES,
     default: true,
   },
   patternDividers: {
     type: "bool",
     label: "Wall pattern: dividers",
-    group: "Walls",
-    kinds: BIN,
+    kinds: BOXES,
     default: false,
   },
   patternCell: {
     type: "number",
     unit: "length",
     label: "Opening size",
-    group: "Walls",
-    kinds: [...BIN, ...WALLS],
+    kinds: [...BOXES, ...WALLS],
     default: 8,
     min: 2,
     max: 60,
@@ -826,8 +929,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Bar between openings",
-    group: "Walls",
-    kinds: [...BIN, ...WALLS],
+    kinds: [...BOXES, ...WALLS],
     default: 1.6,
     min: 0.4,
     max: 20,
@@ -837,8 +939,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Closed border",
-    group: "Walls",
-    kinds: [...BIN, ...WALLS],
+    kinds: [...BOXES, ...WALLS],
     default: 2,
     min: 0,
     max: 50,
@@ -847,8 +948,7 @@ export const FIELDS = table({
   patternCrop: {
     type: "bool",
     label: "Cut openings off at the border",
-    group: "Walls",
-    kinds: [...BIN, ...WALLS],
+    kinds: [...BOXES, ...WALLS],
     default: false,
     help: "Off: only whole openings, centred.",
   },
@@ -856,8 +956,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Engrave only, this deep",
-    group: "Walls",
-    kinds: BIN,
+    kinds: BOXES,
     default: 0,
     min: 0,
     max: 5,
@@ -867,43 +966,37 @@ export const FIELDS = table({
   cutFront: {
     type: "bool",
     label: "Finger cutout: front",
-    group: "Walls",
-    kinds: BIN,
+    kinds: BOXES,
     default: false,
   },
   cutBack: {
     type: "bool",
     label: "Finger cutout: back",
-    group: "Walls",
-    kinds: BIN,
+    kinds: BOXES,
     default: false,
   },
   cutLeft: {
     type: "bool",
     label: "Finger cutout: left",
-    group: "Walls",
-    kinds: BIN,
+    kinds: BOXES,
     default: false,
   },
   cutRight: {
     type: "bool",
     label: "Finger cutout: right",
-    group: "Walls",
-    kinds: BIN,
+    kinds: BOXES,
     default: false,
   },
   cutDividers: {
     type: "bool",
     label: "Finger cutout: dividers",
-    group: "Walls",
-    kinds: BIN,
+    kinds: BOXES,
     default: false,
   },
   cutWidth: {
     type: "number",
     label: "Cutout width (percent)",
-    group: "Walls",
-    kinds: BIN,
+    kinds: BOXES,
     default: 60,
     min: 10,
     max: 100,
@@ -913,8 +1006,7 @@ export const FIELDS = table({
   cutDepth: {
     type: "number",
     label: "Cutout depth (percent)",
-    group: "Walls",
-    kinds: BIN,
+    kinds: BOXES,
     default: 60,
     min: 5,
     max: 100,
@@ -926,7 +1018,6 @@ export const FIELDS = table({
   base: {
     type: "choice",
     label: "Base",
-    group: "Base",
     kinds: BIN,
     default: "standard",
     options: [
@@ -940,7 +1031,6 @@ export const FIELDS = table({
   feet: {
     type: "choice",
     label: "Feet",
-    group: "Base",
     kinds: BIN,
     default: "1",
     options: [
@@ -954,7 +1044,6 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Floor thickness",
-    group: "Base",
     kinds: BIN,
     default: 2.25,
     min: 0.4,
@@ -966,8 +1055,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Rounded edge at the floor",
-    group: "Base",
-    kinds: BIN,
+    kinds: BOXES,
     default: 2.8,
     min: 0,
     max: 20,
@@ -976,8 +1064,7 @@ export const FIELDS = table({
   floorPattern: {
     type: "choice",
     label: "Floor pattern",
-    group: "Base",
-    kinds: BIN,
+    kinds: [...BOXES, ...WALLS],
     default: "none",
     options: PATTERNS,
     help: "Openings right through the floor. Opening and bar size as for the walls.",
@@ -985,7 +1072,6 @@ export const FIELDS = table({
   magnets: {
     type: "choice",
     label: "Magnet holes",
-    group: "Base",
     kinds: BIN,
     default: "none",
     options: [
@@ -996,12 +1082,11 @@ export const FIELDS = table({
       { value: "side", label: "Slide in from the side" },
     ],
   },
-  screws: { type: "bool", label: "Screw holes", group: "Base", kinds: BIN, default: false },
+  screws: { type: "bool", label: "Screw holes", kinds: BIN, default: false },
   magnetDiameter: {
     type: "number",
     unit: "length",
     label: "Magnet hole diameter",
-    group: "Base",
     kinds: ["bin", "baseplate"],
     default: 6.5,
     min: 2,
@@ -1013,7 +1098,6 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Magnet hole depth",
-    group: "Base",
     kinds: ["bin", "baseplate"],
     default: 2.4,
     min: 0.5,
@@ -1024,7 +1108,6 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Screw hole diameter",
-    group: "Base",
     kinds: BIN,
     default: 3,
     min: 1,
@@ -1035,7 +1118,6 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Screw hole depth",
-    group: "Base",
     kinds: BIN,
     default: 6,
     min: 2,
@@ -1045,14 +1127,12 @@ export const FIELDS = table({
   holesAtCornersOnly: {
     type: "bool",
     label: "Only at the bin's corners",
-    group: "Base",
     kinds: BIN,
     default: true,
   },
   bridging: {
     type: "bool",
     label: "Print without supports",
-    group: "Base",
     kinds: BIN,
     default: true,
     help: "Two thin steps let the printer bridge from the magnet hole to the screw hole.",
@@ -1060,14 +1140,12 @@ export const FIELDS = table({
   magnetRelease: {
     type: "bool",
     label: "Slot to push magnets out",
-    group: "Base",
     kinds: BIN,
     default: false,
   },
   thumbscrew: {
     type: "bool",
     label: "Thumbscrew thread (M15 × 1.5)",
-    group: "Base",
     kinds: BIN,
     default: false,
     help: "A threaded hole in the middle of every full foot.",
@@ -1075,7 +1153,6 @@ export const FIELDS = table({
   ears: {
     type: "bool",
     label: "Corner discs against warping",
-    group: "Base",
     kinds: BIN,
     default: false,
     help: "Thin discs under the corners that you cut off after printing.",
@@ -1085,7 +1162,6 @@ export const FIELDS = table({
   lid: {
     type: "choice",
     label: "Lid",
-    group: "Lid",
     kinds: BIN,
     default: "none",
     options: [
@@ -1100,7 +1176,6 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Lid thickness",
-    group: "Lid",
     kinds: BIN,
     default: 2,
     min: 1.6,
@@ -1111,7 +1186,6 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Lid clearance",
-    group: "Lid",
     kinds: BIN,
     default: 0.2,
     min: 0,
@@ -1123,7 +1197,6 @@ export const FIELDS = table({
   fitDrawer: {
     type: "bool",
     label: "Fit to a drawer",
-    group: "Size",
     kinds: PLATE,
     default: false,
     help: "Give the drawer's inside size; the grid fills it and the rest becomes a border.",
@@ -1132,7 +1205,6 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Drawer width",
-    group: "Size",
     kinds: PLATE,
     default: 300,
     min: 21,
@@ -1143,7 +1215,6 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Drawer depth",
-    group: "Size",
     kinds: PLATE,
     default: 400,
     min: 21,
@@ -1153,14 +1224,12 @@ export const FIELDS = table({
   drawerHalf: {
     type: "bool",
     label: "Use half units to fill up",
-    group: "Size",
     kinds: PLATE,
     default: false,
   },
   borderX: {
     type: "choice",
     label: "Border, left and right",
-    group: "Size",
     kinds: PLATE,
     default: "center",
     options: [
@@ -1172,7 +1241,6 @@ export const FIELDS = table({
   borderY: {
     type: "choice",
     label: "Border, front and back",
-    group: "Size",
     kinds: PLATE,
     default: "center",
     options: [
@@ -1184,7 +1252,6 @@ export const FIELDS = table({
   plateGrid: {
     type: "choice",
     label: "Grid",
-    group: "Plate",
     kinds: PLATE,
     default: "1",
     options: [
@@ -1197,7 +1264,6 @@ export const FIELDS = table({
     type: "set",
     editor: "cells",
     label: "Shape",
-    group: "Plate",
     kinds: PLATE,
     default: [],
     help: "Click a cell to leave it out, for an L-shaped drawer or around a post.",
@@ -1205,11 +1271,11 @@ export const FIELDS = table({
   plateStyle: {
     type: "choice",
     label: "Style",
-    group: "Plate",
+    help: "The frame needs the least filament. The others have a floor, which magnets and screws need.",
     kinds: PLATE,
     default: "frame",
     options: [
-      { value: "frame", label: "Frame: least filament" },
+      { value: "frame", label: "Frame" },
       { value: "solid", label: "Solid floor" },
       { value: "skeleton", label: "Floor only at the corners" },
       { value: "weighted", label: "Pockets for weights" },
@@ -1219,7 +1285,6 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Floor thickness",
-    group: "Plate",
     kinds: PLATE,
     default: 1.2,
     min: 0.4,
@@ -1231,7 +1296,6 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Extra width",
-    group: "Outside edge",
     kinds: PLATE,
     default: 0,
     min: 0,
@@ -1242,7 +1306,6 @@ export const FIELDS = table({
   edgeEach: {
     type: "bool",
     label: "Each side by itself",
-    group: "Outside edge",
     kinds: PLATE,
     default: false,
   },
@@ -1254,7 +1317,6 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Rim above the plate",
-    group: "Outside edge",
     kinds: PLATE,
     default: 0,
     min: 0,
@@ -1266,7 +1328,6 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Corner radius",
-    group: "Outside edge",
     kinds: PLATE,
     default: 4,
     min: 0,
@@ -1278,7 +1339,6 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Rounded joint in the drawer",
-    group: "Outside edge",
     kinds: PLATE,
     default: 0,
     min: 0,
@@ -1289,14 +1349,12 @@ export const FIELDS = table({
   plateMagnets: {
     type: "bool",
     label: "Magnet holes",
-    group: "Base",
     kinds: PLATE,
     default: false,
   },
   mountHoles: {
     type: "choice",
     label: "Screw holes to mount it",
-    group: "Base",
     kinds: PLATE,
     default: "none",
     options: [
@@ -1310,7 +1368,6 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Mounting screw diameter",
-    group: "Base",
     kinds: PLATE,
     default: 3.4,
     min: 1.5,
@@ -1320,7 +1377,6 @@ export const FIELDS = table({
   split: {
     type: "bool",
     label: "Split to fit the printer",
-    group: "Printer",
     kinds: PLATE,
     default: true,
   },
@@ -1328,7 +1384,6 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Print bed width",
-    group: "Printer",
     kinds: PLATE,
     default: 250,
     min: 60,
@@ -1339,7 +1394,6 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Print bed depth",
-    group: "Printer",
     kinds: PLATE,
     default: 250,
     min: 60,
@@ -1349,7 +1403,6 @@ export const FIELDS = table({
   joints: {
     type: "bool",
     label: "Bow-tie keys to join the pieces",
-    group: "Printer",
     kinds: PLATE,
     default: true,
     help: "Pockets under the seams and loose keys to press into them.",
@@ -1358,82 +1411,10 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Key clearance",
-    group: "Printer",
     kinds: PLATE,
     default: 0.1,
     min: 0,
     max: 0.5,
-    step: 0.05,
-  },
-
-  // ---- cabinet --------------------------------------------------------------
-  drawers: {
-    type: "number",
-    label: "Drawers",
-    group: "Cabinet",
-    kinds: CABINET,
-    default: 3,
-    min: 1,
-    max: 12,
-    step: 1,
-  },
-  drawerUnits: {
-    type: "number",
-    unit: "height",
-    label: "Bins that fit, height",
-    group: "Cabinet",
-    kinds: CABINET,
-    default: 3,
-    min: 1,
-    max: 20,
-    step: 1,
-    help: "The tallest bin, in height units, that fits into a drawer.",
-  },
-  drawerGrid: {
-    type: "bool",
-    label: "Baseplate grid in the drawers",
-    group: "Cabinet",
-    kinds: CABINET,
-    default: true,
-  },
-  cabinetTop: {
-    type: "bool",
-    label: "Baseplate grid on top",
-    group: "Cabinet",
-    kinds: CABINET,
-    default: true,
-  },
-  cabinetWall: {
-    type: "number",
-    unit: "length",
-    label: "Cabinet wall",
-    group: "Cabinet",
-    kinds: CABINET,
-    default: 2,
-    min: 1.2,
-    max: 8,
-    step: 0.1,
-  },
-  drawerWall: {
-    type: "number",
-    unit: "length",
-    label: "Drawer wall",
-    group: "Cabinet",
-    kinds: CABINET,
-    default: 1.6,
-    min: 0.8,
-    max: 6,
-    step: 0.1,
-  },
-  drawerClearance: {
-    type: "number",
-    unit: "length",
-    label: "Gap around a drawer",
-    group: "Cabinet",
-    kinds: CABINET,
-    default: 0.4,
-    min: 0.1,
-    max: 2,
     step: 0.05,
   },
 
@@ -1442,7 +1423,6 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Grid unit",
-    group: "Grid standard",
     kinds: [...BIN, ...PLATE, ...CABINET, ...WALLS],
     default: PITCH,
     min: 20,
@@ -1454,7 +1434,6 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Height unit",
-    group: "Grid standard",
     kinds: [...BIN, ...CABINET, ...WALLS],
     default: UNIT_HEIGHT,
     min: 2,
@@ -1470,8 +1449,7 @@ function outside(label: string) {
     type: "number",
     unit: "length",
     label,
-    group: "Size",
-    kinds: BIN,
+    kinds: BOXES,
     default: 100,
     min: 20,
     max: 840,
@@ -1484,7 +1462,6 @@ function spare(label: string) {
   return {
     type: "number",
     label,
-    group: "Spare parts",
     kinds: WALLS,
     default: 0,
     min: 0,
@@ -1498,7 +1475,6 @@ function extraWidth(side: string) {
     type: "number",
     unit: "length",
     label: `Extra width, ${side}`,
-    group: "Outside edge",
     kinds: PLATE,
     default: 0,
     min: 0,
@@ -1530,23 +1506,37 @@ export type Design = { kind: Kind } & { [K in FieldKey]: ValueOf<(typeof FIELDS)
 
 export const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];
 
-const open = (d: Design) => d.interior === "compartments";
-const holes = (d: Design) => d.interior === "holes";
+/** Drawers with a grid in them hold bins and have nothing else inside. */
+const gridded = (d: Design) => d.kind === "cabinet" && d.drawerGrid;
+const open = (d: Design) => !gridded(d) && d.interior === "compartments";
+const holes = (d: Design) => !gridded(d) && d.interior === "holes";
+const solid = (d: Design) => !gridded(d) && d.interior === "solid";
+/** It has outer walls that patterns and cutouts can go through. */
+const sided = (d: Design) => gridded(d) || open(d);
 const ledge = (d: Design) => open(d) && d.label !== "none";
 const divided = (d: Design) =>
   open(d) && (d.columns > 1 || d.rows > 1 || d.columnsAt.length > 0 || d.rowsAt.length > 0);
 const baseHoles = (d: Design) => d.base === "standard";
 /** The base has a closed floor; hollow feet and a riser carry nothing. */
-export const hasFloor = (d: Design): boolean => d.base === "standard" || d.base === "flat";
+export const hasFloor = (d: Design): boolean =>
+  d.kind === "cabinet" || d.base === "standard" || d.base === "flat";
 /** Magnets that go in from below, into a hole that is open there. */
 const openMagnets = (d: Design) => baseHoles(d) && (d.magnets === "glue" || d.magnets === "press");
 const magnets = (d: Design) => baseHoles(d) && d.magnets !== "none";
-const walled = (d: Design) => d.kind === "walls" || open(d);
+const walled = (d: Design) => d.kind === "walls" || sided(d);
 const patterned = (d: Design) => walled(d) && d.wallPattern !== "none";
+/** Something has openings: the walls, the cabinet around the drawers, or the floors between walls. */
+const pierced = (d: Design) =>
+  patterned(d) ||
+  (d.kind === "cabinet" && d.cabinetPattern !== "none") ||
+  (applies("floorPattern", d) && d.floorPattern !== "none");
 const thickPlate = (d: Design) => d.plateStyle !== "frame";
 
+/** The walls have feet of their own. */
+const footed = (d: Design) => d.wallStands === "feet";
+
 const inUnits = (d: Design) =>
-  d.kind === "bin" ? !d.customSize : d.kind !== "baseplate" || !d.fitDrawer;
+  d.kind === "bin" || d.kind === "cabinet" ? !d.customSize : d.kind !== "baseplate" || !d.fitDrawer;
 
 /** When a setting has an effect; one that is not here always has. */
 const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
@@ -1558,7 +1548,15 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
   restFeet: (d) => d.customSize && d.base !== "flat",
   halfAt: (d) => !d.customSize && (d.width % 1 !== 0 || d.depth % 1 !== 0),
   elements: open,
+  interior: (d) => !gridded(d),
+  handle: (d) => !d.cutFront,
   heightUnits: (d) => d.kind === "walls" || d.heightMode === "units",
+  wallsAt: footed,
+  floorStyle: footed,
+  floorsOut: (d) => footed(d) && d.floorStyle !== "none",
+  floorLargest: (d) => footed(d) && d.floorStyle !== "none",
+  wallFloor: footed,
+  spareEnd: (d) => !footed(d),
   spareWallLength: (d) => d.spareWalls > 0,
   height: (d) => d.heightMode !== "units",
   heightSnap: (d) => d.heightMode !== "units",
@@ -1583,12 +1581,12 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
   holeColumns: holes,
   holeRows: holes,
   holeChamfer: holes,
-  fillDrop: (d) => !open(d),
-  cutterX: (d) => d.interior === "solid",
-  cutterY: (d) => d.interior === "solid",
-  cutterSink: (d) => d.interior === "solid",
-  cutterTurn: (d) => d.interior === "solid",
-  cutterScale: (d) => d.interior === "solid",
+  fillDrop: (d) => holes(d) || solid(d),
+  cutterX: solid,
+  cutterY: solid,
+  cutterSink: solid,
+  cutterTurn: solid,
+  cutterScale: solid,
   label: open,
   labelRows: (d) => ledge(d) && divided(d),
   labelDepth: ledge,
@@ -1602,22 +1600,25 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
   patternLeft: patterned,
   patternRight: patterned,
   patternDividers: (d) => patterned(d) && divided(d),
-  patternCell: patterned,
-  patternRib: patterned,
-  patternBorder: patterned,
-  patternCrop: patterned,
+  patternCell: pierced,
+  patternRib: pierced,
+  patternBorder: (d) => patterned(d) || (d.kind === "cabinet" && d.cabinetPattern !== "none"),
+  patternCrop: pierced,
   patternDepth: patterned,
-  cutFront: open,
-  cutBack: open,
-  cutLeft: open,
-  cutRight: open,
+  cutFront: sided,
+  cutBack: sided,
+  cutLeft: sided,
+  cutRight: sided,
   cutDividers: divided,
-  cutWidth: (d) => open(d) && anyCut(d),
-  cutDepth: (d) => open(d) && anyCut(d),
+  cutWidth: (d) => sided(d) && anyCut(d),
+  cutDepth: (d) => sided(d) && anyCut(d),
   feet: (d) => d.base !== "flat",
   floor: hasFloor,
   floorEdge: (d) => open(d) && hasFloor(d),
-  floorPattern: (d) => open(d) && d.base !== "riser",
+  floorPattern: (d) =>
+    d.kind === "walls"
+      ? footed(d) && d.floorStyle !== "none"
+      : open(d) && (d.kind === "cabinet" || d.base !== "riser"),
   magnets: baseHoles,
   screws: baseHoles,
   magnetDiameter: (d) => (d.kind === "bin" ? magnets(d) : d.plateMagnets && thickPlate(d)),

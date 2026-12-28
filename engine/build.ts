@@ -4,7 +4,7 @@ import { buildBaseplate, cornerOf, MIN_RIM, plateLayout } from "./baseplate.ts";
 import { binSize, buildBin, deepestIn } from "./bin.ts";
 import { buildCabinet, cabinetSize } from "./cabinet.ts";
 import type { PlacedMark, Pictures } from "./decor.ts";
-import type { Design } from "./fields.ts";
+import { applies, type Design } from "./fields.ts";
 import { loadKernel } from "./kernel.ts";
 import { layOut, type Part } from "./parts.ts";
 import { Shapes, type Manifold } from "./shapes.ts";
@@ -28,6 +28,9 @@ export interface PartMesh extends Triangles {
 
 export interface Built {
   parts: PartMesh[];
+  /** Of everything there is to print, spare parts too; the volume in mm³. */
+  count: number;
+  volume: number;
   /** What the design asks for and does not get, in plain words. */
   notes: string[];
   /** Where the texts and pictures lie. */
@@ -47,7 +50,7 @@ export function buildParts(s: Shapes, d: Design, extras: Extras = {}): Part[] {
     case "baseplate":
       return buildBaseplate(s, d);
     case "cabinet":
-      return buildCabinet(s, d);
+      return buildCabinet(s, d, extras).parts;
     case "walls":
       return buildWalls(s, d);
   }
@@ -72,21 +75,45 @@ function cutterSolid(s: Shapes, mesh: Triangles): Manifold {
 export async function build(
   wasm: Uint8Array,
   d: Design,
-  { cutter, pictures = new Map() }: { cutter?: Triangles; pictures?: Pictures } = {},
+  {
+    cutter,
+    pictures = new Map(),
+    assembled = false,
+  }: {
+    cutter?: Triangles;
+    pictures?: Pictures;
+    /** To look at: the parts where they belong, not next to each other for printing. */
+    assembled?: boolean;
+  } = {},
 ): Promise<Built> {
   const s = new Shapes(await loadKernel(wasm));
-  if (d.kind !== "bin") {
-    const parts = buildParts(s, d);
-    if (parts.length === 0) throw new Error("Nothing is left to print: every cell is left out.");
-    return { parts: meshes(layOut(parts), d), notes: notes(d), marks: [] };
-  }
-  const model = cutter && d.interior === "solid" ? cutterSolid(s, cutter) : undefined;
-  const { parts, decor } = buildBin(s, d, { pictures, ...(model && { cutter: model }) });
-  return {
-    parts: meshes(layOut(parts), d),
-    notes: [...notes(d), ...decor.notes],
-    marks: decor.placed,
+  const model = cutter && applies("cutterX", d) ? cutterSolid(s, cutter) : undefined;
+  const extras = { pictures, ...(model && { cutter: model }) };
+  const made = (parts: readonly Part[]) => {
+    const together = assembled ? parts.filter((p) => p.home !== undefined) : [];
+    const shown = meshes(
+      together.length > 0
+        ? together.map((p) => ({ ...p, solid: p.home ?? p.solid }))
+        : layOut(parts),
+      d,
+    );
+    return {
+      parts: shown,
+      count: parts.length,
+      volume: parts.reduce((sum, p) => sum + p.solid.volume(), 0),
+    };
   };
+  if (d.kind === "bin" || d.kind === "cabinet") {
+    const { parts, decor } = d.kind === "bin" ? buildBin(s, d, extras) : buildCabinet(s, d, extras);
+    return {
+      ...made(parts),
+      notes: [...new Set([...notes(d), ...decor.notes])],
+      marks: decor.placed,
+    };
+  }
+  const parts = buildParts(s, d);
+  if (parts.length === 0) throw new Error("Nothing is left to print: every cell is left out.");
+  return { ...made(parts), notes: notes(d), marks: [] };
 }
 
 /** Corners the kernel keeps apart although they are one point, made one again. */
@@ -140,8 +167,8 @@ export function outsideSize(d: Design): [number, number, number] {
       return [outline.x1 - outline.x0, outline.y1 - outline.y0, 0];
     }
     case "walls": {
-      const { xs, ys, step } = wallPlan(d);
-      return [xs.length * step - GAP, ys.length * step - GAP, wallTop(d)];
+      const { cols, rows, step } = wallPlan(d);
+      return [cols * step - GAP, rows * step - GAP, wallTop(d)];
     }
     case "cabinet": {
       const c = cabinetSize(d);
@@ -170,9 +197,9 @@ function notes(d: Design): string[] {
       out.push(`The rim is missing where the outside edge is narrower than ${MIN_RIM} mm.`);
   }
   if (d.kind === "walls") {
-    const { xs, ys, units } = wallPlan(d);
-    if (xs.length * units < d.width || ys.length * units < d.depth)
-      out.push("Half units need joints on the half grid; this size is rounded down.");
+    const { cols, rows, units } = wallPlan(d);
+    if (cols * units < d.width || rows * units < d.depth)
+      out.push("Half units need the half grid; this size is rounded down.");
     if (!d.eachOnce && pieceCount(d) > MOST_PIECES)
       out.push(
         `These are more than ${MOST_PIECES} parts, so each kind is made once; its name says how many you need.`,

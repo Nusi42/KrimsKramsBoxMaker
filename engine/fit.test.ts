@@ -132,7 +132,7 @@ test("a drawer goes into its cabinet and takes a bin", async () => {
   const size = cabinetSize(d);
   const cabinet = part(s, "cabinet", over).rotate([90, 0, 0]);
   const y = -size.depth / 2 + size.drawer.depth / 2;
-  const drawer = part(s, "drawer-1", over).translate([0, y, d.cabinetWall + d.drawerClearance]);
+  const drawer = part(s, "drawer-2", over).translate([0, y, d.cabinetWall + d.drawerClearance]);
   for (const out of [0, 30, 90]) near(shared(cabinet, drawer.translate([0, -out, 0])), 0);
   const bin = part(s, "bin", { heightUnits: 3 }).translate([
     0,

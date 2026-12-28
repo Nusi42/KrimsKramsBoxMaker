@@ -1,9 +1,11 @@
 // Walls and joints in place of a whole bin. A joint has a foot that sits in a
 // cell of a baseplate; the walls slide into it from above. So joints stand in
-// the middles of cells, and walls run from middle to middle.
+// the middles of cells, and walls run from middle to middle. Walls on feet of
+// their own are in engine/footed.ts.
 
 import { unitsAlong } from "./base.ts";
 import type { Design } from "./fields.ts";
+import { capSolid, floorSolid, footedPieces, footedPlan, footedWall } from "./footed.ts";
 import type { Part } from "./parts.ts";
 import { openings } from "./patterns.ts";
 import { centred, type Box2, type Manifold, type Shapes } from "./shapes.ts";
@@ -14,6 +16,9 @@ const GRIP = 5;
 const CHEEK = 1.6;
 /** Feet of two joints side by side leave this much between their arms. */
 const APART = 1;
+/** On the lines between cells: a wall beside the edge of its cells, with room for a cap outside. */
+const beside = (d: Design, outer: boolean) =>
+  GAP / 2 + d.panel / 2 + (outer ? CHEEK + d.wallPlay : 0);
 /** More pieces than this are made once each. */
 export const MOST_PIECES = 300;
 
@@ -39,23 +44,70 @@ export interface WallPlan {
   /** From joint to joint, in millimetres and in grid units. */
   step: number;
   units: number;
+  /** The cells it takes. */
+  cols: number;
+  rows: number;
+  /** Where the walls are, on both axes. */
   xs: number[];
   ys: number[];
   stretches: Stretch[];
-  joints: { kind: Joint; x: number; y: number }[];
+  /** `turn` is how a joint stands there, in degrees. */
+  joints: { kind: Joint; x: number; y: number; turn: number }[];
   /** Walls as one piece each, `count` stretches long. */
-  walls: { count: number; upright: boolean; at: number; from: number }[];
+  walls: {
+    count: number;
+    upright: boolean;
+    line: number;
+    lane: number;
+    at: number;
+    from: number;
+    to: number;
+  }[];
+}
+
+/** The walls stand on feet of their own; caps only hold their tops. */
+export const onFeet = (d: Design): boolean => d.wallStands === "feet";
+const onLines = (d: Design) => onFeet(d) && d.wallsAt === "lines";
+
+/**
+ * The names of the walls that were clicked, for the same design with its walls
+ * at the other place: between cells there is one line more each way.
+ */
+export function movedWalls(d: Design, to: Design["wallsAt"]): string[] {
+  const { cols, rows } = wallPlan(d);
+  const moved = d.wallsTurned.flatMap((name) => {
+    const [, way = "", l = "", at = ""] = /^([a-z])(\d+)\.(\d+)$/.exec(name) ?? [];
+    const upright = way === "l" || way === "r" || way === "v";
+    const [across, along] = upright ? [cols, rows] : [rows, cols];
+    const [line, lane] = [Number(l), Number(at)];
+    if (to === "lines") {
+      // The last piece reaches on to the edge.
+      const lanes = lane === along - 2 ? [lane, lane + 1] : [lane];
+      return lanes.map((n) => `${way}${line}.${n}`);
+    }
+    const inner = way === "v" || way === "h";
+    const near = inner ? Math.min(line, across - 2) : line;
+    return near < (inner ? 1 : 0) || along < 2
+      ? []
+      : [`${way}${near}.${Math.min(lane, along - 2)}`];
+  });
+  return [...new Set(moved)];
 }
 
 export function wallPlan(d: Design): WallPlan {
   const units = Number(d.wallFeet);
   const step = d.pitch * units;
-  const middles = (size: number) =>
-    unitsAlong(Math.max(1, Math.floor(size / units + 1e-9)), step, false).map(
-      (u) => u.from + u.size / 2,
-    );
-  const xs = middles(d.width);
-  const ys = middles(d.depth);
+  const cellsIn = (size: number) => Math.max(1, Math.floor(size / units + 1e-9));
+  const [cols, rows] = [cellsIn(d.width), cellsIn(d.depth)];
+  const places = (count: number) =>
+    onLines(d)
+      ? Array.from({ length: count + 1 }, (_, i) => {
+          const edge = (i - count / 2) * step;
+          return i === count ? edge - beside(d, true) : edge + beside(d, i === 0);
+        })
+      : unitsAlong(count, step, false).map((u) => u.from + u.size / 2);
+  const xs = places(cols);
+  const ys = places(rows);
   const turned = new Set(d.wallsTurned);
 
   const along = (upright: boolean): Stretch[][] => {
@@ -122,18 +174,33 @@ export function wallPlan(d: Design): WallPlan {
       if (goesOn && run.length < longest) continue;
       if (goesOn) split.add(`${c}.${r}`);
       const [first] = run;
-      if (first) walls.push({ count: run.length, upright: s.upright, at: s.at, from: first.from });
+      if (first)
+        walls.push({
+          count: run.length,
+          upright: s.upright,
+          line: s.line,
+          lane: first.lane,
+          at: s.at,
+          from: first.from,
+          to: s.to,
+        });
       run = [];
     }
   }
+  /** How often a joint of this kind is turned by a quarter for its arms to meet the walls. */
+  const quarters = (c: number, r: number, kind: Joint): number => {
+    const a = arms(c, r);
+    const there = [a.right, a.back, a.left, a.front];
+    return [0, 1, 2, 3].findIndex((q) => ARMS[kind].every((arm) => there[(arm + q) % 4]));
+  };
   const joints = xs.flatMap((x, c) =>
     ys.flatMap((y, r) => {
       const kind = kindAt(c, r);
       if (kind === undefined || (kind === "straight" && !split.has(`${c}.${r}`))) return [];
-      return [{ kind, x, y }];
+      return [{ kind, x, y, turn: 90 * quarters(c, r, kind) }];
     }),
   );
-  return { step, units, xs, ys, stretches: [...across, ...up].flat(), joints, walls };
+  return { step, units, cols, rows, xs, ys, stretches: [...across, ...up].flat(), joints, walls };
 }
 
 /** What has to be made, spare parts included: the joints by kind, the walls by length in units. */
@@ -162,12 +229,19 @@ export function pieces(d: Design): { joints: [Joint, number][]; walls: [number, 
 }
 
 export const pieceCount = (d: Design): number => {
+  if (onFeet(d)) {
+    const { caps, walls, floors } = footedPieces(d);
+    return [...caps.map(([, n]) => n), ...[...walls, ...floors].map((p) => p.count)].reduce(
+      (sum, n) => sum + n,
+      0,
+    );
+  }
   const { joints, walls } = pieces(d);
   return [...joints, ...walls].reduce((sum, [, n]) => sum + n, 0);
 };
 
 /** The width across a joint's arm, and how far the arm reaches from the middle. */
-function armOf(d: Design): { half: number; reach: number } {
+export function armOf(d: Design): { half: number; reach: number } {
   const half = d.panel / 2 + d.wallPlay + CHEEK;
   const step = d.pitch * Number(d.wallFeet);
   return { half, reach: Math.min(half + GRIP, (step - APART) / 2) };
@@ -180,10 +254,10 @@ export const holdsWalls = (d: Design): boolean => {
 };
 
 export const wallTop = (d: Design): number =>
-  Math.max(d.heightUnits * d.unitHeight, FOOT_HEIGHT + 2);
+  Math.max(d.heightUnits * d.unitHeight, FOOT_HEIGHT + (onFeet(d) ? d.wallFloor + 4 : 2));
 
 /** Where a joint of this kind has arms: right, back, left, front. */
-const ARMS: Record<Joint, readonly number[]> = {
+export const ARMS: Record<Joint, readonly number[]> = {
   end: [0],
   straight: [0, 2],
   L: [0, 1],
@@ -237,18 +311,67 @@ export function wallSolid(s: Shapes, d: Design, units: number): Manifold {
 }
 
 export function buildWalls(s: Shapes, d: Design): Part[] {
-  const { joints, walls } = pieces(d);
   const total = pieceCount(d);
   if (total === 0) throw new Error("No wall stands. Click one in the drawing.");
   if (!holdsWalls(d))
     throw new Error("The walls are too thick for joints this close. Make them thinner.");
   const once = d.eachOnce || total > MOST_PIECES;
-  const times = (name: string, n: number, solid: Manifold): Part[] =>
-    once
-      ? [{ name: `${name}-x${n}`, solid }]
-      : Array.from({ length: n }, (_, i) => ({ name: `${name}-${i + 1}`, solid }));
+  /** `homes` are where they stand, as many as are not spare. */
+  const times = (name: string, n: number, solid: Manifold, homes: readonly Manifold[]): Part[] => {
+    if (once) {
+      const home = homes.length > 0 && total <= MOST_PIECES ? { home: s.union(homes) } : {};
+      return [{ name: `${name}-x${n}`, solid, ...home }];
+    }
+    return Array.from({ length: n }, (_, i) => {
+      const home = homes[i];
+      return { name: `${name}-${i + 1}`, solid, ...(home && { home }) };
+    });
+  };
+  const put = (m: Manifold, p: { x: number; y: number; turn: number }) =>
+    m.rotate([0, 0, p.turn]).translate([p.x, p.y, 0]);
+  if (onFeet(d)) {
+    const { caps, walls, floors } = footedPieces(d);
+    const plan = footedPlan(d);
+    return [
+      ...walls.flatMap((w) => {
+        const solid = footedWall(s, d, w.shape);
+        const homes = plan.walls.filter((p) => p.key === w.key).map((p) => put(solid, p));
+        return times(w.name, w.count, solid, homes);
+      }),
+      ...floors.flatMap((f) => {
+        const solid = floorSolid(s, d, f.shape);
+        const homes = plan.floors.filter((p) => p.key === f.key).map((p) => put(solid, p));
+        return times(f.name, f.count, solid, homes);
+      }),
+      ...caps.flatMap(([kind, n]) => {
+        const solid = capSolid(s, d, kind);
+        const homes = plan.caps.filter((p) => p.kind === kind).map((p) => put(solid, p));
+        // Upside down: the roof lies on the bed.
+        return times(`cap-${kind}`, n, solid.rotate([180, 0, 0]), homes);
+      }),
+    ];
+  }
+  const { joints, walls } = pieces(d);
+  const plan = wallPlan(d);
   return [
-    ...joints.flatMap(([kind, n]) => times(`joint-${kind}`, n, jointSolid(s, d, kind))),
-    ...walls.flatMap(([units, n]) => times(`wall-${units}-units`, n, wallSolid(s, d, units))),
+    ...joints.flatMap(([kind, n]) => {
+      const solid = jointSolid(s, d, kind);
+      const homes = plan.joints.filter((p) => p.kind === kind).map((p) => put(solid, p));
+      return times(`joint-${kind}`, n, solid, homes);
+    }),
+    ...walls.flatMap(([units, n]) => {
+      const solid = wallSolid(s, d, units);
+      const upright = solid.rotate([90, 0, 0]).translate([0, d.panel / 2, FOOT_HEIGHT]);
+      const homes = plan.walls
+        .filter((w) => Math.abs(w.count * plan.units - units) < 1e-9)
+        .map((w) => {
+          const middle = (w.from + w.to) / 2;
+          return put(
+            upright,
+            w.upright ? { x: w.at, y: middle, turn: 90 } : { x: middle, y: w.at, turn: 0 },
+          );
+        });
+      return times(`wall-${units}-units`, n, solid, homes);
+    }),
   ];
 }

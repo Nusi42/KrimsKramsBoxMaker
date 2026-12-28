@@ -58,6 +58,46 @@ export const STARTS: { label: string; values: Partial<Design> }[] = [
     },
   },
   {
+    label: "Walls with feet and floors",
+    values: {
+      kind: "walls",
+      width: 5,
+      depth: 4,
+      heightUnits: 5,
+      wallStands: "feet",
+      wallsAt: "lines",
+      floorStyle: "tiles",
+      wallsTurned: ["v2.0", "v2.1", "v2.2", "v2.3", "h2.2", "h2.3", "h2.4"],
+    },
+  },
+  {
+    label: "Baseplate with magnets",
+    values: { kind: "baseplate", width: 4, depth: 4, plateStyle: "skeleton", plateMagnets: true },
+  },
+  {
+    label: "Baseplate for a drawer, in pieces",
+    values: { kind: "baseplate", fitDrawer: true, drawerWidth: 400, drawerDepth: 450, edge: 3 },
+  },
+  {
+    label: "Cabinet for bins",
+    values: { kind: "cabinet", width: 3, depth: 2, drawers: 3 },
+  },
+  {
+    label: "Cabinet for small parts",
+    values: {
+      kind: "cabinet",
+      width: 3,
+      depth: 2,
+      drawers: 4,
+      drawerUnits: 2,
+      drawerGrid: false,
+      columns: 4,
+      rows: 2,
+      scoop: true,
+      cabinetPattern: "honeycomb",
+    },
+  },
+  {
     label: "Hex bit holder",
     values: {
       width: 2,

@@ -239,7 +239,9 @@ export class Inputs {
       },
     });
     const step = (by: number) => {
-      this.put(key, Number(((this.shown.of[key] as number) + by).toFixed(6)));
+      const now = this.shown.of[key] as number;
+      const whole = by > 0 ? Math.floor(now) + 1 : Math.ceil(now) - 1;
+      this.put(key, field.whole ? Math.max(field.min, whole) : Number((now + by).toFixed(6)));
     };
     input.addEventListener("keydown", (e) => {
       const way = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;

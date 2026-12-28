@@ -15,6 +15,13 @@ Thank you for helping.
   [Conventional Commit](https://www.conventionalcommits.org/) of at most 72
   characters, for example `fix(lid): keep the rim above the lip`.
 
+## Texts and languages
+
+The source is written in English, and the English text is the key of its
+translation. A new or changed text goes into `app/texts.ts`, unless it is in one
+of the tables of settings, and into every file in `app/lang/`. The tests say
+which ones are missing.
+
 ## Commit messages
 
 Conventional Commits in plain English: `<type>(<scope>): <summary>`, a type

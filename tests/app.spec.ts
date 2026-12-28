@@ -22,7 +22,7 @@ async function open(page: Page, hash = ""): Promise<string[]> {
 async function saved(page: Page): Promise<{ name: string; bytes: Buffer }> {
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: "Save", exact: true }).click(),
+    page.getByRole("button", { name: /^Export/ }).click(),
   ]);
   return { name: download.suggestedFilename(), bytes: readFileSync(await download.path()) };
 }
@@ -44,7 +44,13 @@ async function chooseModel(page: Page): Promise<void> {
 
 /** Opens a group of settings. */
 const unfold = (page: Page, name: string) =>
-  page.locator("summary", { hasText: name }).first().click();
+  page
+    .locator("details > summary", { hasText: name })
+    .first()
+    .locator("..")
+    .evaluate((e: HTMLDetailsElement) => {
+      e.open = true;
+    });
 const triangles = (stl: Buffer) => stl.readUInt32LE(80);
 const facts = (page: Page) => page.locator("#facts");
 
@@ -121,6 +127,7 @@ test("settings show only where they count, and undo takes steps back", async ({ 
 
 test("explanations open on demand, and closed groups say what was changed", async ({ page }) => {
   await open(page, "#kind=bin&columns=2&base=flat");
+  await unfold(page, "Top edge and lid");
   const help = page.getByRole("button", { name: "Help: Top edge" });
   const text = page.getByText("The lip is the ledge around the top");
   await expect(text).toBeHidden();
@@ -129,17 +136,18 @@ test("explanations open on demand, and closed groups say what was changed", asyn
   await expect(help).toHaveAttribute("aria-expanded", "true");
   await help.click();
   await expect(text).toBeHidden();
-  await expect(page.locator("summary", { hasText: "Base" })).toContainText("1 changed");
-  await expect(page.locator("summary", { hasText: "Walls" })).not.toContainText("changed");
+  await expect(page.locator("summary", { hasText: "Floor and feet" })).toContainText("1 changed");
+  await expect(page.locator("summary", { hasText: "Walls and" })).not.toContainText("changed");
 });
 
 test("choices with icons and the sides of a bin work with mouse and keyboard", async ({ page }) => {
   await open(page, "#kind=bin");
+  await unfold(page, "Top edge and lid");
   await page.getByRole("radio", { name: "Plain" }).check();
   await expect(facts(page)).toContainText("× 42 mm");
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByRole("radio", { name: "Plain" })).not.toBeChecked();
-  await unfold(page, "Walls");
+  await unfold(page, "Walls and finger cutouts");
   const front = page.getByRole("switch", { name: "Finger cutout: front" });
   await front.click();
   await expect(front).toBeChecked();
@@ -162,7 +170,7 @@ test("a bin gets a free size, and its feet an alignment", async ({ page }) => {
 
 test("a ledge and a wall are put in, moved and turned", async ({ page }) => {
   const errors = await open(page, "#kind=bin");
-  await unfold(page, "Elements");
+  await unfold(page, "Extra walls, ledges, scoops");
   await page.getByRole("button", { name: "Add a ledge" }).click();
   await page.getByRole("button", { name: "Add a wall" }).click();
   const wall = page.getByRole("button", { name: /^2: Wall: arrow keys/ });
@@ -185,7 +193,7 @@ test("a ledge and a wall are put in, moved and turned", async ({ page }) => {
   await expect(wall).toHaveCount(0);
   await page.reload();
   await ready(page);
-  await unfold(page, "Elements");
+  await unfold(page, "Extra walls, ledges, scoops");
   await expect(page.getByRole("button", { name: "1: Ledge", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -198,21 +206,154 @@ test("walls are picked in a drawing, and the joints follow", async ({ page }) =>
   await wall.click();
   await expect(wall).toBeChecked();
   await expect(list).toContainText("1 × end joint, 4 × L joint, 1 × T joint");
-  await unfold(page, "Spare parts");
-  await page.getByLabel("Cross joints", { exact: true }).fill("2");
-  await page.getByLabel("Cross joints", { exact: true }).press("Enter");
+  await unfold(page, "Parts to print");
+  await page.getByLabel("Cross joints or caps", { exact: true }).fill("2");
+  await page.getByLabel("Cross joints or caps", { exact: true }).press("Enter");
   await expect(list).toContainText("2 × cross joint");
   await expect(facts(page)).toContainText("14 parts");
   const { name } = await saved(page);
   expect(name).toBe("walls-3x3x6.3mf");
 });
 
-test("on a phone the rarer buttons lie in a menu", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+const fromMenu = async (page: Page, name: string) => {
+  await page.getByRole("button", { name: "Files and about" }).click();
+  await page.getByRole("button", { name, exact: true }).click();
+};
+
+test("a wall that was added stands whatever the walls start with", async ({ page }) => {
+  await open(page, "#kind=walls&width=4&depth=3");
+  const wall = page.getByRole("checkbox", { name: "Wall right of column 2, piece 1" });
+  await wall.click();
+  await expect(wall).toBeChecked();
+  await page.locator("#field-wallStart").selectOption("all");
+  await expect(wall).toBeChecked();
+});
+
+test("a bin of the plan has all its settings beside the plan", async ({ page }) => {
   await open(page);
-  const store = page.getByRole("button", { name: "Save design…" });
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  await expect(page.getByLabel("Drawer: inside width")).toBeVisible();
+  await page.locator(".plan .socket").first().click();
+  await expect(page.getByLabel("Drawer: inside width")).toBeHidden();
+  await page.locator("#field-columns").fill("2");
+  await page.locator("#field-columns").press("Enter");
+  await page.locator("#field-width").fill("2");
+  await page.locator("#field-width").press("Enter");
+  await expect(page.locator(".plan .item")).toHaveAttribute("aria-label", /^Bin 2×1×6/);
+  // The line below stays about the whole drawer.
+  await expect(facts(page)).toHaveText("1 bin and a baseplate for the drawer");
+  await expect(page.getByRole("button", { name: "Export drawer" })).toBeVisible();
+  // A template changes everything but the place it takes.
+  await page.getByLabel("Templates").selectOption({ label: "Honeycomb basket" });
+  await expect(page.locator(".plan .item")).toHaveAttribute("aria-label", /^Bin 2×1×8/);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator("#field-columns")).toHaveValue("2");
+  // A click on a free cell lets go of the bin, and so does Escape.
+  await page.locator(".plan .socket").last().click();
+  await expect(page.locator(".plan .item")).toHaveCount(1);
+  await expect(page.getByLabel("Drawer: inside width")).toBeVisible();
+  await page.locator(".plan .item").click();
+  await expect(page.locator("#field-columns")).toBeVisible();
+  await page.locator(".plan .item").press("Escape");
+  await expect(page.locator("#field-columns")).toBeHidden();
+  // The single design is another one.
+  await page.getByRole("button", { name: "Bin", exact: true }).click();
+  await expect(page.locator("#field-columns")).toHaveValue("1");
+});
+
+test("every kind of part keeps its own design", async ({ page }) => {
+  await open(page);
+  const width = page.locator("#field-width");
+  const go = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  await width.fill("3");
+  await width.press("Enter");
+  await go("Baseplate");
+  await expect(width).toHaveValue("2");
+  await width.fill("5.5");
+  await width.press("Enter");
+  // The buttons go to whole units; halves are typed.
+  await page.getByRole("button", { name: "Width: more" }).click();
+  await expect(width).toHaveValue("6");
+  await go("Bin");
+  await expect(width).toHaveValue("3");
+  await go("Drawer plan");
+  await page.locator(".plan .socket").first().click();
+  await go("Baseplate");
+  await expect(width).toHaveValue("6");
+  await ready(page);
+  await page.reload();
+  await expect(width).toHaveValue("6");
+  await go("Bin");
+  await expect(width).toHaveValue("3");
+});
+
+test("opening a saved bin leaves the drawer plan alone", async ({ page }) => {
+  await open(page);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    fromMenu(page, "Save design file…"),
+  ]);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  await page.locator(".plan .socket").first().click();
+  await expect(page.locator(".plan .item")).toHaveCount(1);
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    fromMenu(page, "Open design file…"),
+  ]);
+  await chooser.setFiles(await download.path());
+  await expect(page.locator(".plan")).toBeHidden();
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  await expect(page.locator(".plan .item")).toHaveCount(1);
+});
+
+test("bins that overlap are told", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  await page.locator(".plan .socket").first().click();
+  await page.locator("#field-width").fill("20");
+  await page.locator("#field-width").press("Enter");
+  await expect(page.locator("#notes")).toContainText("1 bin sticks out of the drawer");
+});
+
+test("walls and cabinets are shown put together or laid out", async ({ page }) => {
+  await open(page, "#kind=walls&width=4&depth=3&wallStands=feet&floorStyle=tiles");
+  await expect(page.locator(".pieces")).toContainText("4 × L cap, 1 × floor");
+  await page.getByRole("checkbox", { name: "Floor in column 2, row 2" }).click();
+  await expect(page.locator(".pieces")).toContainText("1 × floor");
+  await page.getByRole("checkbox", { name: "Floor in column 3, row 2" }).click();
+  await expect(page.locator(".pieces")).not.toContainText("floor");
+  await ready(page);
+  const before = await facts(page).textContent();
+  await page.getByRole("radio", { name: "Laid out" }).check();
+  await ready(page);
+  await expect(page.getByRole("radio", { name: "Assembled" })).not.toBeChecked();
+  expect(await facts(page).textContent()).toBe(before);
+  await page.getByRole("button", { name: "Bin", exact: true }).click();
+  await expect(page.getByRole("radio", { name: "Assembled" })).toBeHidden();
+});
+
+test("the drawers of a cabinet have the settings of a bin", async ({ page }) => {
+  await open(page, "#kind=cabinet&drawers=2");
+  await expect(page.locator("#field-columns")).toBeHidden();
+  await page.locator("#field-drawerGrid").uncheck();
+  await page.locator("#field-columns").fill("3");
+  await page.locator("#field-columns").press("Enter");
+  await page.getByRole("checkbox", { name: "Divider right of column 1, row 1" }).click();
+  await expect(facts(page)).toContainText("3 parts");
+  await page.locator("summary", { hasText: "Texts and pictures" }).click();
+  await page.getByRole("button", { name: "Add a text" }).click();
+  await page.locator("#mark-text").fill("Up;Down");
+  await page.locator("#mark-on").selectOption("front");
+  await expect(page.locator(".mark title")).toHaveText("Up");
+  await page.locator("#mark-on").selectOption("cabinet-left");
+  await expect(page.locator(".mark title")).toHaveText("Up;Down");
+});
+
+test("the rarer buttons lie in a menu", async ({ page }) => {
+  await open(page);
+  const store = page.getByRole("button", { name: "Save design file…" });
   await expect(store).toBeHidden();
-  await page.getByRole("button", { name: "File and about" }).click();
+  await page.getByRole("button", { name: "Files and about" }).click();
   await expect(store).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(store).toBeHidden();
@@ -235,10 +376,10 @@ test("the work is there again after a reload, and a link brings a design", async
   await expect(facts(page)).toContainText("Outside 168 × 84 mm");
   expect(page.url()).not.toContain("#");
   await page.getByRole("button", { name: "more", exact: false }).first().click();
-  await expect(facts(page)).toContainText("Outside 189 × 84 mm");
+  await expect(facts(page)).toContainText("Outside 210 × 84 mm");
   await page.reload();
   await ready(page);
-  await expect(facts(page)).toContainText("Outside 189 × 84 mm");
+  await expect(facts(page)).toContainText("Outside 210 × 84 mm");
 });
 
 test("a model from an STL file is cut out of a solid bin", async ({ page }) => {
@@ -278,13 +419,20 @@ test("bins are pulled open in the drawer plan, moved, edited and saved together"
   await pull(0, 6);
   await expect(page.getByRole("button", { name: "Bin 2×1×6 at column 3, row 2" })).toBeVisible();
   await page.getByRole("button", { name: "Copy the chosen bin" }).click();
+  await page.getByRole("button", { name: "Back to the drawer" }).click();
   await expect(page.locator("#plan-list")).toContainText("2 × bin-2x1x6");
 
   await page.locator(".plan .item").first().dblclick();
   await expect(page.getByText("belongs to the drawer plan")).toBeVisible();
+  // After a reload the plan is there, and the single bin is still another one.
+  await ready(page);
+  await page.reload();
+  await expect(page.locator(".plan .item")).toHaveCount(2);
+  await page.locator(".plan .item").first().dblclick();
   await page.locator("#field-heightUnits").fill("3");
   await page.locator("#field-heightUnits").press("Enter");
   await page.getByRole("button", { name: "Back to the plan" }).click();
+  await page.keyboard.press("Escape");
   await expect(page.locator("#plan-list li")).toHaveCount(3);
 
   const all = await saved(page);
@@ -298,7 +446,7 @@ test("a design is kept as a file and opened again; other files are refused", asy
   await open(page, "#kind=cabinet&drawers=3");
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: "Save design…" }).click(),
+    fromMenu(page, "Save design file…"),
   ]);
   const path = await download.path();
   await page.getByRole("button", { name: "Bin", exact: true }).click();
@@ -307,7 +455,7 @@ test("a design is kept as a file and opened again; other files are refused", asy
   const choose = async () => {
     const [c] = await Promise.all([
       page.waitForEvent("filechooser"),
-      page.getByRole("button", { name: "Open…" }).click(),
+      fromMenu(page, "Open design file…"),
     ]);
     return c;
   };
@@ -403,7 +551,7 @@ test("a picture is converted, and is still there after a reload", async ({ page 
 
 test("a picture is split into the filaments that were entered", async ({ page }) => {
   const errors = await open(page, "#kind=bin");
-  await page.locator("summary", { hasText: "Filaments" }).click();
+  await unfold(page, "Printing and grid");
   const add = page.getByRole("button", { name: "Add a filament" });
   const type = async (n: number, colour: string) => {
     const box = page.getByRole("textbox", { name: `Filament ${n}`, exact: true });
@@ -443,7 +591,7 @@ test("a picture is split into the filaments that were entered", async ({ page })
   const { bytes } = await saved(page);
   expect(bytes.includes("Metadata/model_settings.config")).toBe(true);
   // A new design starts with the same filaments.
-  await page.getByLabel("Start from").selectOption({ label: "The standard settings" });
+  await page.getByLabel("Templates").selectOption({ label: "Reset to standard settings" });
   await expect(page.getByRole("textbox", { name: "Filament 3", exact: true })).toHaveValue(
     "#0000ff",
   );
@@ -507,15 +655,9 @@ test("the model is cut out of the plan's bins too", async ({ page }) => {
   await page.getByLabel("File format").selectOption("stl");
   await page.getByRole("button", { name: "Drawer plan" }).click();
   await page.locator(".plan .socket").first().click();
-  await page.getByRole("button", { name: "Settings of the chosen bin" }).click();
   await page.locator("#field-interior").selectOption("solid");
   await ready(page);
-  const size = async () => {
-    await page.getByRole("button", { name: "Back to the plan" }).click();
-    const { bytes } = await saved(page);
-    await page.getByRole("button", { name: "Settings of the chosen bin" }).click();
-    return bytes.length;
-  };
+  const size = async () => (await saved(page)).bytes.length;
   const before = await size();
   await chooseModel(page);
   expect(await size()).toBeGreaterThan(before);
@@ -564,7 +706,9 @@ test("the colours follow the choice", async ({ page }) => {
 
 test("the version and the licences of what is inside are in the page", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: "About" }).click();
+  await fromMenu(page, "About");
+  const picture = page.getByRole("img", { name: /^Colourful bins/ });
+  expect(await picture.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(400);
   await expect(page.getByText(/^Version \d+\.\d+\.\d+/)).toBeVisible();
   await page.getByText("Manifold, the geometry library").click();
   await expect(page.getByText("Apache License", { exact: false }).first()).toBeVisible();
@@ -687,13 +831,21 @@ test("every text of the page can be translated", async ({ page }) => {
     "#kind=walls&wallStart=none",
     "#kind=baseplate&edgeEach=true&edgeCorner=30&edgeHeight=4",
     "#kind=baseplate&fitDrawer=true&drawerWidth=50&plateStyle=solid&plateMagnets=true",
+    "#kind=walls&width=4&depth=3&wallStands=feet&floorStyle=tiles&spareWalls=1",
+    "#kind=walls&width=4&depth=3.5&wallStands=feet&wallsAt=lines&floorStyle=flat",
     "#kind=cabinet",
+    `#kind=cabinet&drawerGrid=false&columns=2&cabinetPattern=hexagons&patternCell=50&marks=${encodeURIComponent('[{"text":"A;B","on":"front"},{"text":"C","on":"cabinet-top"}]')}`,
   ]) {
     await page.goto("about:blank");
     await open(page, hash);
     await look();
   }
   await page.getByRole("button", { name: /Drawer plan/ }).click();
+  await look();
+  await page.locator(".plan .socket").first().click();
+  await look();
+  await page.locator("#field-width").fill("20");
+  await page.locator("#field-width").press("Enter");
   await look();
   expect([...missed]).toEqual([]);
 });
