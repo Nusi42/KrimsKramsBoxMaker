@@ -4,7 +4,7 @@ dist/
 *.3mf
 *.step
 *.obj
-# The checkout's role (scripts/lib/checkout-role.mjs): never committed.
+# The checkout's role (kit/tools/lib/checkout-role.mjs): never committed.
 .env.local
 
 # Playwright output (npm run test:app).

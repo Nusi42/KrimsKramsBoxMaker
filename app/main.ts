@@ -507,7 +507,7 @@ const closeAbout = h("button", { type: "button", class: "main" }, "Close");
 closeAbout.addEventListener("click", () => {
   about.close();
 });
-/** The guards let this spelling pass (scripts/lib/identity.mjs); a test compares the two. */
+/** The guards let this spelling pass (kit/tools/lib/identity.mjs); a test compares the two. */
 const CREATOR = "Nusi㊷";
 const link = (href: string, text: string) =>
   h("a", { href, target: "_blank", rel: "noopener" }, text);
