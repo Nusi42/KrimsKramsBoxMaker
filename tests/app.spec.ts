@@ -604,6 +604,141 @@ test("a picture becomes a pocket of its true size, by its own size or by measuri
   expect(Number(await page.locator("#mark-pictureWidth").inputValue())).toBeLessThan(100);
 });
 
+/** Lets go of a file over the page, or pastes it. */
+const bring = (page: Page, how: "drop" | "paste", name: string, type: string, text: string) =>
+  page.evaluate(
+    ({ how, name, type, text }) => {
+      const data = new DataTransfer();
+      data.items.add(new File([text], name, { type }));
+      const o = { bubbles: true, cancelable: true };
+      if (how === "paste")
+        document.body.dispatchEvent(new ClipboardEvent("paste", { ...o, clipboardData: data }));
+      else
+        for (const what of ["dragover", "drop"])
+          document.body.dispatchEvent(new DragEvent(what, { ...o, dataTransfer: data }));
+    },
+    { how, name, type, text },
+  );
+
+test("designs, models and pictures can be dropped and pasted", async ({ page }) => {
+  await open(page, "#kind=bin&width=4");
+  await bring(page, "paste", "a.svg", "image/svg+xml", TOOL);
+  await ready(page);
+  await expect(page.getByRole("button", { name: "1: Picture" })).toBeVisible();
+  const stl =
+    "solid a\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 9 0 0\nvertex 0 9 0\nendloop\nendfacet\nendsolid a";
+  await bring(page, "drop", "wedge.stl", "", stl);
+  await expect(page.locator("#field-interior")).toHaveValue("solid");
+  await expect(page.getByText("wedge.stl")).toBeVisible();
+  const design = { program: "KrimsKramsBoxMaker", format: 1, name: "Lid: box", design: {} };
+  await bring(page, "drop", "x.json", "", JSON.stringify({ ...design, design: { width: 3 } }));
+  await expect(page.locator("#field-width")).toHaveValue("3");
+  await expect(page.locator("#name")).toHaveValue("Lid box");
+  await bring(page, "drop", "x.txt", "text/plain", "x");
+  await expect(page.getByRole("alert")).toContainText("Only designs, STL files and pictures");
+  await page.getByRole("button", { name: "Baseplate" }).click();
+  await bring(page, "drop", "a.svg", "image/svg+xml", TOOL);
+  await expect(page.getByRole("alert")).toContainText("There is no place for a.svg here");
+});
+
+test("the work gets a name, which its files and the tab have", async ({ page }) => {
+  await open(page);
+  const name = page.locator("#name");
+  await expect(name).toHaveAttribute("placeholder", "bin-2x2x6");
+  await name.fill("Screws/M3");
+  await expect(name).toHaveValue("ScrewsM3");
+  expect((await saved(page)).name).toBe("ScrewsM3.3mf");
+  await expect(page).toHaveTitle("ScrewsM3 – KrimsKramsBoxMaker");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.keyboard.press("Control+s"),
+  ]);
+  expect(download.suggestedFilename()).toBe("ScrewsM3.json");
+  expect(readFileSync(await download.path(), "utf8")).toContain('"name": "ScrewsM3"');
+  // Each kind of part has a name of its own, also after a reload.
+  await page.getByRole("button", { name: "Baseplate" }).click();
+  await expect(name).toHaveValue("");
+  await page.reload();
+  await page.getByRole("button", { name: "Bin", exact: true }).click();
+  await expect(name).toHaveValue("ScrewsM3");
+});
+
+test("a slider changes a length, and the number beside it takes more", async ({ page }) => {
+  await open(page);
+  await unfold(page, "Walls and finger cutouts");
+  const slider = page.locator('[data-key="wall"] input[type=range]');
+  await slider.fill("2");
+  await expect(page.locator("#field-wall")).toHaveValue("2");
+  // Undo works while the slider has the focus.
+  await page.keyboard.press("Control+z");
+  await expect(page.locator("#field-wall")).toHaveValue("0.95");
+  await expect(slider).toHaveValue("0.95");
+});
+
+test("the digits turn the view, but not while typing", async ({ page }) => {
+  await open(page);
+  const shot = () => page.locator("#view").screenshot();
+  const corner = await shot();
+  await expect(page.getByRole("button", { name: "Top", exact: true })).toHaveAttribute(
+    "title",
+    "Look from: top (3)",
+  );
+  await page.locator("#name").press("3");
+  expect((await shot()).equals(corner)).toBe(true);
+  await page.locator("#name").fill("");
+  await page.locator("#name").blur();
+  await page.keyboard.press("3");
+  await expect.poll(async () => (await shot()).equals(corner)).toBe(false);
+  await page.keyboard.press("1");
+  await expect.poll(async () => (await shot()).equals(corner)).toBe(true);
+});
+
+test("numbers read from the left in Arabic too", async ({ page }) => {
+  await inLanguage(page, "ar");
+  await open(page, "#kind=walls&wallStands=rim&rimPlay=-0.05");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("#field-rimPlay")).toHaveCSS("direction", "ltr");
+});
+
+test("Escape takes back what is being pulled", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  const a = await page.locator(".plan .socket").first().boundingBox();
+  if (!a) throw new Error("no cell");
+  await page.mouse.move(a.x + 9, a.y + 9);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width * 1.5, a.y + 9, { steps: 3 });
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(page.locator(".plan .item")).toHaveCount(0);
+});
+
+test("a long build says so", async ({ page }) => {
+  await open(
+    page,
+    "#kind=bin&width=8&depth=8&wallPattern=voronoi&floorPattern=voronoi&patternCell=4",
+  );
+  await expect(page.locator("#working")).toBeHidden();
+  await page.evaluate(() => {
+    const seen = new MutationObserver(() => {
+      if (document.querySelector("#working")?.textContent) document.body.dataset.told = "yes";
+    });
+    const line = document.querySelector("#working");
+    if (line) seen.observe(line, { childList: true, characterData: true, subtree: true });
+  });
+  const before = await page.locator("#view").boundingBox();
+  await page.locator("#working").evaluate((e: HTMLElement) => {
+    e.hidden = false;
+  });
+  expect(await page.locator("#view").boundingBox()).toEqual(before);
+  await page.locator("#working").evaluate((e: HTMLElement) => {
+    e.hidden = true;
+  });
+  await page.locator("#field-width").fill("16");
+  await page.locator("#field-width").press("Enter");
+  await expect(page.locator("body")).toHaveAttribute("data-told", "yes", { timeout: 20_000 });
+});
+
 test("a fit test is saved beside the setting it is for", async ({ page }) => {
   await open(page, "#kind=bin&magnets=press");
   await page.getByLabel("File format").selectOption("stl");

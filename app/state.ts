@@ -5,7 +5,7 @@ import type { Kind } from "../engine/fields.ts";
 import { movedLayout } from "../engine/walls.ts";
 import type { LengthUnit } from "../engine/units.ts";
 import { bedOf } from "./printers.ts";
-import { envelope } from "./design-file.ts";
+import { envelope, toName } from "./design-file.ts";
 import { emptyPlan, planChanges, toPlan, type Plan } from "./plan-model.ts";
 
 /** The size a design has, for the other way to give it: so nothing jumps when that changes. */
@@ -26,6 +26,9 @@ export const sameEdge = (d: Design): Partial<Design> =>
 type Bed = Pick<Design, "bedWidth" | "bedDepth">;
 const sameBed = (a: Bed, b: Bed) => a.bedWidth === b.bedWidth && a.bedDepth === b.bedDepth;
 
+/** What has a name of its own: the work on each kind of part, and the plan. */
+type Named = Kind | "plan";
+
 export interface Work {
   design: Design;
   /** The designs of the other kinds, and the single bin while one of the plan is open. */
@@ -35,6 +38,8 @@ export interface Work {
   editing: number | undefined;
   /** The drawer plan is open, not a single part. */
   planning: boolean;
+  /** What the user calls them; the files get these names. */
+  names: Partial<Record<Named, string>>;
 }
 
 export interface Preferences {
@@ -88,6 +93,7 @@ const toStore = (w: Work) => ({
   design: changes(w.editing === undefined ? w.design : (w.others.bin ?? defaults)),
   others: Object.values(w.others).map(changes),
   plan: planChanges(w.plan),
+  names: w.names,
 });
 function fromStore(from: Record<string, unknown>): Work {
   const others = Array.isArray(from.others) ? from.others.map(toDesign) : [];
@@ -97,6 +103,11 @@ function fromStore(from: Record<string, unknown>): Work {
     plan: "plan" in from ? toPlan(from.plan) : emptyPlan,
     editing: undefined,
     planning: from.planning === true,
+    names: Object.fromEntries(
+      Object.entries(record(from.names)).flatMap(([what, name]) =>
+        toName(name) === "" ? [] : [[what, toName(name)]],
+      ),
+    ),
   };
 }
 
@@ -226,19 +237,39 @@ export class State {
     return editing === undefined ? { ...others, [design.kind]: design } : others;
   }
 
+  private get named(): Named {
+    return this.work.planning ? "plan" : this.work.design.kind;
+  }
+
+  /** What the user calls the open work; a bin of the plan has no name of its own. */
+  get name(): string {
+    const { editing, names } = this.work;
+    return editing === undefined ? (names[this.named] ?? "") : "";
+  }
+
+  rename(name: string): void {
+    this.change({ names: { ...this.work.names, [this.named]: toName(name) } }, "name");
+  }
+
   /** Opens a kind of part as it was left. */
   go(kind: Kind): void {
     const others = this.kept();
-    this.open(others[kind] ?? this.fresh({ kind }));
+    this.open(others[kind] ?? this.fresh({ kind }), this.work.names[kind]);
   }
 
-  open(design: Design): void {
+  open(design: Design, name = ""): void {
     const others = this.kept();
-    this.change({ design: this.equipped(design), others, planning: false, editing: undefined });
+    this.change({
+      design: this.equipped(design),
+      others,
+      planning: false,
+      editing: undefined,
+      names: { ...this.work.names, [design.kind]: name },
+    });
   }
 
   /** Opens the plan, or another one. */
-  openPlan(plan = this.onBed(this.work.plan)): void {
+  openPlan(plan = this.onBed(this.work.plan), name = this.work.names.plan ?? ""): void {
     const others = this.kept();
     const design = this.work.editing === undefined ? this.work.design : others.bin;
     this.change({
@@ -247,6 +278,7 @@ export class State {
       plan,
       planning: true,
       editing: undefined,
+      names: { ...this.work.names, plan: name },
     });
   }
 

@@ -111,10 +111,10 @@ export class Controls {
     if (focus && row && item === undefined) control?.focus({ preventScroll: true });
   }
 
-  /** Asks for a picture whose shape is cut into the block, and opens its settings. */
-  async cutPicture(): Promise<void> {
+  /** Takes a picture, or asks for one, and opens its settings. */
+  async addPicture(file?: File): Promise<void> {
     const before = this.kind;
-    await this.marks.addPicture();
+    await this.marks.addPicture(file);
     if (this.kind === before) this.reveal({ key: "marks" }, false);
   }
 

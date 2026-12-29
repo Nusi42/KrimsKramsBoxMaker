@@ -27,6 +27,40 @@ function stepOf(field: NumberField, unit: LengthUnit, e: KeyboardEvent): number 
   return step * (e.shiftKey ? 10 : 1);
 }
 
+/**
+ * Lengths one feels for rather than knows get a slider beside the number. It
+ * goes as far as is usual, in mm; the number takes more.
+ */
+const SLIDERS: Record<string, number> = {
+  wall: 4,
+  floor: 6,
+  floorEdge: 10,
+  cornerRadius: 20,
+  dividerThickness: 4,
+  scoopRadius: 40,
+  labelDepth: 30,
+  lidThickness: 6,
+  gripWidth: 120,
+  gripHeight: 40,
+  patternCell: 30,
+  patternRib: 6,
+  patternBorder: 20,
+  panel: 4,
+  edge: 30,
+  edgeHeight: 30,
+  edgeCorner: 30,
+  holeSpacing: 10,
+  jointClearance: 0.5,
+  rimPlay: 0.5,
+  wallPlay: 0.5,
+  lidClearance: 1,
+  holeClearance: 2,
+  platePlay: 0.5,
+  stackGap: 0.6,
+  "mark-size": 100,
+  "mark-grow": 2,
+};
+
 /** Makes the controls of one list of settings. */
 export class Inputs {
   /** What is shown now, to step from and to read units by. */
@@ -260,10 +294,27 @@ export class Inputs {
     });
     if (length) {
       const suffix = h("span", { class: "unit" });
+      const far = SLIDERS[id.replace(/^field-/, "")];
+      // The number beside it does the same with the arrow keys, so Tab passes the slider.
+      const slider =
+        far !== undefined &&
+        h("input", {
+          type: "range",
+          min: field.min,
+          max: Math.min(far, field.max),
+          step: field.step,
+          tabindex: -1,
+          "aria-label": field.label,
+        });
+      if (slider)
+        slider.addEventListener("input", () => {
+          this.put(key, Number(slider.value));
+        });
       return {
-        control: h("span", { class: "number" }, input, suffix),
+        control: h("span", { class: "number" }, ...(slider ? [slider] : []), input, suffix),
         fill: (v) => {
           suffix.textContent = v.unit;
+          if (slider) slider.value = String(v.of[key]);
           fill(v);
         },
       };

@@ -54,6 +54,15 @@ export function follow(
     held.abort();
     end(now.type === "pointerup");
   };
+  // Escape takes back what is being pulled, and nothing else.
+  const leave = (key: KeyboardEvent) => {
+    if (key.key !== "Escape") return;
+    key.preventDefault();
+    key.stopPropagation();
+    held.abort();
+    end(false);
+  };
+  document.addEventListener("keydown", leave, { signal, capture: true });
   shape.addEventListener("pointermove", move, { signal });
   shape.addEventListener("pointerup", stop, { signal });
   shape.addEventListener("pointercancel", stop, { signal });

@@ -31,14 +31,14 @@
           aria-label="Redo"
           title="Redo (Ctrl+Y)"
         ></button>
-        <button type="button" id="open" class="file" title="Open design file…">
+        <button type="button" id="open" class="file" title="Open design file… (Ctrl+O)">
           <span>Open</span>
         </button>
         <button
           type="button"
           id="store"
           class="file"
-          title="Keep the design as a file to open again"
+          title="Keep the design as a file to open again (Ctrl+S)"
         >
           <span>Save</span>
         </button>
@@ -110,10 +110,21 @@
           <p id="scale"></p>
         </div>
         <div id="plan" hidden></div>
+        <p id="working" role="status" hidden></p>
         <footer>
           <div id="facts" role="status"></div>
           <ul id="notes"></ul>
           <div class="export">
+            <input
+              id="name"
+              dir="auto"
+              type="text"
+              maxlength="60"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="File name"
+              title="The name of the files that Save and Export write. Left empty, it says the size."
+            />
             <select id="format" aria-label="File format"></select>
             <button type="button" id="save" class="main">Export</button>
           </div>

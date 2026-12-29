@@ -445,8 +445,15 @@ export class Viewer {
         (p, i) => p - (right[i] ?? 0) * dx * step + (up[i] ?? 0) * dy * step,
       ) as V3;
     };
-    const closer = (by: number) => {
-      this.zoom = Math.min(20, Math.max(0.2, this.zoom * by));
+    /** What is `at` this place of the page stays there; without one, the middle does. */
+    const closer = (by: number, at?: { x: number; y: number }) => {
+      const zoom = Math.min(20, Math.max(0.2, this.zoom * by));
+      if (at) {
+        const { left, top, width, height } = canvas.getBoundingClientRect();
+        const share = this.zoom / zoom - 1;
+        move((at.x - left - width / 2) * share, (at.y - top - height / 2) * share);
+      }
+      this.zoom = zoom;
     };
     canvas.addEventListener("pointerdown", (e) => {
       canvas.setPointerCapture(e.pointerId);
@@ -486,7 +493,10 @@ export class Viewer {
       if (other) {
         // Two fingers: closer and further, and move.
         const gap = (p: { x: number; y: number }) => Math.hypot(p.x - other.x, p.y - other.y);
-        closer(gap(now) / Math.max(1, gap(before)));
+        closer(gap(now) / Math.max(1, gap(before)), {
+          x: (now.x + other.x) / 2,
+          y: (now.y + other.y) / 2,
+        });
         move(dx / 2, dy / 2);
       } else if (e.shiftKey || (e.buttons & 6) !== 0) {
         move(dx, dy);
@@ -501,7 +511,10 @@ export class Viewer {
       "wheel",
       (e) => {
         e.preventDefault();
-        closer(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.04 : 0.0012)));
+        closer(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.04 : 0.0012)), {
+          x: e.clientX,
+          y: e.clientY,
+        });
         this.draw();
       },
       { passive: false },

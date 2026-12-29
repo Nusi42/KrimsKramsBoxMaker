@@ -21,6 +21,9 @@ names they have in a design: `coveFront`, `coveBack`, `coveLeft`, `coveRight`,
 there to warn; and `platePrinted`. An item can have a `layer`, counted from 0 on
 the baseplate, and `printed`.
 
+A file can also have a `name`, which the user gave the work. The files that are
+saved and exported are called like it.
+
 - `format` says how to read the file. It alone decides about migrations.
 - `version` is the version of the app that wrote it. It is for people: the page
   names it when a file is too new, and a file from a faulty version can be

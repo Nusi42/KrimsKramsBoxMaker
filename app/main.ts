@@ -46,7 +46,7 @@ import { explained, rowsOf } from "./rows.ts";
 import { PlanView } from "./plan.ts";
 import { openFile, saveFile } from "./platform.ts";
 import { ITEMS, STARTS } from "./presets.ts";
-import { fromFile, toFile } from "./design-file.ts";
+import { fromFile, PROGRAM, toFile } from "./design-file.ts";
 import { targetOf, type Target } from "./pick.ts";
 import { State } from "./state.ts";
 import { Viewer, type DIRECTIONS, type Hit } from "./viewer.ts";
@@ -107,6 +107,34 @@ const cutsModel = () =>
     (d) => applies("cutterX", d),
   );
 
+/** Says that something is being built once that takes a moment, and for how long already. */
+let building = 0;
+let since = 0;
+let clock: ReturnType<typeof setInterval> | undefined;
+async function working<T>(work: () => Promise<T>): Promise<T> {
+  const line = box("working");
+  if (building++ === 0) {
+    since = performance.now();
+    clock = setInterval(() => {
+      const seconds = Math.floor((performance.now() - since) / 1000);
+      if (seconds < 1) return;
+      line.hidden = false;
+      line.textContent = t(
+        seconds < 3 ? "Building the parts…" : `Building the parts… ${seconds} s`,
+      );
+    }, 500);
+  }
+  try {
+    return await work();
+  } finally {
+    if (--building === 0) {
+      clearInterval(clock);
+      line.hidden = true;
+      line.textContent = "";
+    }
+  }
+}
+
 /** Runs what a button asks for and says what went wrong. */
 function act(work: () => Promise<void>): void {
   work().catch((e: unknown) => {
@@ -147,19 +175,21 @@ items.addEventListener("change", () => {
 });
 const itemRow = h("div", { class: "row" }, h("label", { for: "items" }, "Holes to fit"), items);
 
+async function openModel(file: File): Promise<void> {
+  setCutter({ mesh: readStl(new Uint8Array(await file.arrayBuffer())), name: file.name });
+  render();
+}
 const pickModel = h("button", { type: "button", id: "pick-model" }, "Choose an STL file…");
 const modelName = h("p", { class: "help" });
 pickModel.addEventListener("click", () => {
   act(async () => {
     const file = await openFile(".stl");
-    if (!file) return;
-    setCutter({ mesh: readStl(new Uint8Array(await file.arrayBuffer())), name: file.name });
-    render();
+    if (file) await openModel(file);
   });
 });
 const pickPicture = h("button", { type: "button", id: "pick-picture" }, "From a picture…");
 pickPicture.addEventListener("click", () => {
-  act(() => controls.cutPicture());
+  act(() => controls.addPicture());
 });
 const pictureHelp = explained(
   "From a picture…",
@@ -218,7 +248,7 @@ function fitRow(key: FitKey): HTMLElement {
       if (!design) return;
       button.disabled = true;
       try {
-        saveFile(await saveTest(design, key, format.value as Format));
+        saveFile(await working(() => saveTest(design, key, format.value as Format)));
       } finally {
         button.disabled = false;
       }
@@ -280,9 +310,15 @@ button("redo").addEventListener("click", () => {
 });
 document.addEventListener("keydown", (e) => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const key = e.key.toLowerCase();
+  if (key === "s" || key === "o") {
+    // The browser would save or open a page.
+    e.preventDefault();
+    if (!about.open) button(key === "s" ? "store" : "open").click();
+    return;
+  }
   // A text box has its own undo while it is being typed in.
   if (e.target instanceof HTMLInputElement && e.target.type === "text") return;
-  const key = e.key.toLowerCase();
   if (key === "z" && !e.shiftKey) state.undo();
   else if (key === "y" || (key === "z" && e.shiftKey)) state.redo();
   else return;
@@ -348,33 +384,79 @@ button("store").addEventListener("click", () => {
   const { work } = state;
   const bytes = new TextEncoder().encode(
     JSON.stringify(
-      toFile(work.planning ? { plan: work.plan } : { design: work.design }, VERSION),
+      toFile(work.planning ? { plan: work.plan } : { design: work.design }, VERSION, state.name),
       null,
       2,
     ),
   );
-  const name = state.work.planning ? "drawer-plan" : nameOf(state.work.design);
+  const name = fileName();
   saveFile({ name: `${name}.json`, bytes });
   if (cutsModel()) toast("The model that is cut out is not in the file. Keep its STL file, too.");
 });
+async function openDesign(file: File): Promise<void> {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(await file.text());
+  } catch {
+    raw = undefined;
+  }
+  const opened = fromFile(raw);
+  if (!opened) throw new Error("This file holds no design of this program.");
+  chosen = undefined;
+  setCutter(undefined);
+  if ("plan" in opened) state.openPlan(opened.plan, opened.name);
+  else state.open(opened.design, opened.name);
+  tellLost(opened.lost);
+}
 button("open").addEventListener("click", () => {
   act(async () => {
     const file = await openFile(".json");
-    if (!file) return;
-    let raw: unknown;
-    try {
-      raw = JSON.parse(await file.text());
-    } catch {
-      raw = undefined;
-    }
-    const opened = fromFile(raw);
-    if (!opened) throw new Error("This file holds no design of this program.");
-    chosen = undefined;
-    setCutter(undefined);
-    if ("plan" in opened) state.openPlan(opened.plan);
-    else state.open(opened.design);
-    tellLost(opened.lost);
+    if (file) await openDesign(file);
   });
+});
+
+document.body.dataset.drop = t("Drop a design, an STL file or a picture");
+/** A file that was dropped or pasted: a design, or something for the open part. */
+async function take(file: File): Promise<void> {
+  const name = file.name.toLowerCase();
+  if (name.endsWith(".json")) return openDesign(file);
+  const model = name.endsWith(".stl");
+  if (!model && !file.type.startsWith("image/") && !name.endsWith(".svg"))
+    throw new Error("Only designs, STL files and pictures can be opened here.");
+  const design = shown();
+  if (!design || !applies(model ? "interior" : "marks", design))
+    throw new Error(`There is no place for ${file.name} here. Open a bin first.`);
+  if (!model) return controls.addPicture(file);
+  await openModel(file);
+  // Only a solid block has something to cut it out of.
+  if (!applies("cutterX", design)) set({ interior: "solid" });
+}
+/** Pictures of the page itself can be dragged, too; those are no files for it. */
+let ownDrag = false;
+const bringsFiles = (e: DragEvent) =>
+  !ownDrag && !about.open && e.dataTransfer?.types.includes("Files") === true;
+document.addEventListener("dragstart", () => (ownDrag = true));
+document.addEventListener("dragend", () => (ownDrag = false));
+document.addEventListener("dragover", (e) => {
+  if (!bringsFiles(e)) return;
+  e.preventDefault();
+  document.body.classList.add("over");
+});
+document.addEventListener("dragleave", (e) => {
+  if (!e.relatedTarget) document.body.classList.remove("over");
+});
+document.addEventListener("drop", (e) => {
+  document.body.classList.remove("over");
+  if (!bringsFiles(e)) return;
+  e.preventDefault();
+  const file = e.dataTransfer?.files[0];
+  if (file) act(() => take(file));
+});
+document.addEventListener("paste", (e) => {
+  const file = e.clipboardData?.files[0];
+  if (!file || about.open) return;
+  e.preventDefault();
+  act(() => take(file));
 });
 // A page opened from disk has no address for others, only the folder it lies in.
 button("share").hidden = !location.protocol.startsWith("http");
@@ -709,9 +791,11 @@ const weighing = does("Weight, time and cost", () => {
     const asked = JSON.stringify(list.map((l) => [l.count, l.design]));
     weighing.disabled = true;
     try {
-      const all = await weigh(
-        jobsOf(list),
-        list.map((l) => l.count),
+      const all = await working(() =>
+        weigh(
+          jobsOf(list),
+          list.map((l) => l.count),
+        ),
       );
       weighedFor = asked;
       weighed.textContent = taken(all);
@@ -760,18 +844,36 @@ box("plan-settings").append(
 
 // ---- The preview ------------------------------------------------------------------
 
+/** In the order of their keys, from 1 on. */
 const looks: Record<keyof typeof DIRECTIONS, string> = {
   home: "Corner",
   front: "Front",
   top: "Top",
   below: "Below",
 };
-for (const [name, text] of Object.entries(looks) as [keyof typeof DIRECTIONS, string][]) {
-  const title = `Look from: ${text.toLowerCase()}`;
-  const b = h("button", { type: "button", class: "square", "aria-label": text, title }, icon(name));
+const lookNames = Object.keys(looks) as (keyof typeof DIRECTIONS)[];
+lookNames.forEach((name, i) => {
+  const b = h(
+    "button",
+    {
+      type: "button",
+      class: "square",
+      "aria-label": looks[name],
+      "aria-keyshortcuts": String(i + 1),
+      title: `${t(`Look from: ${looks[name].toLowerCase()}`)} (${i + 1})`,
+    },
+    icon(name),
+  );
   b.addEventListener("click", () => viewer?.look(name));
   box("looks").append(b);
-}
+});
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || box("model").hidden || about.open) return;
+  if (e.target instanceof HTMLSelectElement) return;
+  if (e.target instanceof HTMLInputElement && e.target.type === "text") return;
+  const name = lookNames[Number(e.key) - 1];
+  if (name) viewer?.look(name);
+});
 
 const together = [...box("together").querySelectorAll("input")];
 box("together").addEventListener("change", () => {
@@ -796,7 +898,7 @@ async function refreshDrawer(): Promise<void> {
   while (drawerMade !== drawerAsked) {
     const asked = drawerAsked;
     try {
-      drawer = await showDrawer(drawerParts(state.work.plan), models, cutter?.mesh);
+      drawer = await working(() => showDrawer(drawerParts(state.work.plan), models, cutter?.mesh));
     } catch (e) {
       drawer = undefined;
       toast(messageOf(e));
@@ -862,7 +964,7 @@ function view(): void {
   viewer?.show(next, planning ? PITCH : (shown()?.pitch ?? PITCH));
 }
 
-let building = false;
+let refreshing = false;
 /** What is shown or being built, to build only what changed. */
 let wanted: { design: Design; assembled: boolean; cutter: Triangles | undefined } | undefined;
 let stale = false;
@@ -880,13 +982,13 @@ async function refresh(design: Design): Promise<void> {
     return;
   wanted = next;
   stale = true;
-  if (building) return;
-  building = true;
+  if (refreshing) return;
+  refreshing = true;
   while (stale) {
     stale = false;
     const { design, assembled, cutter: mesh } = wanted;
     try {
-      const shown = await show(design, assembled, mesh);
+      const shown = await working(() => show(design, assembled, mesh));
       result = shown;
       view();
       controls.placed(shown.marks);
@@ -894,7 +996,7 @@ async function refresh(design: Design): Promise<void> {
       result = { failed: messageOf(e) };
     }
   }
-  building = false;
+  refreshing = false;
   facts();
 }
 
@@ -920,7 +1022,7 @@ function facts(): void {
   // Tests and screenshots wait for this.
   const whole = planning && solid;
   document.body.dataset.ready = String(
-    !building && (result !== undefined || !design) && !(whole && drawerMade !== drawerAsked),
+    !refreshing && (result !== undefined || !design) && !(whole && drawerMade !== drawerAsked),
   );
   view();
   const failed = result && "failed" in result && design ? result.failed : "";
@@ -982,6 +1084,15 @@ function facts(): void {
 
 // ---- Saving --------------------------------------------------------------------------
 
+const ownTitle = document.title;
+const workName = byId("name", HTMLInputElement);
+workName.addEventListener("input", () => {
+  state.rename(workName.value);
+});
+/** The name that is given when the user has none: it says the size. */
+const ownName = () => (state.work.planning ? "drawer-plan" : nameOf(state.work.design));
+const fileName = () => state.name.trim() || ownName();
+
 const format = select("format");
 format.append(...FORMATS.map((f) => h("option", { value: f.value, title: f.help }, f.label)));
 const saveButton = button("save");
@@ -991,7 +1102,7 @@ saveButton.addEventListener("click", () => {
     const list = planning ? printList(plan) : [];
     // What is ticked off is not needed again, unless that is everything.
     const open = list.filter((p) => !p.printed);
-    const wanted = planning ? (open.length > 0 ? open : list) : [{ design, name: nameOf(design) }];
+    const wanted = planning ? (open.length > 0 ? open : list) : [{ design, name: fileName() }];
     // The model is cut out of the solid bins of a plan too, as their preview shows it.
     const jobs = wanted.map(({ design, name }) => ({
       design,
@@ -1000,11 +1111,8 @@ saveButton.addEventListener("click", () => {
     }));
     saveButton.disabled = true;
     try {
-      const file = await save(
-        jobs,
-        format.value as Format,
-        planning && jobs.length > 1 ? "drawer-plan" : (jobs[0]?.name ?? "drawer-plan"),
-      );
+      const only = planning && jobs.length === 1 ? jobs[0]?.name : undefined;
+      const file = await working(() => save(jobs, format.value as Format, only ?? fileName()));
       saveFile(file);
     } finally {
       saveButton.disabled = false;
@@ -1039,6 +1147,10 @@ function render(): void {
   button("theme").replaceChildren(icon(preferences.theme), colours);
   for (const u of units) u.checked = u.value === preferences.unit;
   price.value = preferences.price > 0 ? String(preferences.price) : "";
+  if (workName.value !== state.name) workName.value = state.name;
+  workName.placeholder = ownName();
+  workName.hidden = work.editing !== undefined;
+  document.title = state.name.trim() ? `${state.name.trim()} – ${PROGRAM}` : ownTitle;
   button("undo").disabled = !state.canUndo;
   button("redo").disabled = !state.canRedo;
   button("share").disabled = work.planning;

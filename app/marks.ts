@@ -49,7 +49,7 @@ export class MarksEditor {
     "aria-label": "Texts and pictures",
   });
   private readonly stage = h("div", { class: "editor", role: "group", "aria-label": "Place" });
-  private readonly thumb = h("img", { alt: "The chosen picture" });
+  private readonly thumb = h("img", { alt: "The chosen picture", draggable: "false" });
   /** Open while the true size of the chosen picture is measured. */
   private readonly measuring = h("div", { hidden: true });
   private readonly measureButton = h("button", { type: "button" }, "Measure…");
@@ -145,8 +145,8 @@ export class MarksEditor {
     );
   }
 
-  /** Asks for a picture; in a solid block it becomes a pocket of its shape. */
-  addPicture(): Promise<void> {
+  /** Takes a picture, or asks for one; in a solid block it becomes a pocket of its shape. */
+  addPicture(file?: File): Promise<void> {
     const pocket = this.block ? { deep: 10, grow: 0.3, fillHoles: true } : {};
     return this.pick((picture, pictureWidth) => {
       const mark = toMark({
@@ -158,7 +158,7 @@ export class MarksEditor {
         ...(this.block && { pictureWidth }),
       });
       this.replace([...this.marks, mark], this.marks.length);
-    });
+    }, file);
   }
 
   private get marks(): readonly Mark[] {
@@ -244,10 +244,13 @@ export class MarksEditor {
     if (all.length > 0) this.replace(this.marks.toSpliced(this.chosen, 1, ...all));
   }
 
-  private async pick(use: (picture: string, trueWidth: number) => void): Promise<void> {
+  private async pick(
+    use: (picture: string, trueWidth: number) => void,
+    given?: File,
+  ): Promise<void> {
     this.problem.textContent = "";
     try {
-      const file = await openFile("image/*,.svg");
+      const file = given ?? (await openFile("image/*,.svg"));
       if (file) use(await readPicture(file), await trueWidth(file));
     } catch (e) {
       this.problem.textContent = messageOf(e);
