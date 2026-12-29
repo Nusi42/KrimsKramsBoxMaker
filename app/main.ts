@@ -11,13 +11,14 @@ import aboutPicture from "../docs/media/about.png?inline";
 import { outsideSize } from "../engine/build.ts";
 import { openHash, toDesign, toHash, type Design } from "../engine/design.ts";
 import { reachOf } from "../engine/base.ts";
-import { applies, KINDS, type Kind } from "../engine/fields.ts";
+import { applies, fieldOf, KINDS, type Kind } from "../engine/fields.ts";
 import { FORMATS, nameOf, type Format } from "../engine/files.ts";
 import { PITCH, PLA_DENSITY } from "../engine/spec.ts";
 import { readStl, type Triangles } from "../engine/stl.ts";
 import { formatLength, parseLength, roughLength } from "../engine/units.ts";
 import { Controls } from "./controls.ts";
 import { byId, h } from "./dom.ts";
+import { Inputs } from "./inputs.ts";
 import { does, icon, type IconName } from "./icons.ts";
 import { changeLanguage, language, LANGUAGES, t, translatePage } from "./lang.ts";
 import { save, show, showDrawer } from "./maker.ts";
@@ -27,10 +28,14 @@ import {
   freePlace,
   misplaced,
   MOST_ITEMS,
+  PLATE_KEYS,
+  plateOf,
   printList,
   toPlan,
   type Plan,
 } from "./plan-model.ts";
+import { bedOf, PRINTERS } from "./printers.ts";
+import { rowsOf } from "./rows.ts";
 import { PlanView } from "./plan.ts";
 import { openFile, saveFile } from "./platform.ts";
 import { ITEMS, STARTS } from "./presets.ts";
@@ -146,8 +151,37 @@ pickModel.addEventListener("click", () => {
 });
 const modelRow = h("div", { class: "row" }, pickModel, modelName);
 
+/** The list of printers, which sets the size of the print bed. */
+function printerList(id: string, put: (bed: Pick<Design, "bedWidth" | "bedDepth">) => void) {
+  const list = h(
+    "select",
+    { id },
+    h("option", { value: "" }, "Not in the list"),
+    ...Object.entries(PRINTERS).map(([maker, printers]) =>
+      h(
+        "optgroup",
+        { label: maker },
+        ...printers.map((p) => h("option", { value: `${maker} ${p.name}` }, p.name)),
+      ),
+    ),
+  );
+  list.addEventListener("change", () => {
+    const bed = bedOf(list.value);
+    state.prefer({ printer: list.value });
+    if (bed) put(bed);
+  });
+  return {
+    row: h("div", { class: "row" }, h("label", { for: id }, "Printer"), list),
+    show: (bed: Pick<Design, "bedWidth" | "bedDepth">) => {
+      list.value = state.printerFor(bed);
+    },
+  };
+}
+const printer = printerList("printer", set);
+
 const controls = new Controls(box("controls"), set, {
   "@items": itemRow,
+  "@printer": printer.row,
   "@model": modelRow,
 });
 
@@ -376,7 +410,6 @@ starts.append(
     ),
   ),
 );
-const fresh = (values: Partial<Design>) => state.equipped(toDesign(values));
 starts.addEventListener("change", () => {
   const now = shown();
   const start = starts.value === "empty" ? undefined : STARTS[Number(starts.value)];
@@ -385,7 +418,7 @@ starts.addEventListener("change", () => {
     const { width, depth, customSize, outsideWidth, outsideDepth, alignment } = now;
     const place = { width, depth, customSize, outsideWidth, outsideDepth, alignment };
     set({
-      ...fresh({ kind: start ? "bin" : now.kind, ...start?.values }),
+      ...state.fresh({ kind: start ? "bin" : now.kind, ...start?.values }),
       ...((state.work.planning || state.work.editing !== undefined) && place),
     });
     toast("Done. Undo brings your design back.");
@@ -477,6 +510,22 @@ const planHalf = h("input", { type: "checkbox", id: "plan-half", role: "switch" 
 planHalf.addEventListener("change", () => {
   changePlan({ half: planHalf.checked });
 });
+/** The settings of the drawer's baseplate, as a baseplate by itself has them. */
+const plateInputs = new Inputs((key, value) => {
+  const plan = toPlan({ ...state.work.plan, [key]: value });
+  changePlan(plan, key);
+  if (key === "bedWidth" || key === "bedDepth") state.rememberBed(plan);
+});
+const plateRows = rowsOf(PLATE_KEYS, fieldOf, "plan", (key, field, id) => {
+  if (field.type !== "bool" && field.type !== "number" && field.type !== "choice")
+    throw new Error(`${key} is no single control`);
+  return plateInputs.make(key, field, id);
+});
+const [sidesRow, ...printRows] = plateRows.map((r) => r.element);
+const planPrinter = printerList("plan-printer", (bed) => {
+  changePlan(bed);
+  state.rememberBed(bed);
+});
 const onChosen = (text: string, as: IconName, run: (index: number) => void) =>
   does(
     text,
@@ -535,6 +584,7 @@ box("plan-settings").append(
     planWidth.row,
     planDepth.row,
     planCove.row,
+    ...(sidesRow ? [sidesRow] : []),
     h("div", { class: "row" }, h("label", { for: "plan-half" }, "Half units"), planHalf),
     h(
       "p",
@@ -543,6 +593,7 @@ box("plan-settings").append(
     ),
   ),
   h("h2", {}, "Parts to print"),
+  h("div", { class: "rows" }, planPrinter.row, ...printRows),
   planList,
 );
 
@@ -798,6 +849,11 @@ function render(): void {
     planDepth.fill();
     planCove.fill();
     planHalf.checked = work.plan.half;
+    const plate = plateOf(work.plan);
+    const values = { of: { ...plate }, unit: preferences.unit };
+    plateInputs.shown = values;
+    for (const row of plateRows) row.show(values, (key) => applies(key, plate));
+    planPrinter.show(work.plan);
     planList.replaceChildren(
       ...printList(work.plan).map((p) =>
         h("li", {}, `${p.count} × ${p.name.replace(/^\d+x-/, "")}`),
@@ -813,6 +869,7 @@ function render(): void {
     o.hidden = bound && o.dataset.kind !== "bin";
   if (design) {
     controls.show({ design, unit: preferences.unit });
+    printer.show(design);
     if (work.planning) binName.textContent = binTitle(design);
     for (const i of together) i.checked = (i.value === "yes") === preferences.assembled;
     modelName.textContent = cutter

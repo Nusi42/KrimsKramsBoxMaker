@@ -97,8 +97,22 @@ slopes as asked for. A riser has no floor at all and lifts what stands in it.
 A frame has no floor. Every other style stands on one, which grows where
 magnets, screw heads or weights need the room. A screw head goes in below a
 magnet in the same place, so their depths add up. Split plates are cut on the
-grid lines into pieces that fit the bed and are about equally large. Bow-tie
-keys go into pockets under the seams, where two bars cross.
+grid lines into pieces that fit the bed and are about equally large. They are
+joined where two bars cross a seam, or with a short joint in the middle of each
+cell's bar where none does.
+
+Bow-tie keys go into pockets under the seams. **Tabs that click in** are part of
+the left or front piece; the next one is pressed onto them from above. A tab is
+2.2 high and reaches 5 into the other piece (the short one 1.4), which counts
+towards the bed. Behind a neck of 1.6 its head is 2.8 wide: that holds the pieces
+together sideways. Half way up a bump of 0.2 snaps into a groove, past the
+0.55 or so of the bar beside the pocket. With a clearance of 0.2 or more there is
+nothing to snap past. The pocket opens by 0.3 at the bottom, for a first layer
+that was pressed wide.
+
+The list of printers (`app/printers.ts`) sets the size of the bed. It has the
+area for one part of one material: with two nozzles, what one of them
+reaches, and where the slicer keeps a corner free, a rectangle without it.
 
 ### The outside edge
 
@@ -118,8 +132,9 @@ joint. A joint of radius _r_ reaches _r_ − √(_r_² − (_r_ − _z_)²) into
 height _z_. The plate, and the rim on it, is cut back by that much along its
 outline in steps of one layer (0.2), each as far as the joint reaches at the
 layer's lower side. On the floor that is all of _r_, of which 1.2 may go under
-the outer bars; so the edge is at least _r_ − 1.2 wide on every side, and the
-grid gets smaller where the drawer has no room for that.
+the outer bars; so the edge is at least _r_ − 1.2 wide on every side with a joint,
+and the grid gets smaller where the drawer has no room for that. A side without
+a joint keeps its straight edge, up to the corner.
 
 ## Bins of a free size
 

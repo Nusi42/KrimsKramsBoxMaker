@@ -148,3 +148,27 @@ test("the edge is not rounded below where a cell was left out", async () => {
   assert.equal(solid.slice(0.1).numContour(), 1 + 5);
   near(right(solid.trimByPlane([0, 1, 0], 15), 0.1), 21);
 });
+
+test("a drawer can have the joint on some sides only", async () => {
+  const s = await freshShapes();
+  const all = plate({ ...DRAWER, drawerWidth: 250, coveRadius: 8 });
+  const some = { ...all, coveLeft: false, coveBack: false };
+  // The plate gives way only where the joint is.
+  const { outline } = plateLayout(some);
+  const low = part(s, "baseplate", some).slice(0.05).bounds();
+  near(low.min[0], outline.x0);
+  near(low.max[1], outline.y1);
+  near(low.max[0], outline.x1 - 8, 0.05);
+  near(low.min[1], outline.y0 + 8, 0.05);
+  // Only those sides need the room: 134 leaves 4 on both sides, or 8 on one.
+  const units = (over: Partial<Design>) =>
+    plateLayout(plate({ ...DRAWER, drawerWidth: 134, coveRadius: 9, ...over })).xs.length;
+  assert.equal(units({}), 2);
+  assert.equal(units({ coveLeft: false }), 3);
+  // Without a side there is no joint.
+  const none = { coveFront: false, coveBack: false, coveLeft: false, coveRight: false };
+  near(
+    part(s, "baseplate", { ...all, ...none }).volume(),
+    part(s, "baseplate", { ...all, coveRadius: 0 }).volume(),
+  );
+});

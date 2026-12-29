@@ -10,7 +10,7 @@ import { Inputs, type Control } from "./inputs.ts";
 import { t } from "./lang.ts";
 import { MarksEditor } from "./marks.ts";
 import type { Target } from "./pick.ts";
-import { LAYOUT, there, type Extra } from "./layout.ts";
+import { isExtra, LAYOUT, there, type Extra } from "./layout.ts";
 import { rowsOf, type Row } from "./rows.ts";
 
 export interface Shown {
@@ -139,7 +139,7 @@ export class Controls {
       keys = [];
     };
     for (const key of all) {
-      if (key === "@items" || key === "@model") {
+      if (isExtra(key)) {
         settle();
         const element = this.extras[key];
         rows.push({

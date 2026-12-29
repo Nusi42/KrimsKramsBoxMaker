@@ -2,7 +2,7 @@
 import { changes, defaults, lostIn, record, toDesign, type Design } from "../engine/design.ts";
 import { reachOf, type Reach } from "../engine/base.ts";
 import { drawerUnits } from "../engine/baseplate.ts";
-import { FIELDS } from "../engine/fields.ts";
+import { FIELDS, type FieldKey } from "../engine/fields.ts";
 import { nameOf } from "../engine/files.ts";
 import { counted, distinctNames } from "../engine/parts.ts";
 import { PITCH } from "../engine/spec.ts";
@@ -15,7 +15,28 @@ export interface PlanItem {
   design: Design;
 }
 
-export interface Plan {
+/** The settings of the drawer's baseplate that the plan has under their own names. */
+export const PLATE_KEYS = [
+  "coveFront",
+  "coveBack",
+  "coveLeft",
+  "coveRight",
+  "bedWidth",
+  "bedDepth",
+  "joining",
+] as const satisfies readonly FieldKey[];
+type PlateSettings = Pick<Design, (typeof PLATE_KEYS)[number]>;
+const plateSettings = (d: PlateSettings): PlateSettings => ({
+  coveFront: d.coveFront,
+  coveBack: d.coveBack,
+  coveLeft: d.coveLeft,
+  coveRight: d.coveRight,
+  bedWidth: d.bedWidth,
+  bedDepth: d.bedDepth,
+  joining: d.joining,
+});
+
+export interface Plan extends PlateSettings {
   /** The drawer's inside, in mm. */
   width: number;
   depth: number;
@@ -26,12 +47,23 @@ export interface Plan {
   items: readonly PlanItem[];
 }
 
-export const emptyPlan: Plan = { width: 336, depth: 252, cove: 0, half: false, items: [] };
+export const emptyPlan: Plan = {
+  width: 336,
+  depth: 252,
+  cove: 0,
+  half: false,
+  ...plateSettings(defaults),
+  items: [],
+};
 export const MOST_ITEMS = 400;
 
-/** The plan with only what was chosen for its bins. */
+/** The plan with only what was chosen for its plate and bins. */
 export const planChanges = (p: Plan) => ({
-  ...p,
+  width: p.width,
+  depth: p.depth,
+  cove: p.cove,
+  half: p.half,
+  ...Object.fromEntries(PLATE_KEYS.filter((k) => p[k] !== defaults[k]).map((k) => [k, p[k]])),
   items: p.items.map((i) => ({ ...i, design: changes(i.design) })),
 });
 
@@ -65,6 +97,9 @@ export function toPlan(raw: unknown): Plan {
     depth: length(from.depth, FIELDS.drawerDepth, emptyPlan.depth),
     cove: length(from.cove, FIELDS.coveRadius, 0),
     half: from.half === true,
+    ...plateSettings(
+      toDesign(Object.fromEntries(PLATE_KEYS.filter((k) => k in from).map((k) => [k, from[k]]))),
+    ),
     items: items.map((i) => ({
       x: place(i.x),
       y: place(i.y),
@@ -82,6 +117,7 @@ export const plateOf = (p: Plan): Design => ({
   drawerDepth: p.depth,
   drawerHalf: p.half,
   coveRadius: p.cove,
+  ...plateSettings(p),
 });
 
 /** The grid units that fit into the drawer. */

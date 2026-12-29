@@ -12,7 +12,10 @@
 ```
 
 A drawer plan has `plan` in place of `design`: the drawer's `width`, `depth`,
-`cove` and `half`, and its `items`, each with `x`, `y` and a `design`.
+`cove` and `half`, and its `items`, each with `x`, `y` and a `design`. Where they
+are not the standard, it also has settings of the drawer's baseplate under the
+names they have in a design: `coveFront`, `coveBack`, `coveLeft`, `coveRight`,
+`bedWidth`, `bedDepth` and `joining`.
 
 - `format` says how to read the file. It alone decides about migrations.
 - `version` is the version of the app that wrote it. It is for people: the page

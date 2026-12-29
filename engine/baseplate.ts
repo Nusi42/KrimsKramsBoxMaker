@@ -34,6 +34,18 @@ const KEY = { half: 6, neck: 1.6, end: 3, height: 2.2, roof: 0.2 };
 /** The short key for a seam that crosses no other bar. */
 const SHORT_KEY = { half: 1.6, neck: 2.4, end: 4 };
 
+/**
+ * The tabs that click into the next piece. They fill the pocket's height and
+ * have a bump on their sides, half way up, that snaps into a groove. `reach` is
+ * how far they stick out.
+ */
+const TAB = { reach: 5, neck: 1.6, from: 2, end: 2.8, corner: 0.4 };
+/** The short tab for a seam that crosses no other bar. */
+const SHORT_TAB = { reach: 1.4, neck: 2.4, end: 3.6 };
+const BUMP = { size: 0.2, at: 1.2, half: 0.3 };
+/** Room for a first layer that is pressed wide, and to find the way in. */
+const LEAD_IN = 0.3;
+
 /** The sockets of all cells, standing on `floor`. */
 export function sockets(
   s: Shapes,
@@ -80,7 +92,10 @@ const CAPITAL = { front: "Front", back: "Back", left: "Left", right: "Right" } a
 /** The width outside the grid on each side: what is asked for, and what the drawer's joint needs. */
 const edges = (d: Design) =>
   perSide((side) =>
-    Math.max(d.edgeEach ? d[`edge${CAPITAL[side]}`] : d.edge, d.coveRadius - UNDER_BAR),
+    Math.max(
+      d.edgeEach ? d[`edge${CAPITAL[side]}`] : d.edge,
+      d[`cove${CAPITAL[side]}`] ? d.coveRadius - UNDER_BAR : 0,
+    ),
   );
 
 /** One axis: its units and where the plate ends. `before` and `after` have to stay free. */
@@ -154,19 +169,25 @@ export function plateFloor(d: Design): number {
   return Math.max(wanted, magnets + Math.max(d.plateMagnets ? MAGNET_FLOOR : 0, below));
 }
 
-/** The units of one axis in groups that fit on the bed, as equal as they can be. */
+/**
+ * The units of one axis in groups that fit on the bed, as equal as they can be.
+ * All but the last stick out by `tab` more.
+ */
 export function chunks(
   units: readonly Unit[],
   from: number,
   to: number,
   bed: number,
+  tab = 0,
 ): [number, number][] {
   const edge = (i: number) => (i === 0 ? from : i === units.length ? to : (units[i]?.from ?? to));
   for (let count = 1; count < units.length; count++) {
     const cuts = Array.from({ length: count + 1 }, (_, i) =>
       Math.round((i * units.length) / count),
     );
-    const fits = cuts.slice(1).every((c, i) => edge(c) - edge(cuts[i] ?? 0) <= bed + 1e-6);
+    const fits = cuts
+      .slice(1)
+      .every((c, i) => edge(c) - edge(cuts[i] ?? 0) + (c < units.length ? tab : 0) <= bed + 1e-6);
     if (fits) return cuts.slice(1).map((c, i) => [cuts[i] ?? 0, c]);
   }
   return units.map((_, i) => [i, i + 1]);
@@ -185,6 +206,79 @@ function bowTie(k: { half: number; neck: number; end: number }, grow: number): V
     [0, n],
     [-h, e],
   ];
+}
+
+/**
+ * An outline of a tab that reaches from a seam at x = 0 into the next piece:
+ * wider all around by `grow`, and by `bump` only where the bar can give way.
+ */
+type Outline = (grow: number, bump: number) => Vec2[];
+const TAB_HEAD: Outline = (grow, bump) => {
+  const [x0, x1] = [TAB.from - grow, TAB.reach + grow];
+  const y = TAB.end / 2 + grow + bump;
+  const k = TAB.corner;
+  return [
+    [x0 + k, -y],
+    [x1 - k, -y],
+    [x1, k - y],
+    [x1, y - k],
+    [x1 - k, y],
+    [x0 + k, y],
+    [x0, y - k],
+    [x0, k - y],
+  ];
+};
+const TAB_NECK: Outline = (grow) => {
+  const y = TAB.neck / 2 + grow;
+  return [
+    [-0.5, -y],
+    [TAB.from + 1, -y],
+    [TAB.from + 1, y],
+    [-0.5, y],
+  ];
+};
+/** Its end has the bump: the bar's other side is all that can give way there. */
+const SHORT: Outline = (grow, bump) => {
+  const [n, e] = [SHORT_TAB.neck / 2 + grow, SHORT_TAB.end / 2 + grow];
+  const x = SHORT_TAB.reach + grow + bump;
+  return [
+    [-0.5, -n],
+    [0, -n],
+    [x, -e],
+    [x, e],
+    [0, n],
+    [-0.5, n],
+  ];
+};
+
+/** A tab, or with `play` around it the pocket that takes one up from below. */
+function clicking(s: Shapes, short: boolean, play?: number): Manifold {
+  const { size, at, half } = BUMP;
+  const g = play ?? 0;
+  const top = KEY.height;
+  const rings: [z: number, grow: number, bump: number][] = [
+    ...(play === undefined
+      ? [[0, 0, 0] as [number, number, number]]
+      : ([
+          [-OVER, g + LEAD_IN, 0],
+          [0, g + LEAD_IN, 0],
+          [LEAD_IN, g, 0],
+        ] as [number, number, number][])),
+    [at - half, g, 0],
+    [at, g, size],
+    [at + half, g, 0],
+    ...(play === undefined
+      ? ([
+          [top - LEAD_IN, 0, 0],
+          [top, -LEAD_IN, 0],
+        ] as [number, number, number][])
+      : [[top + KEY.roof, g, 0] as [number, number, number]]),
+  ];
+  return s.union(
+    (short ? [SHORT] : [TAB_NECK, TAB_HEAD]).map((outline) =>
+      s.stack(rings.map(([z, grow, bump]) => ({ z, outline: outline(grow, bump) }))),
+    ),
+  );
 }
 
 export function buildBaseplate(s: Shapes, d: Design): Part[] {
@@ -314,28 +408,34 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
   const high = top + (rim && !rim.isEmpty() ? d.edgeHeight : 0);
   const square =
     rim && high > top ? slab.add(rim.extrude(high - top + 0.5).translate([0, 0, top - 0.5])) : slab;
-  const raised = s.cut(square, coveOf(whole, d.coveRadius, high));
+  const raised = s.cut(square, coveOf(s, d, whole, high));
+  const click = d.split && d.joints && d.joining === "click";
+  const sticks = click ? TAB.reach : 0;
   const cols = d.split
-    ? chunks(xs, outline.x0, outline.x1, d.bedWidth)
+    ? chunks(xs, outline.x0, outline.x1, d.bedWidth, sticks)
     : [[0, xs.length] as [number, number]];
   const rows = d.split
-    ? chunks(ys, outline.y0, outline.y1, d.bedDepth)
+    ? chunks(ys, outline.y0, outline.y1, d.bedDepth, sticks)
     : [[0, ys.length] as [number, number]];
   const seamsX = cols.slice(1).map(([c]) => xs[c]?.from ?? 0);
   const seamsY = rows.slice(1).map(([r]) => ys[r]?.from ?? 0);
 
   // Pockets under the seams: where a seam crosses a bar there is room for a long key.
   const pockets: Manifold[] = [];
+  /** The tabs, by where they start: inside the piece they belong to. */
+  const tabs: { x: number; y: number; solid: Manifold }[] = [];
   let long = 0;
   let short = 0;
   if (d.split && d.joints) {
     const here = (c: number, r: number) =>
       c >= 0 && r >= 0 && c < xs.length && r < ys.length && !missing.has(`${c}.${r}`);
     const pocket = (k: typeof SHORT_KEY) =>
-      s
-        .section([bowTie(k, d.jointClearance)])
-        .extrude(KEY.height + KEY.roof + OVER)
-        .translate([0, 0, -OVER]);
+      click
+        ? clicking(s, k === SHORT_KEY, d.jointClearance).trimByPlane([1, 0, 0], 0)
+        : s
+            .section([bowTie(k, d.jointClearance)])
+            .extrude(KEY.height + KEY.roof + OVER)
+            .translate([0, 0, -OVER]);
     const place = (
       units: readonly Unit[],
       seams: [number, number][],
@@ -344,12 +444,14 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
     ) => {
       for (const [seam, where] of seams) {
         const put = (k: typeof SHORT_KEY, along: number) => {
-          const solid = pocket(k);
-          pockets.push(
+          const there = (solid: Manifold) =>
             turn
               ? solid.rotate([0, 0, 90]).translate([along, where, 0])
-              : solid.translate([where, along, 0]),
-          );
+              : solid.translate([where, along, 0]);
+          pockets.push(there(pocket(k)));
+          if (!click) return;
+          const [x, y] = turn ? [along, where - 0.1] : [where - 0.1, along];
+          tabs.push({ x, y, solid: there(clicking(s, k === SHORT_KEY)) });
         };
         let any = false;
         for (let i = 1; i < units.length; i++) {
@@ -398,7 +500,8 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
         floor,
         corners.filter(([x, y]) => x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1),
       );
-      solid = s.cut(solid, mounts);
+      const own = tabs.filter(({ x, y }) => x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1);
+      solid = s.union([s.cut(solid, mounts), ...own.map((tab) => tab.solid)]);
       return [
         { name: one ? "baseplate" : `baseplate-${j + 1}-${i + 1}`, solid, regions: cells.flat() },
       ];
@@ -409,6 +512,7 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
       name: `${name}-${i + 1}`,
       solid: s.section([bowTie(k, 0)]).extrude(KEY.height),
     }));
+  if (click) return pieces;
   return [...pieces, ...key(KEY, "key", long), ...key(SHORT_KEY, "short-key", short)];
 }
 
@@ -417,9 +521,23 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
  * the plate, from its lower edge up to `high`. Where cells are left out there is
  * no side of the drawer, so only the plate's outline counts.
  */
-function coveOf(outline: CrossSection, radius: number, high: number): Manifold[] {
+function coveOf(s: Shapes, d: Design, plate: CrossSection, high: number): Manifold[] {
+  const radius = d.coveRadius;
   const cuts: Manifold[] = [];
-  const outside = outline.offset(1, "Miter", 2);
+  if (!(d.coveFront || d.coveBack || d.coveLeft || d.coveRight)) return cuts;
+  const outside = plate.offset(1, "Miter", 2);
+  // On a side without a joint, the outline goes on far enough that none reaches the plate.
+  const far = radius + 10;
+  const shift = (before: boolean, after: boolean) => [
+    0,
+    ...(before ? [] : [-far]),
+    ...(after ? [] : [far]),
+  ];
+  const outline = s.k.CrossSection.hull(
+    shift(d.coveLeft, d.coveRight).flatMap((x) =>
+      shift(d.coveFront, d.coveBack).map((y) => plate.translate([x, y])),
+    ),
+  );
   for (let i = 0; i * LAYER < Math.min(radius, high) - 0.01; i++) {
     const z = i * LAYER;
     // As far in as the joint reaches at the layer's lower side, so that it never touches.

@@ -4,6 +4,7 @@ import { beyondUnits } from "../engine/base.ts";
 import type { Kind } from "../engine/fields.ts";
 import { movedLayout } from "../engine/walls.ts";
 import type { LengthUnit } from "../engine/units.ts";
+import { bedOf } from "./printers.ts";
 import { envelope } from "./design-file.ts";
 import { emptyPlan, planChanges, toPlan, type Plan } from "./plan-model.ts";
 
@@ -15,6 +16,15 @@ export function sameSize(d: Design, custom: boolean): Partial<Design> {
   const units = (mm: number) => Math.round(((mm - more) / d.pitch) * 2) / 2;
   return { width: units(d.outsideWidth), depth: units(d.outsideDepth) };
 }
+
+/** The four widths start with the common one, unless they were set before. */
+export const sameEdge = (d: Design): Partial<Design> =>
+  [d.edgeFront, d.edgeBack, d.edgeLeft, d.edgeRight].some((width) => width > 0)
+    ? {}
+    : { edgeFront: d.edge, edgeBack: d.edge, edgeLeft: d.edge, edgeRight: d.edge };
+
+type Bed = Pick<Design, "bedWidth" | "bedDepth">;
+const sameBed = (a: Bed, b: Bed) => a.bedWidth === b.bedWidth && a.bedDepth === b.bedDepth;
 
 export interface Work {
   design: Design;
@@ -34,6 +44,9 @@ export interface Preferences {
   assembled: boolean;
   /** The filaments entered last: a new design starts with them. */
   filaments: readonly string[];
+  /** The print bed entered last, for new baseplates and plans, and the printer it belongs to. */
+  bed: Bed;
+  printer: string;
 }
 
 /**
@@ -62,6 +75,8 @@ function write(key: string, value: unknown): boolean {
     return false;
   }
 }
+
+const bedOnly = ({ bedWidth, bedDepth }: Bed): Bed => ({ bedWidth, bedDepth });
 
 /** Everything, for the next visit. */
 const toStore = (w: Work) => ({
@@ -109,6 +124,8 @@ export class State {
       assembled: p.assembled !== false,
       theme: p.theme === "light" || p.theme === "dark" ? p.theme : "auto",
       filaments: toDesign({ filaments: p.filaments }).filaments,
+      bed: bedOnly(toDesign(record(p.bed))),
+      printer: typeof p.printer === "string" ? p.printer : "",
     };
     this.work = { ...work, design: this.equipped(work.design) };
   }
@@ -117,6 +134,31 @@ export class State {
   equipped(design: Design): Design {
     const { filaments } = this.preferences;
     return design.filaments.length > 0 ? design : { ...design, filaments };
+  }
+
+  /** With the user's print bed when it has the standard one. */
+  private onBed<T extends Bed>(what: T): T {
+    return sameBed(what, defaults) ? { ...what, ...this.preferences.bed } : what;
+  }
+
+  /** A design to start from, for this user. */
+  fresh(values: Partial<Design>): Design {
+    const design = this.equipped(toDesign(values));
+    return design.kind === "baseplate" ? this.onBed(design) : design;
+  }
+
+  /** Keeps the print bed for what is made later. */
+  rememberBed(bed: Bed): void {
+    if (sameBed(bed, this.preferences.bed)) return;
+    this.preferences.bed = bedOnly(bed);
+    write(PREFERENCES, this.preferences);
+  }
+
+  /** The printer the list shows for a print bed, if it was chosen there. */
+  printerFor(bed: Bed): string {
+    const { printer } = this.preferences;
+    const its = bedOf(printer);
+    return its && sameBed(its, bed) ? printer : "";
   }
 
   /** One step that undo takes back; steps with the same `name` in a row are one. */
@@ -144,6 +186,7 @@ export class State {
     const custom = values.customSize;
     if (custom !== undefined && custom !== before.customSize)
       values = { ...sameSize(before, custom), ...values };
+    if (values.edgeEach && !before.edgeEach) values = { ...sameEdge(before), ...values };
     const after = { ...before, ...values };
     const design = toDesign({
       ...before,
@@ -156,6 +199,7 @@ export class State {
       this.preferences.filaments = design.filaments;
       write(PREFERENCES, this.preferences);
     }
+    if (values.bedWidth !== undefined || values.bedDepth !== undefined) this.rememberBed(design);
     const { plan, planning } = this.work;
     const editing = planning ? chosen : this.work.editing;
     const items =
@@ -177,7 +221,7 @@ export class State {
   /** Opens a kind of part as it was left. */
   go(kind: Kind): void {
     const others = this.kept();
-    this.open(others[kind] ?? toDesign({ kind }));
+    this.open(others[kind] ?? this.fresh({ kind }));
   }
 
   open(design: Design): void {
@@ -186,7 +230,7 @@ export class State {
   }
 
   /** Opens the plan, or another one. */
-  openPlan(plan = this.work.plan): void {
+  openPlan(plan = this.onBed(this.work.plan)): void {
     const others = this.kept();
     const design = this.work.editing === undefined ? this.work.design : others.bin;
     this.change({

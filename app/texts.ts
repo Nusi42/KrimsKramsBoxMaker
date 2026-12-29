@@ -13,6 +13,8 @@ const PAGE = [
   // The header.
   "What to make",
   "Drawer plan",
+  "Printer",
+  "Not in the list",
   "Cabinet",
   "Plan",
   "Walls",
@@ -82,6 +84,7 @@ const PAGE = [
   "Finger cutouts",
   "Extra width",
   "Cut off (%)",
+  "Sides with the joint",
   "back",
   "front",
   "left",

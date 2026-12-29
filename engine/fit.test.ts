@@ -166,6 +166,58 @@ test("pieces of a split baseplate fit the bed and their keys fit the seams", asy
   assert.ok(shared(plate, key.translate([0, 10, 0])) > 1);
 });
 
+test("pieces with tabs click together, hold and need no other part", async () => {
+  const s = await freshShapes();
+  const over = { kind: "baseplate", joining: "click", bedWidth: 180, bedDepth: 200 } as const;
+  for (const plateStyle of ["frame", "skeleton"] as const) {
+    const parts = make(s, { ...over, width: 8, depth: 7, plateStyle });
+    // Four pieces, and each of them hangs together with its tabs.
+    assert.deepEqual(
+      parts.map((p) => p.name),
+      ["baseplate-1-1", "baseplate-1-2", "baseplate-2-1", "baseplate-2-2"],
+    );
+    for (const { solid } of parts) {
+      const [w = 0, d = 0] = sizeOf(solid);
+      assert.ok(w <= 180.01 && d <= 200.01, `${w} x ${d}`);
+      assert.equal(solid.decompose().length, 1);
+      near(solid.boundingBox().min[2], 0);
+    }
+    const [a, b, c, d] = parts.map((p) => p.solid);
+    assert.ok(a && b && c && d);
+    near(sizeOf(a)[0] ?? 0, 4 * 42 + 5);
+    near(sizeOf(b)[0] ?? 0, 4 * 42);
+    for (const [one, other] of [
+      [a, b],
+      [a, c],
+      [b, d],
+      [c, d],
+      [b, c],
+      [a, d],
+    ] as const)
+      near(shared(one, other), 0);
+    // Sideways they hold: with half a millimetre the tabs meet the pockets.
+    for (const way of [
+      [0.5, 0, 0],
+      [0, 0.5, 0],
+      [0, -0.5, 0],
+    ] as const)
+      assert.ok(shared(a, b.translate(way)) > 0.5, way.join());
+    // From above the bump has to give way, by a little, and then nothing is in the way.
+    const lifted = (z: number) => shared(a, b.translate([0, 0, z]));
+    assert.ok(lifted(0.5) > 0.05 && lifted(0.5) < 5, `${lifted(0.5)}`);
+    near(lifted(2.3), 0);
+  }
+  // With more room than the bump has, they only lie in each other.
+  const loose = make(s, { ...over, width: 8, depth: 2, jointClearance: 0.3 }).map((p) => p.solid);
+  assert.ok(loose[0] && loose[1]);
+  near(shared(loose[0], loose[1].translate([0, 0, 0.5])), 0);
+  // One row of cells has short tabs.
+  const row = make(s, { ...over, width: 8, depth: 1 }).map((p) => p.solid);
+  assert.ok(row[0] && row[1]);
+  near(shared(row[0], row[1]), 0);
+  assert.ok(shared(row[0], row[1].translate([0.6, 0, 0])) > 0.05);
+});
+
 test("a baseplate fills its drawer to the millimetre", async () => {
   const s = await freshShapes();
   for (const borderX of ["start", "center", "end"] as const) {

@@ -7,12 +7,14 @@ import {
   freePlace,
   isFree,
   misplaced,
+  planChanges,
   planGrid,
   plateOf,
   printList,
   toPlan,
   type PlanItem,
 } from "../app/plan-model.ts";
+import { bedOf, PRINTERS } from "../app/printers.ts";
 import { reachOf } from "../engine/base.ts";
 import { toDesign, type Design } from "../engine/design.ts";
 import { counted, distinctNames } from "../engine/parts.ts";
@@ -34,6 +36,39 @@ test("the grid is what fits into the drawer", () => {
   assert.deepEqual(planGrid({ ...plan, cove: 2 }), { cols: 4, rows: 2 });
   assert.deepEqual(planGrid({ ...plan, cove: 10 }), { cols: 3, rows: 1 });
   assert.equal(plateOf({ ...plan, cove: 10 }).coveRadius, 10);
+});
+
+test("the plan's baseplate has its own sides, print bed and joints", () => {
+  const p = toPlan({
+    ...plan,
+    width: 176,
+    cove: 7,
+    coveLeft: false,
+    bedWidth: 330,
+    joining: "click",
+  });
+  assert.deepEqual(planGrid(p), { cols: 4, rows: 2 });
+  assert.deepEqual(planGrid({ ...p, coveLeft: true }), { cols: 3, rows: 2 });
+  const { bedWidth, bedDepth, joining } = plateOf(p);
+  assert.deepEqual([bedWidth, bedDepth, joining], [330, 250, "click"]);
+  // Only what was chosen is written, so older versions still know all of an ordinary plan.
+  assert.deepEqual(Object.keys(planChanges(plan)), ["width", "depth", "cove", "half", "items"]);
+  assert.deepEqual(toPlan(planChanges(p)), p);
+});
+
+test("every printer of the list has a bed that can be set", () => {
+  const all = Object.entries(PRINTERS).flatMap(([maker, printers]) =>
+    printers.map((p) => `${maker} ${p.name}`),
+  );
+  assert.equal(new Set(all).size, all.length);
+  for (const id of all) {
+    const bed = bedOf(id);
+    assert.ok(bed, id);
+    const { bedWidth, bedDepth } = toDesign({ kind: "baseplate", ...bed });
+    assert.deepEqual({ bedWidth, bedDepth }, bed, id);
+  }
+  assert.deepEqual(bedOf("Bambu Lab H3C"), { bedWidth: 330, bedDepth: 320 });
+  assert.equal(bedOf(""), undefined);
 });
 
 test("bins get only free places", () => {

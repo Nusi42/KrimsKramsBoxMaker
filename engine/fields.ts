@@ -1325,9 +1325,10 @@ export const FIELDS = table({
   },
   edgeEach: {
     type: "bool",
-    label: "Each side by itself",
+    label: "Custom edges",
     kinds: PLATE,
     default: false,
+    help: "An extra width of its own for every side.",
   },
   edgeFront: extraWidth("front"),
   edgeBack: extraWidth("back"),
@@ -1366,6 +1367,10 @@ export const FIELDS = table({
     step: 0.5,
     help: "For a drawer whose floor meets its sides in a hollow curve, like a silicone joint in a bathroom. This is the curve's radius: how far it reaches up the side. The plate is rounded below to lie on it, and the grid keeps clear of it.",
   },
+  coveFront: jointAt("front"),
+  coveBack: jointAt("back"),
+  coveLeft: jointAt("left"),
+  coveRight: jointAt("right"),
   plateMagnets: {
     type: "bool",
     label: "Magnet holes",
@@ -1422,20 +1427,31 @@ export const FIELDS = table({
   },
   joints: {
     type: "bool",
-    label: "Bow-tie keys to join the pieces",
+    label: "Join the pieces",
     kinds: PLATE,
     default: true,
-    help: "Pockets under the seams and loose keys to press into them.",
+  },
+  joining: {
+    type: "choice",
+    label: "Joined by",
+    kinds: PLATE,
+    default: "keys",
+    options: [
+      { value: "keys", label: "Loose bow-tie keys" },
+      { value: "click", label: "Tabs that click in" },
+    ],
+    help: "Keys are pressed into pockets under the seams. Tabs are part of the plate: lay the pieces down from the front left and press each one onto the tabs of those before it. Nothing extra to print.",
   },
   jointClearance: {
     type: "number",
     unit: "length",
-    label: "Key clearance",
+    label: "Clearance of the joints",
     kinds: PLATE,
     default: 0.1,
     min: 0,
     max: 0.5,
     step: 0.05,
+    help: "More makes them looser. Tabs only click below 0.2 mm; above, they just hold the pieces side by side.",
   },
 
   // ---- the grid itself ------------------------------------------------------
@@ -1517,6 +1533,16 @@ function extraWidth(side: string) {
     min: 0,
     max: 100,
     step: 0.5,
+  } as const;
+}
+
+/** Whether the drawer has its rounded joint on this side. */
+function jointAt(side: string) {
+  return {
+    type: "bool",
+    label: `Rounded joint, ${side}`,
+    kinds: PLATE,
+    default: true,
   } as const;
 }
 
@@ -1687,12 +1713,17 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
   edgeBack: (d) => d.edgeEach,
   edgeLeft: (d) => d.edgeEach,
   edgeRight: (d) => d.edgeEach,
+  coveFront: (d) => d.coveRadius > 0,
+  coveBack: (d) => d.coveRadius > 0,
+  coveLeft: (d) => d.coveRadius > 0,
+  coveRight: (d) => d.coveRadius > 0,
   plateMagnets: thickPlate,
   mountHoles: thickPlate,
   mountDiameter: (d) => thickPlate(d) && d.mountHoles !== "none",
   bedWidth: (d) => d.split,
   bedDepth: (d) => d.split,
   joints: (d) => d.split,
+  joining: (d) => d.split && d.joints,
   jointClearance: (d) => d.split && d.joints,
 };
 

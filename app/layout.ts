@@ -3,8 +3,8 @@
 import type { Design } from "../engine/design.ts";
 import { applies, type FieldKey, type Kind } from "../engine/fields.ts";
 
-/** Rows that are no setting: the list of things that fit into holes, and the model to cut out. */
-export type Extra = "@items" | "@model";
+/** Rows that are no setting: things that fit into holes, the model to cut out, and printers. */
+export type Extra = "@items" | "@model" | "@printer";
 
 export interface LayoutGroup {
   name: string;
@@ -181,8 +181,8 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
     {
       name: "Outside edge",
       keys: [
-        "edge",
         "edgeEach",
+        "edge",
         "edgeFront",
         "edgeBack",
         "edgeLeft",
@@ -190,6 +190,10 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
         "edgeHeight",
         "edgeCorner",
         "coveRadius",
+        "coveFront",
+        "coveBack",
+        "coveLeft",
+        "coveRight",
       ],
     },
     { name: "Floor", open: true, keys: ["plateStyle", "plateFloor"] },
@@ -201,7 +205,7 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
     {
       name: "Parts to print",
       open: true,
-      keys: ["split", "bedWidth", "bedDepth", "joints", "jointClearance"],
+      keys: ["split", "@printer", "bedWidth", "bedDepth", "joints", "joining", "jointClearance"],
     },
     { name: PRINTING, keys: ["filaments", "pitch"] },
   ],
@@ -224,6 +228,11 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
   ],
 };
 
+/** The setting each extra row belongs to: it is there when that one is. */
+const WITH = { "@items": "holeShape", "@model": "cutterX", "@printer": "bedWidth" } as const;
+
+export const isExtra = (key: FieldKey | Extra): key is Extra => key in WITH;
+
 /** Whether a row is there for this design. */
 export const there = (key: FieldKey | Extra, d: Design): boolean =>
-  applies(key === "@items" ? "holeShape" : key === "@model" ? "cutterX" : key, d);
+  applies(isExtra(key) ? WITH[key] : key, d);

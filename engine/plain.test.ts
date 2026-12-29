@@ -159,6 +159,10 @@ test("a plate is cut into as few even pieces as fit", () => {
   ]);
   // A border counts too.
   assert.equal(chunks(units, -178, 178, 170).length, 3);
+  // Tabs take room on the bed too, but for the last piece.
+  assert.equal(chunks(units, -168, 168, 170).length, 2);
+  assert.equal(chunks(units, -168, 168, 170, 5).length, 3);
+  assert.deepEqual(chunks(units, -168, 168, 336, 5), [[0, 8]]);
 });
 
 test("openings keep their bar and stay inside the border", () => {

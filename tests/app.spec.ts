@@ -783,14 +783,68 @@ test("a baseplate's edge is set for all sides, each side, and a rounded joint", 
   };
   await type("edge", "5");
   await expect(facts(page)).toContainText("136 × 94 mm");
-  await page.locator("#field-edgeEach").check();
+  // Nothing moves: the switch stays where it is, and so does the size.
+  const each = page.locator("#field-edgeEach");
+  const before = await each.boundingBox();
+  await each.check();
+  expect(await each.boundingBox()).toEqual(before);
+  await ready(page);
   await expect(page.locator("#field-edge")).toBeHidden();
+  await expect(page.locator("#field-edgeBack")).toHaveValue("5");
+  await expect(facts(page)).toContainText("136 × 94 mm");
   await type("edgeLeft", "10");
+  await expect(facts(page)).toContainText("141 × 94 mm");
+  await type("edgeRight", "0");
+  await type("edgeFront", "0");
+  await type("edgeBack", "0");
   await expect(facts(page)).toContainText("136 × 84 mm");
+  await expect(page.locator("#field-coveLeft")).toBeHidden();
   await type("edgeCorner", "30");
   await expect(page.locator("#notes")).toContainText("The corner is only 4.0 mm round");
   await type("coveRadius", "6.2");
   await expect(facts(page)).toContainText("141 × 94 mm");
+  await page.locator("#field-coveRight").uncheck();
+  await expect(facts(page)).toContainText("136 × 94 mm");
+  // Off and on again, the widths of the sides are still there.
+  await each.uncheck();
+  await each.check();
+  await expect(page.locator("#field-edgeLeft")).toHaveValue("10");
+  expect(errors).toEqual([]);
+});
+
+test("a printer is chosen from the list and remembered", async ({ page }) => {
+  const errors = await open(page, "#kind=baseplate&width=8&depth=8");
+  const bed = async (at: string, width: string, depth: string) => {
+    await expect(page.locator(`#${at}-bedWidth`)).toHaveValue(width);
+    await expect(page.locator(`#${at}-bedDepth`)).toHaveValue(depth);
+  };
+  await expect(page.locator("#printer")).toHaveValue("");
+  await expect(facts(page)).toContainText("18 parts");
+  await page.locator("#field-joining").selectOption("click");
+  await expect(facts(page)).toContainText("4 parts");
+  await page.locator("#printer").selectOption("Bambu Lab H3C");
+  await bed("field", "330", "320");
+  // A size of one's own is no printer of the list.
+  await page.locator("#field-bedWidth").fill("340");
+  await page.locator("#field-bedWidth").press("Enter");
+  await expect(page.locator("#printer")).toHaveValue("");
+  await expect(facts(page)).toContainText("2 parts");
+  await page.locator("#printer").selectOption("Bambu Lab H3C");
+  // The plan has it too, and after a reset it is still there.
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  await expect(page.locator("#plan-printer")).toHaveValue("Bambu Lab H3C");
+  await bed("plan", "330", "320");
+  await expect(page.locator("#plan-coveLeft")).toBeHidden();
+  await page.locator("#plan-cove").fill("8");
+  await page.locator("#plan-cove").press("Enter");
+  await expect(page.locator(".plan .socket")).toHaveCount(7 * 5);
+  await page.locator("#plan-coveLeft").uncheck();
+  await page.locator("#plan-coveRight").uncheck();
+  await expect(page.locator(".plan .socket")).toHaveCount(8 * 5);
+  await page.getByRole("button", { name: "Baseplate", exact: true }).click();
+  await page.locator("#starts").selectOption("empty");
+  await bed("field", "330", "320");
+  await expect(page.locator("#printer")).toHaveValue("Bambu Lab H3C");
   expect(errors).toEqual([]);
 });
 
@@ -1007,7 +1061,11 @@ test("every text of the page can be translated", async ({ page }) => {
       };
       const all = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n = all.nextNode(); n; n = all.nextNode())
-        if (!n.parentElement?.closest("script, pre, #language, #plan-list, .item, .size"))
+        if (
+          !n.parentElement?.closest(
+            "script, pre, #language, #plan-list, .item, .size, #printer optgroup, #plan-printer optgroup",
+          )
+        )
           check(n.textContent);
       for (const e of document.querySelectorAll("body *"))
         for (const name of ["aria-label", "title", "alt", "data-word"]) check(e.getAttribute(name));
@@ -1033,7 +1091,7 @@ test("every text of the page can be translated", async ({ page }) => {
     "#kind=bin&interior=solid",
     "#kind=walls&width=2.5&depth=3&wallStart=all&spareWalls=2",
     "#kind=walls&wallStart=none",
-    "#kind=baseplate&edgeEach=true&edgeCorner=30&edgeHeight=4",
+    "#kind=baseplate&edgeEach=true&edgeCorner=30&edgeHeight=4&coveRadius=3",
     "#kind=baseplate&fitDrawer=true&drawerWidth=50&plateStyle=solid&plateMagnets=true",
     "#kind=walls&width=4&depth=3&wallStands=feet&floorStyle=tiles&spareWalls=1",
     "#kind=walls&width=4&depth=3.5&wallStands=feet&wallsAt=lines&floorStyle=flat",
@@ -1046,6 +1104,8 @@ test("every text of the page can be translated", async ({ page }) => {
     await look();
   }
   await page.getByRole("button", { name: /Drawer plan/ }).click();
+  await page.locator("#plan-cove").fill("3");
+  await page.locator("#plan-cove").press("Enter");
   await look();
   await page.locator(".plan .socket").first().click();
   await look();

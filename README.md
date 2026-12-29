@@ -150,9 +150,10 @@ their own. `Bolts;Nuts;Lost` puts one word on each.
 - **Bin walls**: single walls and the joints that hold them on a baseplate, or
   walls clamped onto the baseplate's rims or with feet, caps and floors, plus spare ones, in full and half units
 - **Baseplates**, light or solid, with magnets or screws, in any shape, fitted
-  to your drawer and split into pieces that fit your printer, with an outside
-  edge as strong as you like, a rim, and a rounded underside for drawers whose
-  floor curves up into the sides
+  to your drawer and split into pieces that fit your printer: pick it from a
+  list. The pieces click into each other or are joined by keys. The outside edge is as strong
+  as you like on every side, with a rim, and a rounded underside where the
+  drawer's floor curves up into its sides
 - **Drawer cabinets** whose drawers take bins, or have an inside like a bin:
   compartments, scoops, labels, patterns, texts and pictures, one word for each
   drawer; the cabinet itself has patterns and texts, too
