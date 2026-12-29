@@ -1,6 +1,22 @@
 # KrimsKramsBoxMaker Release History
 DISCLAIMER: These release notes are AI generated and might contain incorrect statements.
 
+## v1.2.0 — 2026-12-29
+
+- **New: Cut a pocket in the shape of a tool.** Under Pocket for a tool, choose From a picture… and open an SVG drawing or a photo. Use Measure… to set the true size, and add Room for fingers to grip the tool.
+- **New: Swap labels on your bins.** Set Text is to On a plate to swap, and small plates press into a socket on the label ledge.
+- **New: Three more lids.** A Lid can now click under the lip, be held by magnets, or swing on a hinge made from a piece of 1.75 mm filament.
+- **New: Give bins Handle holes, Drainage holes and Rounded corners inside,** to lift them out, let water through and wipe them more easily.
+- **New: Stack bins in layers in Drawer plan.** Choose the Layer, and enter Drawer: inside height. The page warns when a bin does not stand firmly or the bins get too high.
+- **New: Fill a drawer plan faster.** Use Fill free cells with bins, and Extend edge bins to the drawer's sides to use up the space along the edge.
+- **New: Tick off what is already printed** in the list of parts in Drawer plan. Export leaves it out.
+- **New: Fit a baseplate to an awkward drawer.** Corners of the drawer can be cut off, round or notched. You can set your own Split lines, and print Wide borders as strips.
+- **New: Print stacked baseplates.** Frame-style pieces of the same shape are printed on top of each other as a tower, without supports, and then pried apart.
+- **New: Find the right clearance with Save fit test.** A small print tries five values, so sliding lids, joints, magnets and other tight fits come out right on your printer.
+- **Improved: See roughly how much filament and time a print takes,** instead of the most it could weigh. Enter your filament's price in the “…” menu to see the cost too. In Drawer plan, use Weight, time and cost.
+
+🎬 "Like a glove!" — Ace Ventura: Pet Detective (1994)
+
 ## v1.1.0 — 2026-12-29
 
 - **New: Click the pieces of a split baseplate together.** Under Joined by, choose Tabs that click in. The tabs are part of the plate, so there are no keys to print. Loose bow-tie keys are still there.
