@@ -129,7 +129,7 @@ together sideways. Half way up a bump of 0.2 snaps into a groove, past the
 nothing to snap past. The pocket opens by 0.3 at the bottom, for a first layer
 that was pressed wide.
 
-The list of printers (`app/printers.ts`) sets the size of the bed. It has the
+The list of printers (`kit/print/printers.ts`) sets the size of the bed. It has the
 area for one part of one material: with two nozzles, what one of them
 reaches, and where the slicer keeps a corner free, a rectangle without it.
 
