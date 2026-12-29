@@ -22,7 +22,7 @@ then moves the tree on to the next `-dev`: `-- -Bump minor` or
 
 ## release:win
 
-`scripts/release/release-win.ps1`, in this order:
+`kit/tools/release/release-win.ps1`, in this order:
 
 1. Refuses a dirty tree, a version already tagged or built, and one without
    its `## vX.Y.Z` entry in `HISTORY.md`.
@@ -30,7 +30,8 @@ then moves the tree on to the next `-dev`: `-- -Bump minor` or
 3. Version guard, content guard, then `npm run check`. It asks about the last
    one and runs it after five seconds without an answer.
 4. Builds the page and scans it (below).
-5. Puts it into `releases/KrimsKramsBoxMaker_X.Y.Z.html`, commits
+5. Puts it into `releases/KrimsKramsBoxMaker_X.Y.Z.html`, and `dist/`, the
+   website, into `KrimsKramsBoxMaker_X.Y.Z.site`, commits
    `chore(release): X.Y.Z`, tags it `vX.Y.Z` locally, writes the manifest that
    names the commit, and commits the next development version.
 
@@ -42,7 +43,7 @@ A failure before the commit puts the version files back. `-- -SkipTests` and
 
 ## release:publish
 
-`scripts/release/publish-release.ps1` takes the newest manifest in `releases/`
+`kit/tools/release/publish-release.ps1` takes the newest manifest in `releases/`
 (or `-- -Version X.Y.Z`), checks everything, shows it and waits for `yes`.
 Then it pushes `main` with its tags to the remote `github` and makes the GitHub
 release, with the entry from `HISTORY.md` as its text, and puts the page on the
@@ -54,10 +55,10 @@ the repository or read from a file.
 
 ## The website
 
-<https://nusi42.github.io/KrimsKramsBoxMaker/> is the released page, byte for
-byte. `release:publish` commits it as `index.html` to the branch `gh-pages`,
-with the files of `app/public/` (icon, manifest, and `sw.js`, which keeps a copy
-for visits without a network), and never puts an older version over a newer one.
+<https://nusi42.github.io/KrimsKramsBoxMaker/> is the folder
+`KrimsKramsBoxMaker_X.Y.Z.site`, byte for byte: the released page, the files of
+`app/public/`, and `sw.js` (`kit/build/`), which keeps a copy for visits without a
+network. `release:publish` commits it to the branch `gh-pages` and never puts an older version over a newer one.
 Nothing is built there, and the branch shares no history with `main`.
 
 Set up once in the repository's settings: **Pages**, "Deploy from a branch",
@@ -65,7 +66,7 @@ Set up once in the repository's settings: **Pages**, "Deploy from a branch",
 
 ## The privacy scan
 
-`scripts/check-shipped.mjs` searches the page, and the release text, byte for
+`kit/tools/check-shipped.mjs` searches the page, and the release text, byte for
 byte for this machine's folders and user name and for the private patterns
 (CONTRIBUTING.md, "Private data and secrets"), inside embedded data too. A
 finding stops the release; it names the place and the kind, never the value.
@@ -76,5 +77,5 @@ Without a pattern file nothing ships.
 `npm run release-notes:catchup` drives Claude over the commits since the last
 `vX.Y.Z` tag and writes the entry of the coming version, and of the newest
 tagged release if it lacks one (`-- -All`: of every one). The prompts are
-`docs/CREATE-RELEASE-NOTES.md` and `docs/RELEASE-NOTES-QUOTE.md`, which ends
+`kit/docs/CREATE-RELEASE-NOTES.md` and `kit/docs/RELEASE-NOTES-QUOTE.md`, which ends
 the entry with one movie quote (`-- -NoQuote` skips it). Claude never commits.

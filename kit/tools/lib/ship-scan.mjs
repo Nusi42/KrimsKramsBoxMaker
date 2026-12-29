@@ -1,22 +1,28 @@
 // The release privacy scanner (docs/releasing.md, "The privacy scan"):
 // searches shipped files for this machine's own values (the home folder, the
 // Windows user name, the checkout, the temp and cloud-sync folders) and for
-// the private patterns (kit/tools/lib/private-patterns.mjs).
+// the private patterns (lib/private-patterns.mjs).
 //
 // Every file is read byte for byte and searched as UTF-8 and as UTF-16LE.
 // A zip is unpacked (nested too), and so is a base64 `data:` URI.
+// Packed files (`*.z`, and as `<script type="text/plain" data-…="name.z">` in the
+// page) are unpacked, too. In millions of random letters a short pattern turns
+// up by chance, so a file that is byte for byte a public one of the list
+// `pinned` in kit.config.json passes unread.
 //
 // A finding names the file, the byte offset and the KIND of value, never the
 // value. The public GitHub account and the creator's public name
-// (kit/tools/lib/identity.mjs) are allowed.
+// (lib/identity.mjs) are allowed.
 //
-// Tests: scripts/test/ship-scan.test.mjs.
+// Tests: ship-scan.test.mjs.
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 
-import { MIN_PATH_LENGTH, spellings } from "../../kit/tools/lib/machine-paths.mjs";
-import { COMMIT_IDENTITY, CREATOR } from "../../kit/tools/lib/identity.mjs";
+import { CONFIG, ROOT } from "./config.mjs";
+import { MIN_PATH_LENGTH, spellings } from "./machine-paths.mjs";
+import { COMMIT_IDENTITY, CREATOR } from "./identity.mjs";
 
 /**
  * @typedef {{ kind: string, path: string, real?: string }} MachinePath
@@ -26,6 +32,15 @@ import { COMMIT_IDENTITY, CREATOR } from "../../kit/tools/lib/identity.mjs";
 
 /** The strings that may ship although they contain a searched value. */
 export const ALLOWED = Object.freeze([COMMIT_IDENTITY.email, COMMIT_IDENTITY.name, CREATOR]);
+
+/** The hashes of the public files that need no scan. */
+const PINNED = new Set(
+  CONFIG.pinned === undefined
+    ? []
+    : Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, CONFIG.pinned), "utf8"))).map(
+        (m) => m.sha256,
+      ),
+);
 
 /** ASCII lower case of every byte; other bytes stay. */
 function foldAscii(/** @type {Buffer} */ buf) {
@@ -235,6 +250,47 @@ export function dataUris(buf) {
 }
 
 /**
+ * The files packed in a page, and the page without them. A block that is
+ * not plain base64 stays in the page and is searched there.
+ *
+ * @param {Buffer} buf
+ * @returns {{ rest: Buffer, blocks: { name: string, data: Buffer }[] }}
+ */
+export function packedBlocks(buf) {
+  const blocks = [];
+  let rest = buf;
+  const START = Buffer.from('<script type="text/plain" data-');
+  for (let at = buf.indexOf(START); at !== -1; at = buf.indexOf(START, at + 1)) {
+    const named = buf.indexOf('="', at + START.length) + 2;
+    const open = buf.indexOf('">', named);
+    const close = buf.indexOf("</script>", at);
+    if (named === 1 || open === -1 || close < open) break;
+    const text = buf.toString("latin1", open + 2, close);
+    const data = Buffer.from(text, "base64");
+    if (data.toString("base64") !== text) continue;
+    if (rest === buf) rest = Buffer.from(buf);
+    rest.fill(0x20, open + 2, close);
+    blocks.push({ name: buf.toString("latin1", named, open), data });
+  }
+  return { rest, blocks };
+}
+
+/** Every finding in a packed file: in what it holds, unless that is a pinned public file. */
+function scanPacked(/** @type {Buffer} */ data, name, list, patterns, pinned) {
+  let content;
+  try {
+    // With `info` it says how much it read: nothing may hide behind the end.
+    const { buffer, engine } = zlib.inflateRawSync(data, { info: true });
+    if (engine.bytesWritten === data.length) content = buffer;
+  } catch {
+    // Reported below.
+  }
+  if (!content) return [{ file: name, offset: 0, kind: "unscannable-packed-file", encoding: "-" }];
+  if (pinned.has(crypto.createHash("sha256").update(content).digest("hex"))) return [];
+  return scanBytes(content, name, list, patterns, pinned);
+}
+
+/**
  * Every finding in one file's bytes, its zip entries and data URIs included.
  * `name` is what the findings call the file; an entry is `<name>!<entry>`.
  *
@@ -242,10 +298,13 @@ export function dataUris(buf) {
  * @param {string} name
  * @param {Needle[]} list
  * @param {{ file: string, line: number, re: RegExp }[]} [patterns]
+ * @param {Set<string>} [pinned] the hashes of files that pass unread
  * @returns {Finding[]}
  */
-export function scanBytes(buf, name, list, patterns = []) {
-  const found = scanBuffer(buf, list, patterns).map((h) => ({
+export function scanBytes(buf, name, list, patterns = [], pinned = PINNED) {
+  if (name.endsWith(".z")) return scanPacked(buf, name.slice(0, -2), list, patterns, pinned);
+  const { rest, blocks } = packedBlocks(buf);
+  const found = scanBuffer(rest, list, patterns).map((h) => ({
     file: name,
     offset: h.offset,
     kind: h.kind,
@@ -259,7 +318,12 @@ export function scanBytes(buf, name, list, patterns = []) {
       found.push(...scanBytes(e.data, inner, list, patterns));
     }
   }
-  for (const u of dataUris(buf)) {
+  for (const b of blocks) {
+    found.push(
+      ...scanPacked(b.data, `${name}!${b.name.replace(/\.z$/, "")}`, list, patterns, pinned),
+    );
+  }
+  for (const u of dataUris(rest)) {
     found.push(...scanBytes(u.data, `${name}!data-uri@${u.offset}`, list, patterns));
   }
   return found;

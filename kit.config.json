@@ -1,5 +1,9 @@
 {
   "name": "KrimsKramsBoxMaker",
   "id": "krimskramsboxmaker",
-  "website": "https://nusi42.github.io/KrimsKramsBoxMaker/"
+  "website": "https://nusi42.github.io/KrimsKramsBoxMaker/",
+  "notes": {
+    "reader": "someone who prints boxes",
+    "words": "Width, Stacking lip, Base, Lid, Drawer plan, Templates, Export, Save, Open"
+  }
 }

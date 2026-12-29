@@ -14,6 +14,16 @@
     `powershell`), so nothing here may use 7-only syntax.
 #>
 
+# kit/tools/release -> the repository's root.
+$root = Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent
+$Tools = Split-Path $PSScriptRoot -Parent
+
+# The settings of this repository, read and checked by lib/config.mjs.
+$KitConfig = & node (Join-Path $Tools "print-config.mjs")
+if ($LASTEXITCODE -ne 0) { throw "kit.config.json cannot be used" }
+$KitConfig = $KitConfig | ConvertFrom-Json
+$AppName = $KitConfig.name
+
 # git is native: a failure is an exit code, never an exception.
 function Invoke-GitChecked {
     & git @args
@@ -47,7 +57,7 @@ function Assert-TagFree([string]$Dir, [string]$Tag) {
 
 # The one spelling of the manifest's file name.
 function Get-ReleaseManifestName([string]$Version) {
-    return "KrimsKramsBoxMaker_${Version}.release.json"
+    return "${AppName}_${Version}.release.json"
 }
 function Get-ReleaseManifestPath([string]$ReleasesDir, [string]$Version) {
     return (Join-Path $ReleasesDir (Get-ReleaseManifestName $Version))
@@ -55,12 +65,17 @@ function Get-ReleaseManifestPath([string]$ReleasesDir, [string]$Version) {
 
 # The one spelling of the built page's file name in releases/.
 function Get-PageName([string]$Version) {
-    return "KrimsKramsBoxMaker_${Version}.html"
+    return "${AppName}_${Version}.html"
 }
 
-# Its name on GitHub, the same for every release, so that
-# releases/latest/download/KrimsKramsBoxMaker.html always leads to the newest.
-$PublicPageName = "KrimsKramsBoxMaker.html"
+# The folder of the website of a version in releases/.
+function Get-SiteName([string]$Version) {
+    return "${AppName}_${Version}.site"
+}
+
+# The page's name on GitHub, the same for every release, so that
+# releases/latest/download/<name>.html always leads to the newest.
+$PublicPageName = "$AppName.html"
 
 # The files in $Dir that carry a released version (x.y.z) in the name $Pattern
 # spells for the version '*' (`Get-PageName '*'`): each with its Version

@@ -1,14 +1,14 @@
 // The scenes of the README's animations, played on the built page.
 import { test, type Page } from "@playwright/test";
 import { pathToFileURL } from "node:url";
-import { Recorder } from "./recorder.ts";
+import { Recorder } from "../../kit/readme/recorder.ts";
 
 const FILE = pathToFileURL("dist/index.html").href;
 
 async function open(page: Page, hash: string): Promise<Recorder> {
   await page.goto(`${FILE}#${hash}`);
   await page.waitForFunction(() => document.body.dataset.ready === "true");
-  return new Recorder(page);
+  return new Recorder(page, { ready: 'body[data-ready="true"]', view: 820 });
 }
 const field = (page: Page, name: string) => page.locator(`#field-${name}`);
 const more = (page: Page, name: string) =>
