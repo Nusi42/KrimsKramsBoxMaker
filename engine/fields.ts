@@ -59,7 +59,7 @@ interface LengthsField extends Base {
 interface SetField extends Base {
   type: "set";
   default: readonly string[];
-  editor: "walls" | "cells" | "joined" | "floors";
+  editor: "walls" | "cells" | "joined" | "floors" | "splits";
 }
 /** Texts and pictures, each with settings of its own (engine/marks.ts). */
 interface MarksField extends Base {
@@ -868,7 +868,20 @@ export const FIELDS = table({
       { value: "engraved", label: "Engraved" },
       { value: "raised", label: "Raised" },
       { value: "part", label: "Own part, for a second colour" },
+      { value: "plate", label: "On a plate to swap" },
     ],
+    help: "Plates are 36, 78 or 120 mm wide, 11 mm deep and 1.2 mm thick, the widest one that fits. They are parts of their own and are pressed into a socket on the ledge.",
+  },
+  platePlay: {
+    type: "number",
+    unit: "length",
+    label: "Play around a plate",
+    kinds: BOXES,
+    default: 0.15,
+    min: 0,
+    max: 0.5,
+    step: 0.05,
+    help: "On each side. Less holds it tighter.",
   },
 
   marks: {
@@ -1013,6 +1026,30 @@ export const FIELDS = table({
     kinds: BOXES,
     default: false,
   },
+  gripFront: gripAt("front"),
+  gripBack: gripAt("back"),
+  gripLeft: gripAt("left"),
+  gripRight: gripAt("right"),
+  gripWidth: {
+    type: "number",
+    unit: "length",
+    label: "Handle hole: width",
+    kinds: BIN,
+    default: 70,
+    min: 10,
+    max: 200,
+    step: 5,
+  },
+  gripHeight: {
+    type: "number",
+    unit: "length",
+    label: "Handle hole: height",
+    kinds: BIN,
+    default: 20,
+    min: 8,
+    max: 60,
+    step: 1,
+  },
   cutWidth: {
     type: "number",
     label: "Cutout width (percent)",
@@ -1080,6 +1117,34 @@ export const FIELDS = table({
     min: 0,
     max: 20,
     step: 0.1,
+  },
+  cornerRadius: {
+    type: "number",
+    unit: "length",
+    label: "Rounded corners inside",
+    kinds: BOXES,
+    default: 2.8,
+    min: 0,
+    max: 50,
+    step: 0.1,
+    help: "The upright edges of every compartment. Rounder ones are easier to wipe out and to slide small things up.",
+  },
+  drain: {
+    type: "bool",
+    label: "Drainage holes",
+    kinds: BIN,
+    default: false,
+    help: "One through the floor in the middle of every grid unit, beside dividers.",
+  },
+  drainSize: {
+    type: "number",
+    unit: "length",
+    label: "Drainage hole diameter",
+    kinds: BIN,
+    default: 5,
+    min: 1,
+    max: 20,
+    step: 0.5,
   },
   floorPattern: {
     type: "choice",
@@ -1189,8 +1254,11 @@ export const FIELDS = table({
       { value: "flat", label: "Flat, sits in the lip" },
       { value: "stackable", label: "Stackable: grid on top" },
       { value: "sliding", label: "Sliding, from the front" },
+      { value: "click", label: "Clicks under the lip" },
+      { value: "magnetic", label: "Held by magnets" },
+      { value: "hinged", label: "Hinged at the back" },
     ],
-    help: "Exported as a part of its own.",
+    help: "Exported as a part of its own. For magnets there is a hole in every corner of bin and lid: glue them in so that they attract each other. The hinge turns on a piece of 1.75 mm filament, pushed in from the right.",
   },
   lidThickness: {
     type: "number",
@@ -1288,6 +1356,25 @@ export const FIELDS = table({
     default: [],
     help: "Click a cell to leave it out, for an L-shaped drawer or around a post.",
   },
+  cornerShape: {
+    type: "choice",
+    label: "Corners of the drawer",
+    kinds: PLATE,
+    default: "none",
+    options: [
+      { value: "none", label: "Right-angled" },
+      { value: "slanted", label: "Cut off" },
+      { value: "round", label: "Round" },
+      { value: "notch", label: "Notched" },
+    ],
+    help: "For a drawer that has something missing at its corners. Cells that no longer have room for a bin are closed.",
+  },
+  cornerWidth: cornerSize("Corner: width"),
+  cornerDepth: cornerSize("Corner: depth"),
+  cornerBackLeft: cornerAt("back left"),
+  cornerBackRight: cornerAt("back right"),
+  cornerFrontLeft: cornerAt("front left"),
+  cornerFrontRight: cornerAt("front right"),
   plateStyle: {
     type: "choice",
     label: "Style",
@@ -1425,6 +1512,21 @@ export const FIELDS = table({
     max: 1000,
     step: 1,
   },
+  splitAt: {
+    type: "set",
+    editor: "splits",
+    label: "Split lines",
+    kinds: PLATE,
+    default: [],
+    help: "Click a line to split there. Across and lengthwise, the first click takes over from the program, which otherwise makes as few pieces as fit.",
+  },
+  borderStrips: {
+    type: "bool",
+    label: "Wide borders as strips",
+    kinds: PLATE,
+    default: false,
+    help: "A border of 8 mm or more becomes parts of its own, so that the grid's pieces are smaller.",
+  },
   joints: {
     type: "bool",
     label: "Join the pieces",
@@ -1452,6 +1554,45 @@ export const FIELDS = table({
     max: 0.5,
     step: 0.05,
     help: "More makes them looser. Tabs only click below 0.2 mm; above, they just hold the pieces side by side.",
+  },
+
+  stackPlates: {
+    type: "bool",
+    label: "Print stacked",
+    kinds: PLATE,
+    default: false,
+    help: "Pieces of the same shape become one tower, every second one upside down with a thin gap between them. Print it without supports, with layers no higher than the gap, and pry the plates apart. They are 0.4 mm lower than others and are joined by keys.",
+  },
+  stackGap: {
+    type: "number",
+    unit: "length",
+    label: "Gap between the plates",
+    kinds: PLATE,
+    default: 0.2,
+    min: 0.05,
+    max: 1,
+    step: 0.05,
+    help: "One layer is a good start. More comes apart more easily, but looks rougher.",
+  },
+  stackHeight: {
+    type: "number",
+    unit: "length",
+    label: "Highest tower",
+    kinds: PLATE,
+    default: 200,
+    min: 10,
+    max: 1000,
+    step: 10,
+    help: "What does not fit goes into another tower.",
+  },
+  stackSets: {
+    type: "number",
+    label: "How many baseplates",
+    kinds: PLATE,
+    default: 1,
+    min: 1,
+    max: 20,
+    step: 1,
   },
 
   // ---- the grid itself ------------------------------------------------------
@@ -1536,6 +1677,40 @@ function extraWidth(side: string) {
   } as const;
 }
 
+/** Whether a wall has a hole to lift the bin by. */
+function gripAt(side: string) {
+  return {
+    type: "bool",
+    label: `Handle hole, ${side}`,
+    kinds: BIN,
+    default: false,
+    help: "To lift the bin out of a drawer. The hole lies below the top edge.",
+  } as const;
+}
+
+function cornerSize(label: string) {
+  return {
+    type: "number",
+    unit: "length",
+    label,
+    kinds: PLATE,
+    default: 40,
+    min: 1,
+    max: 1000,
+    step: 1,
+  } as const;
+}
+
+/** Whether the drawer has something missing at this corner. */
+function cornerAt(corner: string) {
+  return {
+    type: "bool",
+    label: `Corner, ${corner}`,
+    kinds: PLATE,
+    default: true,
+  } as const;
+}
+
 /** Whether the drawer has its rounded joint on this side. */
 function jointAt(side: string) {
   return {
@@ -1580,6 +1755,10 @@ const ledge = (d: Design) => open(d) && d.label !== "none";
 const divided = (d: Design) =>
   open(d) && (d.columns > 1 || d.rows > 1 || d.columnsAt.length > 0 || d.rowsAt.length > 0);
 const baseHoles = (d: Design) => d.base === "standard";
+/** Water can run through its floor; the thread for a thumbscrew is in the same place. */
+const drains = (d: Design) =>
+  open(d) && d.base !== "riser" && !(baseHoles(d) && d.thumbscrew && d.feet === "1");
+const anyGrip = (d: Design) => d.gripFront || d.gripBack || d.gripLeft || d.gripRight;
 /** The base has a closed floor; hollow feet and a riser carry nothing. */
 export const hasFloor = (d: Design): boolean =>
   d.kind === "cabinet" || d.base === "standard" || d.base === "flat";
@@ -1595,6 +1774,9 @@ const wallsPierced = (d: Design) =>
 const pierced = (d: Design) =>
   wallsPierced(d) || (applies("floorPattern", d) && d.floorPattern !== "none");
 const thickPlate = (d: Design) => d.plateStyle !== "frame";
+/** The pieces of the plate are printed on top of each other; a floor could not lie upside down. */
+export const isStacked = (d: Design): boolean => d.stackPlates && !thickPlate(d);
+const cornered = (d: Design) => d.cornerShape !== "none";
 
 /** The walls have feet of their own. */
 const footed = (d: Design) => d.wallStands === "feet";
@@ -1666,7 +1848,9 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
   labelWidth: (d) => ledge(d) && d.label !== "full",
   labelText: ledge,
   labelFont: (d) => ledge(d) && d.labelText !== "",
-  labelStyle: (d) => ledge(d) && d.labelText !== "",
+  // Plates are for later words, too.
+  labelStyle: ledge,
+  platePlay: (d) => ledge(d) && d.labelStyle === "plate",
   wallPattern: walled,
   patternFront: patterned,
   patternBack: patterned,
@@ -1688,12 +1872,23 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
   feet: (d) => d.base !== "flat",
   floor: hasFloor,
   floorEdge: (d) => open(d) && hasFloor(d),
+  cornerRadius: open,
+  drain: drains,
+  drainSize: (d) => drains(d) && d.drain,
+  gripFront: open,
+  gripBack: open,
+  gripLeft: open,
+  gripRight: open,
+  gripWidth: (d) => open(d) && anyGrip(d),
+  gripHeight: (d) => open(d) && anyGrip(d),
   floorPattern: (d) =>
     d.kind === "walls" ? hasFloors(d) : open(d) && (d.kind === "cabinet" || d.base !== "riser"),
   magnets: baseHoles,
   screws: baseHoles,
-  magnetDiameter: (d) => (d.kind === "bin" ? magnets(d) : d.plateMagnets && thickPlate(d)),
-  magnetDepth: (d) => (d.kind === "bin" ? magnets(d) : d.plateMagnets && thickPlate(d)),
+  magnetDiameter: (d) =>
+    d.kind === "bin" ? magnets(d) || d.lid === "magnetic" : d.plateMagnets && thickPlate(d),
+  magnetDepth: (d) =>
+    d.kind === "bin" ? magnets(d) || d.lid === "magnetic" : d.plateMagnets && thickPlate(d),
   screwDiameter: (d) => baseHoles(d) && d.screws,
   screwDepth: (d) => baseHoles(d) && d.screws,
   holesAtCornersOnly: (d) => magnets(d) || (baseHoles(d) && d.screws),
@@ -1701,7 +1896,7 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
   magnetRelease: openMagnets,
   thumbscrew: (d) => baseHoles(d) && d.feet === "1",
   lidThickness: (d) => d.lid !== "none",
-  lidClearance: (d) => d.lid === "sliding",
+  lidClearance: (d) => d.lid === "sliding" || d.lid === "click" || d.lid === "hinged",
   drawerWidth: (d) => d.fitDrawer,
   drawerDepth: (d) => d.fitDrawer,
   drawerHalf: (d) => d.fitDrawer,
@@ -1723,7 +1918,20 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
   bedWidth: (d) => d.split,
   bedDepth: (d) => d.split,
   joints: (d) => d.split,
-  joining: (d) => d.split && d.joints,
+  joining: (d) => d.split && d.joints && !isStacked(d),
+  splitAt: (d) => d.split,
+  borderStrips: (d) => d.split,
+  edgeHeight: (d) => !isStacked(d),
+  cornerWidth: cornered,
+  cornerDepth: cornered,
+  cornerFrontLeft: cornered,
+  cornerFrontRight: cornered,
+  cornerBackLeft: cornered,
+  cornerBackRight: cornered,
+  stackPlates: (d) => !thickPlate(d),
+  stackGap: isStacked,
+  stackHeight: isStacked,
+  stackSets: isStacked,
   jointClearance: (d) => d.split && d.joints,
 };
 

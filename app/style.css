@@ -365,6 +365,15 @@ svg.plan {
 .plan .socket {
   fill: var(--field);
 }
+.plan .closed {
+  fill: var(--panel);
+}
+.plan .under {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
 .plan .ghost {
   fill: color-mix(in srgb, var(--accent) 35%, transparent);
   stroke: var(--accent);
@@ -688,6 +697,32 @@ nav .short {
 .around > .unit {
   grid-area: middle;
 }
+.around .top-left,
+.around .bottom-left {
+  grid-column: 1;
+}
+.around .top-right,
+.around .bottom-right {
+  grid-column: 3;
+}
+.around .bottom-left,
+.around .bottom-right {
+  grid-row: 3;
+}
+.around .top-left,
+.around .top-right {
+  grid-row: 1;
+}
+.around.bool .top-left,
+.around.bool .top-right,
+.around.bool .bottom-left,
+.around.bool .bottom-right {
+  height: 24px;
+}
+.missing {
+  fill: var(--panel);
+  pointer-events: none;
+}
 .around.bool {
   grid-template-columns: 24px 1fr 24px;
   justify-items: stretch;
@@ -807,6 +842,44 @@ header {
 }
 .weight {
   display: block;
+}
+#plan-list {
+  margin-bottom: 8px;
+}
+#plan-list label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+#layer {
+  min-width: 36px;
+  align-self: center;
+  text-align: center;
+}
+.price {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.price input {
+  width: 70px;
+}
+.measure {
+  display: grid;
+  gap: 8px;
+}
+.measured {
+  background: #ffffff;
+}
+.measured .handle {
+  stroke: var(--accent);
+}
+.measured circle.handle {
+  fill: var(--accent);
+  fill-opacity: 0.5;
+  cursor: move;
+  touch-action: none;
 }
 #files button {
   text-align: start;

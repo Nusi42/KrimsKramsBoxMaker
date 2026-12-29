@@ -509,7 +509,7 @@
     "labelStyle": {
       "type": "choice",
       "default": "engraved",
-      "options": ["engraved", "raised", "part"]
+      "options": ["engraved", "raised", "part", "plate"]
     },
     "marks": {
       "type": "marks",
@@ -728,7 +728,7 @@
     "lid": {
       "type": "choice",
       "default": "none",
-      "options": ["none", "flat", "stackable", "sliding"]
+      "options": ["none", "flat", "stackable", "sliding", "click", "magnetic", "hinged"]
     },
     "lidThickness": {
       "type": "number",
@@ -936,6 +936,129 @@
       "min": 2,
       "max": 50,
       "step": 1
+    },
+    "platePlay": {
+      "type": "number",
+      "default": 0.15,
+      "min": 0,
+      "max": 0.5,
+      "step": 0.05
+    },
+    "gripFront": {
+      "type": "bool",
+      "default": false
+    },
+    "gripBack": {
+      "type": "bool",
+      "default": false
+    },
+    "gripLeft": {
+      "type": "bool",
+      "default": false
+    },
+    "gripRight": {
+      "type": "bool",
+      "default": false
+    },
+    "gripWidth": {
+      "type": "number",
+      "default": 70,
+      "min": 10,
+      "max": 200,
+      "step": 5
+    },
+    "gripHeight": {
+      "type": "number",
+      "default": 20,
+      "min": 8,
+      "max": 60,
+      "step": 1
+    },
+    "cornerRadius": {
+      "type": "number",
+      "default": 2.8,
+      "min": 0,
+      "max": 50,
+      "step": 0.1
+    },
+    "drain": {
+      "type": "bool",
+      "default": false
+    },
+    "drainSize": {
+      "type": "number",
+      "default": 5,
+      "min": 1,
+      "max": 20,
+      "step": 0.5
+    },
+    "cornerShape": {
+      "type": "choice",
+      "default": "none",
+      "options": ["none", "slanted", "round", "notch"]
+    },
+    "cornerWidth": {
+      "type": "number",
+      "default": 40,
+      "min": 1,
+      "max": 1000,
+      "step": 1
+    },
+    "cornerDepth": {
+      "type": "number",
+      "default": 40,
+      "min": 1,
+      "max": 1000,
+      "step": 1
+    },
+    "cornerBackLeft": {
+      "type": "bool",
+      "default": true
+    },
+    "cornerBackRight": {
+      "type": "bool",
+      "default": true
+    },
+    "cornerFrontLeft": {
+      "type": "bool",
+      "default": true
+    },
+    "cornerFrontRight": {
+      "type": "bool",
+      "default": true
+    },
+    "splitAt": {
+      "type": "set",
+      "default": []
+    },
+    "borderStrips": {
+      "type": "bool",
+      "default": false
+    },
+    "stackPlates": {
+      "type": "bool",
+      "default": false
+    },
+    "stackGap": {
+      "type": "number",
+      "default": 0.2,
+      "min": 0.05,
+      "max": 1,
+      "step": 0.05
+    },
+    "stackHeight": {
+      "type": "number",
+      "default": 200,
+      "min": 10,
+      "max": 1000,
+      "step": 10
+    },
+    "stackSets": {
+      "type": "number",
+      "default": 1,
+      "min": 1,
+      "max": 20,
+      "step": 1
     }
   },
   "mark": {
@@ -959,6 +1082,7 @@
       "options": [
         "floor",
         "ledge",
+        "block",
         "front",
         "back",
         "left",
@@ -1025,7 +1149,7 @@
       "type": "number",
       "default": 0.4,
       "min": 0.1,
-      "max": 5,
+      "max": 300,
       "step": 0.1
     },
     "grow": {
@@ -1183,6 +1307,20 @@
       "min": 0,
       "max": 95,
       "step": 1
+    },
+    "pictureWidth": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 5000,
+      "step": 1
+    },
+    "notch": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 60,
+      "step": 1
     }
   },
   "element": {
@@ -1268,6 +1406,8 @@
     "depth": 252,
     "cove": 0,
     "half": false,
+    "height": 0,
+    "platePrinted": false,
     "coveFront": true,
     "coveBack": true,
     "coveLeft": true,
@@ -1275,6 +1415,15 @@
     "bedWidth": 250,
     "bedDepth": 250,
     "joining": "keys",
+    "stackPlates": false,
+    "borderStrips": false,
+    "cornerShape": "none",
+    "cornerWidth": 40,
+    "cornerDepth": 40,
+    "cornerBackLeft": true,
+    "cornerBackRight": true,
+    "cornerFrontLeft": true,
+    "cornerFrontRight": true,
     "items": []
   }
 }

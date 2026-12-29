@@ -1,6 +1,7 @@
 // Texts and pictures: where they go, what they cut, and pictures as outlines.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { buildBin } from "./bin.ts";
 import { build } from "./build.ts";
 import { bestOf, paletteOf, parseColour } from "./colour.ts";
 import { changes, defaults, openHash, toDesign, toHash, toMark, type Design } from "./design.ts";
@@ -361,4 +362,38 @@ test("soft edges between two colours make no rim in a third", () => {
     "#ffffff",
   ])?.layers.map((l) => l.colour);
   assert.deepEqual(new Set(colours), new Set(["#c80000", "#ffffff"]));
+});
+
+test("a picture becomes a pocket as large as the thing in it", async () => {
+  const s = await freshShapes();
+  // A dark bar, 60 by 20 of 100 by 50 pixels.
+  const data = new Uint8ClampedArray(100 * 50 * 4).fill(255);
+  for (let y = 15; y < 35; y++)
+    for (let x = 20; x < 80; x++) data.set([0, 0, 0, 255], (y * 100 + x) * 4);
+  const pictures = new Map([["bar", { width: 100, height: 50, data }]]);
+  const pocket = (more: Partial<Mark>, over: Partial<Design> = {}) => {
+    const mark = { ...newMark, kind: "picture", picture: "bar", on: "block", blur: 0, ...more };
+    const d = design({ width: 3, interior: "solid", marks: [mark as Mark], ...over });
+    return buildBin(s, d, { pictures });
+  };
+  // 100 mm wide in all: the bar is 60 by 20 mm.
+  const { decor, parts } = pocket({ pictureWidth: 100, deep: 10 });
+  assert.deepEqual(decor.notes, []);
+  assert.ok(Math.abs((decor.placed[0]?.width ?? 0) - 60) < 0.5);
+  assert.ok(Math.abs((decor.placed[0]?.height ?? 0) - 20) < 0.5);
+  const plain = pocket({ picture: "" }).parts[0]?.solid.volume() ?? 0;
+  const cut = plain - (parts[0]?.solid.volume() ?? 0);
+  assert.ok(Math.abs(cut - 60 * 20 * 10) < 300, `${cut}`);
+  // Wider by the clearance on every side, and with room for two fingers.
+  assert.ok(
+    plain - (pocket({ pictureWidth: 100, deep: 10, grow: 0.5 }).parts[0]?.solid.volume() ?? 0) >
+      cut + 700,
+  );
+  const gripped =
+    plain - (pocket({ pictureWidth: 100, deep: 10, notch: 20 }).parts[0]?.solid.volume() ?? 0);
+  assert.ok(gripped > cut + 4000 && gripped < cut + 6000, `${gripped - cut}`);
+  // Never through the floor, and what is too large is told.
+  assert.equal(pocket({ pictureWidth: 100, deep: 300 }).parts[0]?.solid.genus(), 0);
+  assert.equal(pocket({ pictureWidth: 400 }).decor.notes.length, 1);
+  assert.equal(pocket({}, { interior: "compartments" }).decor.notes.length, 1);
 });

@@ -1,12 +1,13 @@
 // The drawings in the settings: dividers, cells, walls and floors to click,
 // seen from above with the front at the bottom, and surfaces to put things on.
-import { plateLayout } from "../engine/baseplate.ts";
+import { cornerCuts } from "../engine/corners.ts";
+import { closedCells, plateLayout, plateSplits } from "../engine/baseplate.ts";
 import { footprint } from "../engine/base.ts";
 import { gridOf } from "../engine/bin.ts";
 import { cabinetSize, drawerDesign } from "../engine/cabinet.ts";
 import { dividers, type Divider } from "../engine/compartments.ts";
 import type { Design } from "../engine/design.ts";
-import { centred, type Box2 } from "../engine/shapes.ts";
+import { centred, type Box2, type Vec2 } from "../engine/shapes.ts";
 import { BIN_RADIUS, PLATE_RADIUS } from "../engine/spec.ts";
 import { footedPieces, footedPlan, middleOf } from "../engine/footed.ts";
 import { byThemselves } from "../engine/fields.ts";
@@ -188,12 +189,61 @@ export function pieceList(d: Design): string {
   ].join(", ");
 }
 
-export function cellEditor(d: Design, change: (names: string[]) => void): SVGSVGElement {
-  const { xs, ys, outline } = plateLayout(d);
+/** What a drawer has not at its corners, drawn over its outline. */
+const missingCorners = (loops: readonly Vec2[][]) =>
+  loops.map((loop) =>
+    svg("polygon", { class: "missing", points: loop.map(([x, y]) => `${x},${-y}`).join(" ") }),
+  );
+
+/** The grid's lines, each to split along or not. */
+export function splitsEditor(d: Design, change: (names: string[]) => void): SVGSVGElement {
+  const layout = plateLayout(d);
+  const { xs, ys, outline } = layout;
+  const { cols, rows } = plateSplits(d, layout);
   const root = drawing(outline, PLATE_RADIUS);
+  root.append(...missingCorners(cornerCuts(d, outline)));
+  const lines = (
+    axis: "x" | "y",
+    units: typeof xs,
+    groups: readonly [number, number][],
+    from: number,
+    to: number,
+  ) => {
+    const now = groups.slice(1).map(([i]) => i);
+    units.slice(1).forEach((u, n) => {
+      const i = n + 1;
+      const ends = lineOf({ upright: axis === "x", at: u.from, from, to });
+      root.append(
+        toggles(
+          svg("g", { class: "wall" }, grab(ends, 14), svg("line", { class: "ink", ...ends })),
+          axis === "x" ? `Split right of column ${i}` : `Split behind row ${i}`,
+          now.includes(i),
+          () => {
+            // What the program chose along this axis is what the first click changes.
+            const others = d.splitAt.filter((name) => !name.startsWith(axis));
+            const next = now.includes(i) ? now.filter((k) => k !== i) : [...now, i];
+            change([...others, ...next.map((k) => `${axis}${k}`)]);
+          },
+          `${axis}${i}`,
+        ),
+      );
+    });
+  };
+  lines("x", xs, cols, outline.y0, outline.y1);
+  lines("y", ys, rows, outline.x0, outline.x1);
+  return root;
+}
+
+export function cellEditor(d: Design, change: (names: string[]) => void): SVGSVGElement {
+  const layout = plateLayout(d);
+  const { xs, ys, outline } = layout;
+  const closed = closedCells(d, layout);
+  const root = drawing(outline, PLATE_RADIUS);
+  root.append(...missingCorners(cornerCuts(d, outline)));
   xs.forEach((x, c) => {
     ys.forEach((y, r) => {
       const name = `${c}.${r}`;
+      if (closed.has(name)) return;
       const cell = svg("rect", {
         class: "cell",
         x: x.from + 1.5,

@@ -239,6 +239,37 @@ test("colours", async ({ page }) => {
   r.save("colours");
 });
 
+const WRENCH =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 50"><path d="M5 20h80l10-12h30l8 8-16 2v14l16 2-8 8h-30l-10-12h-80z"/></svg>';
+
+test("pocket", async ({ page }) => {
+  const r = await open(page, "kind=bin&width=4&depth=2&interior=solid");
+  await r.start(500);
+  const chooser = page.waitForEvent("filechooser");
+  await r.click(page.locator("#pick-picture"), 100);
+  await (
+    await chooser
+  ).setFiles({ name: "wrench.svg", mimeType: "image/svg+xml", buffer: Buffer.from(WRENCH) });
+  await page.locator(".mark-list button").first().waitFor();
+  await r.shot(900);
+  await r.click(page.getByRole("button", { name: "Measure…" }), 700);
+  const end = async (name: RegExp, x: number) => {
+    const knob = await page.getByRole("button", { name }).boundingBox();
+    const picture = await page.locator(".measured").boundingBox();
+    if (!knob || !picture) throw new Error("nothing to measure");
+    const from = { x: knob.x + knob.width / 2, y: knob.y + knob.height / 2 };
+    await r.drag(from, { x: picture.x + picture.width * x, y: from.y }, 5, 400);
+  };
+  // From one end of the wrench to the other.
+  await end(/End 1/, 5 / 140);
+  await end(/End 2/, 117 / 140);
+  await r.type(page.locator("#measured"), "112", 500);
+  await r.click(page.getByRole("button", { name: "Use this length" }), 1200);
+  await r.type(page.locator("#mark-notch"), "22", 1000);
+  await r.turn(-50, 30, 12, 2200);
+  r.save("pocket");
+});
+
 test("marks", async ({ page }) => {
   const r = await open(page, "kind=bin&width=3&depth=2&heightUnits=6");
   const shape = page.locator(".mark.chosen rect");

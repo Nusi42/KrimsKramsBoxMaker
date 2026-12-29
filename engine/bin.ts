@@ -9,6 +9,7 @@ import {
   hasThread,
   holePlaces,
   holeRadius,
+  unitsOf,
 } from "./base.ts";
 import {
   blocks,
@@ -33,7 +34,8 @@ import {
   type Extras,
   type Surface,
 } from "./decor.ts";
-import { dropInLid } from "./lid.ts";
+import { labelPlate, plateFor, plateSocket, SOCKET_LEDGE } from "./labelplate.ts";
+import { clickLid, dropInLid, hingedLid, magnetLid } from "./lid.ts";
 import type { Part } from "./parts.ts";
 import { openings, optionsOf } from "./patterns.ts";
 import { boxAround, standingOn, type Region } from "./regions.ts";
@@ -47,6 +49,7 @@ import {
   scoopArc,
   SIDES,
   type Box2,
+  type CrossSection,
   type Manifold,
   type Shapes,
   type Side,
@@ -85,6 +88,7 @@ const GROOVE_BED = 1;
 const SLOT_GRIP = 1.6;
 const SLOT_BAR = 1.2;
 const SLOT_PLAY = 0.3;
+const CAPITAL = { front: "Front", back: "Back", left: "Left", right: "Right" } as const;
 /** The thinnest floor left under a hole. */
 const HOLE_FLOOR = 0.8;
 
@@ -157,7 +161,12 @@ export const roomOf = (d: Design): Box2 => inset(footprint(d), d.wall);
 /** The dividers and compartments of a bin. */
 export const gridOf = (d: Design): Grid => makeGrid(d, roomOf(d));
 
-const cornerRadius = (d: Design) => Math.max(0.3, Math.min(CORNER, BIN_RADIUS - d.wall));
+/** Up to the usual radius a thick outer wall allows less, so that it stays as thick at the corners. */
+const cornerRadius = (d: Design) =>
+  Math.max(
+    0.3,
+    d.cornerRadius > CORNER ? d.cornerRadius : Math.min(d.cornerRadius, BIN_RADIUS - d.wall),
+  );
 
 /** The side of the outline a wall stands on, and its ends along it. */
 function wallOf(b: Box2, side: Side): { at: number; from: number; to: number } {
@@ -190,7 +199,7 @@ function body(s: Shapes, d: Design, m: BinSize): Manifold {
 
 /** Room for a rectangle of cells, its lower edge rounded. */
 function hollow(s: Shapes, d: Design, m: BinSize, b: Box2): Manifold {
-  const r = cornerRadius(d);
+  const r = Math.min(cornerRadius(d), (b.x1 - b.x0) / 2 - 0.05, (b.y1 - b.y0) / 2 - 0.05);
   const edge = hasFloor(d)
     ? Math.min(d.floorEdge, (b.x1 - b.x0) / 2.5, (b.y1 - b.y0) / 2.5, (m.roof - m.floor) / 2)
     : 0;
@@ -255,6 +264,8 @@ function scoops(s: Shapes, d: Design, m: BinSize, g: Grid): Manifold[] {
 interface Label {
   ledge: Manifold;
   surface: Surface;
+  /** The width of the plate that goes into its socket; 0 when none fits. */
+  plate: number;
 }
 
 function labels(s: Shapes, d: Design, m: BinSize, g: Grid): Label[] {
@@ -269,10 +280,20 @@ function labels(s: Shapes, d: Design, m: BinSize, g: Grid): Label[] {
     const p = runPlace(g, "back", run);
     if (d.labelRows === "back" && !p.outer) return [];
     const lead = p.outer ? m.rim - d.wall : 0;
-    const deep = Math.min(lead + d.labelDepth, p.depth * 0.8);
     const top = (p.outer ? m.roof : m.dividers) - raised;
     const room = p.to - p.from;
-    const wide = d.label === "full" ? room : Math.min(d.labelWidth, room);
+    // A plate comes in from above, between the thicker upper edges of the walls.
+    const free = room - 2 * lead - 2 * d.platePlay;
+    const plate =
+      d.labelStyle === "plate" && lead + SOCKET_LEDGE.deep <= p.depth * 0.8
+        ? plateFor(d.label === "full" ? free : Math.min(free, Math.max(d.labelWidth, 36)))
+        : 0;
+    const least = plate > 0 ? SOCKET_LEDGE.deep : 0;
+    const deep = Math.min(lead + Math.max(least, d.labelDepth), p.depth * 0.8);
+    const wide =
+      d.label === "full"
+        ? room
+        : Math.min(room, Math.max(d.labelWidth, plate > 0 ? plate + 2 * lead + 3 : 0));
     const from =
       d.label === "right"
         ? p.to - wide
@@ -282,15 +303,31 @@ function labels(s: Shapes, d: Design, m: BinSize, g: Grid): Label[] {
     const side = Math.max(1.5, m.rim - d.wall);
     const ends = (at: number, edge: number, by: number) =>
       Math.abs(at - edge) < 1e-6 ? at + by : at;
+    const ledge = s.along(
+      "back",
+      p.at,
+      ends(from, p.from, -OVER),
+      ends(from + wide, p.to, OVER),
+      ledgeProfile(deep, top, plate > 0 ? SOCKET_LEDGE.thick : LEDGE),
+    );
+    // It stays clear of the walls' upper edges.
+    const half = plate / 2 + d.platePlay + lead;
+    const middle = Math.min(p.to - half, Math.max(p.from + half, from + wide / 2));
     return [
       {
-        ledge: s.along(
-          "back",
-          p.at,
-          ends(from, p.from, -OVER),
-          ends(from + wide, p.to, OVER),
-          ledgeProfile(deep, top, LEDGE),
-        ),
+        ledge:
+          plate > 0
+            ? ledge.subtract(
+                plateSocket(s, d, {
+                  wide: plate,
+                  middle,
+                  back: p.at - lead,
+                  front: p.at - deep,
+                  top,
+                }),
+              )
+            : ledge,
+        plate,
         surface: {
           area: {
             x0: from + side,
@@ -352,7 +389,8 @@ function wallSurface(
 ): Surface | undefined {
   const w = wallOf(m.outer, side);
   const half = (w.to - w.from) / 2 - BIN_RADIUS - 1;
-  const cut = d.interior === "compartments" ? cutout(d, m, side) : undefined;
+  const cut =
+    d.interior === "compartments" ? (cutout(d, m, side) ?? gripBox(d, m, side)) : undefined;
   const area = {
     x0: -half,
     x1: half,
@@ -435,15 +473,28 @@ function compartments(
   };
 }
 
+/** The plates for the sockets on the ledges, each with its word. */
+function labelPlates(s: Shapes, d: Design, ledges: readonly Label[], out: Decor): Part[] {
+  const words = labelWords(d.labelText);
+  if (ledges.some((l) => l.plate === 0))
+    out.notes.push(
+      "A label plate does not fit everywhere: it takes 37 mm of free width and a compartment 21 mm deep.",
+    );
+  return ledges.flatMap(({ plate }, i) =>
+    plate > 0 ? labelPlate(s, d, plate, words[i] ?? "", `label-plate-${i + 1}`) : [],
+  );
+}
+
 /** The words of the label text on the ledges. */
 function labelTexts(s: Shapes, d: Design, ledges: readonly Label[], out: Decor): void {
   const words = labelWords(d.labelText);
+  const style = d.labelStyle === "plate" ? "raised" : d.labelStyle;
   ledges.forEach(({ surface }, i) => {
     const art = textArt(words[i] ?? "", d.labelFont);
     const at = art && place(art, surface.area, { size: Infinity, x: 0, y: 0, turn: 0 });
     if (!at) return;
     const plain = { deep: TEXT_HEIGHT, grow: 0, outline: 0, mirror: false, colour: "" };
-    decorate(s, out, surface, art, at, { ...plain, style: d.labelStyle }, "label");
+    decorate(s, out, surface, art, at, { ...plain, style }, "label");
   });
 }
 
@@ -511,7 +562,7 @@ function wallOpenings(
         y0: low + (side === "front" ? scoop : 0),
         y1: m.rimFrom - d.patternBorder,
       };
-      const cut = cutout(d, m, side);
+      const cut = cutout(d, m, side) ?? gripBox(d, m, side);
       const avoid = [...marked(side), ...(cut ? [cut] : [])].map((b) => inset(b, -d.patternRib));
       const holes = openings(d.wallPattern, area, { ...o, avoid });
       if (holes.length === 0) {
@@ -573,12 +624,49 @@ function cutout(d: Design, m: BinSize, side: Side): Box2 | undefined {
   return fingerBox(d, m, w.from, w.to, m.roof);
 }
 
+/** The hole to lift the bin by, along its wall and up; undefined where there is none. */
+function gripBox(d: Design, m: BinSize, side: Side): Box2 | undefined {
+  const on = { front: d.gripFront, back: d.gripBack, left: d.gripLeft, right: d.gripRight };
+  if (d.kind !== "bin" || !on[side] || cutout(d, m, side)) return undefined;
+  // A ledge or a scoop behind it would leave no room for the fingers.
+  if ((side === "back" && d.label !== "none") || (side === "front" && d.scoop)) return undefined;
+  const w = wallOf(m.outer, side);
+  const half = Math.min(d.gripWidth, w.to - w.from - 2 * BIN_RADIUS - 6) / 2;
+  const top = m.rimFrom - 2;
+  const high = Math.min(d.gripHeight, top - m.floor - d.floorEdge - 2);
+  if (high < 8 || half < high / 2) return undefined;
+  const middle = (w.from + w.to) / 2;
+  return { x0: middle - half, x1: middle + half, y0: top - high, y1: top };
+}
+
 /** The outline of a cutout: round at the bottom, open at the top. */
 function fingerHole(s: Shapes, b: Box2, top: number) {
   const r = Math.min(10, (b.x1 - b.x0) / 2.1, (b.y1 - b.y0) / 1.1);
   return s.k.CrossSection.square([b.x1 - b.x0 - 2 * r, top + 20 - b.y0])
     .translate([b.x0 + r, b.y0 + r])
     .offset(r, "Round", 2, 48);
+}
+
+/** A hole in the middle of every grid unit, moved off the dividers. */
+function drainage(s: Shapes, d: Design, m: BinSize, g: Grid): Manifold[] {
+  const r = d.drainSize / 2;
+  const clear = r + d.dividerThickness / 2 + 0.4;
+  const off = (at: number, lines: readonly number[]) => {
+    const line = lines.find((l) => Math.abs(l - at) < clear);
+    return line === undefined ? at : line + (at < line ? -clear : clear);
+  };
+  const { x, y } = unitsOf(d);
+  return x.flatMap((u) =>
+    y.map((v) =>
+      s.cylinder(
+        off(u.from + u.size / 2, g.x.lines),
+        off(v.from + v.size / 2, g.y.lines),
+        -1,
+        m.floor + 1,
+        r,
+      ),
+    ),
+  );
 }
 
 /** The openings through the floor. */
@@ -636,13 +724,25 @@ function floorOpenings(
 /** More holes than this in a holder would keep the page busy for too long. */
 const MOST_HOLES = 6000;
 
+/** How wide the hole of an item is, and how long; a hexagon's corners reach further than its flats. */
+function holeMeasures(d: Design): { across: number; long: number } {
+  const wide = d.holeSize + d.holeClearance;
+  const long = (d.holeShape === "rectangle" ? d.holeLength : d.holeSize) + d.holeClearance;
+  return { across: d.holeShape === "hexagon" ? (wide * 2) / Math.sqrt(3) : wide, long };
+}
+
+/** The outline of an item's hole around 0, 0. */
+export function holeSection(s: Shapes, d: Design): CrossSection {
+  const { across, long } = holeMeasures(d);
+  return d.holeShape === "rectangle"
+    ? s.k.CrossSection.square([across, long], true)
+    : s.k.CrossSection.circle(across / 2, d.holeShape === "circle" ? roundness(across / 2) : 6);
+}
+
 /** The holes of an item holder. */
 function itemHoles(s: Shapes, d: Design, m: BinSize, top: number, notes: string[]): Manifold[] {
   const b = inset(m.outer, m.rim);
-  const wide = d.holeSize + d.holeClearance;
-  const long = (d.holeShape === "rectangle" ? d.holeLength : d.holeSize) + d.holeClearance;
-  // A hexagon stands on a side: its corners reach further than its flats.
-  const across = d.holeShape === "hexagon" ? (wide * 2) / Math.sqrt(3) : wide;
+  const { across, long } = holeMeasures(d);
   const fit = (room: number, size: number, wanted: number) => {
     const most = Math.max(0, Math.floor((room + d.holeSpacing + 1e-6) / (size + d.holeSpacing)));
     return wanted === 0 ? most : Math.min(most, wanted);
@@ -660,10 +760,7 @@ function itemHoles(s: Shapes, d: Design, m: BinSize, top: number, notes: string[
     );
     return [];
   }
-  const section =
-    d.holeShape === "rectangle"
-      ? s.k.CrossSection.square([wide, long], true)
-      : s.k.CrossSection.circle(across / 2, d.holeShape === "circle" ? roundness(across / 2) : 6);
+  const section = holeSection(s, d);
   // Bevels stay apart at the top, where the cuts are widest: `copies` must not touch.
   const c = Math.min(d.holeChamfer, deep, d.holeSpacing / 2 - 2 * OVER);
   const one = [section.extrude(deep + OVER).translate([0, 0, top - deep])];
@@ -789,7 +886,9 @@ export function buildBin(
     const g = gridOf(d);
     const { room, ledges, own } = compartments(s, d, m, g, inside);
     cuts.push(room);
-    if (d.label !== "none") labelTexts(s, d, ledges, decor);
+    const swapped = d.label !== "none" && d.labelStyle === "plate";
+    if (swapped) extra.push(...labelPlates(s, d, ledges, decor));
+    else if (d.label !== "none") labelTexts(s, d, ledges, decor);
     const floor = grid ? [] : floors(d, m, g);
     decorateAll(
       s,
@@ -798,7 +897,7 @@ export function buildBin(
         on === "floor"
           ? floor
           : on === "ledge"
-            ? ledges.map((l) => l.surface)
+            ? ledges.map((l) => (swapped ? undefined : l.surface))
             : on in walls
               ? [walls[on as Side]]
               : [],
@@ -821,6 +920,22 @@ export function buildBin(
         .translate([0, 0, -OVER]);
       cuts.push(s.against(side, wallOf(m.outer, side).at, hole));
     }
+    for (const side of SIDES) {
+      const grip = gripBox(d, m, side);
+      if (grip) {
+        const r = (grip.y1 - grip.y0) / 2;
+        const hole = s
+          .rect(inset(grip, r - 0.01))
+          .offset(r - 0.01, "Round", 2, 48)
+          .extrude(d.wall + 2 * OVER);
+        cuts.push(s.against(side, wallOf(m.outer, side).at, hole.translate([0, 0, -OVER])));
+      } else if (applies("gripFront", d) && d[`grip${CAPITAL[side]}`])
+        decor.notes.push(
+          `No handle hole on this side: ${side}. The wall is too low, or a cutout, scoop or label is in the way.`,
+        );
+    }
+    if (applies("drain", d) && d.drain)
+      cuts.push(...drainage(s, d, m, g).map((c) => s.cut(c, own)));
     if (applies("floorPattern", d) && d.floorPattern !== "none") {
       const open = floorOpenings(s, d, m, g, floor.flatMap(boxes));
       if (open.length === 0)
@@ -832,8 +947,20 @@ export function buildBin(
     }
     if (applies("insertSlots", d) && d.insertSlots > 0) extra.push(...looseDividers(s, d, m));
   } else {
-    decorateAll(s, d, (on) => (on in walls ? [walls[on as Side]] : []), pictures, decor);
     const top = Math.max(m.floor, m.roof - d.fillDrop);
+    const block: Surface = {
+      area: inset(m.outer, m.rim + MARK_MARGIN),
+      deepest: top - (d.base === "flat" ? 0 : FOOT_HEIGHT) - HOLE_FLOOR,
+      highest: Math.max(0.1, m.roof - top),
+      put: (solid) => solid.translate([0, 0, top]),
+    };
+    decorateAll(
+      s,
+      d,
+      (on) => (on === "block" ? [block] : on in walls ? [walls[on as Side]] : []),
+      pictures,
+      decor,
+    );
     const last = m.inside.at(-1)?.z ?? m.top;
     cuts.push(s.loft(m.outer, BIN_RADIUS, clipRings(m.inside, Math.min(top, last - OVER), last)));
     if (d.interior === "holes") holes.push(...itemHoles(s, d, m, top, decor.notes));
@@ -861,6 +988,13 @@ export function buildBin(
   bin = s.cut(bin, holes);
   if (d.interior === "compartments" && d.elements.length > 0 && bin.decompose().length > 1)
     decor.notes.push("An element hangs in the air. Put it at a wall or make it longer.");
+  const held = { click: clickLid, magnetic: magnetLid, hinged: hingedLid }[d.lid as string];
+  if (held) {
+    const { bin: changed, lid, note } = held(s, d, m, bin);
+    bin = changed;
+    extra.push(lid);
+    if (note !== undefined) decor.notes.push(note);
+  }
   const regions = [...decor.regions, ...inside, ...shellRegions(d, m, handle)];
   const parts: Part[] = [
     { name: "bin", solid: bin, regions },

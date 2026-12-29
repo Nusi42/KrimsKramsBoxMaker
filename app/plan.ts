@@ -2,7 +2,16 @@
 import { PITCH, PLATE_RADIUS } from "../engine/spec.ts";
 import { arrowWay, follow, h, placeIn, svg } from "./dom.ts";
 import { reachOf } from "../engine/base.ts";
-import { isFree, misplaced, planGrid, type Plan, type Room } from "./plan-model.ts";
+import {
+  closedIn,
+  isFree,
+  layerOf,
+  misplaced,
+  planGrid,
+  standings,
+  type Plan,
+  type Room,
+} from "./plan-model.ts";
 
 export interface PlanActions {
   /** What a new bin of this many units would take up. */
@@ -39,9 +48,10 @@ export class PlanView {
     else this.act.choose(index);
   }
 
-  show(plan: Plan, chosen: number | undefined): void {
+  /** Draws one layer of the drawer; of the one below only its outlines. */
+  show(plan: Plan, chosen: number | undefined, layer: number): void {
     const { cols, rows } = planGrid(plan);
-    const wrong = misplaced(plan);
+    const wrong = new Set([...misplaced(plan), ...standings(plan).loose]);
     const width = Math.max(plan.width, cols * PITCH);
     const depth = Math.max(plan.depth, rows * PITCH);
     const left = (cols * PITCH - width) / 2;
@@ -70,6 +80,31 @@ export class PlanView {
         );
       }
     }
+    for (const { x, y } of closedIn(plan))
+      root.append(
+        svg("rect", {
+          class: "closed",
+          x: x.from * PITCH,
+          y: (rows - y.to) * PITCH,
+          width: (x.to - x.from) * PITCH,
+          height: (y.to - y.from) * PITCH,
+        }),
+      );
+    for (const item of plan.items) {
+      if (layerOf(item) !== layer - 1) continue;
+      const { x, y } = reachOf(item.design);
+      const d = y.to - y.from;
+      root.append(
+        svg("rect", {
+          class: "under",
+          x: (item.x + x.from) * PITCH + 1,
+          y: top(item.y + y.from, d) + 1,
+          width: (x.to - x.from) * PITCH - 2,
+          height: d * PITCH - 2,
+          rx: PLATE_RADIUS,
+        }),
+      );
+    }
     const step = plan.half ? 0.5 : 1;
     const place = (e: PointerEvent) => {
       const p = placeIn(root, e);
@@ -94,7 +129,9 @@ export class PlanView {
       let last = area(start);
       let pulled = false;
       const paint = () => {
-        const free = isFree(plan, last.x, last.y, this.act.room(last.w, last.d));
+        const free = isFree(plan, last.x, last.y, this.act.room(last.w, last.d), {
+          layer,
+        });
         ghost.classList.toggle("wrong", !free);
         for (const [k, v] of Object.entries({
           x: last.x * PITCH,
@@ -115,13 +152,16 @@ export class PlanView {
         ghost.remove();
         // A mere click lets go of the chosen bin first.
         if (letGo && !pulled && chosen !== undefined) this.act.choose(undefined);
-        else if (letGo && isFree(plan, last.x, last.y, this.act.room(last.w, last.d)))
+        else if (letGo && isFree(plan, last.x, last.y, this.act.room(last.w, last.d), { layer }))
           this.act.add(last.x, last.y, last.w, last.d);
         else if (letGo) this.act.refuse();
       });
     });
 
+    const shapes: SVGElement[] = [];
     plan.items.forEach((item, i) => {
+      if (layerOf(item) !== layer) return;
+      const others = { but: i, layer };
       const room = reachOf(item.design);
       const [w, d] = [room.x.to - room.x.from, room.y.to - room.y.from];
       const lies = (x: number, y: number) =>
@@ -161,7 +201,7 @@ export class PlanView {
         let to = { x: item.x, y: item.y };
         const paint = () => {
           g.setAttribute("transform", lies(to.x, to.y));
-          g.classList.toggle("wrong", !isFree(plan, to.x, to.y, room, i));
+          g.classList.toggle("wrong", !isFree(plan, to.x, to.y, room, others));
         };
         const move = (m: PointerEvent) => {
           const now = place(m);
@@ -178,7 +218,7 @@ export class PlanView {
             to = { x: item.x, y: item.y };
             paint();
           } else if (to.x === item.x && to.y === item.y) this.click(i);
-          else if (isFree(plan, to.x, to.y, room, i)) this.act.move(i, to.x, to.y);
+          else if (isFree(plan, to.x, to.y, room, others)) this.act.move(i, to.x, to.y);
           else {
             this.act.choose(i);
             this.act.refuse();
@@ -189,7 +229,7 @@ export class PlanView {
         const way = arrowWay(e.key, step);
         if (way) {
           const [x, y] = [item.x + way[0], item.y + way[1]];
-          if (isFree(plan, x, y, room, i)) this.act.move(i, x, y);
+          if (isFree(plan, x, y, room, others)) this.act.move(i, x, y);
           else this.act.refuse();
         } else if (e.key === "Delete" || e.key === "Backspace") this.act.remove(i);
         else if (e.key === "Enter") this.act.open(i);
@@ -198,10 +238,11 @@ export class PlanView {
         e.preventDefault();
       });
       root.append(g);
+      shapes[i] = g;
     });
     const held = this.box.contains(document.activeElement);
     this.box.replaceChildren(root);
-    if (held && chosen !== undefined) root.querySelectorAll<SVGElement>(".item")[chosen]?.focus();
+    if (held && chosen !== undefined) shapes[chosen]?.focus();
     if (plan.items.length === 0) {
       this.box.append(h("p", { class: "hint" }, "Pull over the grid to put a bin there."));
     }

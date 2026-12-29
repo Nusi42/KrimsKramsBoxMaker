@@ -2,15 +2,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  closedIn,
   drawerParts,
   emptyPlan,
+  fillings,
   freePlace,
+  grown,
   isFree,
   misplaced,
   planChanges,
   planGrid,
   plateOf,
   printList,
+  lostInPlan,
+  standings,
   toPlan,
   type PlanItem,
 } from "../app/plan-model.ts";
@@ -75,7 +80,7 @@ test("bins get only free places", () => {
   const p = { ...plan, items: [bin(0, 0, 2, 2), bin(2, 1, 2, 1)] };
   assert.ok(isFree(p, 2, 0, roomFor(2, 1)));
   assert.ok(!isFree(p, 1, 0, roomFor(2, 1)));
-  assert.ok(isFree(p, 1, 0, roomFor(1, 1), 0));
+  assert.ok(isFree(p, 1, 0, roomFor(1, 1), { but: 0 }));
   assert.ok(!isFree(p, 3, 0, roomFor(2, 1)));
   assert.deepEqual(freePlace(p, roomFor(2, 1)), { x: 2, y: 0 });
   assert.equal(freePlace(p, roomFor(2, 2)), undefined);
@@ -175,4 +180,113 @@ test("a bin of a free size fills the drawer's border, but not its neighbour", ()
   const beside = { ...p, items: [bin(1, 0, 1, 1)] };
   assert.ok(!isFree(beside, 0, 0, custom("left", 61)));
   assert.ok(isFree(beside, 0, 0, custom("right", 61)));
+});
+
+test("bins stand on bins, as high as those below them", () => {
+  const up = (item: PlanItem, layer: number): PlanItem => ({ ...item, layer });
+  const p = {
+    ...plan,
+    items: [
+      bin(0, 0, 1, 2),
+      bin(1, 0, 1, 2),
+      up(bin(0, 0, 2, 2, { heightUnits: 3 }), 1),
+      up(bin(0, 0, 1, 1, { heightUnits: 2 }), 2),
+    ],
+  };
+  const { z, loose, high } = standings(p);
+  assert.deepEqual(z, [0, 0, 42, 63]);
+  assert.equal(loose.size, 0);
+  assert.ok(Math.abs(high - (63 + 14 + 3.8)) < 1e-6);
+  assert.equal(misplaced(p).size, 0, "one above the other is no overlap");
+  assert.equal(drawerParts(p)[3]?.z, 42);
+  assert.equal(drawerParts(p)[1]?.z, undefined);
+  // A new one is only in the way of those in its own layer.
+  assert.ok(!isFree(p, 0, 0, roomFor(1, 1)));
+  assert.ok(isFree(p, 0, 0, roomFor(1, 1), { layer: 3 }));
+});
+
+test("a bin over a gap, over a step or on a plain edge does not stand firmly", () => {
+  const above = (...below: PlanItem[]) =>
+    standings({ ...plan, items: [...below, { ...bin(0, 0, 2, 1), layer: 1 }] }).loose.size;
+  assert.equal(above(bin(0, 0, 1, 1), bin(1, 0, 1, 1)), 0);
+  assert.equal(above(bin(0, 0, 1, 1)), 1);
+  assert.equal(above(bin(0, 0, 1, 1), bin(1, 0, 1, 1, { heightUnits: 3 })), 1);
+  assert.equal(above(bin(0, 0, 2, 1, { lip: "none" })), 1);
+  assert.equal(above(bin(0, 0, 2, 1, { lid: "flat" })), 1);
+  assert.equal(above(bin(0, 0, 2, 1, { lid: "stackable" })), 0);
+});
+
+test("layers, the drawer's height and what is printed are kept, and only when there are any", () => {
+  const p = toPlan({
+    ...plan,
+    height: 90,
+    platePrinted: true,
+    items: [{ ...bin(0, 0, 1, 1), layer: 2, printed: true }, bin(1, 0, 1, 1)],
+  });
+  const written = JSON.parse(JSON.stringify(planChanges(p))) as { items: object[] };
+  assert.deepEqual(toPlan(written), p);
+  assert.deepEqual(lostInPlan(written), []);
+  assert.deepEqual(Object.keys(written.items[1] ?? {}), ["x", "y", "design"]);
+  assert.deepEqual(
+    lostInPlan({ ...planChanges(plan), items: [{ x: 0, y: 0, design: {}, layer: 99 }] }),
+    ["Place"],
+  );
+});
+
+test("a bin at the edge grows up to the drawer's sides, and stays clear of a rounded joint", () => {
+  // Four by two units, 11 mm of border left and right, 8 at the front and back.
+  const p = { ...emptyPlan, width: 190, depth: 100, items: [bin(0, 0, 1, 1), bin(1, 1, 2, 1)] };
+  const corner = grown(p, 0);
+  assert.ok(corner);
+  assert.equal(corner.design.alignment, "back-right");
+  assert.deepEqual([corner.design.outsideWidth, corner.design.outsideDepth], [52, 49]);
+  const back = grown(p, 1);
+  assert.equal(back?.design.alignment, "front");
+  assert.deepEqual([back?.design.outsideWidth, back?.design.outsideDepth], [83.5, 49]);
+  const both = { ...p, items: [corner, back].flatMap((i) => (i ? [i] : [])) };
+  assert.equal(misplaced(both).size, 0);
+  assert.equal(grown(both, 0), undefined, "once is enough");
+  assert.equal(grown({ ...p, items: [bin(1, 0, 1, 1)], depth: 85 }, 0), undefined);
+  // All of the width: it grows on both sides alike.
+  const wide = grown({ ...p, items: [bin(0, 0, 4, 1)] }, 0);
+  assert.equal(wide?.design.outsideWidth, 4 * 42 - 0.5 + 2 * 10.5);
+  assert.equal(wide.design.alignment, "back");
+  // A joint of 15 mm reaches further in where the bin's wall begins.
+  const cove = grown({ ...p, width: 200, cove: 15, items: [bin(0, 0, 1, 1)] }, 0);
+  const reach = 15 - Math.sqrt(15 ** 2 - (15 - 4.75) ** 2);
+  assert.ok(cove && Math.abs(cove.design.outsideWidth - (41.5 + 16 - reach)) < 0.01);
+});
+
+test("free cells are filled with bins no larger than wanted", () => {
+  const p = { ...plan, items: [bin(0, 0, 1, 1), bin(3, 1, 1, 1)] };
+  const all = fillings(p, { width: 2, depth: 2 });
+  assert.equal(
+    all.reduce((sum, f) => sum + f.width * f.depth, 0),
+    6,
+  );
+  assert.ok(all.every((f) => f.width <= 2 && f.depth <= 2));
+  const items = [...p.items, ...all.map((f) => bin(f.x, f.y, f.width, f.depth))];
+  assert.equal(misplaced({ ...p, items }).size, 0);
+  assert.deepEqual(fillings({ ...p, items }, { width: 1, depth: 1 }), []);
+  assert.equal(fillings({ ...plan, half: true, width: 189 }, { width: 1, depth: 1 }).length, 10);
+});
+
+test("no bin goes where the drawer has lost a corner", () => {
+  const p = { ...plan, cornerShape: "slanted" as const, cornerWidth: 40, cornerDepth: 40 };
+  assert.equal(closedIn(p).length, 4);
+  assert.ok(!isFree(p, 0, 0, roomFor(1, 1)));
+  assert.ok(isFree(p, 1, 0, roomFor(2, 2)));
+  assert.equal(misplaced({ ...p, items: [bin(0, 0, 2, 1)] }).size, 1);
+});
+
+test("the list knows what is printed", () => {
+  const items: PlanItem[] = [
+    { ...bin(0, 0, 1, 1), printed: true },
+    bin(1, 0, 1, 1),
+    { ...bin(2, 0, 2, 1), printed: true },
+  ];
+  assert.deepEqual(
+    printList({ ...plan, platePrinted: true, items }).map((p) => p.printed),
+    [true, false, true],
+  );
 });

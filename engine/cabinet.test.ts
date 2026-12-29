@@ -127,6 +127,6 @@ test("put together, every part is where it belongs and nothing is in the way", a
   const shown = await build(wasm, spare, { assembled: true });
   const laid = await build(wasm, spare);
   assert.equal(shown.count, laid.count);
-  assert.ok(Math.abs(shown.volume - laid.volume) < 1e-3);
+  assert.ok(Math.abs(shown.printed - laid.printed) < 1e-3);
   assert.equal(shown.parts.length, laid.parts.length - 2);
 });

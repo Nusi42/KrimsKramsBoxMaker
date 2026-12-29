@@ -9,13 +9,23 @@ import { t } from "./lang.ts";
 import type { Control, Values } from "./inputs.ts";
 
 type AnyKey = FieldKey | MarkKey | ElementKey;
-type Place = "top" | "left" | "right" | "bottom" | "middle";
+type Place =
+  | "top"
+  | "left"
+  | "right"
+  | "bottom"
+  | "middle"
+  | "top-left"
+  | "top-right"
+  | "bottom-left"
+  | "bottom-right";
 
 /** Explanations that stay in sight: without them nobody would know what to do. */
 const SHOWN = new Set<AnyKey>([
   "openWalls",
   "wallsTurned",
   "plateCells",
+  "splitAt",
   "floorsOut",
   "labelText",
   "text",
@@ -35,6 +45,10 @@ const SIDES: Partial<Record<AnyKey, [row: string, at: Place]>> = {
   cutLeft: ["Finger cutouts", "left"],
   cutRight: ["Finger cutouts", "right"],
   cutDividers: ["Finger cutouts", "middle"],
+  gripFront: ["Handle holes", "bottom"],
+  gripBack: ["Handle holes", "top"],
+  gripLeft: ["Handle holes", "left"],
+  gripRight: ["Handle holes", "right"],
   edgeFront: ["Extra width", "bottom"],
   edgeBack: ["Extra width", "top"],
   edgeLeft: ["Extra width", "left"],
@@ -43,6 +57,10 @@ const SIDES: Partial<Record<AnyKey, [row: string, at: Place]>> = {
   coveBack: ["Sides with the joint", "top"],
   coveLeft: ["Sides with the joint", "left"],
   coveRight: ["Sides with the joint", "right"],
+  cornerBackLeft: ["At these corners", "top-left"],
+  cornerBackRight: ["At these corners", "top-right"],
+  cornerFrontLeft: ["At these corners", "bottom-left"],
+  cornerFrontRight: ["At these corners", "bottom-right"],
   cropLeft: ["Cut off (%)", "left"],
   cropRight: ["Cut off (%)", "right"],
   cropTop: ["Cut off (%)", "top"],
@@ -62,7 +80,7 @@ export interface Row<K> {
 }
 
 /** A button that opens an explanation below its row. */
-function explained(name: string, text: string, id: string) {
+export function explained(name: string, text: string, id: string) {
   const more = h("p", { class: "help", id, hidden: true }, text);
   const button = h(
     "button",

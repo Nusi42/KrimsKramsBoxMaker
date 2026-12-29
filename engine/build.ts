@@ -1,10 +1,19 @@
 // From a design to meshes: what the page's worker and the tests call.
 import { feetOf, hasHoles, holePlaces, holeTop, MIN_FOOT } from "./base.ts";
-import { buildBaseplate, cornerOf, MIN_RIM, plateLayout } from "./baseplate.ts";
+import {
+  buildBaseplate,
+  cornerOf,
+  MIN_RIM,
+  MIN_STRIP,
+  plateLayout,
+  plateSplits,
+} from "./baseplate.ts";
 import { binSize, buildBin, deepestIn } from "./bin.ts";
 import { buildCabinet, cabinetSize } from "./cabinet.ts";
 import type { Extras, PlacedMark, Pictures } from "./decor.ts";
-import { applies, onRim, type Design } from "./fields.ts";
+import { applies, isStacked, onRim, type Design } from "./fields.ts";
+import { printedVolume } from "./estimate.ts";
+import { buildFitTest, type FitKey } from "./fittest.ts";
 import { loadKernel } from "./kernel.ts";
 import { layOut, type Part } from "./parts.ts";
 import type { Region } from "./regions.ts";
@@ -32,9 +41,9 @@ export interface PartMesh extends Triangles {
 
 export interface Built {
   parts: PartMesh[];
-  /** Of everything there is to print, spare parts too; the volume in mm³. */
+  /** Of everything there is to print, spare parts too: how many, and what is laid down for it in mm³. */
   count: number;
-  volume: number;
+  printed: number;
   /** What the design asks for and does not get, in plain words. */
   notes: string[];
   /** Where the texts and pictures lie. */
@@ -102,7 +111,10 @@ export async function build(
     return {
       parts: shown,
       count: parts.length,
-      volume: parts.reduce((sum, p) => sum + p.solid.volume(), 0),
+      printed: parts.reduce(
+        (sum, p) => sum + printedVolume(p.solid.volume(), p.solid.surfaceArea()),
+        0,
+      ),
     };
   };
   if (d.kind === "bin" || d.kind === "cabinet") {
@@ -117,6 +129,10 @@ export async function build(
   if (parts.length === 0) throw new Error("Nothing is left to print: every cell is left out.");
   return { ...made(parts), notes: notes(d), marks: [] };
 }
+
+/** A small print to find the best value of a setting. */
+export const buildTest = async (wasm: Uint8Array, d: Design, key: FitKey): Promise<PartMesh[]> =>
+  meshes(layOut(buildFitTest(new Shapes(await loadKernel(wasm)), d, key)), d);
 
 /** Corners the kernel keeps apart although they are one point, made one again. */
 function joined(triangles: Uint32Array, from: Uint32Array, to: Uint32Array): Uint32Array {
@@ -197,8 +213,19 @@ function notes(d: Design): string[] {
         outline.y1 - outline.y0 > d.drawerDepth + 0.01)
     )
       out.push("The drawer is too small: not one unit fits beside its edge.");
-    if (d.edgeHeight > 0 && narrowest < MIN_RIM)
+    if (applies("edgeHeight", d) && d.edgeHeight > 0 && narrowest < MIN_RIM)
       out.push(`The rim is missing where the outside edge is narrower than ${MIN_RIM} mm.`);
+  }
+  if (d.kind === "baseplate" && d.split) {
+    const { strips, large } = plateSplits(d, plateLayout(d));
+    if (large)
+      out.push("A piece is larger than the print bed. Add a split line or choose another bed.");
+    if (d.borderStrips && !Object.values(strips).includes(true))
+      out.push(
+        `No border is wide enough for a strip: that takes ${MIN_STRIP} mm, and more above a rounded joint.`,
+      );
+    if (isStacked(d) && d.joints && d.joining === "click")
+      out.push("Stacked plates are joined by keys: tabs would hang in the air.");
   }
   if (d.kind === "walls") {
     const { cols, rows, units } = wallPlan(d);
@@ -229,7 +256,7 @@ function notes(d: Design): string[] {
   if (d.base !== "flat" && feetOf(d).some((f) => Math.min(f.x1 - f.x0, f.y1 - f.y0) < MIN_FOOT)) {
     out.push("Some feet are too small to print well.");
   }
-  if (d.lip === "none" && (d.lid === "flat" || d.lid === "stackable")) {
+  if (d.lip === "none" && d.lid !== "none" && d.lid !== "sliding" && d.lid !== "click") {
     out.push("This lid sits in the stacking lip; without the lip it only lies on top.");
   }
   if (d.wall < 0.8) out.push("Walls thinner than 0.8 mm need a printer set up for them.");

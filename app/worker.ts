@@ -1,8 +1,10 @@
 // Builds and writes files off the page's thread, so the page never stops.
 import wasmUrl from "manifold-3d/manifold.wasm?url";
-import { build, type Built, type PartMesh } from "../engine/build.ts";
+import { build, buildTest, type Built, type PartMesh } from "../engine/build.ts";
 import type { Design } from "../engine/design.ts";
 import { sharpEdges } from "../engine/edges.ts";
+import { estimate, type Estimate } from "../engine/estimate.ts";
+import type { FitKey } from "../engine/fittest.ts";
 import { writeAll, writeFile, type Format } from "../engine/files.ts";
 import type { Pixels } from "../engine/picture.ts";
 import { grouped } from "../engine/parts.ts";
@@ -10,6 +12,7 @@ import type { Triangles } from "../engine/stl.ts";
 import type { ZipEntry } from "../engine/zip.ts";
 import { messageOf } from "./message.ts";
 
+export type { Estimate };
 export interface Preview extends Built {
   /** For every part, the lines drawn over it. */
   edges: Float32Array[];
@@ -29,6 +32,8 @@ export interface DrawerPart {
   design: Design;
   x: number;
   y: number;
+  /** Its bottom; missing for the drawer's floor. */
+  z?: number;
   /** One of the page's own colours. */
   colour?: string;
 }
@@ -36,8 +41,10 @@ export interface DrawerPart {
 export type Request =
   | { id: number; do: "drawer"; all: DrawerPart[]; cutter?: Triangles; model: number }
   | { id: number; do: "show"; design: Design; assembled: boolean; cutter?: Triangles }
-  | { id: number; do: "save"; jobs: Job[]; format: Format; name: string };
-export type Answer = { id: number } & ({ ok: Preview | ZipEntry } | { error: string });
+  | { id: number; do: "save"; jobs: Job[]; format: Format; name: string }
+  | { id: number; do: "weigh"; jobs: Job[]; copies: number[] }
+  | { id: number; do: "fit"; design: Design; key: FitKey; format: Format };
+export type Answer = { id: number } & ({ ok: Preview | ZipEntry | Estimate } | { error: string });
 
 const wasm = fetch(wasmUrl)
   .then((r) => r.arrayBuffer())
@@ -88,9 +95,9 @@ let known = new Map<string, Preview>();
 /** Everything of a drawer where it stands. Lids and loose dividers would only hide the inside. */
 async function drawer(all: DrawerPart[], model: number, cutter?: Triangles): Promise<Preview> {
   const owners: number[] = [];
-  const out: Preview = { parts: [], edges: [], owners, notes: [], marks: [], count: 0, volume: 0 };
+  const out: Preview = { parts: [], edges: [], owners, notes: [], marks: [], count: 0, printed: 0 };
   const used: typeof known = new Map();
-  for (const [owner, { design, x, y, colour }] of all.entries()) {
+  for (const [owner, { design, x, y, z = 0, colour }] of all.entries()) {
     const key = `${model} ${JSON.stringify(design)}`;
     let one = used.get(key) ?? known.get(key);
     if (!one) {
@@ -108,10 +115,14 @@ async function drawer(all: DrawerPart[], model: number, cutter?: Triangles): Pro
     const by = [
       x - (first.min[0] + first.max[0]) / 2,
       y - (first.min[1] + first.max[1]) / 2,
-      0,
+      z,
     ] as const;
     const move = (from: Float32Array) => from.map((n, i) => n + (by[i % 3] ?? 0));
-    const corner = ([a, b, c]: PartMesh["min"]): PartMesh["min"] => [a + by[0], b + by[1], c];
+    const corner = ([a, b, c]: PartMesh["min"]): PartMesh["min"] => [
+      a + by[0],
+      b + by[1],
+      c + by[2],
+    ];
     body.forEach((p, i) => {
       out.parts.push({
         ...p,
@@ -141,6 +152,14 @@ async function save(jobs: Job[], format: Format, name: string): Promise<ZipEntry
     : writeAll(made, format, name);
 }
 
+/** What all of it takes together, each design as often as it is needed. */
+async function weigh(jobs: Job[], copies: number[]): Promise<Estimate> {
+  let printed = 0;
+  for (const [i, job] of jobs.entries())
+    printed += (await make(job.design, job.cutter)).printed * (copies[i] ?? 1);
+  return estimate(printed, jobs.length);
+}
+
 async function answer(r: Request): Promise<Answer> {
   try {
     const ok =
@@ -148,7 +167,11 @@ async function answer(r: Request): Promise<Answer> {
         ? await show(r.design, r.assembled, r.cutter)
         : r.do === "drawer"
           ? await drawer(r.all, r.model, r.cutter)
-          : await save(r.jobs, r.format, r.name);
+          : r.do === "weigh"
+            ? await weigh(r.jobs, r.copies)
+            : r.do === "fit"
+              ? await writeFile(await buildTest(await wasm, r.design, r.key), r.format, "fit-test")
+              : await save(r.jobs, r.format, r.name);
     return { id: r.id, ok };
   } catch (e) {
     return { id: r.id, error: messageOf(e) };

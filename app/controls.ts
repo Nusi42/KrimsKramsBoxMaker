@@ -4,7 +4,14 @@ import { fieldOf, type Field, type FieldKey, type Kind } from "../engine/fields.
 import type { PlacedMark } from "../engine/decor.ts";
 import type { LengthUnit } from "../engine/units.ts";
 import { h, redraw } from "./dom.ts";
-import { cellEditor, floorsEditor, joinedEditor, pieceList, wallEditor } from "./editors.ts";
+import {
+  cellEditor,
+  floorsEditor,
+  joinedEditor,
+  pieceList,
+  splitsEditor,
+  wallEditor,
+} from "./editors.ts";
 import { ElementsEditor } from "./elements.ts";
 import { Inputs, type Control } from "./inputs.ts";
 import { t } from "./lang.ts";
@@ -104,6 +111,13 @@ export class Controls {
     if (focus && row && item === undefined) control?.focus({ preventScroll: true });
   }
 
+  /** Asks for a picture whose shape is cut into the block, and opens its settings. */
+  async cutPicture(): Promise<void> {
+    const before = this.kind;
+    await this.marks.addPicture();
+    if (this.kind === before) this.reveal({ key: "marks" }, false);
+  }
+
   /** Where the texts and pictures of the built design lie. */
   placed(marks: readonly PlacedMark[]): void {
     this.marks.placed(marks);
@@ -192,6 +206,7 @@ export class Controls {
           cells: cellEditor,
           joined: joinedEditor,
           floors: floorsEditor,
+          splits: splitsEditor,
         }[field.editor];
         const drawing = edit(design, (names) => {
           this.set({ [key]: names }, key);

@@ -1,9 +1,10 @@
 // The page's side of the worker.
 import type { Design } from "../engine/design.ts";
+import type { FitKey } from "../engine/fittest.ts";
 import type { Format } from "../engine/files.ts";
 import type { Triangles } from "../engine/stl.ts";
 import type { ZipEntry } from "../engine/zip.ts";
-import type { Answer, Job, Request, Preview, DrawerPart } from "./worker.ts";
+import type { Answer, Estimate, Job, Request, Preview, DrawerPart } from "./worker.ts";
 import MakerWorker from "./worker.ts?worker&inline";
 
 type Without<T> = T extends unknown ? Omit<T, "id"> : never;
@@ -11,7 +12,7 @@ type Without<T> = T extends unknown ? Omit<T, "id"> : never;
 const worker = new MakerWorker();
 const waiting = new Map<
   number,
-  { done: (v: Preview | ZipEntry) => void; failed: (e: Error) => void }
+  { done: (v: Preview | ZipEntry | Estimate) => void; failed: (e: Error) => void }
 >();
 let last = 0;
 
@@ -23,7 +24,7 @@ worker.addEventListener("message", (e: MessageEvent<Answer>) => {
   else w?.done(a.ok);
 });
 
-function ask(request: Without<Request>): Promise<Preview | ZipEntry> {
+function ask(request: Without<Request>): Promise<Preview | ZipEntry | Estimate> {
   const id = ++last;
   return new Promise((done, failed) => {
     waiting.set(id, { done, failed });
@@ -44,3 +45,11 @@ export const showDrawer = (
 
 export const save = (jobs: Job[], format: Format, name: string): Promise<ZipEntry> =>
   ask({ do: "save", jobs, format, name }) as Promise<ZipEntry>;
+
+/** The filament and time for all of it, each design as often as `copies` says. */
+export const weigh = (jobs: Job[], copies: number[]): Promise<Estimate> =>
+  ask({ do: "weigh", jobs, copies }) as Promise<Estimate>;
+
+/** A small print to find the best value of a setting. */
+export const saveTest = (design: Design, key: FitKey, format: Format): Promise<ZipEntry> =>
+  ask({ do: "fit", design, key, format }) as Promise<ZipEntry>;

@@ -1,7 +1,8 @@
 // Baseplates: a slab with a socket in every cell, cut into pieces that fit
 // the printer.
 import { holesAlong, subdivide, unitBox, unitsAlong, type Unit } from "./base.ts";
-import type { Design } from "./fields.ts";
+import { cornerCuts, hitsCorner } from "./corners.ts";
+import { isStacked, type Design } from "./fields.ts";
 import type { Part } from "./parts.ts";
 import { standingOn } from "./regions.ts";
 import {
@@ -17,6 +18,7 @@ import {
   type Vec2,
 } from "./shapes.ts";
 import { LAYER, PLATE_RADIUS, SOCKET, SOCKET_HEIGHT } from "./spec.ts";
+import { towers } from "./towers.ts";
 
 /** Left above a magnet, so it cannot be pulled through. */
 const MAGNET_FLOOR = 0.8;
@@ -29,6 +31,8 @@ const UNDER_BAR = 1.2;
 export const MIN_RIM = 0.8;
 /** What a round corner leaves of the edge, unless that is narrower anyway. */
 const MIN_CORNER = 1.2;
+/** A border as wide as this has room for the keys, so it can be a strip of its own. */
+export const MIN_STRIP = 8;
 /** The bow-tie keys. */
 const KEY = { half: 6, neck: 1.6, end: 3, height: 2.2, roof: 0.2 };
 /** The short key for a seam that crosses no other bar. */
@@ -81,7 +85,7 @@ export interface PlateLayout {
   narrowest: number;
 }
 
-const perSide = (of: (side: Side) => number): Record<Side, number> => ({
+const perSide = <T>(of: (side: Side) => T): Record<Side, T> => ({
   front: of("front"),
   back: of("back"),
   left: of("left"),
@@ -193,6 +197,91 @@ export function chunks(
   return units.map((_, i) => [i, i + 1]);
 }
 
+/** Where a plate is cut: the units its pieces go from and to, and the borders that are strips. */
+export interface Splits {
+  cols: [number, number][];
+  rows: [number, number][];
+  strips: Record<Side, boolean>;
+  /** Not every piece fits on the bed. */
+  large: boolean;
+}
+
+export function plateSplits(d: Design, { xs, ys, outline }: PlateLayout): Splits {
+  const none = perSide<boolean>(() => false);
+  if (!d.split)
+    return { cols: [[0, xs.length]], rows: [[0, ys.length]], strips: none, large: false };
+  const tab = clicksIn(d) ? TAB.reach : 0;
+  const end = (units: readonly Unit[]) => (units.at(-1)?.from ?? 0) + (units.at(-1)?.size ?? 0);
+  const border = {
+    left: (xs[0]?.from ?? 0) - outline.x0,
+    right: outline.x1 - end(xs),
+    front: (ys[0]?.from ?? 0) - outline.y0,
+    back: outline.y1 - end(ys),
+  };
+  // Above a rounded joint a strip has nothing below that could hold a key.
+  const strips = perSide(
+    (side) =>
+      d.borderStrips &&
+      border[side] >= MIN_STRIP + (d[`cove${CAPITAL[side]}`] ? d.coveRadius : 0) - 1e-6,
+  );
+  let large = false;
+  const along = (
+    units: readonly Unit[],
+    axis: "x" | "y",
+    from: number,
+    to: number,
+    bed: number,
+  ): [number, number][] => {
+    const own = [
+      ...new Set(
+        d.splitAt
+          .filter((name) => name.startsWith(axis))
+          .map((name) => Number(name.slice(1)))
+          .filter((i) => Number.isInteger(i) && i > 0 && i < units.length),
+      ),
+    ].sort((a, b) => a - b);
+    const groups =
+      own.length === 0
+        ? chunks(units, from, to, bed, tab)
+        : [...own, units.length].map((c, i): [number, number] => [own[i - 1] ?? 0, c]);
+    const edge = (i: number) => (i === 0 ? from : i === units.length ? to : (units[i]?.from ?? to));
+    large ||= groups.some(
+      ([a, b]) => edge(b) - edge(a) + (b < units.length ? tab : 0) > bed + 1e-6,
+    );
+    return groups;
+  };
+  const cols = along(
+    xs,
+    "x",
+    strips.left ? (xs[0]?.from ?? 0) : outline.x0,
+    strips.right ? end(xs) : outline.x1,
+    d.bedWidth,
+  );
+  const rows = along(
+    ys,
+    "y",
+    strips.front ? (ys[0]?.from ?? 0) : outline.y0,
+    strips.back ? end(ys) : outline.y1,
+    d.bedDepth,
+  );
+  return { cols, rows, strips, large };
+}
+
+/** The pieces click into each other. In a tower the tabs would hang in the air. */
+const clicksIn = (d: Design) => d.split && d.joints && d.joining === "click" && !isStacked(d);
+
+/** The cells, as `column.row`, that a cut corner of the drawer leaves no room for. */
+export function closedCells(d: Design, { xs, ys, outline }: PlateLayout): Set<string> {
+  const cuts = cornerCuts(d, outline);
+  return new Set(
+    cuts.length === 0
+      ? []
+      : xs.flatMap((x, c) =>
+          ys.flatMap((y, r) => (hitsCorner(cuts, unitBox(x, y)) ? [`${c}.${r}`] : [])),
+        ),
+  );
+}
+
 /** A bow tie across a seam at x = 0, along x. */
 function bowTie(k: { half: number; neck: number; end: number }, grow: number): Vec2[] {
   const h = k.half + grow;
@@ -286,6 +375,8 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
   const { xs, ys, outline } = layout;
   const parts = Number(d.plateGrid);
   const missing = new Set(d.plateCells);
+  const closed = closedCells(d, layout);
+  const stacked = isStacked(d);
   const floor = plateFloor(d);
   const top = floor + SOCKET_HEIGHT;
 
@@ -321,12 +412,15 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
     by > 0
       ? flat.offset(-by, "Miter", 2).offset(by, "Round", 2, Math.max(48, Math.ceil(by) * 4))
       : flat;
-  const whole = rounded(s.rect(outline), corner);
+  const corners = cornerCuts(d, outline);
+  const inDrawer =
+    corners.length > 0 ? s.rect(outline).subtract(s.section(corners)) : s.rect(outline);
+  const whole = rounded(inDrawer, corner);
   // Beside a cell left out there is no edge, only the socket: no corner there is rounder than it.
   const shape =
     gone.length > 0
       ? rounded(
-          s.rect(outline).subtract(s.k.CrossSection.union(gone)),
+          inDrawer.subtract(s.k.CrossSection.union(gone)),
           Math.min(corner, PLATE_RADIUS),
         ).intersect(whole)
       : whole;
@@ -334,7 +428,9 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
 
   const cuts: Manifold[] = [];
   const present = xs.flatMap((x, c) =>
-    ys.flatMap((y, r) => (missing.has(`${c}.${r}`) ? [] : [{ x, y, c, r }])),
+    ys.flatMap((y, r) =>
+      missing.has(`${c}.${r}`) || closed.has(`${c}.${r}`) ? [] : [{ x, y, c, r }],
+    ),
   );
   for (const { x, y } of present) {
     cuts.push(...sockets(s, subdivide([x], d.pitch, parts), subdivide([y], d.pitch, parts), floor));
@@ -342,13 +438,13 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
 
   // The corners of every cell: magnets, and what is left of a skeleton's floor.
   const near = (u: Unit) => holesAlong(u, d.pitch);
-  const corners = present.flatMap(({ x, y }) =>
+  const holes = present.flatMap(({ x, y }) =>
     near(x).flatMap((cx) => near(y).map((cy): Vec2 => [cx, cy])),
   );
   if (d.plateStyle !== "frame") {
     if (d.plateMagnets) {
       const hole = s.cylinder(0, 0, floor - d.magnetDepth, floor + OVER, d.magnetDiameter / 2);
-      cuts.push(...corners.map(([x, y]) => hole.translate([x, y, 0])));
+      cuts.push(...holes.map(([x, y]) => hole.translate([x, y, 0])));
     }
     if (d.plateStyle === "skeleton") {
       const pad = Math.max(d.magnetDiameter / 2 + 2, d.mountDiameter + 1.5);
@@ -395,7 +491,7 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
 
   const slab = s.cut(shape.extrude(top), cuts);
   let rim: CrossSection | undefined;
-  if (d.edgeHeight > 0) {
+  if (d.edgeHeight > 0 && !stacked) {
     // As round at the corners as the bins inside it, so that it goes around round corners too.
     const cells = s.k.CrossSection.union(present.map(({ x, y }) => s.rect(unitBox(x, y))))
       .offset(-PLATE_RADIUS, "Miter", 2)
@@ -409,16 +505,23 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
   const square =
     rim && high > top ? slab.add(rim.extrude(high - top + 0.5).translate([0, 0, top - 0.5])) : slab;
   const raised = s.cut(square, coveOf(s, d, whole, high));
-  const click = d.split && d.joints && d.joining === "click";
-  const sticks = click ? TAB.reach : 0;
-  const cols = d.split
-    ? chunks(xs, outline.x0, outline.x1, d.bedWidth, sticks)
-    : [[0, xs.length] as [number, number]];
-  const rows = d.split
-    ? chunks(ys, outline.y0, outline.y1, d.bedDepth, sticks)
-    : [[0, ys.length] as [number, number]];
-  const seamsX = cols.slice(1).map(([c]) => xs[c]?.from ?? 0);
-  const seamsY = rows.slice(1).map(([r]) => ys[r]?.from ?? 0);
+  const click = clicksIn(d);
+  const { cols, rows, strips } = plateSplits(d, layout);
+  /** Where a unit begins, or the last one ends. */
+  const start = (units: readonly Unit[], i: number) =>
+    units[i]?.from ?? (units.at(-1)?.from ?? 0) + (units.at(-1)?.size ?? 0);
+  /** The seams along one axis, by the unit after them, strips included. */
+  const seams = (
+    groups: readonly [number, number][],
+    units: readonly Unit[],
+    before: boolean,
+    after: boolean,
+  ) =>
+    [
+      ...(before ? [0] : []),
+      ...groups.slice(1).map(([i]) => i),
+      ...(after ? [units.length] : []),
+    ].map((i): [number, number] => [i, start(units, i)]);
 
   // Pockets under the seams: where a seam crosses a bar there is room for a long key.
   const pockets: Manifold[] = [];
@@ -428,7 +531,15 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
   let short = 0;
   if (d.split && d.joints) {
     const here = (c: number, r: number) =>
-      c >= 0 && r >= 0 && c < xs.length && r < ys.length && !missing.has(`${c}.${r}`);
+      c >= 0 &&
+      r >= 0 &&
+      c < xs.length &&
+      r < ys.length &&
+      !missing.has(`${c}.${r}`) &&
+      !closed.has(`${c}.${r}`);
+    /** Both sides of a seam are there; beside the grid that is its border. */
+    const both = (i: number, count: number, cell: (i: number) => boolean) =>
+      (i === 0 || cell(i - 1)) && (i === count || cell(i));
     const pocket = (k: typeof SHORT_KEY) =>
       click
         ? clicking(s, k === SHORT_KEY, d.jointClearance).trimByPlane([1, 0, 0], 0)
@@ -468,52 +579,83 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
         });
       }
     };
-    place(
-      ys,
-      cols.slice(1).map(([c], i): [number, number] => [c, seamsX[i] ?? 0]),
-      false,
-      (c, r) => here(c - 1, r) && here(c, r),
+    place(ys, seams(cols, xs, strips.left, strips.right), false, (c, r) =>
+      both(c, xs.length, (i) => here(i, r)),
     );
-    place(
-      xs,
-      rows.slice(1).map(([r], i): [number, number] => [r, seamsY[i] ?? 0]),
-      true,
-      (r, c) => here(c, r - 1) && here(c, r),
+    place(xs, seams(rows, ys, strips.front, strips.back), true, (r, c) =>
+      both(r, ys.length, (i) => here(c, i)),
     );
   }
   const plate = s.cut(raised, pockets);
 
-  const pieces = rows.flatMap(([r0, r1], j) =>
-    cols.flatMap(([c0, c1], i): Part[] => {
-      const box: Box2 = {
-        x0: c0 === 0 ? outline.x0 - 1 : (xs[c0]?.from ?? 0),
-        x1: c1 === xs.length ? outline.x1 + 1 : (xs[c1]?.from ?? 0),
-        y0: r0 === 0 ? outline.y0 - 1 : (ys[r0]?.from ?? 0),
-        y1: r1 === ys.length ? outline.y1 + 1 : (ys[r1]?.from ?? 0),
-      };
-      const one = cols.length * rows.length === 1;
-      let solid = one ? plate : plate.intersect(s.box(box, -1, high + 1));
-      if (solid.isEmpty()) return [];
-      const mounts = mountHoles(
-        s,
-        d,
-        floor,
-        corners.filter(([x, y]) => x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1),
-      );
-      const own = tabs.filter(({ x, y }) => x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1);
-      solid = s.union([s.cut(solid, mounts), ...own.map((tab) => tab.solid)]);
-      return [
-        { name: one ? "baseplate" : `baseplate-${j + 1}-${i + 1}`, solid, regions: cells.flat() },
-      ];
-    }),
+  // A piece at the edge takes the border there with it, unless that is a strip.
+  const left = strips.left ? start(xs, 0) : outline.x0 - 1;
+  const right = strips.right ? start(xs, xs.length) : outline.x1 + 1;
+  const front = strips.front ? start(ys, 0) : outline.y0 - 1;
+  const back = strips.back ? start(ys, ys.length) : outline.y1 + 1;
+  const across = cols.map(([c0, c1]) => ({
+    x0: c0 === 0 ? left : start(xs, c0),
+    x1: c1 === xs.length ? right : start(xs, c1),
+  }));
+  const deep = rows.map(([r0, r1]) => ({
+    y0: r0 === 0 ? front : start(ys, r0),
+    y1: r1 === ys.length ? back : start(ys, r1),
+  }));
+  const boxes: { name: string; box: Box2 }[] = deep.flatMap((y, j) =>
+    across.map((x, i) => ({ name: `baseplate-${j + 1}-${i + 1}`, box: { ...x, ...y } })),
   );
+  /** The strips at the sides go around the corners, those at the front and back lie between them. */
+  const strip = (side: Side, i: number, box: Box2) =>
+    strips[side] ? [{ name: `border-${side}-${i + 1}`, box }] : [];
+  deep.forEach((y, j) => {
+    const own = {
+      y0: j === 0 ? outline.y0 - 1 : y.y0,
+      y1: j === deep.length - 1 ? outline.y1 + 1 : y.y1,
+    };
+    boxes.push(
+      ...strip("left", j, { x0: outline.x0 - 1, x1: left, ...own }),
+      ...strip("right", j, { x0: right, x1: outline.x1 + 1, ...own }),
+    );
+  });
+  across.forEach((x, i) => {
+    boxes.push(
+      ...strip("front", i, { ...x, y0: outline.y0 - 1, y1: front }),
+      ...strip("back", i, { ...x, y0: back, y1: outline.y1 + 1 }),
+    );
+  });
+  const one = boxes.length === 1;
+  const pieces = boxes.flatMap(({ name, box }): Part[] => {
+    let solid = one ? plate : plate.intersect(s.box(box, -1, high + 1));
+    if (solid.isEmpty()) return [];
+    const mounts = mountHoles(
+      s,
+      d,
+      floor,
+      holes.filter(([x, y]) => x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1),
+    );
+    const own = tabs.filter(({ x, y }) => x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1);
+    solid = s.union([s.cut(solid, mounts), ...own.map((tab) => tab.solid)]);
+    return [{ name: one ? "baseplate" : name, solid, regions: cells.flat() }];
+  });
   const key = (k: typeof SHORT_KEY, name: string, count: number): Part[] =>
     Array.from({ length: count }, (_, i) => ({
       name: `${name}-${i + 1}`,
       solid: s.section([bowTie(k, 0)]).extrude(KEY.height),
     }));
   if (click) return pieces;
-  return [...pieces, ...key(KEY, "key", long), ...key(SHORT_KEY, "short-key", short)];
+  const sets = stacked ? d.stackSets : 1;
+  return [
+    ...(stacked
+      ? towers(
+          s,
+          d,
+          pieces.map((p) => p.solid),
+          top,
+        )
+      : pieces),
+    ...key(KEY, "key", long * sets),
+    ...key(SHORT_KEY, "short-key", short * sets),
+  ];
 }
 
 /**

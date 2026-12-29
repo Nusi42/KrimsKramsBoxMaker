@@ -69,7 +69,7 @@ function accept(field: Field, raw: unknown): unknown {
     case "set":
       if (!Array.isArray(raw)) return field.default;
       return raw
-        .filter((s): s is string => typeof s === "string" && /^[a-z]?\d+\.\d+$/.test(s))
+        .filter((s): s is string => typeof s === "string" && /^(?:[a-z]?\d+\.\d+|[xy]\d+)$/.test(s))
         .slice(0, MAX_LIST);
     case "colour":
       return typeof raw === "string" && COLOUR.test(raw) ? raw : field.default;

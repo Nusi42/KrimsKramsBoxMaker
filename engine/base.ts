@@ -245,6 +245,19 @@ function ribbed(s: Shapes, r: number, z0: number, z1: number): Manifold {
   return s.cut(s.cylinder(0, 0, z0, z1, r), ribs);
 }
 
+/** The hole of a magnet that is put in from below; that of a plate is plain. */
+export const magnetHole = (s: Shapes, d: Design): Manifold =>
+  hole(
+    s,
+    {
+      ...d,
+      magnets: d.kind === "bin" && d.magnets === "press" ? "press" : "glue",
+      magnetRelease: false,
+      screws: false,
+    },
+    1,
+  );
+
 /** What is cut from one foot for one magnet and screw, around 0, 0. `inward` points to the foot's middle. */
 function hole(s: Shapes, d: Design, inward: number): Manifold {
   const r = d.magnetDiameter / 2;

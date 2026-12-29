@@ -1,0 +1,219 @@
+// Lids that hold by themselves, labels to swap, and the small things of a bin:
+// handle holes, drainage and round corners.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { binSize, buildBin } from "./bin.ts";
+import type { Design } from "./design.ts";
+import { buildFitTest, canTest, FIT_KEYS, fitValues, type FitKey } from "./fittest.ts";
+import { PLATE, plateFor } from "./labelplate.ts";
+import type { Manifold } from "./shapes.ts";
+import { FOOT_HEIGHT } from "./spec.ts";
+import { design, freshShapes } from "./testing.ts";
+
+const s = await freshShapes();
+/** A bin, and its lid where it lies when it is shut. */
+function shut(over: Partial<Design>): { bin: Manifold; lid: Manifold; d: Design; body: number } {
+  const d = design(over);
+  const { parts } = buildBin(s, d);
+  const bin = parts.find((p) => p.name === "bin")?.solid;
+  const flat = parts.find((p) => p.name === "lid")?.solid;
+  assert.ok(bin && flat);
+  const { body } = binSize(d);
+  const lid = flat.rotate([180, 0, 0]);
+  return { bin, d, body, lid: d.lid === "hinged" ? lid : lid.translate([0, 0, body]) };
+}
+const shared = (a: Manifold, b: Manifold) => a.intersect(b).volume();
+const sizes: Partial<Design>[] = [
+  { width: 1, depth: 1 },
+  { width: 3, depth: 2, columns: 2 },
+];
+
+for (const lid of ["click", "magnetic", "hinged"] as const)
+  test(`a lid lies free in its bin: ${lid}`, () => {
+    for (const over of sizes) {
+      const { bin, lid: solid } = shut({ ...over, lid });
+      assert.ok(shared(bin, solid) < 1e-3);
+      for (const m of [bin, solid]) assert.equal(m.decompose().length, 1);
+      // Every other part of its own.
+      assert.deepEqual(
+        buildBin(s, design({ ...over, lid })).parts.map((p) => p.name),
+        ["bin", "lid"],
+      );
+    }
+  });
+
+test("a clicked lid holds when it is lifted, and a loose one does not", () => {
+  const { bin, lid } = shut({ lid: "click" });
+  assert.ok(shared(bin, lid.translate([0, 0, 0.6])) > 5);
+  const flat = shut({ lid: "flat" });
+  assert.ok(shared(flat.bin, flat.lid.translate([0, 0, 0.6])) < 1e-3);
+});
+
+test("where a lid has nothing to click under, that is said", () => {
+  const notes = (over: Partial<Design>) =>
+    buildBin(s, design({ lid: "click", ...over })).decor.notes;
+  assert.deepEqual(notes({}), []);
+  assert.equal(notes({ lip: "none" }).length, 1);
+  assert.equal(notes({ interior: "solid" }).length, 1);
+});
+
+test("magnets of bin and lid lie above each other, with little between them", () => {
+  const { bin, lid, d, body } = shut({ lid: "magnetic", width: 2 });
+  const { outer } = binSize(d);
+  const at = 2.95 + 0.8 + d.magnetDiameter / 2;
+  const hole = s.cylinder(
+    outer.x0 + at,
+    outer.y0 + at,
+    body - 0.1 - d.magnetDepth,
+    body + d.magnetDepth,
+    d.magnetDiameter / 2 - 0.05,
+  );
+  assert.ok(shared(hole, bin) < 1e-3 && shared(hole, lid) < 1e-3);
+  assert.ok(shared(hole.translate([0, 0, -1]), bin) > 1, "it ends below the magnet");
+});
+
+test("a hinged lid swings open without touching its bin", () => {
+  for (const over of sizes) {
+    const { bin, lid, d, body } = shut({ ...over, lid: "hinged" });
+    const y = binSize(d).outer.y1 - 2.2;
+    const z = body + FOOT_HEIGHT + d.lidThickness - 2.2;
+    for (const angle of [3, 10, 30, 60, 90, 105]) {
+      const open = lid.translate([0, -y, -z]).rotate([-angle, 0, 0]).translate([0, y, z]);
+      assert.ok(shared(bin, open) < 1e-2, `${angle}°`);
+    }
+    // It turns on its pin and cannot be lifted off.
+    const pin = s.k.Manifold.cylinder(30, 0.9, 0.9, 32)
+      .rotate([0, 90, 0])
+      .translate([binSize(d).outer.x1 - 30, y, z]);
+    assert.ok(shared(pin, bin) < 1e-3 && shared(pin, lid) < 1e-3);
+    assert.ok(shared(pin.translate([0, 0, 1]), lid) > 0.5);
+  }
+});
+
+test("label plates come in the usual widths and fit into their sockets", () => {
+  assert.deepEqual([20, 36, 77.9, 78, 130].map(plateFor), [0, 36, 36, 78, 120]);
+  const d = design({
+    width: 2,
+    columns: 2,
+    label: "full",
+    labelStyle: "plate",
+    labelText: "M3;M4",
+  });
+  const { parts, decor } = buildBin(s, d);
+  assert.deepEqual(
+    parts.map((p) => p.name),
+    ["bin", "label-plate-1", "label-plate-2"],
+  );
+  assert.deepEqual(decor.notes, []);
+  const [bin, plate] = parts;
+  assert.ok(bin && plate);
+  const { min, max } = plate.solid.boundingBox();
+  assert.ok(Math.abs(max[0] - min[0] - 36) < 1e-3 && Math.abs(max[1] - min[1] - 11) < 1e-3);
+  // In its place only the ribs press on it; anywhere lower it would be in the ledge.
+  const m = binSize(d);
+  const top = m.roof - 0.4;
+  const back = m.outer.y1 - m.rim;
+  const middle = (m.outer.x0 + d.wall + (0 - d.dividerThickness / 2)) / 2;
+  const seated = plate.solid.translate([
+    middle,
+    back - 1.2 - d.platePlay - PLATE.deep / 2,
+    top - PLATE.high,
+  ]);
+  const pressed = shared(bin.solid, seated);
+  assert.ok(pressed < 1, `${pressed}`);
+  assert.ok(shared(bin.solid, seated.translate([0, 0, -0.5])) > 50);
+});
+
+test("a second filament makes the word on a plate a part of its own", () => {
+  const { parts } = buildBin(
+    s,
+    design({
+      label: "full",
+      labelStyle: "plate",
+      labelText: "A",
+      filaments: ["#ffffff", "#000000"],
+    }),
+  );
+  assert.deepEqual(
+    parts.map((p) => [p.name, p.inPlace === true]),
+    [
+      ["bin", false],
+      ["label-plate-1", false],
+      ["label-plate-1-text", true],
+    ],
+  );
+});
+
+test("a compartment too small for a plate gets a plain ledge, and that is said", () => {
+  const { parts, decor } = buildBin(s, design({ columns: 4, label: "full", labelStyle: "plate" }));
+  assert.equal(parts.length, 1);
+  assert.equal(decor.notes.length, 1);
+});
+
+test("a handle hole goes through its wall, and one without room is told", () => {
+  const over: Partial<Design> = { width: 3, gripLeft: true, wallPattern: "honeycomb" };
+  const d = design(over);
+  const { outer, rimFrom } = binSize(d);
+  const [bin] = buildBin(s, d).parts;
+  assert.ok(bin);
+  const hand = (x: number) =>
+    s.box({ x0: x - 2, x1: x + 2, y0: -20, y1: 20 }, rimFrom - 14, rimFrom - 10);
+  assert.ok(shared(bin.solid, hand(outer.x0)) < 1e-3);
+  assert.ok(shared(bin.solid, hand(outer.x1)) > 1);
+  assert.equal(buildBin(s, design({ heightUnits: 2, gripLeft: true })).decor.notes.length, 1);
+  assert.equal(buildBin(s, design({ scoop: true, gripFront: true })).decor.notes.length, 1);
+});
+
+test("water runs out of every grid unit, beside the dividers", () => {
+  const d = design({ width: 2, depth: 1, columns: 4, drain: true });
+  const [bin] = buildBin(s, d).parts;
+  assert.ok(bin);
+  assert.equal(bin.solid.genus(), 2);
+  assert.equal(buildBin(s, { ...d, drain: false }).parts[0]?.solid.genus(), 0);
+});
+
+test("rounder corners inside leave more in the bin, and the usual radius changes nothing", () => {
+  const volume = (over: Partial<Design>) => buildBin(s, design(over)).parts[0]?.solid.volume() ?? 0;
+  assert.equal(volume({ cornerRadius: 2.8 }), volume({}));
+  assert.ok(volume({ cornerRadius: 12 }) > volume({}) + 1000);
+  // More than fits is as round as it gets.
+  assert.ok(volume({ cornerRadius: 50 }) > volume({ cornerRadius: 12 }));
+});
+
+const tested: Record<FitKey, Partial<Design>> = {
+  jointClearance: { kind: "baseplate", joining: "click" },
+  stackGap: { kind: "baseplate", stackPlates: true },
+  rimPlay: { kind: "walls", wallStands: "rim" },
+  wallPlay: { kind: "walls" },
+  lidClearance: { lid: "sliding" },
+  magnetDiameter: { magnets: "press" },
+  holeClearance: { interior: "holes" },
+  platePlay: { label: "full", labelStyle: "plate" },
+};
+for (const key of FIT_KEYS)
+  test(`the fit test for ${key} has five values and what goes into them`, () => {
+    const d = design(tested[key]);
+    assert.ok(canTest(key, d));
+    const values = fitValues(key, d);
+    assert.equal(new Set(values).size, 5);
+    assert.ok(values.includes(d[key]), values.join(" "));
+    const parts = buildFitTest(s, d, key);
+    const inOne = key === "magnetDiameter" || key === "holeClearance";
+    const own = key === "rimPlay" || key === "stackGap";
+    assert.equal(parts.length, inOne ? 1 : own ? 5 : 6);
+    for (const p of parts) {
+      assert.equal(p.solid.status(), "NoError");
+      assert.equal(p.solid.decompose().length, key === "stackGap" ? 2 : 1, p.name);
+    }
+  });
+
+test("the values of a fit test stay inside the limits of their setting", () => {
+  assert.deepEqual(
+    fitValues("jointClearance", design({ kind: "baseplate", jointClearance: 0 })),
+    [0, 0.05, 0.1, 0.15, 0.2],
+  );
+  assert.deepEqual(
+    fitValues("rimPlay", design({ kind: "walls", rimPlay: 0.5 })),
+    [0.3, 0.35, 0.4, 0.45, 0.5],
+  );
+});

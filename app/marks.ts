@@ -23,7 +23,8 @@ import { Inputs, type Values } from "./inputs.ts";
 import { messageOf } from "./message.ts";
 import { at, handleOf, movable, upTo180 } from "./movable.ts";
 import { choices, copyAndRemove, toTenth, within } from "./pieces.ts";
-import { openFile, readPicture } from "./platform.ts";
+import { measure } from "./measure.ts";
+import { openFile, readPicture, trueWidth } from "./platform.ts";
 import { rowsOf, type Row } from "./rows.ts";
 
 type Change = (marks: readonly Mark[], name?: string) => void;
@@ -49,6 +50,9 @@ export class MarksEditor {
   });
   private readonly stage = h("div", { class: "editor", role: "group", "aria-label": "Place" });
   private readonly thumb = h("img", { alt: "The chosen picture" });
+  /** Open while the true size of the chosen picture is measured. */
+  private readonly measuring = h("div", { hidden: true });
+  private readonly measureButton = h("button", { type: "button" }, "Measure…");
   private readonly problem = h("p", { class: "help failed", role: "alert" });
   private readonly each = h("button", { type: "button" }, "One for each compartment");
   private readonly tools: HTMLElement;
@@ -62,6 +66,21 @@ export class MarksEditor {
     this.change = change;
     this.each.addEventListener("click", () => {
       this.split();
+    });
+    this.measureButton.addEventListener("click", () => {
+      const mark = this.marks[this.chosen];
+      const open = this.measuring.hidden && mark !== undefined;
+      this.measuring.replaceChildren(
+        ...(open && mark
+          ? [
+              measure(mark.picture, this.unit, (pictureWidth) => {
+                this.closeMeasure();
+                this.update({ pictureWidth });
+              }),
+            ]
+          : []),
+      );
+      this.measuring.hidden = !open;
     });
     this.tools = h(
       "div",
@@ -100,23 +119,46 @@ export class MarksEditor {
           this.element.querySelector<HTMLInputElement>("#mark-text")?.focus();
         }),
         does("Add a picture…", () => {
-          void this.pick((picture) => {
-            const mark = toMark({ ...this.first, kind: "picture", picture, size: 30 });
-            this.replace([...this.marks, mark], this.marks.length);
-          });
+          void this.addPicture();
         }),
       ),
       this.problem,
       this.list,
       this.stage,
       this.tools,
+      this.measuring,
       ...this.groups.map((g) => g.element),
     );
   }
 
-  /** A new one lies where there is room: on the fronts of drawers. */
+  /** A new one lies where there is room: on the fronts of drawers, or on a solid block. */
   private get first(): Mark {
+    if (this.block) return { ...newMark, on: "block" };
     return this.design?.kind === "cabinet" ? { ...newMark, on: "front" } : newMark;
+  }
+
+  /** The inside is filled: what is cut into it from above can be deep. */
+  private get block(): boolean {
+    return (
+      this.design?.interior === "solid" &&
+      !(this.design.kind === "cabinet" && this.design.drawerGrid)
+    );
+  }
+
+  /** Asks for a picture; in a solid block it becomes a pocket of its shape. */
+  addPicture(): Promise<void> {
+    const pocket = this.block ? { deep: 10, grow: 0.3, fillHoles: true } : {};
+    return this.pick((picture, pictureWidth) => {
+      const mark = toMark({
+        ...this.first,
+        ...pocket,
+        kind: "picture",
+        picture,
+        size: 30,
+        ...(this.block && { pictureWidth }),
+      });
+      this.replace([...this.marks, mark], this.marks.length);
+    });
   }
 
   private get marks(): readonly Mark[] {
@@ -141,6 +183,7 @@ export class MarksEditor {
     );
     const mark = marks[this.chosen];
     this.tools.hidden = this.stage.hidden = !mark;
+    if (mark?.kind !== "picture") this.closeMeasure();
     if (mark) this.inputs.shown = { of: mark, unit };
     for (const { element, rows } of this.groups) {
       for (const row of rows)
@@ -155,7 +198,13 @@ export class MarksEditor {
     this.draw();
   }
 
+  private closeMeasure(): void {
+    this.measuring.hidden = true;
+    this.measuring.replaceChildren();
+  }
+
   choose(i: number): void {
+    if (i !== this.chosen) this.closeMeasure();
     this.chosen = i;
     if (this.design) this.show(this.design, this.unit);
   }
@@ -166,6 +215,7 @@ export class MarksEditor {
   }
 
   private replace(marks: readonly Mark[], choose = this.chosen): void {
+    if (choose !== this.chosen) this.closeMeasure();
     this.chosen = choose;
     this.change(marks);
   }
@@ -194,11 +244,11 @@ export class MarksEditor {
     if (all.length > 0) this.replace(this.marks.toSpliced(this.chosen, 1, ...all));
   }
 
-  private async pick(use: (picture: string) => void): Promise<void> {
+  private async pick(use: (picture: string, trueWidth: number) => void): Promise<void> {
     this.problem.textContent = "";
     try {
       const file = await openFile("image/*,.svg");
-      if (file) use(await readPicture(file));
+      if (file) use(await readPicture(file), await trueWidth(file));
     } catch (e) {
       this.problem.textContent = messageOf(e);
     }
@@ -212,7 +262,7 @@ export class MarksEditor {
       });
     });
     return {
-      control: h("span", { class: "thumb" }, this.thumb, other),
+      control: h("span", { class: "thumb" }, this.thumb, other, this.measureButton),
       fill: (v: Values) => {
         this.thumb.src = String(v.of.picture);
       },
@@ -296,7 +346,7 @@ function surfaceOf(of: Design, on: Mark["on"]): SVGSVGElement {
   if (on.startsWith("cabinet-")) return cabinetDrawing(of, on);
   const d = insideOf(of);
   const { outer, body } = binSize(d);
-  if (on !== "floor" && on !== "ledge") {
+  if (on !== "floor" && on !== "ledge" && on !== "block") {
     const wide = on === "front" || on === "back" ? outer.x1 - outer.x0 : outer.y1 - outer.y0;
     return drawing({ x0: -wide / 2, x1: wide / 2, y0: 0, y1: body });
   }

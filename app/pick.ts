@@ -16,6 +16,7 @@ export interface Target {
 function byPart(kind: Kind, part: string): FieldKey {
   if (kind === "walls") return part.startsWith("floor") ? "floorStyle" : "wallPlay";
   if (kind === "baseplate") return part.startsWith("baseplate") ? "edge" : "joints";
+  if (/(^|-)label-plate/.test(part)) return "label";
   if (/(^|-)lid/.test(part)) return "lid";
   if (/(^|-)divider/.test(part)) return "insertSlots";
   if (part.startsWith("cabinet")) return "cabinetWall";

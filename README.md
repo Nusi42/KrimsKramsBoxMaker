@@ -51,6 +51,14 @@ and its shape is cut out.
 
 <img src="docs/media/holders.gif" alt="A bin becomes a holder for AA batteries, then for hex bits, SD cards and 18650 cells." width="100%">
 
+### A pocket for the pliers
+
+Take a photo from above with a ruler beside the tool, or bring an SVG. Put a line
+on the ruler, say how long it is, and the pocket comes out at the true size,
+with a little clearance and a slot for your fingers.
+
+<img src="docs/media/pocket.gif" alt="A drawing of a wrench is opened, its length is measured with a line, and its shape is cut into a solid bin at its true size; then a slot for fingers is added." width="100%">
+
 ### The cutlery drawer
 
 Knives, forks and spoons need long slots; teaspoons do not. Type where the
@@ -96,6 +104,10 @@ and you can see what is inside.
 Type in what your drawer measures and pull bins open on the grid. **Export** puts
 every bin and the baseplate into one file, each counted. One click shows the
 whole drawer in 3D, and a click on a bin there opens its settings.
+
+One click fills the free cells, another one extends the bins at the edge to the
+drawer's sides. A second layer stacks bins on bins, and the page tells you when
+it gets too high for the drawer. Tick what is printed; the next export leaves it out.
 
 <img src="docs/media/plan.gif" alt="Bins of different sizes are pulled open on the grid of a drawer until it is full; the list of things to print grows beside it." width="100%">
 
@@ -144,23 +156,33 @@ their own. `Bolts;Nuts;Lost` puts one word on each.
   - texts in seven fonts and converted pictures, on ledges, floors and walls,
     split into the colours of your filaments
   - holders with round, hexagonal or rectangular holes, or your own STL cut out
+  - pockets in the shape of a tool, from a photo or an SVG, at their true size
+  - labels to swap, on small plates of the usual sizes
+  - holes to carry a bin by, drainage holes, and corners as round as you like
   - patterns in walls and floors
   - holes for magnets and screws, a thumbscrew thread, half and quarter feet
-  - hollow feet that save filament, risers, and flat, stackable or sliding lids
+  - hollow feet that save filament, risers, and lids: flat, stackable,
+    sliding, clicking in, held by magnets, or on a hinge
 - **Bin walls**: single walls and the joints that hold them on a baseplate, or
   walls clamped onto the baseplate's rims or with feet, caps and floors, plus spare ones, in full and half units
 - **Baseplates**, light or solid, with magnets or screws, in any shape, fitted
   to your drawer and split into pieces that fit your printer: pick it from a
   list. The pieces click into each other or are joined by keys. The outside edge is as strong
   as you like on every side, with a rim, and a rounded underside where the
-  drawer's floor curves up into its sides
+  drawer's floor curves up into its sides. The drawer's corners may be cut off,
+  round or notched, you can set the split lines yourself, and plates can be
+  printed as a stack, one on top of the other
 - **Drawer cabinets** whose drawers take bins, or have an inside like a bin:
   compartments, scoops, labels, patterns, texts and pictures, one word for each
   drawer; the cabinet itself has patterns and texts, too
 - **A 3D view to click in**: what the pointer is on lights up, and a click opens
   its settings. Lines beside the model say how large it is, in mm or inches
 - **Drawer plans** that save everything there is to print at once, with the
-  settings of each bin beside the plan
+  settings of each bin beside the plan, in several layers, with a list to tick off
+- **Fit tests**: a small print with five values of a clearance, so that lids,
+  joints, magnets and plates fit on your printer at the first try
+- **Weight, time and cost** before you slice, roughly. The price of your filament
+  goes into the “…” menu
 
 The page speaks 23 languages: English, العربية, বাংলা, Čeština, Deutsch, Español,
 Français, हिन्दी, Bahasa Indonesia, Italiano, 日本語, 한국어, Nederlands, Polski,

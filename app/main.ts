@@ -12,8 +12,10 @@ import { outsideSize } from "../engine/build.ts";
 import { openHash, toDesign, toHash, type Design } from "../engine/design.ts";
 import { reachOf } from "../engine/base.ts";
 import { applies, fieldOf, KINDS, type Kind } from "../engine/fields.ts";
+import { FIT_KEYS, type FitKey } from "../engine/fittest.ts";
 import { FORMATS, nameOf, type Format } from "../engine/files.ts";
-import { PITCH, PLA_DENSITY } from "../engine/spec.ts";
+import { estimate, type Estimate } from "../engine/estimate.ts";
+import { PITCH } from "../engine/spec.ts";
 import { readStl, type Triangles } from "../engine/stl.ts";
 import { formatLength, parseLength, roughLength } from "../engine/units.ts";
 import { Controls } from "./controls.ts";
@@ -21,21 +23,26 @@ import { byId, h } from "./dom.ts";
 import { Inputs } from "./inputs.ts";
 import { does, icon, type IconName } from "./icons.ts";
 import { changeLanguage, language, LANGUAGES, t, translatePage } from "./lang.ts";
-import { save, show, showDrawer } from "./maker.ts";
+import { save, saveTest, show, showDrawer, weigh } from "./maker.ts";
 import { messageOf } from "./message.ts";
 import {
   drawerParts,
+  fillings,
   freePlace,
+  grown,
+  layerOf,
   misplaced,
   MOST_ITEMS,
+  MOST_LAYERS,
   PLATE_KEYS,
   plateOf,
   printList,
+  standings,
   toPlan,
   type Plan,
 } from "./plan-model.ts";
 import { bedOf, PRINTERS } from "./printers.ts";
-import { rowsOf } from "./rows.ts";
+import { explained, rowsOf } from "./rows.ts";
 import { PlanView } from "./plan.ts";
 import { openFile, saveFile } from "./platform.ts";
 import { ITEMS, STARTS } from "./presets.ts";
@@ -116,8 +123,9 @@ function tellLost(lost: readonly string[]): void {
   );
 }
 
-/** The chosen bin of the plan. */
+/** The chosen bin of the plan, and the layer that is drawn. */
 let chosen: number | undefined;
+let layer = 0;
 /** Changes the settings of what is shown: the design, or the chosen bin of the plan. */
 const set = (values: Partial<Design>, name = "") => {
   const which = state.work.planning ? chosen : undefined;
@@ -149,7 +157,24 @@ pickModel.addEventListener("click", () => {
     render();
   });
 });
-const modelRow = h("div", { class: "row" }, pickModel, modelName);
+const pickPicture = h("button", { type: "button", id: "pick-picture" }, "From a picture…");
+pickPicture.addEventListener("click", () => {
+  act(() => controls.cutPicture());
+});
+const pictureHelp = explained(
+  "From a picture…",
+  "Cuts a pocket in the shape of what is in an SVG drawing or a photo. A photo needs a plain, light ground and something of known length in it.",
+  "pick-picture-help",
+);
+const modelRow = h(
+  "div",
+  { class: "row" },
+  h("div", { class: "name" }, h("span", {}, "Pocket for a tool"), pictureHelp.button),
+  pickPicture,
+  pictureHelp.more,
+  pickModel,
+  modelName,
+);
 
 /** The list of printers, which sets the size of the print bed. */
 function printerList(id: string, put: (bed: Pick<Design, "bedWidth" | "bedDepth">) => void) {
@@ -179,10 +204,43 @@ function printerList(id: string, put: (bed: Pick<Design, "bedWidth" | "bedDepth"
 }
 const printer = printerList("printer", set);
 
+/** The row below a clearance: a small print that shows which value is the right one. */
+function fitRow(key: FitKey): HTMLElement {
+  const { button: help, more } = explained(
+    "Fit test",
+    "A small print with five values around this one, each written on its piece. Enter the one that fits best.",
+    `fit-${key}-help`,
+  );
+  const button = h("button", { type: "button", id: `fit-${key}` }, "Save fit test");
+  button.addEventListener("click", () => {
+    act(async () => {
+      const design = shown();
+      if (!design) return;
+      button.disabled = true;
+      try {
+        saveFile(await saveTest(design, key, format.value as Format));
+      } finally {
+        button.disabled = false;
+      }
+    });
+  });
+  return h(
+    "div",
+    { class: "row" },
+    h("div", { class: "name" }, h("span", {}, "Fit test"), help),
+    button,
+    more,
+  );
+}
+
 const controls = new Controls(box("controls"), set, {
   "@items": itemRow,
   "@printer": printer.row,
   "@model": modelRow,
+  ...(Object.fromEntries(FIT_KEYS.map((key) => [`@fit-${key}`, fitRow(key)])) as Record<
+    `@fit-${FitKey}`,
+    HTMLElement
+  >),
 });
 
 // ---- The header ---------------------------------------------------------------
@@ -242,6 +300,11 @@ languages.addEventListener("change", () => {
 const units = [...box("unit").querySelectorAll("input")];
 box("unit").addEventListener("change", () => {
   state.prefer({ unit: units.find((u) => u.checked)?.value === "in" ? "in" : "mm" });
+});
+const price = byId("price", HTMLInputElement);
+price.addEventListener("change", () => {
+  const n = Number(price.value.replace(",", "."));
+  state.prefer({ price: Number.isFinite(n) && n > 0 && n < 1e6 ? n : 0 });
 });
 /** What one click after the other goes through. */
 const THEMES = { auto: "like the system", light: "light", dark: "dark" } as const;
@@ -440,6 +503,8 @@ const removeItem = (index: number) => {
   changePlan({ items: state.work.plan.items.filter((_, i) => i !== index) });
 };
 const FULL = `A drawer holds at most ${MOST_ITEMS} bins.`;
+/** Where a new bin goes: nothing to say on the drawer's floor. */
+const onLayer = () => (layer > 0 ? { layer } : {});
 /** A new bin of the plan: like the chosen one, or like the last. */
 const newBin = (width: number, depth: number): Design => {
   const { items } = state.work.plan;
@@ -461,7 +526,7 @@ const planView = new PlanView(box("plan"), {
     }
     const design = newBin(width, depth);
     chosen = old.length;
-    changePlan({ items: [...old, { x, y, design }] });
+    changePlan({ items: [...old, { x, y, design, ...onLayer() }] });
   },
   move: (index, x, y) => {
     chosen = index;
@@ -478,7 +543,7 @@ button("back").addEventListener("click", () => {
   state.openPlan();
 });
 
-const planLength = (id: string, text: string, key: "width" | "depth" | "cove") => {
+const planLength = (id: string, text: string, key: "width" | "depth" | "cove" | "height") => {
   const input = h("input", { type: "text", id, inputmode: "decimal", autocomplete: "off" });
   const suffix = h("span", { class: "unit" });
   input.addEventListener("change", () => {
@@ -487,7 +552,8 @@ const planLength = (id: string, text: string, key: "width" | "depth" | "cove") =
       input.setAttribute("aria-invalid", "true");
       return;
     }
-    changePlan(toPlan({ ...state.work.plan, [key]: mm }));
+    const { platePrinted, ...plan } = state.work.plan;
+    changePlan(toPlan({ ...plan, platePrinted: platePrinted && key === "height", [key]: mm }));
   });
   return {
     row: h(
@@ -505,14 +571,15 @@ const planLength = (id: string, text: string, key: "width" | "depth" | "cove") =
 };
 const planWidth = planLength("plan-width", "Drawer: inside width", "width");
 const planDepth = planLength("plan-depth", "Drawer: inside depth", "depth");
+const planHeight = planLength("plan-height", "Drawer: inside height", "height");
 const planCove = planLength("plan-cove", "Drawer: radius of a rounded joint", "cove");
 const planHalf = h("input", { type: "checkbox", id: "plan-half", role: "switch" });
 planHalf.addEventListener("change", () => {
-  changePlan({ half: planHalf.checked });
+  changePlan({ half: planHalf.checked, platePrinted: false });
 });
 /** The settings of the drawer's baseplate, as a baseplate by itself has them. */
 const plateInputs = new Inputs((key, value) => {
-  const plan = toPlan({ ...state.work.plan, [key]: value });
+  const plan = toPlan({ ...state.work.plan, platePrinted: false, [key]: value });
   changePlan(plan, key);
   if (key === "bedWidth" || key === "bedDepth") state.rememberBed(plan);
 });
@@ -521,9 +588,22 @@ const plateRows = rowsOf(PLATE_KEYS, fieldOf, "plan", (key, field, id) => {
     throw new Error(`${key} is no single control`);
   return plateInputs.make(key, field, id);
 });
-const [sidesRow, ...printRows] = plateRows.map((r) => r.element);
+const PRINT_KEYS = new Set<string>([
+  "bedWidth",
+  "bedDepth",
+  "joining",
+  "stackPlates",
+  "borderStrips",
+]);
+/** The rows about the drawer, and those about printing its plate. */
+const drawerRows: HTMLElement[] = [];
+const printRows: HTMLElement[] = [];
+for (const { element } of plateRows)
+  (PRINT_KEYS.has((element.dataset.key ?? "").replace("plan-", "")) ? printRows : drawerRows).push(
+    element,
+  );
 const planPrinter = printerList("plan-printer", (bed) => {
-  changePlan(bed);
+  changePlan({ ...bed, platePrinted: false });
   state.rememberBed(bed);
 });
 const onChosen = (text: string, as: IconName, run: (index: number) => void) =>
@@ -561,7 +641,7 @@ box("plan-bin").append(
     const { plan } = state.work;
     const item = plan.items[index];
     if (!item) return;
-    const place = freePlace(plan, reachOf(item.design));
+    const place = freePlace(plan, reachOf(item.design), layer);
     if (plan.items.length >= MOST_ITEMS) {
       toast(FULL);
       return;
@@ -571,11 +651,76 @@ box("plan-bin").append(
       return;
     }
     chosen = plan.items.length;
-    changePlan({ items: [...plan.items, { ...place, design: item.design }] });
+    changePlan({ items: [...plan.items, { ...place, design: item.design, ...onLayer() }] });
   }),
   onChosen("Remove the chosen bin", "remove", removeItem),
 );
+/** The layer that is drawn, with a step down and up. */
+const layerName = h("output", { id: "layer" });
+const toLayer = (to: number) => {
+  layer = Math.min(MOST_LAYERS - 1, Math.max(0, to));
+  choose(undefined);
+};
+const layerDown = h("button", { type: "button", "aria-label": "One layer down" }, "−");
+const layerUp = h("button", { type: "button", "aria-label": "One layer up" }, "+");
+layerDown.addEventListener("click", () => {
+  toLayer(layer - 1);
+});
+layerUp.addEventListener("click", () => {
+  toLayer(layer + 1);
+});
+const layerHelp = explained(
+  "Layer",
+  "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.",
+  "layer-help",
+);
+const fill = does("Fill free cells with bins", () => {
+  const { plan } = state.work;
+  const like = plan.items.at(-1)?.design ?? newBin(1, 1);
+  const size = like.customSize ? { width: 1, depth: 1 } : like;
+  const added = fillings(plan, size, layer).map(({ x, y, width, depth }) => ({
+    x,
+    y,
+    design: newBin(width, depth),
+    ...onLayer(),
+  }));
+  if (added.length === 0) toast("No cell is free.");
+  else changePlan({ items: [...plan.items, ...added] });
+});
+const grow = does("Extend edge bins to the drawer's sides", () => {
+  const { plan } = state.work;
+  let next = plan;
+  plan.items.forEach((_, i) => {
+    const larger = grown(next, i);
+    if (larger) next = { ...next, items: next.items.with(i, larger) };
+  });
+  if (next === plan) toast("No bin at the edge has room to grow.");
+  else changePlan({ items: next.items });
+});
 const planList = h("ul", { class: "list", id: "plan-list" });
+const weighed = h("p", { class: "help", id: "weighed", role: "status" });
+/** The list that was weighed: with another one the numbers are old. */
+let weighedFor = "";
+const jobsOf = (list: ReturnType<typeof printList>) =>
+  list.map(({ design, name }) => ({ design, name, ...(cutter && { cutter: cutter.mesh }) }));
+const weighing = does("Weight, time and cost", () => {
+  act(async () => {
+    const list = printList(state.work.plan);
+    const asked = JSON.stringify(list.map((l) => [l.count, l.design]));
+    weighing.disabled = true;
+    try {
+      const all = await weigh(
+        jobsOf(list),
+        list.map((l) => l.count),
+      );
+      weighedFor = asked;
+      weighed.textContent = taken(all);
+      weighed.hidden = false;
+    } finally {
+      weighing.disabled = false;
+    }
+  });
+});
 box("plan-settings").append(
   h("h2", {}, "Drawer"),
   h(
@@ -583,8 +728,9 @@ box("plan-settings").append(
     { class: "rows" },
     planWidth.row,
     planDepth.row,
+    planHeight.row,
     planCove.row,
-    ...(sidesRow ? [sidesRow] : []),
+    ...drawerRows,
     h("div", { class: "row" }, h("label", { for: "plan-half" }, "Half units"), planHalf),
     h(
       "p",
@@ -592,9 +738,24 @@ box("plan-settings").append(
       "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.",
     ),
   ),
+  h(
+    "div",
+    { class: "rows" },
+    h(
+      "div",
+      { class: "row" },
+      h("div", { class: "name" }, h("span", {}, "Layer"), layerHelp.button),
+      h("span", { class: "number steps" }, layerDown, layerName, layerUp),
+      layerHelp.more,
+    ),
+    h("div", { class: "mark-tools" }, fill, grow),
+  ),
   h("h2", {}, "Parts to print"),
   h("div", { class: "rows" }, planPrinter.row, ...printRows),
   planList,
+  h("p", { class: "help" }, "Tick what is printed. The export leaves it out."),
+  weighing,
+  weighed,
 );
 
 // ---- The preview ------------------------------------------------------------------
@@ -737,6 +898,20 @@ async function refresh(design: Design): Promise<void> {
   facts();
 }
 
+/** Filament, time and money, all of them roughly. */
+function taken({ weight, time }: Estimate): string {
+  const minutes = Math.max(5, Math.round(time / 5) * 5);
+  const hours = Math.floor(minutes / 60);
+  const grams = weight.toFixed(0);
+  const cost = (weight / 1000) * state.preferences.price;
+  return [
+    hours > 0
+      ? t(`About ${grams} g PLA, ${hours} h ${minutes % 60} min to print`)
+      : t(`About ${grams} g PLA, ${minutes} min to print`),
+    ...(cost > 0 ? [t(`filament for ${cost.toFixed(2)}`)] : []),
+  ].join(", ");
+}
+
 function facts(): void {
   const { planning, plan } = state.work;
   const design = shown();
@@ -751,6 +926,21 @@ function facts(): void {
   const failed = result && "failed" in result && design ? result.failed : "";
   const made = result && "parts" in result && design ? result : undefined;
   const wrong = planning ? misplaced(plan).size : 0;
+  const { loose, high } = planning ? standings(plan) : { loose: new Set<number>(), high: 0 };
+  const said = [
+    ...(loose.size > 0
+      ? [
+          loose.size === 1
+            ? "1 bin does not stand firmly: below all of it there have to be bins of one height with a stacking lip."
+            : `${loose.size} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.`,
+        ]
+      : []),
+    ...(planning && plan.height > 0 && high > plan.height
+      ? [
+          `Too high for the drawer: the bins reach up to ${formatLength(high, state.preferences.unit)} ${state.preferences.unit}.`,
+        ]
+      : []),
+  ];
   notes.replaceChildren(
     ...[failed, planning && !solid ? "" : viewerProblem]
       .filter((s) => s !== "")
@@ -766,6 +956,7 @@ function facts(): void {
           ),
         ]
       : []),
+    ...said.map((s) => h("li", { class: "failed" }, s)),
     ...((whole ? drawer : made)?.notes ?? []).map((s) => h("li", {}, s)),
   );
   const { unit } = state.preferences;
@@ -781,11 +972,8 @@ function facts(): void {
     binName.title = design ? t(`Outside ${size} ${unit}`) : "";
     return;
   }
-  const volume = (made?.volume ?? 0) / 1000;
   const count = made ? `, ${t(`${made.count} ${made.count === 1 ? "part" : "parts"}`)}` : "";
-  const weight = made
-    ? t(`At most ${(volume * PLA_DENSITY).toFixed(0)} g PLA, ${volume.toFixed(1)} cm³ if solid`)
-    : "";
+  const weight = made ? taken(estimate(made.printed)) : "";
   line.replaceChildren(
     `${t(`Outside ${size} ${unit}`)}${count}`,
     h("span", { class: "weight" }, weight),
@@ -800,15 +988,22 @@ const saveButton = button("save");
 saveButton.addEventListener("click", () => {
   act(async () => {
     const { planning, plan, design } = state.work;
-    const wanted = planning ? printList(plan) : [{ design, name: nameOf(design) }];
+    const list = planning ? printList(plan) : [];
+    // What is ticked off is not needed again, unless that is everything.
+    const open = list.filter((p) => !p.printed);
+    const wanted = planning ? (open.length > 0 ? open : list) : [{ design, name: nameOf(design) }];
     // The model is cut out of the solid bins of a plan too, as their preview shows it.
-    const jobs = wanted.map((job) => ({ ...job, ...(cutter && { cutter: cutter.mesh }) }));
+    const jobs = wanted.map(({ design, name }) => ({
+      design,
+      name,
+      ...(cutter && { cutter: cutter.mesh }),
+    }));
     saveButton.disabled = true;
     try {
       const file = await save(
         jobs,
         format.value as Format,
-        planning ? "drawer-plan" : nameOf(design),
+        planning && jobs.length > 1 ? "drawer-plan" : (jobs[0]?.name ?? "drawer-plan"),
       );
       saveFile(file);
     } finally {
@@ -816,6 +1011,22 @@ saveButton.addEventListener("click", () => {
     }
   });
 });
+
+/** Ticks off all bins of one design, or without one the baseplate. */
+function tickOff(design: Design | undefined, printed: boolean): void {
+  if (!design) {
+    changePlan({ platePrinted: printed });
+    return;
+  }
+  const same = JSON.stringify(design);
+  changePlan({
+    items: state.work.plan.items.map((item) => {
+      if (JSON.stringify(item.design) !== same) return item;
+      const { printed: _, ...rest } = item;
+      return printed ? { ...rest, printed } : rest;
+    }),
+  });
+}
 
 // ---- Everything at once -------------------------------------------------------------
 
@@ -827,12 +1038,16 @@ function render(): void {
   const colours = t(`Colours: ${THEMES[preferences.theme]}`);
   button("theme").replaceChildren(icon(preferences.theme), colours);
   for (const u of units) u.checked = u.value === preferences.unit;
+  price.value = preferences.price > 0 ? String(preferences.price) : "";
   button("undo").disabled = !state.canUndo;
   button("redo").disabled = !state.canRedo;
   button("share").disabled = work.planning;
   const view = work.planning || work.editing !== undefined ? "plan" : work.design.kind;
   for (const { value, b } of viewButtons) b.setAttribute("aria-pressed", String(value === view));
   if (chosen !== undefined && chosen >= work.plan.items.length) chosen = undefined;
+  // In 3D a bin of any layer can be chosen.
+  const one = chosen === undefined ? undefined : work.plan.items[chosen];
+  if (one) layer = layerOf(one);
   const design = shown();
   box("part-settings").hidden = !design;
   box("plan-settings").hidden = !work.planning || design !== undefined;
@@ -847,19 +1062,30 @@ function render(): void {
   if (work.planning) {
     planWidth.fill();
     planDepth.fill();
+    planHeight.fill();
     planCove.fill();
+    layerName.textContent = String(layer + 1);
+    layerDown.disabled = layer === 0;
+    layerUp.disabled = layer === MOST_LAYERS - 1;
     planHalf.checked = work.plan.half;
     const plate = plateOf(work.plan);
     const values = { of: { ...plate }, unit: preferences.unit };
     plateInputs.shown = values;
     for (const row of plateRows) row.show(values, (key) => applies(key, plate));
     planPrinter.show(work.plan);
+    const list = printList(work.plan);
     planList.replaceChildren(
-      ...printList(work.plan).map((p) =>
-        h("li", {}, `${p.count} × ${p.name.replace(/^\d+x-/, "")}`),
-      ),
+      ...list.map((p, i) => {
+        const tick = h("input", { type: "checkbox", id: `print-${i}` });
+        tick.checked = p.printed;
+        tick.addEventListener("change", () => {
+          tickOff(i === 0 ? undefined : p.design, tick.checked);
+        });
+        return h("li", {}, h("label", {}, tick, ` ${p.count} × ${p.name.replace(/^\d+x-/, "")}`));
+      }),
     );
-    planView.show(work.plan, chosen);
+    weighed.hidden = weighedFor !== JSON.stringify(list.map((l) => [l.count, l.design]));
+    planView.show(work.plan, chosen, layer);
   }
   const bound = work.planning || work.editing !== undefined;
   starts.disabled = !design;

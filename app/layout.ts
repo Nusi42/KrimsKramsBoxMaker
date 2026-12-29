@@ -2,9 +2,12 @@
 // for every kind, from the size to what only the printer needs to know.
 import type { Design } from "../engine/design.ts";
 import { applies, type FieldKey, type Kind } from "../engine/fields.ts";
+import { canTest, FIT_KEYS, type FitKey } from "../engine/fittest.ts";
 
 /** Rows that are no setting: things that fit into holes, the model to cut out, and printers. */
-export type Extra = "@items" | "@model" | "@printer";
+export type Extra = "@items" | "@model" | "@printer" | Fit;
+/** A row that saves a small print to find the best value of the setting before it. */
+type Fit = `@fit-${FitKey}`;
 
 export interface LayoutGroup {
   name: string;
@@ -24,6 +27,7 @@ const HOLES = [
   "holeLength",
   "holeDepth",
   "holeClearance",
+  "@fit-holeClearance",
   "holeSpacing",
   "holeColumns",
   "holeRows",
@@ -61,6 +65,14 @@ const CUTOUTS = [
   "cutWidth",
   "cutDepth",
 ] as const;
+const GRIPS = [
+  "gripFront",
+  "gripBack",
+  "gripLeft",
+  "gripRight",
+  "gripWidth",
+  "gripHeight",
+] as const;
 const OPENINGS = ["patternCell", "patternRib", "patternBorder", "patternCrop"] as const;
 const PATTERN = [
   "wallPattern",
@@ -85,6 +97,8 @@ const WRITING: readonly LayoutGroup[] = [
       "labelWidth",
       "labelFont",
       "labelStyle",
+      "platePlay",
+      "@fit-platePlay",
     ],
   },
   { name: "Texts and pictures", keys: ["marks"] },
@@ -109,15 +123,22 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
     },
     { name: "Inside", open: true, keys: INSIDE },
     ...WRITING,
-    { name: "Walls and finger cutouts", keys: ["wall", ...CUTOUTS] },
+    {
+      name: "Walls and finger cutouts",
+      keys: ["wall", ...CUTOUTS, ...GRIPS],
+    },
     { name: "Patterns", keys: PATTERN },
-    { name: "Floor and feet", keys: ["base", "feet", "floor", "floorEdge"] },
+    {
+      name: "Floor and feet",
+      keys: ["base", "feet", "floor", "floorEdge", "cornerRadius", "drain", "drainSize"],
+    },
     {
       name: "Magnets and screws",
       keys: [
         "magnets",
         "magnetDiameter",
         "magnetDepth",
+        "@fit-magnetDiameter",
         "magnetRelease",
         "screws",
         "screwDiameter",
@@ -128,7 +149,10 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
       ],
       instead: "Only standard feet have room for these. Change them under “Floor and feet”.",
     },
-    { name: "Top edge and lid", keys: ["lip", "lid", "lidThickness", "lidClearance"] },
+    {
+      name: "Top edge and lid",
+      keys: ["lip", "lid", "lidThickness", "lidClearance", "@fit-lidClearance"],
+    },
     { name: PRINTING, keys: ["filaments", "ears", "pitch", "unitHeight"] },
   ],
   walls: [
@@ -144,7 +168,10 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
       keys: ["floorStyle", "floorsOut", "floorLargest", "wallFloor"],
       instead: "Floors go between walls without joints. Change that under “Layout”.",
     },
-    { name: "Walls and joints", keys: ["panel", "wallPlay", "rimPlay"] },
+    {
+      name: "Walls and joints",
+      keys: ["panel", "wallPlay", "@fit-wallPlay", "rimPlay", "@fit-rimPlay"],
+    },
     { name: "Patterns", keys: ["wallPattern", "floorPattern", ...OPENINGS] },
     {
       name: "Parts to print",
@@ -177,7 +204,21 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
         "borderY",
       ],
     },
-    { name: "Layout", open: true, keys: ["plateGrid", "plateCells"] },
+    {
+      name: "Layout",
+      open: true,
+      keys: [
+        "plateGrid",
+        "plateCells",
+        "cornerShape",
+        "cornerWidth",
+        "cornerDepth",
+        "cornerBackLeft",
+        "cornerBackRight",
+        "cornerFrontLeft",
+        "cornerFrontRight",
+      ],
+    },
     {
       name: "Outside edge",
       keys: [
@@ -199,13 +240,36 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
     { name: "Floor", open: true, keys: ["plateStyle", "plateFloor"] },
     {
       name: "Magnets and screws",
-      keys: ["plateMagnets", "magnetDiameter", "magnetDepth", "mountHoles", "mountDiameter"],
+      keys: [
+        "plateMagnets",
+        "magnetDiameter",
+        "magnetDepth",
+        "@fit-magnetDiameter",
+        "mountHoles",
+        "mountDiameter",
+      ],
       instead: "These need a floor to go into. Choose another style under “Floor”.",
     },
     {
       name: "Parts to print",
       open: true,
-      keys: ["split", "@printer", "bedWidth", "bedDepth", "joints", "joining", "jointClearance"],
+      keys: [
+        "split",
+        "@printer",
+        "bedWidth",
+        "bedDepth",
+        "splitAt",
+        "borderStrips",
+        "joints",
+        "joining",
+        "jointClearance",
+        "@fit-jointClearance",
+        "stackPlates",
+        "stackGap",
+        "@fit-stackGap",
+        "stackHeight",
+        "stackSets",
+      ],
     },
     { name: PRINTING, keys: ["filaments", "pitch"] },
   ],
@@ -220,7 +284,7 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
     {
       name: "Drawers",
       open: true,
-      keys: ["handle", ...CUTOUTS, "drawerWall", "drawerFloor", "floorEdge"],
+      keys: ["handle", ...CUTOUTS, "drawerWall", "drawerFloor", "floorEdge", "cornerRadius"],
     },
     { name: "Cabinet", keys: ["cabinetTop", "cabinetWall", "drawerClearance"] },
     { name: "Patterns", keys: ["cabinetPattern", ...PATTERN] },
@@ -231,8 +295,13 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
 /** The setting each extra row belongs to: it is there when that one is. */
 const WITH = { "@items": "holeShape", "@model": "cutterX", "@printer": "bedWidth" } as const;
 
-export const isExtra = (key: FieldKey | Extra): key is Extra => key in WITH;
+export const isExtra = (key: FieldKey | Extra): key is Extra => key.startsWith("@");
+/** The setting a row saves a test print for. */
+const tested = (key: string): FitKey | undefined => FIT_KEYS.find((k) => key === `@fit-${k}`);
 
 /** Whether a row is there for this design. */
-export const there = (key: FieldKey | Extra, d: Design): boolean =>
-  applies(isExtra(key) ? WITH[key] : key, d);
+export function there(key: FieldKey | Extra, d: Design): boolean {
+  const fit = tested(key);
+  if (fit) return canTest(fit, d);
+  return applies(key in WITH ? WITH[key as keyof typeof WITH] : (key as FieldKey), d);
+}

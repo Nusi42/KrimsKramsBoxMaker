@@ -44,6 +44,8 @@ export interface Preferences {
   assembled: boolean;
   /** The filaments entered last: a new design starts with them. */
   filaments: readonly string[];
+  /** What 1 kg of filament costs, in whatever money; 0 when nobody said. */
+  price: number;
   /** The print bed entered last, for new baseplates and plans, and the printer it belongs to. */
   bed: Bed;
   printer: string;
@@ -125,6 +127,7 @@ export class State {
       theme: p.theme === "light" || p.theme === "dark" ? p.theme : "auto",
       filaments: toDesign({ filaments: p.filaments }).filaments,
       bed: bedOnly(toDesign(record(p.bed))),
+      price: typeof p.price === "number" && p.price > 0 && p.price < 1e6 ? p.price : 0,
       printer: typeof p.printer === "string" ? p.printer : "",
     };
     this.work = { ...work, design: this.equipped(work.design) };
@@ -205,7 +208,12 @@ export class State {
     const items =
       editing === undefined
         ? plan.items
-        : plan.items.map((i, n) => (n === editing ? { ...i, design } : i));
+        : plan.items.map((i, n) => {
+            if (n !== editing) return i;
+            // It has to be printed again.
+            const { printed: _, ...rest } = i;
+            return { ...rest, design };
+          });
     const next = planning
       ? {}
       : { design, ...(design.kind !== before.kind && { others: this.kept() }) };

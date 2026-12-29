@@ -26,6 +26,8 @@ export interface Art {
   y0: number;
   x1: number;
   y1: number;
+  /** How many of these units one pixel of the picture is. */
+  perPixel?: number;
 }
 
 /** The settings of a mark that say how its picture is read (engine/marks.ts). */
@@ -520,6 +522,15 @@ export function trace(
   o: PictureOptions,
   filaments: readonly string[] = [],
 ): Art | undefined {
+  const art = outlined(p, o, filaments);
+  const longest = Math.max(
+    p.width * (1 - (o.cropLeft + o.cropRight) / 100),
+    p.height * (1 - (o.cropTop + o.cropBottom) / 100),
+  );
+  return art && { ...art, perPixel: Math.min(1, o.detail / longest) };
+}
+
+function outlined(p: Pixels, o: PictureOptions, filaments: readonly string[]): Art | undefined {
   if (o.convert === "colours") return coloured(p, o, filaments);
   const read = sample(p, o, (rgba) => inkOf(o.channel, rgba));
   if (!read) return undefined;
@@ -558,7 +569,7 @@ export function trace(
   return { layers, ...boundsOf(layers) };
 }
 
-export function boundsOf(layers: readonly Layer[]): Omit<Art, "layers"> {
+export function boundsOf(layers: readonly Layer[]): Omit<Art, "layers" | "perPixel"> {
   const b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   for (const { polygons } of layers)
     for (const [x, y] of polygons.flat()) {

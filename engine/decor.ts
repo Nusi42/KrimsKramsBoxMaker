@@ -4,7 +4,15 @@ import { inCells, type Mark } from "./marks.ts";
 import type { Part } from "./parts.ts";
 import { trace, type Art, type Pixels } from "./picture.ts";
 import { boxAround, type Region } from "./regions.ts";
-import { inset, OVER, type Box2, type Manifold, type Shapes, type Vec2 } from "./shapes.ts";
+import {
+  centred,
+  inset,
+  OVER,
+  type Box2,
+  type Manifold,
+  type Shapes,
+  type Vec2,
+} from "./shapes.ts";
 import { labelWords, textArt } from "./text.ts";
 
 /** The decoded pictures, by their `data:` address. */
@@ -16,6 +24,9 @@ export interface Extras {
   cutter?: Manifold;
   pictures?: Pictures;
 }
+
+/** Beside a pocket there is this much room for a finger. */
+const FINGER = 14;
 
 /** Where something may lie, in the coordinates of its surface: x to the right, y up. */
 export interface Surface {
@@ -245,6 +256,7 @@ function pathsOf(art: Art, scale: number, mirror: boolean): PlacedMark["paths"] 
 const PLACES: Record<Mark["on"], string> = {
   floor: "the floor",
   ledge: "a label ledge",
+  block: "a solid block",
   front: "the front wall",
   back: "the back wall",
   left: "the left wall",
@@ -306,12 +318,34 @@ export function decorateAll(
       const long = area.y1 - area.y0 > 2 * (area.x1 - area.x0);
       const along = m.kind === "text" && m.on === "floor" && m.lengthwise && long;
       const turn = m.turn + (along ? 90 : 0);
-      const at = place(art, inner, { ...m, turn });
+      const pixels = m.pictureWidth > 0 ? pictures.get(m.picture) : undefined;
+      // As large as it is, by the width of the whole picture.
+      const size =
+        pixels && m.kind === "picture"
+          ? (((art.y1 - art.y0) / (art.perPixel ?? 1)) * m.pictureWidth) / pixels.width
+          : m.size;
+      const at = place(art, inner, { ...m, size, turn });
+      if (pixels && at && at.height < size * 0.999)
+        out.notes.push(`${name} is made smaller: there is no room for its true size.`);
       if (!at) {
         crowded = true;
         return;
       }
       decorate(s, out, surface, art, at, m, `mark:${index}`, d.filaments[0]);
+      if (m.on === "block" && m.style === "engraved" && m.notch > 0) {
+        const tall = at.height > at.width;
+        const across = (tall ? at.width : at.height) + 2 * FINGER;
+        const slot = tall ? centred(across, m.notch) : centred(m.notch, across);
+        const r = Math.min(m.notch / 2 - 0.05, 8);
+        const flat = s
+          .rect(inset(slot, r))
+          .offset(r, "Round", 2, 48)
+          .rotate(turn)
+          .translate([at.x, at.y])
+          .intersect(s.rect(area));
+        const deep = Math.min(m.deep, surface.deepest);
+        out.cuts.push(surface.put(flat.extrude(deep + OVER).translate([0, 0, -deep])));
+      }
       shown++;
       out.placed.push({
         mark: index,

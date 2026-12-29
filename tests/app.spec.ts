@@ -565,6 +565,138 @@ test("a model from an STL file is cut out of a solid bin", async ({ page }) => {
   expect(triangles((await saved(page)).bytes)).toBeGreaterThan(before);
 });
 
+const TOOL =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="140mm" height="50mm" viewBox="0 0 140 50"><path d="M20 15h100v20h-100z"/></svg>';
+/** Clicks a button that asks for a picture, and gives it a bar in an SVG. */
+async function choosePicture(page: Page, button: string, svg = TOOL): Promise<void> {
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.locator(button).click(),
+  ]);
+  await chooser.setFiles({ name: "a.svg", mimeType: "image/svg+xml", buffer: Buffer.from(svg) });
+}
+
+test("a picture becomes a pocket of its true size, by its own size or by measuring", async ({
+  page,
+}) => {
+  await open(page, "#kind=bin&width=4&interior=solid");
+  await choosePicture(page, "#pick-picture");
+  await ready(page);
+  await expect(page.locator("#mark-pictureWidth")).toHaveValue("140");
+  await expect(page.locator("#mark-on")).toHaveValue("block");
+  await expect(page.locator("#notes li")).toHaveCount(0);
+  // The line starts out half as long as the picture is wide.
+  await page.getByRole("button", { name: "Measure…" }).click();
+  await page.getByLabel("This line is long").click();
+  await page.keyboard.type("50");
+  await page.getByRole("button", { name: "Use this length" }).click();
+  await expect(page.locator("#mark-pictureWidth")).toHaveValue("100");
+  await expect(page.locator("#measured")).toBeHidden();
+  // An end is moved with the keys: the line gets longer, the picture smaller.
+  await page.getByRole("button", { name: "Measure…" }).click();
+  await page.getByRole("button", { name: /End 2 of the line/ }).press("Shift+ArrowRight");
+  await page.getByLabel("This line is long").fill("x");
+  await page.getByRole("button", { name: "Use this length" }).click();
+  await expect(page.locator("#measured")).toHaveAttribute("aria-invalid", "true");
+  await page.getByLabel("This line is long").fill("50");
+  await page.getByRole("button", { name: "Use this length" }).click();
+  await expect(page.locator("#mark-pictureWidth")).not.toHaveValue("100");
+  expect(Number(await page.locator("#mark-pictureWidth").inputValue())).toBeLessThan(100);
+});
+
+test("a fit test is saved beside the setting it is for", async ({ page }) => {
+  await open(page, "#kind=bin&magnets=press");
+  await page.getByLabel("File format").selectOption("stl");
+  await unfold(page, "Magnets and screws");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Save fit test" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/fit.*\.stl$/);
+  expect(triangles(readFileSync(await download.path()))).toBeGreaterThan(500);
+  await page.locator("#field-magnets").selectOption("none");
+  await expect(page.getByRole("button", { name: "Save fit test" })).toHaveCount(0);
+});
+
+test("a baseplate is split where a line is clicked", async ({ page }) => {
+  await open(page, "#kind=baseplate&width=4&depth=2");
+  await unfold(page, "Parts to print");
+  await expect(facts(page)).toContainText("1 part");
+  await page.getByRole("checkbox", { name: "Split right of column 1" }).press("Enter");
+  await expect(facts(page)).toContainText("Outside 168 × 84 mm, 3 parts");
+  await page.getByRole("checkbox", { name: "Split right of column 1" }).press("Enter");
+  await expect(facts(page)).toContainText("1 part");
+});
+
+test("weight and time are told, and the cost once there is a price", async ({ page }) => {
+  await open(page);
+  await expect(facts(page)).toContainText(/About \d+ g PLA, .*min to print$/);
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.locator("#price").fill("25,5");
+  await page.locator("#price").press("Enter");
+  await expect(facts(page)).toContainText(/filament for \d+\.\d\d$/);
+  await page.reload();
+  await expect(facts(page)).toContainText("filament for");
+  await expect(page.locator("#price")).toHaveValue("25.5");
+});
+
+test("a drawer is filled to its sides and in layers, and what is printed is ticked off", async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  const enter = async (name: string, value: string) => {
+    await page.getByLabel(name).fill(value);
+    await page.getByLabel(name).press("Enter");
+  };
+  await enter("Drawer: inside width", "190");
+  await enter("Drawer: inside depth", "100");
+  const fill = page.getByRole("button", { name: "Fill free cells with bins" });
+  const items = page.locator(".plan .item");
+  await fill.click();
+  await expect(items).toHaveCount(8);
+  await fill.click();
+  await expect(page.getByText("No cell is free.")).toBeVisible();
+  await page.getByRole("button", { name: "Extend edge bins to the drawer's sides" }).click();
+  await expect(items.first()).toHaveClass(/item/);
+  await expect(page.locator("#plan-list")).toContainText("52x49mm");
+
+  // The second layer is empty, and its bins stand on the first.
+  await page.getByRole("button", { name: "One layer up" }).click();
+  await expect(page.locator("#layer")).toHaveText("2");
+  await expect(items).toHaveCount(0);
+  await expect(page.locator(".plan .under")).toHaveCount(8);
+  await page.locator(".plan .socket").first().click();
+  await page.keyboard.press("Escape");
+  await expect(items).toHaveCount(1);
+  await expect(page.locator("#notes .failed")).toHaveCount(0);
+  await enter("Drawer: inside height", "80");
+  await expect(page.locator("#notes")).toContainText("Too high for the drawer");
+  await enter("Drawer: inside height", "100");
+  await expect(page.locator("#notes .failed")).toHaveCount(0);
+  await page.getByRole("button", { name: "One layer up" }).click();
+  await page.locator(".plan .socket").nth(3).click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#notes")).toContainText("does not stand firmly");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+
+  // Everything but the baseplate is printed: only that is exported.
+  const ticks = page.locator("#plan-list input");
+  const count = await ticks.count();
+  for (let i = 1; i < count; i++) await ticks.nth(i).check();
+  await page.reload();
+  await expect(ticks.last()).toBeChecked();
+  await expect(ticks.first()).not.toBeChecked();
+  expect((await saved(page)).name).toBe("1x-baseplate.3mf");
+  await page.getByRole("button", { name: "Weight, time and cost" }).click();
+  await expect(page.locator("#weighed")).toContainText(/About \d+ g PLA/);
+  // Another drawer needs another plate, and the weight is that of the old one.
+  await ticks.first().check();
+  await enter("Drawer: inside width", "200");
+  await expect(ticks.first()).not.toBeChecked();
+  await expect(page.locator("#weighed")).toBeHidden();
+});
+
 test("bins are pulled open in the drawer plan, moved, edited and saved together", async ({
   page,
 }) => {
@@ -1089,6 +1221,12 @@ test("every text of the page can be translated", async ({ page }) => {
     "#kind=bin&interior=holes&holeSize=200",
     "#kind=bin&interior=holes&width=20&depth=20&holeSize=1&holeSpacing=0.5",
     "#kind=bin&interior=solid",
+    "#kind=bin&lid=click&lip=none&gripFront=true&heightUnits=2&drain=true",
+    "#kind=bin&lid=magnetic&width=0.5&label=full&labelStyle=plate",
+    "#kind=bin&lid=hinged&width=0.5",
+    "#kind=baseplate&fitDrawer=true&drawerWidth=460&cornerShape=round&splitAt=x1&borderStrips=true",
+    "#kind=baseplate&fitDrawer=true&borderStrips=true&coveRadius=9",
+    "#kind=baseplate&stackPlates=true&width=8&joining=click",
     "#kind=walls&width=2.5&depth=3&wallStart=all&spareWalls=2",
     "#kind=walls&wallStart=none",
     "#kind=baseplate&edgeEach=true&edgeCorner=30&edgeHeight=4&coveRadius=3",
@@ -1103,12 +1241,36 @@ test("every text of the page can be translated", async ({ page }) => {
     await open(page, hash);
     await look();
   }
+  await page.goto("about:blank");
+  await open(page, "#kind=bin&interior=solid&width=4");
+  await choosePicture(page, "#pick-picture", TOOL.replace("140mm", "900mm"));
+  await page.locator(".thumb button").last().click();
+  await look();
   await page.getByRole("button", { name: /Drawer plan/ }).click();
   await page.locator("#plan-cove").fill("3");
   await page.locator("#plan-cove").press("Enter");
   await look();
+  await page.locator("#plan-height").fill("20");
+  await page.locator("#plan-height").press("Enter");
   await page.locator(".plan .socket").first().click();
   await look();
+  // Loose bins above it, first one and then two.
+  await page.keyboard.press("Escape");
+  await page.locator("#layer + button").click();
+  for (const cell of [1, 3]) {
+    await page.locator(".plan .socket").nth(cell).click();
+    await page.keyboard.press("Escape");
+    await look();
+  }
+  await page.locator("#weighed").evaluate((e) => {
+    (e.previousElementSibling as HTMLElement).click();
+  });
+  await expect(page.locator("#weighed")).toBeVisible();
+  await look();
+  await page.locator("#layer").evaluate((e) => {
+    (e.previousElementSibling as HTMLElement).click();
+  });
+  await page.locator(".plan .item").first().click();
   await page.locator("#field-width").fill("20");
   await page.locator("#field-width").press("Enter");
   await look();

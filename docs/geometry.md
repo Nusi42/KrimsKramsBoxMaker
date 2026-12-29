@@ -73,6 +73,25 @@ the first of the list, is no part of its own.
 `npm run fonts` writes the fonts' outlines from their
 packages into `engine/fonts.ts`.
 
+### Pockets in the shape of a picture
+
+On a solid block a picture is cut in from above, as deep as the floor allows
+(0.4 less than the block and its floor have). With **True width of the whole
+picture** nothing is fitted: a point of the picture is that width divided by the
+picture's points, so the outline comes out as large as the thing was, plus
+**Thicker by**. What does not fit is made smaller, with a note. An SVG says its
+size itself; for a photo the page works it out from a line over something of
+known length. The slot for fingers goes across the middle of the pocket and
+2 × 9 beyond it, as deep as the pocket.
+
+## Labels to swap
+
+The plates have the sizes that others use, so theirs fit too: 36, 78, 120 … wide
+(a grid unit apart), 11 deep and 1.2 thick (`engine/labelplate.ts`). The ledge is
+at least 14 deep and 2 thick for them. The socket has the play that is set on every
+side; two round ribs at each end press 0.07 into the plate. A notch at the front
+lets a fingernail under it.
+
 ## Magnets and screws
 
 A hole sits 8 from the edges of its grid unit, in the foot and in the plate,
@@ -114,6 +133,27 @@ The list of printers (`app/printers.ts`) sets the size of the bed. It has the
 area for one part of one material: with two nozzles, what one of them
 reaches, and where the slicer keeps a corner free, a rectangle without it.
 
+**Split lines** set by hand take the place of the program's, for each direction by
+itself; a piece larger than the bed is told. **Wide borders as strips** cuts the
+border off along the grid from 8 wide on, above a rounded joint from 8 plus its
+radius: less has no room for a key.
+
+### Corners of the drawer
+
+A corner can be cut off, round (a quarter ellipse) or notched. That is taken off
+the plate, and a cell is closed when a bin in it, with its round corners, would
+reach into it. What is left of such a cell is solid border.
+
+### Stacked plates
+
+Printed on top of each other, every second plate is upside down
+(`engine/towers.ts`). Ridges then stand on ridges and undersides on undersides,
+so nothing hangs over and no supports are needed; the gap, 0.2 unless set, keeps them
+apart. The ridges are cut off by 0.4, to have something flat to meet on; bins stand
+on the slopes below and do not notice. Only pieces with the same outline and
+ridges, turned or mirrored, go into one tower. Click tabs, magnets and floors would
+hang over: stacked plates are frames joined by keys.
+
 ### The outside edge
 
 The bars of a plate end in a sharp ridge at the top, the outer ones too. **Extra
@@ -144,6 +184,14 @@ side at 4.75, above the 4.65 of a baseplate and its solid border. Half and
 quarter feet also go below the rest where a whole one of them fits. **Cut feet
 below the rest** adds narrower ones, from 8 wide on.
 
+**Extend edge bins** in the drawer plan makes a bin at the edge as much larger as the
+border is wide, less 0.5 to the side of the drawer. Beside a rounded joint it ends
+where the joint is at 4.75, the height at which it hangs over.
+
+A bin of a higher layer stands on the lips of those below. It is told as loose where
+below any of its cells there is no bin, one of another height, or one without a
+lip. A layer adds the height without the lip, a stackable lid its own.
+
 In the drawer plan the feet need cells, and the rest may lie on the border up to
 the side of the drawer. A bin whose grid unit is not 42 takes up its real size from
 the corner of its first cell. Its feet fit no cell, so only an overlap with
@@ -156,6 +204,30 @@ the rectangle around them to a side or corner of the room between the outer
 walls, and then moved; their middle never leaves that room. Without a length
 they go from wall to wall. Walls and ledges end where dividers do; a ledge is 1
 thick with a slope of 45° below it. Texts and pictures do not avoid them.
+
+## Handle holes, drainage and round corners
+
+A handle hole begins 2 below the lip and ends at least 2 above the rounded edge of
+the floor. It keeps 3 from the round corners of the bin, and a wall that leaves it
+less than 8 of height has none. A drainage hole goes through the middle of every
+grid unit; near a divider it moves aside until 0.4 is left between them. The
+upright corners of a compartment are at most as round as half its width.
+
+## Lids
+
+All lids lie in the stacking lip like the foot of a bin (`engine/lid.ts`).
+
+| Lid     | What holds it                                                                   |
+| ------- | ------------------------------------------------------------------------------- |
+| Click   | arms 1 thick and 9 to 59 long, which reach 0.6 under the lip                    |
+| Magnets | a hole in every corner of bin and lid, 1.2 of material around it                |
+| Hinge   | knuckles of 4.4 across, about 12 long, on a pin of 1.75 mm filament at the back |
+
+The arms bend inwards by up to 0.9, so they are left out where a label ledge,
+divider or anything else of the bin is in the way. The pin's hole is 1.9 wide in
+the bin and 2 in the lid. The lid has nothing but its knuckles behind the pin;
+so it opens by more than 90° without touching the bin.
+`engine/lids.test.ts` opens and lifts them.
 
 ## Item holders
 
@@ -250,6 +322,18 @@ The handle is 40 wide and 14 deep, and stands 6 from the side of the drawer
 where it is not in the middle. A text on the front takes the wider side beside
 it. The openings of a cabinet's wall pattern keep away from the shelves by the
 closed border. The cabinet is printed on its back.
+
+## Fit tests
+
+**Save fit test** prints the setting beside it with five values around the one set,
+in steps of its own (`engine/fittest.ts`). The pieces come from the same functions
+as the real parts, cut down to where they touch. Each has its value written on it.
+
+## Weight and time
+
+The weight counts two lines around everything, so 0.9 of its surface, and 15 % of
+what is inside (`engine/estimate.ts`). The time takes 9 mm³ a second and 6
+minutes for the start of each print. Both are rough: a slicer knows them exactly.
 
 ## Files
 

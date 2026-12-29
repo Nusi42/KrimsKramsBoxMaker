@@ -46,6 +46,25 @@ export async function readPicture(file: File): Promise<string> {
   }
 }
 
+const MM: Record<string, number> = {
+  mm: 1,
+  cm: 10,
+  in: 25.4,
+  pt: 25.4 / 72,
+  pc: 25.4 / 6,
+  px: 25.4 / 96,
+  "": 25.4 / 96,
+};
+/** How wide a drawing says it is, in mm; 0 for photos and drawings that do not say. */
+export async function trueWidth(file: File): Promise<number> {
+  if (file.type !== "image/svg+xml" && !file.name.toLowerCase().endsWith(".svg")) return 0;
+  const root = new DOMParser().parseFromString(await file.text(), "image/svg+xml").documentElement;
+  const [, n, unit = ""] =
+    /^\s*([\d.]+)\s*([a-z]*)\s*$/.exec(root.getAttribute("width") ?? "") ?? [];
+  const mm = Number(n) * (MM[unit] ?? 0);
+  return Number.isFinite(mm) ? Math.round(mm * 100) / 100 : 0;
+}
+
 /** A file the user picks; undefined when they cancel. */
 export function openFile(accept: string): Promise<File | undefined> {
   return new Promise((done) => {
