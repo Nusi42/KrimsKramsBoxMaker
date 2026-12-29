@@ -1213,6 +1213,52 @@ test("the printer is chosen in the menu, and everything keeps to its bed", async
   expect(errors).toEqual([]);
 });
 
+test("a new part starts with the grid unit entered last, until a reset", async ({ page }) => {
+  const errors = await open(page);
+  const kind = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  const pitch = page.locator("#field-pitch");
+  const enter = async (value: string) => {
+    await unfold(page, "Printing");
+    await pitch.fill(value);
+    await pitch.press("Enter");
+  };
+  // Looked at, but not changed: it still counts as new.
+  await kind("Baseplate");
+  await kind("Bin");
+  await enter("36");
+  await kind("Baseplate");
+  await expect(pitch).toHaveValue("36");
+  await page.locator("#field-width").fill("3");
+  await page.locator("#field-width").press("Enter");
+  // What exists keeps its own, and so does what is opened.
+  await kind("Bin");
+  await enter("50");
+  await kind("Baseplate");
+  await expect(pitch).toHaveValue("36");
+  await page.evaluate(() => (location.hash = "#kind=walls&width=3"));
+  await expect(page.locator("#field-width")).toHaveValue("3");
+  await expect(pitch).toHaveValue("42");
+  // The drawer plan stays on its grid.
+  await kind("Drawer plan");
+  await page.getByRole("button", { name: "Fill free cells with bins" }).click();
+  await page.locator(".plan .item").first().press("Enter");
+  await expect(pitch).toHaveValue("42");
+  await page.reload();
+  await kind("Drawer cabinet");
+  await expect(pitch).toHaveValue("50");
+  await page.locator("#reset").click();
+  await expect(pitch).toHaveValue("42");
+  await kind("Baseplate");
+  await page.locator("#reset").click();
+  await expect(pitch).toHaveValue("42");
+  // Undo takes back what was remembered, too.
+  await enter("30");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await kind("Drawer cabinet");
+  await expect(pitch).toHaveValue("42");
+  expect(errors).toEqual([]);
+});
+
 test("a design from elsewhere keeps its bed until one is chosen", async ({ page }) => {
   await open(page, "#kind=baseplate&width=8&bedWidth=180&bedDepth=180");
   await expect(page.locator("#field-printer")).toHaveText("180 × 180 mm");

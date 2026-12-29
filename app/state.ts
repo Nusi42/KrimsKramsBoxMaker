@@ -3,7 +3,7 @@ import type { Theme } from "../kit/ui/page.ts";
 import { History } from "../kit/work/history.ts";
 import { changes, defaults, record, toDesign, type Design } from "../engine/design.ts";
 import { beyondUnits } from "../engine/base.ts";
-import type { Kind } from "../engine/fields.ts";
+import { fieldOf, type Kind } from "../engine/fields.ts";
 import { movedLayout } from "../engine/walls.ts";
 import type { LengthUnit } from "../engine/units.ts";
 import { bedOf } from "../kit/print/printers.ts";
@@ -25,6 +25,19 @@ export const sameEdge = (d: Design): Partial<Design> =>
     ? {}
     : { edgeFront: d.edge, edgeBack: d.edge, edgeLeft: d.edge, edgeRight: d.edge };
 
+/** What parts have to have in common to fit together. */
+type Units = Pick<Design, "pitch" | "unitHeight">;
+const UNITS = ["pitch", "unitHeight"] as const;
+const unitsOf = ({ pitch, unitHeight }: Units): Units => ({ pitch, unitHeight });
+/** Those of some settings that a kind of part has. */
+const unitsFor = (kind: Kind, from: Partial<Units>): Partial<Units> =>
+  Object.fromEntries(
+    UNITS.filter((k) => from[k] !== undefined && fieldOf(k).kinds.includes(kind)).map((k) => [
+      k,
+      from[k],
+    ]),
+  );
+
 type Bed = Pick<Design, "bedWidth" | "bedDepth">;
 const sameBed = (a: Bed, b: Bed) => a.bedWidth === b.bedWidth && a.bedDepth === b.bedDepth;
 
@@ -40,6 +53,8 @@ export interface Work {
   editing: number | undefined;
   /** The drawer plan is open, not a single part. */
   planning: boolean;
+  /** The units entered last: a new part starts with them, so that it fits the others. */
+  units: Units;
   /** What the user calls them; the files get these names. */
   names: Partial<Record<Named, string>>;
 }
@@ -97,6 +112,7 @@ const toStore = (w: Work) => ({
   design: changes(w.editing === undefined ? w.design : (w.others.bin ?? defaults)),
   others: Object.values(w.others).map(changes),
   plan: planChanges(w.plan),
+  units: w.units,
   names: w.names,
 });
 function fromStore(from: Record<string, unknown>): Work {
@@ -107,6 +123,7 @@ function fromStore(from: Record<string, unknown>): Work {
     plan: "plan" in from ? toPlan(from.plan) : emptyPlan,
     editing: undefined,
     planning: from.planning === true,
+    units: unitsOf(toDesign(record(from.units))),
     names: Object.fromEntries(
       Object.entries(record(from.names)).flatMap(([what, name]) =>
         toName(name) === "" ? [] : [[what, toName(name)]],
@@ -155,8 +172,15 @@ export class State {
   }
 
   /** A design to start from, for this user. */
-  fresh(values: Partial<Design>): Design {
-    return this.equipped(toDesign(values));
+  private fresh(values: Partial<Design> & { kind: Kind }): Design {
+    return this.equipped(toDesign({ ...unitsFor(values.kind, this.work.units), ...values }));
+  }
+
+  /** Whether nobody has set anything about it but what it began with. */
+  private untouched(d: Design): boolean {
+    const { filaments, bedWidth, bedDepth } = d;
+    const begun = toDesign({ kind: d.kind, filaments, bedWidth, bedDepth });
+    return JSON.stringify({ ...d, ...unitsOf(defaults) }) === JSON.stringify(begun);
   }
 
   /** The print bed that counts now. */
@@ -240,9 +264,14 @@ export class State {
             const { printed: _, ...rest } = i;
             return { ...rest, design };
           });
+    // The plan has a grid of its own.
+    const units =
+      editing === undefined
+        ? { ...this.work.units, ...unitsFor(design.kind, values) }
+        : this.work.units;
     const next = planning
       ? {}
-      : { design, ...(design.kind !== before.kind && { others: this.kept() }) };
+      : { units, design, ...(design.kind !== before.kind && { others: this.kept() }) };
     this.change({ ...next, plan: { ...plan, items } }, name);
   }
 
@@ -269,16 +298,19 @@ export class State {
   /** Opens a kind of part as it was left. */
   go(kind: Kind): void {
     const others = this.kept();
-    this.open(others[kind] ?? this.fresh({ kind }), this.work.names[kind]);
+    const last = others[kind];
+    const design = last && !this.untouched(last) ? last : this.fresh({ kind });
+    this.open(design, this.work.names[kind]);
   }
 
-  open(design: Design, name = ""): void {
+  open(design: Design, name = "", units = this.work.units): void {
     const others = this.kept();
     this.change({
       design: this.equipped(design),
       others,
       planning: false,
       editing: undefined,
+      units,
       names: { ...this.work.names, [design.kind]: name },
     });
   }
@@ -301,18 +333,20 @@ export class State {
   reset(): void {
     const { planning, editing, design } = this.work;
     if (planning) this.openPlan(emptyPlan, "");
-    else if (editing === undefined) this.open(this.fresh({ kind: design.kind }));
+    else if (editing === undefined)
+      this.open(this.equipped(toDesign({ kind: design.kind })), "", unitsOf(defaults));
     else this.replace({ kind: design.kind });
   }
 
   /** Other settings for the part that is shown; in the plan it keeps the place it takes. */
-  replace(values: Partial<Design>, chosen?: number): void {
+  replace(values: Partial<Design> & { kind: Kind }, chosen?: number): void {
     const now = this.shown(chosen);
     if (!now) return;
     const { width, depth, customSize, outsideWidth, outsideDepth, alignment } = now;
     const place = { width, depth, customSize, outsideWidth, outsideDepth, alignment };
     const inPlan = this.work.planning || this.work.editing !== undefined;
-    this.set({ ...this.fresh(values), ...(inPlan && place) }, "", chosen);
+    const design = inPlan ? { ...this.equipped(toDesign(values)), ...place } : this.fresh(values);
+    this.set(design, "", chosen);
   }
 
   /** Opens a bin of the plan by itself. */

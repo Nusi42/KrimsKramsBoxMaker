@@ -133,6 +133,9 @@ The list of printers (`kit/print/printers.ts`) sets the size of the bed. It has 
 area for one part of one material: with two nozzles, what one of them
 reaches, and where the slicer keeps a corner free, a rectangle without it.
 
+The grid unit and the height unit belong to a design, as parts fit together only with
+the same ones. A new part starts with those entered last, until a reset.
+
 The bed belongs to the user, not to a design. Once it is chosen, every plate is split
 for it, also one from a file made for another printer; the parts are laid
 out on it where all of them have room, and a part that does not fit on it either way round is told.
