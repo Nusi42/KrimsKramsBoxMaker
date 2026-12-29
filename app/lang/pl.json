@@ -535,7 +535,7 @@
   "Relief: deeper where darker": "Relief: ciemniej = głębiej",
   "Colours: a part for each": "Kolory: część na każdy",
   "Colours come from": "Skąd wziąć kolory",
-  "Enter yours under “Filaments”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "Wpisz swoje w sekcji „Filamenty”: każdy punkt dostanie wtedy ten najbardziej podobny. Jeśli żadnych nie ma, użyte zostaną kolory samego obrazu.",
+  "Enter yours under “Filaments in the printer”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "Wpisz swoje w sekcji „Filamenty w drukarce”: każdy punkt dostanie wtedy ten najbardziej podobny. Jeśli żadnych nie ma, użyte zostaną kolory samego obrazu.",
   "My filaments": "Moje filamenty",
   "The picture itself": "Z samego obrazu",
   "At most this many colours": "Najwyżej tyle kolorów",

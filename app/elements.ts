@@ -3,22 +3,24 @@
 import { roomOf } from "../engine/bin.ts";
 import { toElement, type Design } from "../engine/design.ts";
 import {
-  ELEMENT_FIELDS,
   ELEMENT_KEYS,
   elementApplies,
+  elementField,
   newElement,
   standing,
   type Element as Piece,
   type ElementKey,
 } from "../engine/elements.ts";
-import { h, svg } from "./dom.ts";
+import { h, redraw, svg } from "./dom.ts";
 import { floorDrawing, insideOf } from "./editors.ts";
 import { does } from "./icons.ts";
 import { Inputs, type Values } from "./inputs.ts";
 import { at, handleOf, movable, upTo180 } from "./movable.ts";
+import { choices, copyAndRemove, toTenth, within } from "./pieces.ts";
 import { rowsOf, type Row } from "./rows.ts";
 
 const NAMES = { wall: "Wall", ledge: "Ledge", scoop: "Scoop" } as const;
+const labelOf = (e: Piece, i: number) => `${i + 1}: ${NAMES[e.is]}`;
 const STARTS: { text: string; values: Partial<Piece> }[] = [
   { text: "Add a wall", values: {} },
   { text: "Add a ledge", values: { is: "ledge", align: "back" } },
@@ -45,16 +47,11 @@ export class ElementsEditor {
 
   constructor(change: ElementsEditor["change"]) {
     this.change = change;
-    this.rows = rowsOf(
-      ELEMENT_KEYS,
-      (k) => ELEMENT_FIELDS[k],
-      "element",
-      (key, field, id) => {
-        if (field.type !== "number" && field.type !== "choice")
-          throw new Error(`${key} has no control`);
-        return this.inputs.make(key, field, id);
-      },
-    );
+    this.rows = rowsOf(ELEMENT_KEYS, elementField, "element", (key, field, id) => {
+      if (field.type !== "number" && field.type !== "choice")
+        throw new Error(`${key} has no control`);
+      return this.inputs.make(key, field, id);
+    });
     this.chosenOnes = h(
       "div",
       { class: "marks" },
@@ -62,23 +59,11 @@ export class ElementsEditor {
       h(
         "div",
         { class: "mark-tools" },
-        does(
-          "Copy it",
-          () => {
-            const one = this.all[this.chosen];
-            if (one) this.replace([...this.all, one], this.all.length);
+        ...copyAndRemove(
+          () => ({ all: this.all, chosen: this.chosen }),
+          (elements, choose) => {
+            this.replace(elements, choose);
           },
-          "copy",
-        ),
-        does(
-          "Remove it",
-          () => {
-            this.replace(
-              this.all.filter((_, i) => i !== this.chosen),
-              this.chosen - 1,
-            );
-          },
-          "remove",
         ),
       ),
       ...this.rows.map((r) => r.element),
@@ -108,14 +93,10 @@ export class ElementsEditor {
     this.design = insideOf(design);
     this.shown = unit;
     const { elements } = design;
-    this.chosen = Math.max(0, Math.min(this.chosen, elements.length - 1));
+    this.chosen = within(this.chosen, elements);
     this.list.replaceChildren(
-      ...elements.map((e, i) => {
-        const b = does(`${i + 1}: ${NAMES[e.is]}`, () => {
-          this.choose(i);
-        });
-        b.setAttribute("aria-pressed", String(i === this.chosen));
-        return b;
+      ...choices(elements.map(labelOf), this.chosen, (i) => {
+        this.choose(i);
       }),
     );
     const one = elements[this.chosen];
@@ -132,7 +113,7 @@ export class ElementsEditor {
   }
 
   private replace(elements: readonly Piece[], choose = this.chosen): void {
-    this.chosen = Math.max(0, choose);
+    this.chosen = choose;
     this.change(elements);
   }
 
@@ -144,9 +125,6 @@ export class ElementsEditor {
   }
 
   private draw(design: Design): void {
-    const focus = this.stage.contains(document.activeElement)
-      ? document.activeElement?.getAttribute("data-index")
-      : null;
     const root = floorDrawing(design);
     const room = roomOf(design);
     const clip = `room-of-elements`;
@@ -175,7 +153,7 @@ export class ElementsEditor {
           tabindex: 0,
           role: "button",
           "data-index": i,
-          "aria-label": `${i + 1}: ${NAMES[e.is]}: arrow keys move it, R turns it`,
+          "aria-label": `${labelOf(e, i)}: arrow keys move it, R turns it`,
         },
         // A thin wall is easier to take hold of.
         box("grab", Math.max(p.deep, 6)),
@@ -201,15 +179,14 @@ export class ElementsEditor {
         {
           move: (dx, dy, name) => {
             this.chosen = i;
-            const round = (v: number) => Math.round(v * 10) / 10;
             // From where it really is: at the edge it may be less than was asked for.
             const now = standing({ ...e, x: 0, y: 0 }, room);
             const to = (from: number, by: number, low: number, high: number) =>
               Math.min(high, Math.max(low, from + by));
             this.update(
               {
-                x: round(to(p.x, dx, room.x0, room.x1) - now.x),
-                y: round(to(p.y, dy, room.y0, room.y1) - now.y),
+                x: toTenth(to(p.x, dx, room.x0, room.x1) - now.x),
+                y: toTenth(to(p.y, dy, room.y0, room.y1) - now.y),
               },
               name && `element-${name}`,
             );
@@ -229,7 +206,6 @@ export class ElementsEditor {
       );
       root.append(svg("g", { "clip-path": `url(#${clip})` }, piece));
     });
-    this.stage.replaceChildren(root);
-    if (focus) this.stage.querySelector<SVGElement>(`[data-index="${focus}"]`)?.focus();
+    redraw(this.stage, root, "data-index");
   }
 }

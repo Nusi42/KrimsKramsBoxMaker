@@ -535,7 +535,7 @@
   "Relief: deeper where darker": "Rölyef: koyuda daha derin",
   "Colours: a part for each": "Renkler: her birine bir parça",
   "Colours come from": "Renklerin kaynağı",
-  "Enter yours under “Filaments”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "Kendi renklerinizi “Filamentler” altında girin: her nokta en yakın görünen rengi alır. Hiç girilmezse resmin kendi renkleri kullanılır.",
+  "Enter yours under “Filaments in the printer”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "Kendi renklerinizi “Yazıcıdaki filamentler” altında girin: her nokta en yakın görünen rengi alır. Hiç girilmezse resmin kendi renkleri kullanılır.",
   "My filaments": "Filamentlerim",
   "The picture itself": "Resmin kendisi",
   "At most this many colours": "En fazla renk sayısı",

@@ -3,9 +3,12 @@
 // hold their tops together like those of walls with feet.
 import type { Design } from "./fields.ts";
 import {
+  besideWalls,
+  capsOf,
   floorLevel,
-  floorsOf,
   nearer,
+  round,
+  SPLIT,
   STEP,
   topCuts,
   turnWay,
@@ -14,7 +17,7 @@ import {
 } from "./footed.ts";
 import { centred, insetAt, OVER, type Manifold, type Shapes, type Vec2 } from "./shapes.ts";
 import { GAP, PLATE_RADIUS, SOCKET, SOCKET_HEIGHT } from "./spec.ts";
-import { onEdge, wallPlan, wallTop } from "./walls.ts";
+import { onEdge, stepOf, wallPlan, wallTop } from "./walls.ts";
 
 /** The jaws: how thick they are, and from where to where they go straight. */
 const JAW = 1.2;
@@ -22,8 +25,6 @@ const JAW_FROM = 0.8;
 const JAW_TO = 3.2;
 /** The jaw outside the plate goes up straight to here. */
 const OUTER_TO = SOCKET_HEIGHT + 0.6;
-/** Half of what walls leave between them where they meet. */
-const SPLIT = 0.1;
 
 /** A wall along x around 0; one at the edge of the plate has the outside in front of it. */
 export interface RimShape {
@@ -36,7 +37,6 @@ export interface RimShape {
   caps: [boolean, boolean];
 }
 
-const round = (n: number) => Math.round(n * 1e4) / 1e4 + 0;
 /** Half the width of the rim where it is upright, and of the clamp around it. */
 const rim = (d: Design) => insetAt(SOCKET, 1) + d.rimPlay;
 const jaw = (d: Design) => rim(d) + JAW;
@@ -74,7 +74,7 @@ export function rimPlan(d: Design): FootedPlan {
     closed.add(`${c}.${r} ${w.upright ? 2 : 3}`);
     closed.add(w.upright ? `${c - 1}.${r} 0` : `${c}.${r - 1} 1`);
   }
-  const capAt = new Set(plan.joints.map((j) => `${round(j.x)} ${round(j.y)}`));
+  const hasCap = capsOf(plan);
 
   const walls = plan.walls.map((w) => {
     const last = w.line === (w.upright ? cols : rows);
@@ -88,7 +88,7 @@ export function rimPlan(d: Design): FootedPlan {
       const others = (ways.get(`${c}.${r}`) ?? []).filter((way) => way !== own);
       return [
         others.map((way) => turnWay(way, -quarter)).sort((a, b) => a - b),
-        capAt.has(`${round(xs[c] ?? 0)} ${round(ys[r] ?? 0)}`),
+        hasCap(xs[c] ?? 0, ys[r] ?? 0),
       ];
     };
     const near = end(w.lane, w.upright ? 1 : 0);
@@ -116,37 +116,14 @@ export function rimPlan(d: Design): FootedPlan {
     };
   });
 
-  const out = new Set(d.floorsOut);
-  const free = Array.from({ length: cols * rows }, (_, i) => {
-    const [c, r] = [i % cols, Math.floor(i / cols)];
-    const name = `${c}.${r}`;
-    return {
-      name,
-      cell: [c, r] as [number, number],
-      x: left + (c + 0.5) * step,
-      y: front + (r + 0.5) * step,
-      filled: d.floorStyle !== "none" && !out.has(name),
-    };
-  });
-  return {
-    step,
-    units,
-    walls,
-    caps: plan.joints.filter((j) => j.kind !== "end"),
-    floors: floorsOf(
-      free.filter((f) => f.filled).map((f) => f.cell),
-      Math.max(1, Math.floor(d.floorLargest / units + 1e-9)),
-      (c, r) => [left + c * step, front + r * step],
-      ([c, r]) =>
-        ([0, 1, 2, 3] as const).flatMap((way) => {
-          if (!closed.has(`${c}.${r} ${way}`)) return [];
-          const [x, y] = STEP[way];
-          const outer = c + x < 0 || c + x >= cols || r + y < 0 || r + y >= rows;
-          return [{ way, outer }];
-        }),
-    ),
-    free: free.map(({ name, x, y, filled }) => ({ name, x, y, filled })),
-  };
+  const sides = ([c, r]: [number, number]) =>
+    ([0, 1, 2, 3] as const).flatMap((way) => {
+      if (!closed.has(`${c}.${r} ${way}`)) return [];
+      const [x, y] = STEP[way];
+      const outer = c + x < 0 || c + x >= cols || r + y < 0 || r + y >= rows;
+      return [{ way, outer }];
+    });
+  return { ...besideWalls(d, plan, () => false, sides), walls };
 }
 
 /** The section of a wall across its line: y is 0 in the middle of the wall, z goes up. */
@@ -199,7 +176,7 @@ const along = (s: Shapes, section: Vec2[], from: number, to: number) =>
 /** A wall as it stands on the rim, along x around 0. */
 export function rimWall(s: Shapes, d: Design, shape: RimShape): Manifold {
   const { cells, outer, from, to, ends } = shape;
-  const step = d.pitch / Number(d.wallFeet);
+  const step = stepOf(d);
   const top = wallTop(d);
   // A wall that ends alone ends on the crossing; where others are it goes on to them.
   const past = (i: 0 | 1) => (ends[i].length === 0 ? -SPLIT : 2 * jaw(d));
@@ -240,12 +217,12 @@ export function rimWall(s: Shapes, d: Design, shape: RimShape): Manifold {
         .translate([0, 0, -1]),
     );
   }
-  return s.cut(wall, topCuts(s, d, { ...shape, across: 0 }, clampTop(d)));
+  return s.cut(wall, topCuts(s, d, { ...shape, across: 0 }));
 }
 
 /** What a floor leaves free beside a wall on this side of a cell around 0, 0. */
 export function besideClamp(s: Shapes, d: Design, way: Way, outer: boolean): Manifold {
-  const step = d.pitch / Number(d.wallFeet);
+  const step = stepOf(d);
   const t = d.panel / 2;
   const gap = GAP / 2;
   const wide = Math.max(jaw(d), outer ? onEdge(d) + t : t) + gap;

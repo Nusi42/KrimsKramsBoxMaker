@@ -1,7 +1,8 @@
 // What the engine's tests share.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { buildParts, type Extras } from "./build.ts";
+import { buildParts } from "./build.ts";
+import type { Extras } from "./decor.ts";
 import { defaults, type Design } from "./design.ts";
 import { loadKernel } from "./kernel.ts";
 import type { Part } from "./parts.ts";

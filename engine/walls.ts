@@ -4,10 +4,17 @@
 // their own are in engine/footed.ts, those clamped to the rim in engine/rim.ts.
 
 import { unitsAlong } from "./base.ts";
-import type { Design } from "./fields.ts";
-import { capSolid, floorSolid, footedPieces, footedPlan, standingWall } from "./footed.ts";
+import { applies, byThemselves, hasFloors, onRim, type Design } from "./fields.ts";
+import {
+  capSolid,
+  floorLevel,
+  floorSolid,
+  footedPieces,
+  footedPlan,
+  standingWall,
+} from "./footed.ts";
 import type { Part } from "./parts.ts";
-import { openings } from "./patterns.ts";
+import { openings, optionsOf } from "./patterns.ts";
 import { standingOn, type Region } from "./regions.ts";
 import { clampTop } from "./rim.ts";
 import { centred, type Box2, type Manifold, type Shapes } from "./shapes.ts";
@@ -69,10 +76,17 @@ export interface WallPlan {
   }[];
 }
 
-/** The walls stand by themselves, on feet or clamped to the rim; caps only hold their tops. */
-export const byThemselves = (d: Design): boolean => d.wallStands !== "joints";
-const onRim = (d: Design) => d.wallStands === "rim";
 const onLines = (d: Design) => onRim(d) || (d.wallStands === "feet" && d.wallsAt === "lines");
+
+/** From one place for a joint or foot to the next, in grid units and in millimetres. */
+const unitsPerStep = (d: Design) => 1 / Number(d.wallFeet);
+export const stepOf = (d: Design): number => d.pitch * unitsPerStep(d);
+/** How many whole steps a size in grid units has; at least one. */
+export const stepsIn = (d: Design, size: number): number =>
+  Math.max(1, Math.floor(size / unitsPerStep(d) + 1e-9));
+/** The length of a spare wall in steps. */
+export const spareSteps = (d: Design): number =>
+  Math.max(1, Math.round(d.spareWallLength / unitsPerStep(d)));
 
 /**
  * The names of the walls that were clicked, after a change of how or where walls
@@ -101,10 +115,9 @@ export function movedWalls(d: Design, after: Design): string[] {
 }
 
 export function wallPlan(d: Design): WallPlan {
-  const units = 1 / Number(d.wallFeet);
-  const step = d.pitch * units;
-  const cellsIn = (size: number) => Math.max(1, Math.floor(size / units + 1e-9));
-  const [cols, rows] = [cellsIn(d.width), cellsIn(d.depth)];
+  const units = unitsPerStep(d);
+  const step = stepOf(d);
+  const [cols, rows] = [stepsIn(d, d.width), stepsIn(d, d.depth)];
   const places = (count: number) =>
     onLines(d)
       ? Array.from({ length: count + 1 }, (_, i) => {
@@ -168,7 +181,7 @@ export function wallPlan(d: Design): WallPlan {
   };
 
   // A wall runs on until a joint has to be there, or until it is long enough.
-  const longest = Math.max(1, Math.floor(d.wallLongest / units + 1e-9));
+  const longest = stepsIn(d, d.wallLongest);
   const walls: WallPlan["walls"] = [];
   const split = new Set<string>();
   for (const line of [...across, ...up]) {
@@ -210,27 +223,32 @@ export function wallPlan(d: Design): WallPlan {
   return { step, units, cols, rows, xs, ys, stretches: [...across, ...up].flat(), joints, walls };
 }
 
-/** What has to be made, spare parts included: the joints by kind, the walls by length in units. */
-export function pieces(d: Design): { joints: [Joint, number][]; walls: [number, number][] } {
-  const { joints, walls, units } = wallPlan(d);
+/** How many joints or caps of each kind have to be made: those that stand, and the spare ones. */
+export function kindsOf(d: Design, standing: readonly { kind: Joint }[]): [Joint, number][] {
   const spare: Record<Joint, number> = {
-    end: d.spareEnd,
+    end: applies("spareEnd", d) ? d.spareEnd : 0,
     straight: d.spareStraight,
     L: d.spareL,
     T: d.spareT,
     cross: d.spareCross,
   };
+  return JOINTS.map((kind): [Joint, number] => [
+    kind,
+    standing.filter((j) => j.kind === kind).length + spare[kind],
+  ]).filter(([, n]) => n > 0);
+}
+
+/** What has to be made, spare parts included: the joints by kind, the walls by length in units. */
+export function pieces(d: Design): { joints: [Joint, number][]; walls: [number, number][] } {
+  const { joints, walls, units } = wallPlan(d);
   const lengths = new Map<number, number>();
   const add = (length: number, n: number) => {
     if (n > 0) lengths.set(length, (lengths.get(length) ?? 0) + n);
   };
   for (const w of walls) add(w.count * units, 1);
-  add(Math.max(1, Math.round(d.spareWallLength / units)) * units, d.spareWalls);
+  add(spareSteps(d) * units, d.spareWalls);
   return {
-    joints: JOINTS.map((kind): [Joint, number] => [
-      kind,
-      joints.filter((j) => j.kind === kind).length + spare[kind],
-    ]).filter(([, n]) => n > 0),
+    joints: kindsOf(d, joints),
     walls: [...lengths].sort(([a], [b]) => a - b),
   };
 }
@@ -250,8 +268,7 @@ export const pieceCount = (d: Design): number => {
 /** The width across a joint's arm, and how far the arm reaches from the middle. */
 export function armOf(d: Design): { half: number; reach: number } {
   const half = d.panel / 2 + d.wallPlay + CHEEK;
-  const step = d.pitch / Number(d.wallFeet);
-  return { half, reach: Math.min(half + GRIP, (step - APART) / 2) };
+  return { half, reach: Math.min(half + GRIP, (stepOf(d) - APART) / 2) };
 }
 
 /** Too little is left to hold a wall: the grid is too small for walls this thick. */
@@ -260,11 +277,15 @@ export const holdsWalls = (d: Design): boolean => {
   return reach - half >= 2;
 };
 
+/** Where the walls are free of everything below: the feet, the clamps, and the floors beside them. */
+export function wallFrom(d: Design): number {
+  if (!byThemselves(d)) return FOOT_HEIGHT;
+  if (!onRim(d)) return floorLevel(d);
+  return Math.max(clampTop(d), hasFloors(d) ? floorLevel(d) : 0);
+}
+
 export const wallTop = (d: Design): number =>
-  Math.max(
-    d.heightUnits * d.unitHeight,
-    onRim(d) ? clampTop(d) + 4 : FOOT_HEIGHT + (byThemselves(d) ? d.wallFloor + 4 : 2),
-  );
+  Math.max(d.heightUnits * d.unitHeight, wallFrom(d) + (byThemselves(d) ? 4 : 2));
 
 /** Where a joint of this kind has arms: right, back, left, front. */
 export const ARMS: Record<Joint, readonly number[]> = {
@@ -280,7 +301,7 @@ export function jointSolid(s: Shapes, d: Design, kind: Joint): Manifold {
   const { half, reach } = armOf(d);
   const top = wallTop(d);
   const slot = d.panel / 2 + d.wallPlay;
-  const size = d.pitch / Number(d.wallFeet) - GAP;
+  const size = stepOf(d) - GAP;
   const turnedTo = (b: Box2, quarter: number, z0: number, z1: number) =>
     s.box(b, z0, z1).rotate([0, 0, quarter * 90]);
   const solid = s.union([
@@ -309,7 +330,7 @@ export function wallSolid(s: Shapes, d: Design, units: number): Manifold {
   const holes = openings(
     d.wallPattern,
     { x0: b.x0 + held, x1: b.x1 - held, y0: d.patternBorder, y1: high - d.patternBorder },
-    { cell: d.patternCell, rib: d.patternRib, crop: d.patternCrop },
+    optionsOf(d),
   );
   if (holes.length === 0) return wall;
   return s.cut(wall, [

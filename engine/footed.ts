@@ -1,8 +1,9 @@
 // Walls that stand on a baseplate by themselves, the caps that hold them
 // together at the top, and the floors between them. Where walls meet in a cell
 // they share its foot, so every piece can be put in and taken out by itself.
-import type { Design } from "./fields.ts";
-import { openings } from "./patterns.ts";
+import { hasFloors, onRim, type Design } from "./fields.ts";
+import { counted, distinctNames } from "./parts.ts";
+import { openings, optionsOf } from "./patterns.ts";
 import { besideClamp, rimPlan, rimWall, type RimShape } from "./rim.ts";
 import {
   boxPolygon,
@@ -17,10 +18,22 @@ import {
   type Vec2,
 } from "./shapes.ts";
 import { BIN_RADIUS, FOOT, FOOT_HEIGHT, GAP } from "./spec.ts";
-import { armOf, ARMS, wallPlan, wallTop, type Joint } from "./walls.ts";
+import {
+  armOf,
+  ARMS,
+  kindsOf,
+  spareSteps,
+  stepOf,
+  stepsIn,
+  wallFrom,
+  wallPlan,
+  wallTop,
+  type Joint,
+  type WallPlan,
+} from "./walls.ts";
 
 /** Two pieces that share a cell leave twice this between them. */
-const SPLIT = 0.1;
+export const SPLIT = 0.1;
 /** A cap reaches this far down, and is this thick above the walls. */
 const CAP = 8;
 const CAP_ROOF = 1.2;
@@ -83,7 +96,8 @@ export interface FootedPlan {
   free: { name: string; x: number; y: number; filled: boolean }[];
 }
 
-const round = (n: number) => Math.round(n * 1e4) / 1e4 + 0;
+/** So that equal pieces have equal numbers. */
+export const round = (n: number) => Math.round(n * 1e4) / 1e4 + 0;
 
 function half(shape: FootedShape): FootedShape {
   return {
@@ -109,17 +123,54 @@ const keyOf = (shape: FootedShape) =>
     })),
   });
 
+/** The middle of a cell by its column and row. */
+export const middleOf =
+  ({ step, cols, rows }: WallPlan) =>
+  (c: number, r: number): Vec2 => [(c + 0.5 - cols / 2) * step, (r + 0.5 - rows / 2) * step];
+
+/** Whether something holds the ends of walls together at a place. */
+export function capsOf({ joints }: WallPlan): (x: number, y: number) => boolean {
+  const name = (x: number, y: number) => `${round(x)} ${round(y)}`;
+  const all = new Set(joints.map((j) => name(j.x, j.y)));
+  return (x, y) => all.has(name(x, y));
+}
+
+/** What there is besides the walls: the caps on them, and the cells they leave with their floors. */
+export function besideWalls(
+  d: Design,
+  plan: WallPlan,
+  taken: (cell: string) => boolean,
+  closed?: (cell: [number, number]) => ClosedSide[],
+): Omit<FootedPlan, "walls"> {
+  const { step, units, cols, rows } = plan;
+  const middle = middleOf(plan);
+  const out = new Set(d.floorsOut);
+  const free = Array.from({ length: cols * rows }, (_, i) => {
+    const cell: [number, number] = [i % cols, Math.floor(i / cols)];
+    const [x, y] = middle(...cell);
+    const name = cell.join(".");
+    return { cell, name, x, y, filled: hasFloors(d) && !out.has(name) };
+  }).filter((f) => !taken(f.name));
+  return {
+    step,
+    units,
+    caps: plan.joints.filter((j) => j.kind !== "end"),
+    floors: floorsOf(
+      free.filter((f) => f.filled).map((f) => f.cell),
+      stepsIn(d, d.floorLargest),
+      (c, r) => middle(c - 0.5, r - 0.5),
+      closed,
+    ),
+    free: free.map(({ name, x, y, filled }) => ({ name, x, y, filled })),
+  };
+}
+
 export function footedPlan(d: Design): FootedPlan {
-  if (d.wallStands === "rim") return rimPlan(d);
+  if (onRim(d)) return rimPlan(d);
   const plan = wallPlan(d);
   const { step, units, cols, rows } = plan;
+  const middle = middleOf(plan);
   const lines = d.wallsAt === "lines";
-  const left = (-cols * step) / 2;
-  const front = (-rows * step) / 2;
-  const middle = (c: number, r: number): Vec2 => [
-    left + (c + 0.5) * step,
-    front + (r + 0.5) * step,
-  ];
 
   interface Claim {
     wall: number;
@@ -157,7 +208,7 @@ export function footedPlan(d: Design): FootedPlan {
   const before = (a: Claim, b: Claim) =>
     lines && (a.outer === b.outer ? a.upright && !b.upright : a.outer);
 
-  const capAt = new Set(plan.joints.map((j) => `${round(j.x)} ${round(j.y)}`));
+  const hasCap = capsOf(plan);
   const walls = plan.walls.map((w, wall) => {
     const cells = owned[wall] ?? [];
     const first = middle(...(cells[0] ?? [0, 0]));
@@ -166,8 +217,7 @@ export function footedPlan(d: Design): FootedPlan {
     // An upright wall is described lying along x: turned back by a quarter.
     const by = w.upright ? -1 : 0;
     const [mid, own] = w.upright ? [at[1], at[0]] : at;
-    const capped = (n: number) =>
-      capAt.has(w.upright ? `${round(w.at)} ${round(n)}` : `${round(n)} ${round(w.at)}`);
+    const capped = (n: number) => (w.upright ? hasCap(w.at, n) : hasCap(n, w.at));
     const shape: FootedShape = {
       cells: cells.map((cell) => {
         const all = claims.get(cell.join(".")) ?? [];
@@ -202,26 +252,7 @@ export function footedPlan(d: Design): FootedPlan {
     };
   });
 
-  const out = new Set(d.floorsOut);
-  const free = Array.from({ length: cols * rows }, (_, i) => {
-    const [c, r] = [i % cols, Math.floor(i / cols)];
-    const [x, y] = middle(c, r);
-    return { name: `${c}.${r}`, c, r, x, y };
-  })
-    .filter((f) => !claims.has(f.name))
-    .map((f) => ({ ...f, filled: d.floorStyle !== "none" && !out.has(f.name) }));
-  return {
-    step,
-    units,
-    walls,
-    caps: plan.joints.filter((j) => j.kind !== "end"),
-    floors: floorsOf(
-      free.filter((f) => f.filled).map(({ c, r }): [number, number] => [c, r]),
-      Math.max(1, Math.floor(d.floorLargest / units + 1e-9)),
-      (c, r) => [left + c * step, front + r * step],
-    ),
-    free: free.map(({ name, x, y, filled }) => ({ name, x, y, filled })),
-  };
+  return { ...besideWalls(d, plan, (cell) => claims.has(cell)), walls };
 }
 
 /** Neighbouring cells as one tile, none larger than `most` cells each way. */
@@ -309,8 +340,8 @@ export function floorsOf(
 /** The level of the floors: the top of the feet and what lies on them. */
 export const floorLevel = (d: Design): number => FOOT_HEIGHT + d.wallFloor;
 
-/** How deep the slot of a cap is; low walls get a lower one. */
-const slotOf = (d: Design) => Math.min(CAP - CAP_ROOF, (wallTop(d) - floorLevel(d)) * 0.6);
+/** How deep the slot of a cap is; low walls get a lower one, so that it ends above feet and clamps. */
+const slotOf = (d: Design) => Math.min(CAP - CAP_ROOF, (wallTop(d) - wallFrom(d)) * 0.6);
 
 /** Where the way u is nearer than the way v. */
 export function nearer(s: Shapes, u: Way, v: Way, far: number): CrossSection {
@@ -341,7 +372,7 @@ function shareOf(s: Shapes, step: number, share: Share): CrossSection {
 
 /** A wall on its own feet, along x around 0. */
 export function footedWall(s: Shapes, d: Design, shape: FootedShape): Manifold {
-  const step = d.pitch / Number(d.wallFeet);
+  const step = stepOf(d);
   const n = shape.cells.length;
   const parts = shape.cells.map((share, i) =>
     shareOf(s, step, share).translate([(i - (n - 1) / 2) * step, 0]),
@@ -377,15 +408,14 @@ export function footedWall(s: Shapes, d: Design, shape: FootedShape): Manifold {
   let wall = s.union(solids);
   if (shape.cells.some((c) => c.others.length > 0))
     wall = wall.intersect(area.extrude(top + 2).translate([0, 0, -1]));
-  return s.cut(wall, topCuts(s, d, shape, level));
+  return s.cut(wall, topCuts(s, d, shape));
 }
 
-/** What a wall leaves free for its caps, and the openings of its pattern above `level`. */
+/** What a wall leaves free for its caps, and the openings of its pattern. */
 export function topCuts(
   s: Shapes,
   d: Design,
   shape: Pick<FootedShape, "across" | "from" | "to" | "caps">,
-  level: number,
 ): Manifold[] {
   const top = wallTop(d);
   const t = d.panel / 2;
@@ -404,10 +434,10 @@ export function topCuts(
     {
       x0: shape.from + held + d.patternBorder,
       x1: shape.to - held - d.patternBorder,
-      y0: level + d.patternBorder,
+      y0: wallFrom(d) + d.patternBorder,
       y1: top - d.patternBorder,
     },
-    { cell: d.patternCell, rib: d.patternRib, crop: d.patternCrop },
+    optionsOf(d),
   );
   if (holes.length > 0)
     cuts.push(s.against("front", over.y0, s.section(holes).extrude(d.panel + 2)));
@@ -439,7 +469,7 @@ export function floorSolid(
   d: Design,
   { cells, walls, cols, rows }: FloorShape,
 ): Manifold {
-  const step = d.pitch / Number(d.wallFeet);
+  const step = stepOf(d);
   const boxes = cells.map(([c, r]): Box2 => {
     const [x, y] = [(c - cols / 2) * step, (r - rows / 2) * step];
     return { x0: x, x1: x + step, y0: y, y1: y + step };
@@ -466,7 +496,7 @@ export function floorSolid(
     ),
   );
   if (d.floorPattern === "none") return solid;
-  const o = { cell: d.patternCell, rib: d.patternRib, crop: d.patternCrop };
+  const o = optionsOf(d);
   const holes = boxes.flatMap((b) => {
     const found = openings(d.floorPattern, inset(b, GAP / 2 + insetAt(FOOT, 0) + 1), o);
     return found.length === 0
@@ -496,39 +526,14 @@ export interface FootedPieces {
 /** Every different piece once, with how many of it are needed. */
 export function footedPieces(d: Design): FootedPieces {
   const plan = footedPlan(d);
-  const spare: Record<Joint, number> = {
-    end: 0,
-    straight: d.spareStraight,
-    L: d.spareL,
-    T: d.spareT,
-    cross: d.spareCross,
-  };
-  const groups = <T extends { key: string }>(all: readonly T[]) => {
-    const found = new Map<string, { one: T; count: number }>();
-    for (const one of all) {
-      const known = found.get(one.key);
-      if (known) known.count++;
-      else found.set(one.key, { one, count: 1 });
-    }
-    return [...found.values()];
-  };
-  const letters = new Map<string, number>();
-  /** Pieces of one size with different feet are told apart by a letter. */
-  const named = (name: string) => {
-    const nth = letters.get(name) ?? 0;
-    letters.set(name, nth + 1);
-    return nth === 0 ? name : `${name}-${nth < 26 ? String.fromCharCode(97 + nth) : nth + 1}`;
-  };
-  const walls = groups([...plan.walls, ...spareWalls(d, plan)]).toSorted(
+  const keyOf = (p: { key: string }) => p.key;
+  /** Pieces of one size can have different feet. */
+  const named = distinctNames();
+  const walls = counted([...plan.walls, ...spareWalls(d, plan)], keyOf).toSorted(
     (a, b) => a.one.units - b.one.units,
   );
   return {
-    caps: (Object.keys(spare) as Joint[])
-      .map((kind): [Joint, number] => [
-        kind,
-        plan.caps.filter((c) => c.kind === kind).length + spare[kind],
-      ])
-      .filter(([, n]) => n > 0),
+    caps: kindsOf(d, plan.caps),
     walls: walls.map(({ one, count }) => ({
       shape: one.shape,
       key: one.key,
@@ -536,7 +541,7 @@ export function footedPieces(d: Design): FootedPieces {
       name: named(`wall-${one.units}-units`),
       count,
     })),
-    floors: groups(plan.floors).map(({ one, count }) => {
+    floors: counted(plan.floors, keyOf).map(({ one, count }) => {
       const { cells, cols, rows } = one.shape;
       const full = cells.length === cols * rows;
       const u = plan.units;
@@ -548,8 +553,8 @@ export function footedPieces(d: Design): FootedPieces {
 
 /** Walls to spare stand alone, with whole feet and nothing at their ends. */
 function spareWalls(d: Design, { step, units }: FootedPlan): FootedPlan["walls"] {
-  const count = Math.max(1, Math.round(d.spareWallLength / units));
-  if (d.wallStands === "rim") {
+  const count = spareSteps(d);
+  if (onRim(d)) {
     const end = (count * step) / 2;
     // Room at both ends for whatever it meets there.
     const alone: RimShape = {

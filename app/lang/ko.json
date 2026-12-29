@@ -535,7 +535,7 @@
   "Relief: deeper where darker": "부조: 어두울수록 깊게",
   "Colours: a part for each": "색: 색마다 부품 하나",
   "Colours come from": "색 출처",
-  "Enter yours under “Filaments”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "“필라멘트”에 가진 색을 입력하면 각 점에 가장 비슷해 보이는 색이 쓰입니다. 입력하지 않으면 그림 자체의 색을 씁니다.",
+  "Enter yours under “Filaments in the printer”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "“프린터의 필라멘트”에 가진 색을 입력하면 각 점에 가장 비슷해 보이는 색이 쓰입니다. 입력하지 않으면 그림 자체의 색을 씁니다.",
   "My filaments": "내 필라멘트",
   "The picture itself": "그림 자체",
   "At most this many colours": "최대 색 수",

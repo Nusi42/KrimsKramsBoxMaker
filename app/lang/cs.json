@@ -535,7 +535,7 @@
   "Relief: deeper where darker": "Reliéf: čím tmavší, tím hlubší",
   "Colours: a part for each": "Barvy: díl pro každou",
   "Colours come from": "Odkud vzít barvy",
-  "Enter yours under “Filaments”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "Zadejte své v části „Filamenty“: každý bod pak dostane tu nejpodobnější. Když žádné nejsou, použijí se barvy samotného obrázku.",
+  "Enter yours under “Filaments in the printer”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "Zadejte své v části „Filamenty v tiskárně“: každý bod pak dostane tu nejpodobnější. Když žádné nejsou, použijí se barvy samotného obrázku.",
   "My filaments": "Moje filamenty",
   "The picture itself": "Ze samotného obrázku",
   "At most this many colours": "Nejvýše tolik barev",

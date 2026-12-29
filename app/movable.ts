@@ -1,6 +1,6 @@
 // What pieces in a drawing have in common: they are pulled around, turned at a
 // handle, and moved and turned with the keyboard.
-import { follow, svg } from "./dom.ts";
+import { arrowWay, follow, svg } from "./dom.ts";
 
 export interface Place {
   x: number;
@@ -90,14 +90,7 @@ export function movable(
     );
   });
   piece.addEventListener("keydown", (e) => {
-    const step = e.shiftKey ? 10 : 1;
-    const ways: Record<string, [number, number]> = {
-      ArrowLeft: [-step, 0],
-      ArrowRight: [step, 0],
-      ArrowUp: [0, step],
-      ArrowDown: [0, -step],
-    };
-    const way = ways[e.key];
+    const way = arrowWay(e.key, e.shiftKey ? 10 : 1);
     if (way) act.move(...way, "move");
     else if (e.key.toLowerCase() === "r") act.turn(e.shiftKey ? -15 : 15, "turn");
     else return;

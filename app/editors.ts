@@ -1,5 +1,5 @@
-// The two drawings in the settings: a bin's dividers and a plate's cells,
-// seen from above with the front at the bottom.
+// The drawings in the settings: dividers, cells, walls and floors to click,
+// seen from above with the front at the bottom, and surfaces to put things on.
 import { plateLayout } from "../engine/baseplate.ts";
 import { footprint } from "../engine/base.ts";
 import { gridOf } from "../engine/bin.ts";
@@ -9,7 +9,8 @@ import type { Design } from "../engine/design.ts";
 import { centred, type Box2 } from "../engine/shapes.ts";
 import { BIN_RADIUS, PLATE_RADIUS } from "../engine/spec.ts";
 import { footedPieces, footedPlan } from "../engine/footed.ts";
-import { byThemselves, pieces, wallPlan } from "../engine/walls.ts";
+import { byThemselves } from "../engine/fields.ts";
+import { pieces, wallPlan } from "../engine/walls.ts";
 import { svg, toggles } from "./dom.ts";
 
 const flipped = (names: readonly string[], name: string) =>

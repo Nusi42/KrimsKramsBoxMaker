@@ -15,21 +15,22 @@ import {
 } from "../engine/marks.ts";
 import { labelWords } from "../engine/text.ts";
 import type { LengthUnit } from "../engine/units.ts";
-import { h, svg } from "./dom.ts";
+import { h, redraw, svg } from "./dom.ts";
 import { cabinetDrawing, drawing, floorDrawing, insideOf } from "./editors.ts";
 import { does } from "./icons.ts";
 import { t } from "./lang.ts";
 import { Inputs, type Values } from "./inputs.ts";
 import { messageOf } from "./message.ts";
 import { at, handleOf, movable, upTo180 } from "./movable.ts";
+import { choices, copyAndRemove, toTenth, within } from "./pieces.ts";
 import { openFile, readPicture } from "./platform.ts";
 import { rowsOf, type Row } from "./rows.ts";
 
 type Change = (marks: readonly Mark[], name?: string) => void;
 
-export const DRAWER_FRONTS = "Drawer fronts";
+const DRAWER_FRONTS = "Drawer fronts";
 const FRONT = "Front wall, outside";
-export const ONE_PER_DRAWER =
+const ONE_PER_DRAWER =
   "One text for each drawer, from the top, separated by semicolons: Nuts;Bolts;Tape. A single one goes on every drawer.";
 
 const labelOf = (m: Mark, i: number) =>
@@ -66,24 +67,11 @@ export class MarksEditor {
       "div",
       { class: "mark-tools" },
       this.each,
-      does(
-        "Copy it",
-        () => {
-          const { marks, chosen } = this;
-          const mark = marks[chosen];
-          if (mark) this.replace([...marks, mark], marks.length);
+      ...copyAndRemove(
+        () => ({ all: this.marks, chosen: this.chosen }),
+        (marks, choose) => {
+          this.replace(marks, choose);
         },
-        "copy",
-      ),
-      does(
-        "Remove it",
-        () => {
-          this.replace(
-            this.marks.filter((_, i) => i !== this.chosen),
-            this.chosen - 1,
-          );
-        },
-        "remove",
       ),
     );
     const names = [...new Set(MARK_KEYS.map((k) => markField(k).group ?? ""))];
@@ -145,18 +133,10 @@ export class MarksEditor {
       if (o.value === "front") o.textContent = t(cabinet ? DRAWER_FRONTS : FRONT);
     }
     const { marks } = design;
-    this.chosen = Math.max(0, Math.min(this.chosen, marks.length - 1));
+    this.chosen = within(this.chosen, marks);
     this.list.replaceChildren(
-      ...marks.map((m, i) => {
-        const b = h(
-          "button",
-          { type: "button", "aria-pressed": String(i === this.chosen) },
-          labelOf(m, i),
-        );
-        b.addEventListener("click", () => {
-          this.choose(i);
-        });
-        return b;
+      ...choices(marks.map(labelOf), this.chosen, (i) => {
+        this.choose(i);
       }),
     );
     const mark = marks[this.chosen];
@@ -186,7 +166,7 @@ export class MarksEditor {
   }
 
   private replace(marks: readonly Mark[], choose = this.chosen): void {
-    this.chosen = Math.max(0, choose);
+    this.chosen = choose;
     this.change(marks);
   }
 
@@ -243,16 +223,12 @@ export class MarksEditor {
   private draw(): void {
     const mark = this.marks[this.chosen];
     if (!mark || !this.design) return;
-    const focus = this.stage.contains(document.activeElement)
-      ? document.activeElement?.getAttribute("aria-label")
-      : null;
     const root = surfaceOf(this.design, mark.on);
     for (const p of this.lying) {
       const m = this.marks[p.mark];
       if (m?.on === mark.on) root.append(this.piece(root, p, m));
     }
-    this.stage.replaceChildren(root);
-    if (focus) this.stage.querySelector<SVGElement>(`[aria-label="${CSS.escape(focus)}"]`)?.focus();
+    redraw(this.stage, root);
   }
 
   private piece(root: SVGSVGElement, p: PlacedMark, m: Mark): SVGElement {
@@ -284,10 +260,9 @@ export class MarksEditor {
       this.chosen = p.mark;
       this.update(values, name);
     };
-    const round = (v: number) => Math.round(v * 10) / 10;
     const moved = (dx: number, dy: number) => ({
-      x: round(p.x + dx - middle.x),
-      y: round(p.y + dy - middle.y),
+      x: toTenth(p.x + dx - middle.x),
+      y: toTenth(p.y + dy - middle.y),
     });
     movable(
       root,

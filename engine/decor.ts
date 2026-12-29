@@ -18,6 +18,13 @@ import { labelWords, textArt } from "./text.ts";
 /** The decoded pictures, by their `data:` address. */
 export type Pictures = ReadonlyMap<string, Pixels>;
 
+/** What a design needs besides its settings. */
+export interface Extras {
+  /** The user's own model, cut out of a solid block. */
+  cutter?: Manifold;
+  pictures?: Pictures;
+}
+
 /** Where something may lie, in the coordinates of its surface: x to the right, y up. */
 export interface Surface {
   area: Box2;

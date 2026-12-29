@@ -1,7 +1,6 @@
 // How the settings of a table lie on the page: one row for each, with its
 // explanation behind a button, or one drawing for the same thing on every side.
-import type { Field } from "../engine/fields.ts";
-import type { FieldKey } from "../engine/fields.ts";
+import type { Field, FieldKey } from "../engine/fields.ts";
 import type { ElementKey } from "../engine/elements.ts";
 import type { MarkKey } from "../engine/marks.ts";
 import { h } from "./dom.ts";

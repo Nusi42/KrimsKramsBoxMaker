@@ -4,6 +4,7 @@ import { reachOf, type Reach } from "../engine/base.ts";
 import { drawerUnits } from "../engine/baseplate.ts";
 import { FIELDS } from "../engine/fields.ts";
 import { nameOf } from "../engine/files.ts";
+import { counted, distinctNames } from "../engine/parts.ts";
 import { PITCH } from "../engine/spec.ts";
 import type { Job, Standing } from "./worker.ts";
 
@@ -155,24 +156,15 @@ export function standing(p: Plan): Standing[] {
 
 /** What has to be printed for the plan: equal bins once, with how many. */
 export function printList(p: Plan): (Job & { count: number })[] {
-  const groups = new Map<string, { design: Design; count: number }>();
-  for (const { design } of p.items) {
-    const key = JSON.stringify(design);
-    const known = groups.get(key);
-    if (known) known.count++;
-    else groups.set(key, { design, count: 1 });
-  }
-  const used = new Map<string, number>();
-  const bins = [...groups.values()].map(({ design, count }) => {
-    const base = nameOf(design);
-    const nth = (used.get(base) ?? 0) + 1;
-    used.set(base, nth);
-    // Bins of one size with different insides are told apart by a letter.
-    const name =
-      nth === 1
-        ? base
-        : `${base}-${String.fromCharCode(96 + Math.min(nth, 26))}${nth > 26 ? nth : ""}`;
-    return { design, count, name: `${count}x-${name}` };
-  });
+  // Bins of one size can have different insides.
+  const named = distinctNames();
+  const bins = counted(
+    p.items.map((i) => i.design),
+    (d) => JSON.stringify(d),
+  ).map(({ one: design, count }) => ({
+    design,
+    count,
+    name: `${count}x-${named(nameOf(design))}`,
+  }));
   return [{ design: plateOf(p), count: 1, name: "1x-baseplate" }, ...bins];
 }

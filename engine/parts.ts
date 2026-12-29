@@ -27,6 +27,31 @@ export function grouped<T extends { inPlace?: boolean }>(parts: readonly T[]): T
   return groups;
 }
 
+/** Equal ones once, each with how many there are. */
+export function counted<T>(
+  all: readonly T[],
+  keyOf: (one: T) => string,
+): { one: T; count: number }[] {
+  const found = new Map<string, { one: T; count: number }>();
+  for (const one of all) {
+    const key = keyOf(one);
+    const known = found.get(key);
+    if (known) known.count++;
+    else found.set(key, { one, count: 1 });
+  }
+  return [...found.values()];
+}
+
+/** Gives names that differ: different things called the same are told apart by a letter. */
+export function distinctNames(): (name: string) => string {
+  const used = new Map<string, number>();
+  return (name) => {
+    const nth = (used.get(name) ?? 0) + 1;
+    used.set(name, nth);
+    return nth === 1 ? name : `${name}-${nth <= 26 ? String.fromCharCode(96 + nth) : nth}`;
+  };
+}
+
 /** Room between two parts on the bed. */
 const SPACING = 8;
 

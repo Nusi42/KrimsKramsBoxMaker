@@ -8,22 +8,23 @@ import {
   emptyDecor,
   ownParts,
   type Decor,
+  type Extras,
   type Pictures,
   type Surface,
 } from "./decor.ts";
 import { applies, type Design } from "./fields.ts";
 import type { Mark } from "./marks.ts";
 import type { Part } from "./parts.ts";
-import { openings } from "./patterns.ts";
+import { openings, optionsOf } from "./patterns.ts";
 import { moveRegions } from "./regions.ts";
 import {
   centred,
   inset,
+  ledgeProfile,
   OVER,
   type Box2,
   type Manifold,
   type Shapes,
-  type Vec2,
 } from "./shapes.ts";
 import { GAP, LIP_HEIGHT, SOCKET_HEIGHT } from "./spec.ts";
 import { labelWords } from "./text.ts";
@@ -39,6 +40,9 @@ export interface CabinetSize {
   width: number;
   depth: number;
   height: number;
+  /** The rooms for the drawers: how high each is, and where they begin, from the lowest up. */
+  room: number;
+  levels: number[];
   /** The grid units in a drawer and on the top. */
   cells: { x: Unit[]; y: Unit[] };
 }
@@ -51,6 +55,9 @@ export function cabinetSize(d: Design): CabinetSize {
     height: d.drawerFloor + d.drawerUnits * d.unitHeight + LIP_HEIGHT + HEADROOM,
   };
   const gap = 2 * d.drawerClearance;
+  const room = drawer.height + gap;
+  // Each room stands on a shelf, and one more lies on top.
+  const shelf = (i: number) => i * (room + d.cabinetWall);
   const cells = (units: number, outside: number) =>
     unitsAlong(
       d.customSize ? Math.floor((outside - wall) / d.pitch + 1e-9) : units,
@@ -62,7 +69,9 @@ export function cabinetSize(d: Design): CabinetSize {
     cells: { x: cells(d.width, drawer.width), y: cells(d.depth, drawer.depth) },
     width: drawer.width + gap + 2 * d.cabinetWall,
     depth: drawer.depth + d.drawerClearance + d.cabinetWall,
-    height: d.drawers * (drawer.height + gap + d.cabinetWall) + d.cabinetWall,
+    height: shelf(d.drawers) + d.cabinetWall,
+    room,
+    levels: Array.from({ length: d.drawers }, (_, i) => shelf(i) + d.cabinetWall),
   };
 }
 
@@ -124,7 +133,7 @@ const OPEN = [0.45, 0.2];
 export function buildCabinet(
   s: Shapes,
   d: Design,
-  extras: { cutter?: Manifold; pictures?: Pictures } = {},
+  extras: Extras = {},
 ): { parts: Part[]; decor: Decor } {
   const size = cabinetSize(d);
   const shell = buildShell(s, d, size, extras.pictures ?? new Map());
@@ -169,10 +178,7 @@ export function buildCabinet(
       }
     }
     const out = (OPEN[i] ?? 0) * size.drawer.depth;
-    const floor =
-      d.cabinetWall +
-      (d.drawers - 1 - i) * (top + 2 * d.drawerClearance + d.cabinetWall) +
-      d.drawerClearance;
+    const floor = (size.levels.at(-1 - i) ?? 0) + d.drawerClearance;
     const front = (size.drawer.depth - size.depth) / 2;
     parts.push(
       ...one.parts.map((p, n): Part => {
@@ -205,11 +211,7 @@ function buildShell(
     y0: outer.y0 - 1,
     y1: outer.y1 - d.cabinetWall,
   };
-  const high = size.drawer.height + 2 * d.drawerClearance;
-  const levels = Array.from(
-    { length: d.drawers },
-    (_, i) => d.cabinetWall + i * (high + d.cabinetWall),
-  );
+  const { room: high, levels } = size;
   let shell = s.cut(
     s.slab(outer, 1, 0, size.height),
     levels.map((z) => s.box(room, z, z + high)),
@@ -244,7 +246,7 @@ function buildShell(
 
   const cuts = [...decor.cuts];
   if (d.cabinetPattern !== "none") {
-    const o = { cell: d.patternCell, rib: d.patternRib, crop: d.patternCrop };
+    const o = optionsOf(d);
     let some = false;
     for (const which of ["left", "right", "back"] as const) {
       const across = which === "back";
@@ -291,16 +293,10 @@ function handle(s: Shapes, d: Design, { drawer }: CabinetSize): { solid: Manifol
   const { height } = drawer;
   const top = Math.min(height, HANDLE.depth + HANDLE.thickness + (height - HANDLE.depth) / 2);
   const deep = Math.min(HANDLE.depth, top - HANDLE.thickness);
-  const profile: Vec2[] = [
-    [-OVER, top],
-    [deep, top],
-    [deep, top - HANDLE.thickness],
-    [-OVER, top - HANDLE.thickness - deep - OVER],
-  ];
   const [x0, x1] = [middle - width / 2, middle + width / 2];
   // "back" faces away from the drawer: the profile grows towards -y.
   return {
-    solid: s.along("back", -drawer.depth / 2, x0, x1, profile),
+    solid: s.along("back", -drawer.depth / 2, x0, x1, ledgeProfile(deep, top, HANDLE.thickness)),
     box: { x0, x1, y0: top - HANDLE.thickness - deep, y1: top },
   };
 }

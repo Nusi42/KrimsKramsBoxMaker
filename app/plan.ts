@@ -1,6 +1,6 @@
 // The drawer plan as a drawing: pull open a bin, move it, choose it.
 import { PITCH, PLATE_RADIUS } from "../engine/spec.ts";
-import { follow, h, svg } from "./dom.ts";
+import { arrowWay, follow, h, svg } from "./dom.ts";
 import { reachOf } from "../engine/base.ts";
 import { isFree, misplaced, planGrid, roomFor, type Plan } from "./plan-model.ts";
 
@@ -180,13 +180,7 @@ export class PlanView {
         });
       });
       g.addEventListener("keydown", (e) => {
-        const ways: Record<string, [number, number]> = {
-          ArrowLeft: [-step, 0],
-          ArrowRight: [step, 0],
-          ArrowUp: [0, step],
-          ArrowDown: [0, -step],
-        };
-        const way = ways[e.key];
+        const way = arrowWay(e.key, step);
         if (way) {
           const [x, y] = [item.x + way[0], item.y + way[1]];
           if (isFree(plan, x, y, room, i)) this.act.move(i, x, y);

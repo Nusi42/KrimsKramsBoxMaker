@@ -15,6 +15,7 @@ import {
 } from "../app/plan-model.ts";
 import { reachOf } from "../engine/base.ts";
 import { toDesign, type Design } from "../engine/design.ts";
+import { counted, distinctNames } from "../engine/parts.ts";
 
 const bin = (x: number, y: number, width: number, depth: number, more = {}): PlanItem => ({
   x,
@@ -55,6 +56,20 @@ test("equal bins are listed once, different ones of a size get letters", () => {
     printList({ ...plan, items }).map((j) => j.name),
     ["1x-baseplate", "2x-bin-1x1x6", "1x-bin-1x1x6-b"],
   );
+});
+
+test("equal things are counted, and no name comes twice, however many there are", () => {
+  assert.deepEqual(
+    counted(["a", "b", "a"], (x) => x),
+    [
+      { one: "a", count: 2 },
+      { one: "b", count: 1 },
+    ],
+  );
+  const named = distinctNames();
+  const names = Array.from({ length: 30 }, () => named("bin"));
+  assert.deepEqual(names.slice(0, 3), ["bin", "bin-b", "bin-c"]);
+  assert.equal(new Set(names).size, 30);
 });
 
 test("a plan from a file is checked", () => {

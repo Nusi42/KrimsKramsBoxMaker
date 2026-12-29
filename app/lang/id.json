@@ -535,7 +535,7 @@
   "Relief: deeper where darker": "Relief: makin gelap makin dalam",
   "Colours: a part for each": "Warna: satu bagian per warna",
   "Colours come from": "Sumber warna",
-  "Enter yours under “Filaments”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "Masukkan warna Anda di “Filamen”: tiap titik lalu mendapat warna yang tampak paling mirip. Jika kosong, warna gambar itu sendiri yang dipakai.",
+  "Enter yours under “Filaments in the printer”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "Masukkan warna Anda di “Filamen di printer”: tiap titik lalu mendapat warna yang tampak paling mirip. Jika kosong, warna gambar itu sendiri yang dipakai.",
   "My filaments": "Filamen saya",
   "The picture itself": "Gambar itu sendiri",
   "At most this many colours": "Jumlah warna maksimum",

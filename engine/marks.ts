@@ -180,7 +180,7 @@ export const MARK_FIELDS = table({
       { value: "filaments", label: "My filaments" },
       { value: "picture", label: "The picture itself" },
     ],
-    help: "Enter yours under “Filaments”: each point then gets the one that looks closest. Without any, the picture's own are taken.",
+    help: "Enter yours under “Filaments in the printer”: each point then gets the one that looks closest. Without any, the picture's own are taken.",
   },
   colours: {
     ...CONVERT,

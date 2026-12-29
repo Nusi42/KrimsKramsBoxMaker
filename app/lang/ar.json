@@ -535,7 +535,7 @@
   "Relief: deeper where darker": "نحت: أعمق حيث يكون أدكن",
   "Colours: a part for each": "ألوان: جزء لكل لون",
   "Colours come from": "مصدر الألوان",
-  "Enter yours under “Filaments”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "أدخل ألوانك تحت «خيوط الطباعة»: تأخذ كل نقطة عندها اللون الأقرب إليها. وإن لم تُدخل شيئًا، تُستخدم ألوان الصورة نفسها.",
+  "Enter yours under “Filaments in the printer”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "أدخل ألوانك تحت «الخيوط المركّبة في الطابعة»: تأخذ كل نقطة عندها اللون الأقرب إليها. وإن لم تُدخل شيئًا، تُستخدم ألوان الصورة نفسها.",
   "My filaments": "خيوطي",
   "The picture itself": "الصورة نفسها",
   "At most this many colours": "الحد الأقصى للألوان",

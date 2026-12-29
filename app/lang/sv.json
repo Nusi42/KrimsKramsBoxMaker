@@ -535,7 +535,7 @@
   "Relief: deeper where darker": "Relief: djupare där det är mörkare",
   "Colours: a part for each": "Färger: en del för varje",
   "Colours come from": "Färgerna kommer från",
-  "Enter yours under “Filaments”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "Ange dina under ”Filament”: varje punkt får då den som ser mest lik ut. Utan några används bildens egna.",
+  "Enter yours under “Filaments in the printer”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "Ange dina under ”Filament i skrivaren”: varje punkt får då den som ser mest lik ut. Utan några används bildens egna.",
   "My filaments": "Mina filament",
   "The picture itself": "Själva bilden",
   "At most this many colours": "Högst så här många färger",

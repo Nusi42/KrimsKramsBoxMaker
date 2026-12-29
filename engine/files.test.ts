@@ -169,6 +169,13 @@ test("every format writes a file named after the design", async () => {
   }
 });
 
+test("a drawer of a free size gives its size to the name, not the unused grid units", () => {
+  const size = { customSize: true, outsideWidth: 300, outsideDepth: 400 };
+  assert.equal(nameOf(design({ kind: "cabinet", ...size })), "cabinet-300x400mm-3-drawers");
+  assert.equal(nameOf(design({ kind: "bin", ...size })), "bin-300x400mmx6");
+  assert.equal(nameOf(design({ kind: "walls", ...size })), nameOf(design({ kind: "walls" })));
+});
+
 test("a design is told what it cannot have", async () => {
   const notes = async (over: Parameters<typeof design>[0]) =>
     (await build(wasm, design(over))).notes.join(" ");

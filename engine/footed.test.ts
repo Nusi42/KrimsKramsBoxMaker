@@ -25,7 +25,8 @@ const close = (a: Manifold, b: Manifold) => {
   const [p, q] = [a.boundingBox(), b.boundingBox()];
   return ([0, 1] as const).every((k) => p.min[k] < q.max[k] + 2 && q.min[k] < p.max[k] + 2);
 };
-const put = (m: Manifold, p: Placed<unknown>) => m.rotate([0, 0, p.turn]).translate([p.x, p.y, 0]);
+const put = (m: Manifold, p: Pick<Placed<unknown>, "x" | "y" | "turn">) =>
+  m.rotate([0, 0, p.turn]).translate([p.x, p.y, 0]);
 
 const inner = { width: 5, depth: 4, wallsTurned: ["v2.0", "v2.1", "h1.2", "h2.0"] };
 const cases: [string, Partial<Design>, Partial<Design>][] = [
@@ -185,6 +186,30 @@ test("walls on the rims stand on the lines, and floors end at them", async () =>
   const { parts } = await build(wasm, { ...d, spareWalls: 1 });
   assert.equal(parts.length, pieceCount(d) + 1);
   for (const p of parts) assert.ok(p.volume > 0);
+});
+
+test("caps and floors fit low walls too, and a hidden setting changes nothing", async () => {
+  const s = await freshShapes();
+  for (const over of [
+    { wallStands: "rim", heightUnits: 1, floorStyle: "none" },
+    { wallStands: "rim", heightUnits: 2 },
+    { wallStands: "rim", heightUnits: 1, wallFloor: 10 },
+    { wallStands: "feet", heightUnits: 1, wallFloor: 10 },
+  ] as const) {
+    const d = footed({ width: 3, depth: 3, wallStart: "all", ...over });
+    const plan = footedPlan(d);
+    const walls = plan.walls.map((w) => put(standingWall(s, d, w.shape), w));
+    const floors = plan.floors.map((f) => put(floorSolid(s, d, f.shape), f));
+    for (const f of floors) assert.ok(f.boundingBox().max[2] < wallTop(d), JSON.stringify(over));
+    assert.ok(plan.caps.length > 0);
+    for (const c of plan.caps) {
+      const cap = put(capSolid(s, d, c.kind), c);
+      for (const other of [...walls, ...floors])
+        if (close(cap, other)) assert.ok(shared(cap, other) < 1e-3, JSON.stringify(over));
+    }
+  }
+  const low = footed({ wallStands: "rim", heightUnits: 1, floorStyle: "none" });
+  assert.equal(wallTop({ ...low, wallFloor: 10 }), wallTop(low));
 });
 
 test("less play makes a clamp tighter", async () => {

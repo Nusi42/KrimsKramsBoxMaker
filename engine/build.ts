@@ -3,8 +3,8 @@ import { feetOf, hasHoles, holePlaces, holeTop } from "./base.ts";
 import { buildBaseplate, cornerOf, MIN_RIM, plateLayout } from "./baseplate.ts";
 import { binSize, buildBin, deepestIn } from "./bin.ts";
 import { buildCabinet, cabinetSize } from "./cabinet.ts";
-import type { PlacedMark, Pictures } from "./decor.ts";
-import { applies, type Design } from "./fields.ts";
+import type { Extras, PlacedMark, Pictures } from "./decor.ts";
+import { applies, onRim, type Design } from "./fields.ts";
 import { loadKernel } from "./kernel.ts";
 import { layOut, type Part } from "./parts.ts";
 import type { Region } from "./regions.ts";
@@ -39,12 +39,6 @@ export interface Built {
   notes: string[];
   /** Where the texts and pictures lie. */
   marks: PlacedMark[];
-}
-
-/** What a design needs besides its settings. */
-export interface Extras {
-  cutter?: Manifold;
-  pictures?: Pictures;
 }
 
 export function buildParts(s: Shapes, d: Design, extras: Extras = {}): Part[] {
@@ -177,7 +171,7 @@ export function outsideSize(d: Design): [number, number, number] {
     }
     case "walls": {
       const { cols, rows, step } = wallPlan(d);
-      const more = d.wallStands === "rim" ? 2 * clampOutside(d) : -GAP;
+      const more = onRim(d) ? 2 * clampOutside(d) : -GAP;
       return [cols * step + more, rows * step + more, wallTop(d)];
     }
     case "cabinet": {

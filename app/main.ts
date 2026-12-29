@@ -15,7 +15,7 @@ import { applies, KINDS, type Kind } from "../engine/fields.ts";
 import { FORMATS, nameOf, type Format } from "../engine/files.ts";
 import { PITCH, PLA_DENSITY } from "../engine/spec.ts";
 import { readStl, type Triangles } from "../engine/stl.ts";
-import { formatLength, MM_PER_INCH, parseLength } from "../engine/units.ts";
+import { formatLength, parseLength, roughLength } from "../engine/units.ts";
 import { Controls } from "./controls.ts";
 import { byId, h } from "./dom.ts";
 import { does, icon, type IconName } from "./icons.ts";
@@ -37,8 +37,7 @@ import { ITEMS, STARTS } from "./presets.ts";
 import { fromFile, toFile } from "./design-file.ts";
 import { targetOf } from "./pick.ts";
 import { State } from "./state.ts";
-import type { DIRECTIONS } from "./viewer.ts";
-import { Viewer } from "./viewer.ts";
+import { Viewer, type DIRECTIONS } from "./viewer.ts";
 import type { Preview } from "./worker.ts";
 
 const SOURCE = "https://github.com/Nusi42/KrimsKramsBoxMaker";
@@ -63,8 +62,12 @@ const state = new State(() => {
 });
 /** The model to cut out of a solid bin; it is not kept between visits. */
 let cutter: { mesh: Triangles; name: string } | undefined;
-/** How many models were opened. */
+/** Goes up with every change of the model, so that nothing built with another one is kept. */
 let models = 0;
+function setCutter(next: typeof cutter): void {
+  cutter = next;
+  models++;
+}
 
 let viewer: Viewer | undefined;
 let viewerProblem = "";
@@ -137,8 +140,7 @@ pickModel.addEventListener("click", () => {
   act(async () => {
     const file = await openFile(".stl");
     if (!file) return;
-    cutter = { mesh: readStl(new Uint8Array(await file.arrayBuffer())), name: file.name };
-    models++;
+    setCutter({ mesh: readStl(new Uint8Array(await file.arrayBuffer())), name: file.name });
     render();
   });
 });
@@ -271,7 +273,7 @@ button("open").addEventListener("click", () => {
     const opened = fromFile(raw);
     if (!opened) throw new Error("This file holds no design of this program.");
     chosen = undefined;
-    cutter = undefined;
+    setCutter(undefined);
     if ("plan" in opened) state.openPlan(opened.plan);
     else state.open(opened.design);
     tellLost(opened.lost);
@@ -306,7 +308,7 @@ function takeHash(): void {
   try {
     const opened = openHash(hash);
     if (!opened) return;
-    cutter = undefined;
+    setCutter(undefined);
     state.open(opened.design);
     tellLost(opened.lost);
   } catch (e) {
@@ -325,6 +327,7 @@ const closeAbout = h("button", { type: "button", class: "main" }, "Close");
 closeAbout.addEventListener("click", () => {
   about.close();
 });
+/** The guards let this spelling pass (scripts/lib/identity.mjs); a test compares the two. */
 const CREATOR = "Nusi㊷";
 const link = (href: string, text: string) =>
   h("a", { href, target: "_blank", rel: "noopener" }, text);
@@ -360,16 +363,10 @@ button("about").addEventListener("click", () => {
 // ---- The settings of a part -----------------------------------------------------
 
 const starts = select("starts");
-const START_GROUPS = [
-  ["bin", "Bin"],
-  ["walls", "Bin walls"],
-  ["baseplate", "Baseplate"],
-  ["cabinet", "Drawer cabinet"],
-] as const;
 starts.append(
   h("option", { value: "" }, "Templates"),
   h("option", { value: "empty" }, "Reset to standard settings"),
-  ...START_GROUPS.map(([kind, label]) =>
+  ...KINDS.map(({ value: kind, label }) =>
     h(
       "optgroup",
       { label: t(label), "data-kind": kind },
@@ -590,6 +587,9 @@ async function refreshDrawer(): Promise<void> {
   facts();
 }
 
+/** What a bin of the plan is called: its size. */
+const binTitle = (d: Design) => t(`Bin ${nameOf(d).replace(/^bin-/, "").replaceAll("x", "×")}`);
+
 /** The parts of the view that belong to the same bin of the drawer. */
 const partsOf = (owner: number) =>
   (drawer?.owners ?? []).flatMap((o, i) => (o === owner ? [i] : []));
@@ -601,8 +601,7 @@ if (viewer) {
       const owner = drawer?.owners?.[part] ?? 0;
       const item = state.work.plan.items[owner - 1];
       if (!item) return undefined;
-      const name = nameOf(item.design).replace(/^bin-/, "").replaceAll("x", "×");
-      return { parts: partsOf(owner), title: t(`Bin ${name}`) };
+      return { parts: partsOf(owner), title: binTitle(item.design) };
     }
     const built = viewed?.parts[part];
     if (!design || !built) return undefined;
@@ -623,10 +622,7 @@ if (viewer) {
   viewer.measure = (mm) => roughly(mm);
 }
 /** A length to read beside a drawing. */
-const roughly = (mm: number) =>
-  state.preferences.unit === "mm"
-    ? `${Number(mm.toFixed(1))} mm`
-    : `${Number((mm / MM_PER_INCH).toFixed(2))} in`;
+const roughly = (mm: number) => roughLength(mm, state.preferences.unit);
 
 /** What the 3D view holds: one design, or the whole drawer. */
 let viewed: Preview | undefined;
@@ -803,8 +799,7 @@ function render(): void {
     o.hidden = bound && o.dataset.kind !== "bin";
   if (design) {
     controls.show({ design, unit: preferences.unit });
-    if (work.planning)
-      binName.textContent = t(`Bin ${nameOf(design).replace(/^bin-/, "").replaceAll("x", "×")}`);
+    if (work.planning) binName.textContent = binTitle(design);
     for (const i of together) i.checked = (i.value === "yes") === preferences.assembled;
     modelName.textContent = cutter
       ? cutter.name

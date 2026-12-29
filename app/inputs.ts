@@ -1,10 +1,9 @@
 // One control for each type of setting: how it is typed, checked and shown.
 import { BODY_COLOUR, parseColour, SECOND_COLOUR } from "../engine/colour.ts";
 import { MAX_FILAMENTS } from "../engine/design.ts";
-import type { Field } from "../engine/fields.ts";
+import { ANCHORS, type Field } from "../engine/fields.ts";
 import { formatLength, MM_PER_INCH, parseLength, type LengthUnit } from "../engine/units.ts";
 import { h } from "./dom.ts";
-import { ANCHORS } from "../engine/fields.ts";
 import { t } from "./lang.ts";
 import { hasIcon, icon } from "./icons.ts";
 
@@ -109,6 +108,27 @@ export class Inputs {
     }
   }
 
+  /** A radio button for each choice; `inside` is what is seen of it. */
+  private radios(
+    key: string,
+    field: Field & { type: "choice" },
+    id: string,
+    inside: (value: string) => Node[] = () => [],
+  ) {
+    return field.options.map(({ value, label }) => {
+      const input = h("input", { type: "radio", name: id, value, "aria-label": label });
+      input.addEventListener("change", () => {
+        this.put(key, value);
+      });
+      return {
+        value,
+        label,
+        input,
+        element: h("label", { title: label }, input, ...inside(value)),
+      };
+    });
+  }
+
   /** A choice of few, each as an icon, with the name of the chosen one below. */
   private segments(
     key: string,
@@ -117,14 +137,9 @@ export class Inputs {
     described: string | undefined,
   ): Control {
     const word = h("span", { class: "word", "aria-hidden": "true" });
-    const all = field.options.map(({ value, label }) => {
+    const all = this.radios(key, field, id, (value) => {
       const name = `${key}-${value}`;
-      const input = h("input", { type: "radio", name: id, value, "aria-label": label });
-      input.addEventListener("change", () => {
-        this.put(key, value);
-      });
-      const shape = hasIcon(name) ? [icon(name)] : [];
-      return { value, label, input, element: h("label", { title: label }, input, ...shape) };
+      return hasIcon(name) ? [icon(name)] : [];
     });
     return {
       control: h(
@@ -149,13 +164,7 @@ export class Inputs {
     id: string,
     described: string | undefined,
   ): Control {
-    const all = field.options.map(({ value, label }) => {
-      const input = h("input", { type: "radio", name: id, value, "aria-label": label });
-      input.addEventListener("change", () => {
-        this.put(key, value);
-      });
-      return { value, input, element: h("label", { title: label }, input) };
-    });
+    const all = this.radios(key, field, id);
     return {
       control: h(
         "div",

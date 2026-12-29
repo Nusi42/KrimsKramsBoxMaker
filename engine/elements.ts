@@ -1,8 +1,16 @@
 // Walls, ledges and scoops put into a bin by hand: what each can be set to, in
 // a table like the design's own (engine/fields.ts), and where it then stands.
-import { ANCHORS, sideOfAnchor, table, type ValueOf } from "./fields.ts";
+import { ANCHORS, sideOfAnchor, table, type Field, type ValueOf } from "./fields.ts";
 import type { Region } from "./regions.ts";
-import { OVER, type Box2, type Manifold, type Shapes, type Vec2 } from "./shapes.ts";
+import {
+  ledgeProfile,
+  OVER,
+  scoopArc,
+  type Box2,
+  type Manifold,
+  type Shapes,
+  type Vec2,
+} from "./shapes.ts";
 
 const PLACE = { group: "Place", kinds: ["bin"] as const };
 const SIZE = { group: "Size", kinds: ["bin"] as const };
@@ -116,9 +124,14 @@ export type ElementKey = keyof Table;
 export type Element = { readonly [K in ElementKey]: ValueOf<Table[K]> };
 
 export const ELEMENT_KEYS = Object.keys(ELEMENT_FIELDS) as ElementKey[];
+export const elementField = (key: ElementKey): Field => ELEMENT_FIELDS[key];
 export const newElement = Object.freeze(
-  Object.fromEntries(ELEMENT_KEYS.map((k) => [k, ELEMENT_FIELDS[k].default])),
+  Object.fromEntries(ELEMENT_KEYS.map((k) => [k, elementField(k).default])),
 ) as Element;
+
+/** Only what was chosen, for files and links. */
+export const elementChanges = (e: Element): Partial<Element> =>
+  Object.fromEntries(ELEMENT_KEYS.filter((k) => e[k] !== newElement[k]).map((k) => [k, e[k]]));
 
 const WHEN: Partial<Record<ElementKey, Element["is"][]>> = {
   thick: ["wall"],
@@ -129,8 +142,8 @@ const WHEN: Partial<Record<ElementKey, Element["is"][]>> = {
 export const elementApplies = (key: ElementKey, e: Element): boolean =>
   WHEN[key]?.includes(e.is) ?? true;
 
-/** The top plate of a ledge. */
-const LEDGE = 1;
+/** How thick a ledge is at its front, a label's too. */
+export const LEDGE = 1;
 
 /** How far it reaches across its length. */
 const depthOf = (e: Element): number => ({ wall: e.thick, ledge: e.deep, scoop: e.radius })[e.is];
@@ -220,10 +233,6 @@ export function elementSolid(
   const p = standing(e, room);
   const high = Math.max(floor + 0.5, top - e.drop);
   const r = Math.min(e.radius, top - floor);
-  const arc = Array.from({ length: 25 }, (_, i): Vec2 => {
-    const a = Math.PI * 1.5 - (i / 24) * (Math.PI / 2);
-    return [r + r * Math.cos(a), floor + r + r * Math.sin(a)];
-  });
   // Away from its high side, and up.
   const profile: Vec2[] = {
     wall: [
@@ -232,14 +241,8 @@ export function elementSolid(
       [p.deep, high],
       [0, high],
     ] as Vec2[],
-    ledge: [
-      [-OVER, high],
-      [p.deep, high],
-      [p.deep, high - LEDGE],
-      // Down at 45°, which prints without supports.
-      [-OVER, high - LEDGE - p.deep - OVER],
-    ] as Vec2[],
-    scoop: [[-OVER, below], [r, below], ...arc, [-OVER, floor + r]] as Vec2[],
+    ledge: ledgeProfile(p.deep, high, LEDGE),
+    scoop: [[-OVER, below], [r, below], ...scoopArc(r, 0, floor), [-OVER, floor + r]] as Vec2[],
   }[e.is];
   return s
     .along("back", p.deep / 2, -p.length / 2 - OVER, p.length / 2 + OVER, profile)

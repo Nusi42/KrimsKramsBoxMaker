@@ -804,6 +804,35 @@ test("the model is cut out of the plan's bins too", async ({ page }) => {
   expect(await size()).toBeGreaterThan(before);
 });
 
+test("the drawer in 3D forgets the model when a file is opened", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  await page.locator(".plan .socket").first().click();
+  await page.locator("#field-interior").selectOption("solid");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#store").click(),
+  ]);
+  const path = await download.path();
+  await chooseModel(page);
+  await expect(page.getByText("pyramid.stl")).toBeVisible();
+  await page.locator(".plan .item").press("Escape");
+  await page.getByRole("radio", { name: "In 3D" }).check();
+  const picture = async () => {
+    await ready(page);
+    await page.waitForTimeout(100);
+    return page.locator("#view").screenshot();
+  };
+  const cut = await picture();
+  expect((await picture()).equals(cut)).toBe(true);
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.locator("#open").click(),
+  ]);
+  await chooser.setFiles(path);
+  await expect.poll(async () => (await picture()).equals(cut)).toBe(false);
+});
+
 test("a drag in the plan that the browser takes away changes nothing", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Drawer plan" }).click();

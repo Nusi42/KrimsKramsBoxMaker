@@ -88,6 +88,24 @@ export function clipRings(rings: readonly Ring[], from: number, to: number): Rin
   ];
 }
 
+/**
+ * A ledge against a wall, as distances from it and heights: `thick` at its
+ * front, with a slope of 45° below that prints without supports.
+ */
+export const ledgeProfile = (deep: number, top: number, thick: number): Vec2[] => [
+  [-OVER, top],
+  [deep, top],
+  [deep, top - thick],
+  [-OVER, top - thick - deep - OVER],
+];
+
+/** The curve of a scoop from the floor up to the wall it ends at, both as for `ledgeProfile`. */
+export const scoopArc = (r: number, wall: number, floor: number): Vec2[] =>
+  Array.from({ length: 25 }, (_, i): Vec2 => {
+    const a = Math.PI * 1.5 - (i / 24) * (Math.PI / 2);
+    return [wall + r + r * Math.cos(a), floor + r + r * Math.sin(a)];
+  });
+
 export class Shapes {
   readonly k: Kernel;
 

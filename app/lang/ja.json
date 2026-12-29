@@ -535,7 +535,7 @@
   "Relief: deeper where darker": "レリーフ：暗いほど深い",
   "Colours: a part for each": "色：色ごとに別パーツ",
   "Colours come from": "使う色",
-  "Enter yours under “Filaments”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "「フィラメント」に手持ちの色を入力すると、各点に最も近く見える色が割り当てられます。入力がなければ、画像の色を使います。",
+  "Enter yours under “Filaments in the printer”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "「プリンターのフィラメント」に手持ちの色を入力すると、各点に最も近く見える色が割り当てられます。入力がなければ、画像の色を使います。",
   "My filaments": "手持ちのフィラメント",
   "The picture itself": "画像そのものの色",
   "At most this many colours": "色数の上限",

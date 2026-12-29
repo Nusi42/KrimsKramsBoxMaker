@@ -63,6 +63,10 @@ test("wall patterns leave the handle its place, and a cutout takes it", async ()
   assert.ok(deep({}) > deep({ handle: "none" }) + 13);
   assert.ok(Math.abs(deep({ cutFront: true }) - deep({ handle: "none" })) < 1e-6);
   assert.equal(applies("handle", design(cabinet({ cutFront: true }))), false);
+  // Without compartments there is no cutout, so the handle stays.
+  const solid = { drawerGrid: false, interior: "solid" } as const;
+  assert.equal(applies("handle", design(cabinet({ ...solid, cutFront: true }))), true);
+  assert.ok(Math.abs(deep({ ...solid, cutFront: true }) - deep(solid)) < 1e-6);
 });
 
 test("a text on the front is split over the drawers, from the top", async () => {

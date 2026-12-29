@@ -53,6 +53,26 @@ export function follow(
   shape.addEventListener("pointercancel", stop, { signal });
 }
 
+/** Which way an arrow key moves something in a drawing, up to the back; undefined for other keys. */
+export function arrowWay(key: string, step: number): [number, number] | undefined {
+  const ways: Record<string, [number, number]> = {
+    ArrowLeft: [-step, 0],
+    ArrowRight: [step, 0],
+    ArrowUp: [0, step],
+    ArrowDown: [0, -step],
+  };
+  return ways[key];
+}
+
+/** Puts a new drawing into its box; the keyboard stays on the piece with the same `name`. */
+export function redraw(box: HTMLElement, drawing: SVGElement, name = "aria-label"): void {
+  const held = box.contains(document.activeElement)
+    ? document.activeElement?.getAttribute(name)
+    : null;
+  box.replaceChildren(drawing);
+  if (held) box.querySelector<SVGElement>(`[${name}="${CSS.escape(held)}"]`)?.focus();
+}
+
 /** Makes a drawn shape work like a checkbox, with the mouse and the keyboard. */
 export function toggles(
   shape: SVGElement,

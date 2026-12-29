@@ -2,7 +2,7 @@
 // shrunk by half a bar. All tiles are convex, so shrinking and cropping are
 // the same cut along a straight line. Only numbers in here, no kernel.
 import { boxPolygon, ccw, signedArea, type Box2, type Vec2 } from "./shapes.ts";
-import type { Pattern } from "./fields.ts";
+import type { Design, Pattern } from "./fields.ts";
 
 export interface PatternOptions {
   /** The size of an opening. */
@@ -14,6 +14,13 @@ export interface PatternOptions {
   /** No opening may touch these. */
   avoid?: readonly Box2[];
 }
+
+/** What a design says of its openings; walls, floors and cabinet have the same. */
+export const optionsOf = (d: Design): PatternOptions => ({
+  cell: d.patternCell,
+  rib: d.patternRib,
+  crop: d.patternCrop,
+});
 
 /** An opening smaller than this in mm² prints as a blob. */
 const MIN_AREA = 0.8;

@@ -1,6 +1,6 @@
 // The files a design is saved as.
 import type { PartMesh } from "./build.ts";
-import type { Design } from "./fields.ts";
+import { applies, type Design } from "./fields.ts";
 import { writeStep } from "./step.ts";
 import { writeStl } from "./stl.ts";
 import { write3mf } from "./threemf.ts";
@@ -17,13 +17,12 @@ export type Format = (typeof FORMATS)[number]["value"];
 /** A file name that says what is inside: `bin-2x3x6`. */
 export function nameOf(d: Design): string {
   const mm = (n: number) => `${Number(n.toFixed(1))}`;
-  const size =
-    d.kind === "bin" && d.customSize
-      ? `${mm(d.outsideWidth)}x${mm(d.outsideDepth)}mm`
-      : `${d.width}x${d.depth}`;
+  const size = applies("outsideWidth", d)
+    ? `${mm(d.outsideWidth)}x${mm(d.outsideDepth)}mm`
+    : `${d.width}x${d.depth}`;
   switch (d.kind) {
     case "bin":
-      return `bin-${size}x${d.heightMode === "units" ? d.heightUnits : `${Number(d.height.toFixed(1))}mm`}`;
+      return `bin-${size}x${d.heightMode === "units" ? d.heightUnits : `${mm(d.height)}mm`}`;
     case "baseplate":
       return d.fitDrawer
         ? `baseplate-${Math.round(d.drawerWidth)}x${Math.round(d.drawerDepth)}mm`

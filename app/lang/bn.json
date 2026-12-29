@@ -535,7 +535,7 @@
   "Relief: deeper where darker": "রিলিফ: যত গাঢ় তত গভীর",
   "Colours: a part for each": "রং: প্রতিটির আলাদা পার্ট",
   "Colours come from": "রং কোথা থেকে",
-  "Enter yours under “Filaments”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "আপনার রংগুলো “ফিলামেন্ট”-এ দিন: তখন প্রতিটি বিন্দু দেখতে সবচেয়ে কাছের রংটি পায়। কোনো রং না থাকলে ছবির নিজের রং নেওয়া হয়।",
+  "Enter yours under “Filaments in the printer”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "আপনার রংগুলো “প্রিন্টারের ফিলামেন্ট”-এ দিন: তখন প্রতিটি বিন্দু দেখতে সবচেয়ে কাছের রংটি পায়। কোনো রং না থাকলে ছবির নিজের রং নেওয়া হয়।",
   "My filaments": "আমার ফিলামেন্ট",
   "The picture itself": "ছবি থেকেই",
   "At most this many colours": "সর্বোচ্চ এতগুলো রং",

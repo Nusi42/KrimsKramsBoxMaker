@@ -3,7 +3,7 @@ import { changes, type Design } from "../engine/design.ts";
 import { fieldOf, type Field, type FieldKey, type Kind } from "../engine/fields.ts";
 import type { PlacedMark } from "../engine/decor.ts";
 import type { LengthUnit } from "../engine/units.ts";
-import { h } from "./dom.ts";
+import { h, redraw } from "./dom.ts";
 import { cellEditor, floorsEditor, joinedEditor, pieceList, wallEditor } from "./editors.ts";
 import { ElementsEditor } from "./elements.ts";
 import { Inputs, type Control } from "./inputs.ts";
@@ -196,16 +196,11 @@ export class Controls {
         const drawing = edit(design, (names) => {
           this.set({ [key]: names }, key);
         });
-        // Keeps the keyboard where it was.
-        const label = box.contains(document.activeElement)
-          ? document.activeElement?.getAttribute("aria-label")
-          : null;
-        box.replaceChildren(drawing);
+        redraw(box, drawing);
         if (field.editor === "joined")
           box.append(
             h("p", { class: "pieces" }, t(`To print: ${pieceList(design) || "nothing yet"}.`)),
           );
-        if (label) box.querySelector<SVGElement>(`[aria-label="${CSS.escape(label)}"]`)?.focus();
       },
     };
   }

@@ -1,5 +1,6 @@
 // The private-data guard on made-up patterns only.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { CREATOR } from "../lib/identity.mjs";
 import { findPrivate, parsePatterns } from "../lib/private-patterns.mjs";
@@ -26,6 +27,11 @@ test("the creator's name is allowed in its public spelling only", () => {
   assert.equal(findPrivate(`Made by ${CREATOR}`, name, "a").length, 0);
   for (const other of [plain, `${plain}42`, CREATOR.toLowerCase()])
     assert.equal(findPrivate(`Made by ${other}`, name, "a").length, 1);
+});
+
+test("the page names its creator in the spelling that is allowed", () => {
+  const page = readFileSync(new URL("../../app/main.ts", import.meta.url), "utf8");
+  assert.ok(page.includes(`const CREATOR = "${CREATOR}";`));
 });
 
 test("a login is allowed in its GitHub forms only", () => {

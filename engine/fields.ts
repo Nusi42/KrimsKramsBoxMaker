@@ -1553,8 +1553,12 @@ const thickPlate = (d: Design) => d.plateStyle !== "frame";
 
 /** The walls have feet of their own. */
 const footed = (d: Design) => d.wallStands === "feet";
-/** They stand without joints: on feet, or clamped to the rim. */
-const jointless = (d: Design) => d.wallStands !== "joints";
+/** The walls are clamped to the rims of the baseplate. */
+export const onRim = (d: Design): boolean => d.wallStands === "rim";
+/** The walls stand by themselves, on feet or clamped to the rim; caps only hold their tops. */
+export const byThemselves = (d: Design): boolean => d.wallStands !== "joints";
+/** There are floors between the walls. */
+export const hasFloors = (d: Design): boolean => byThemselves(d) && d.floorStyle !== "none";
 
 const inUnits = (d: Design) =>
   d.kind === "bin" || d.kind === "cabinet" ? !d.customSize : d.kind !== "baseplate" || !d.fitDrawer;
@@ -1570,16 +1574,17 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
   halfAt: (d) => !d.customSize && (d.width % 1 !== 0 || d.depth % 1 !== 0),
   elements: open,
   interior: (d) => !gridded(d),
-  handle: (d) => !d.cutFront,
+  // What is no compartment has no cutout either, whatever was chosen before.
+  handle: (d) => !(sided(d) && d.cutFront),
   heightUnits: (d) => d.kind === "walls" || d.heightMode === "units",
   wallsAt: footed,
-  rimAround: (d) => d.wallStands === "rim",
-  rimPlay: (d) => d.wallStands === "rim",
-  floorStyle: jointless,
-  floorsOut: (d) => jointless(d) && d.floorStyle !== "none",
-  floorLargest: (d) => jointless(d) && d.floorStyle !== "none",
-  wallFloor: (d) => footed(d) || (jointless(d) && d.floorStyle !== "none"),
-  spareEnd: (d) => !jointless(d),
+  rimAround: onRim,
+  rimPlay: onRim,
+  floorStyle: byThemselves,
+  floorsOut: hasFloors,
+  floorLargest: hasFloors,
+  wallFloor: (d) => footed(d) || hasFloors(d),
+  spareEnd: (d) => !byThemselves(d),
   spareWallLength: (d) => d.spareWalls > 0,
   height: (d) => d.heightMode !== "units",
   heightSnap: (d) => d.heightMode !== "units",
@@ -1639,9 +1644,7 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
   floor: hasFloor,
   floorEdge: (d) => open(d) && hasFloor(d),
   floorPattern: (d) =>
-    d.kind === "walls"
-      ? jointless(d) && d.floorStyle !== "none"
-      : open(d) && (d.kind === "cabinet" || d.base !== "riser"),
+    d.kind === "walls" ? hasFloors(d) : open(d) && (d.kind === "cabinet" || d.base !== "riser"),
   magnets: baseHoles,
   screws: baseHoles,
   magnetDiameter: (d) => (d.kind === "bin" ? magnets(d) : d.plateMagnets && thickPlate(d)),

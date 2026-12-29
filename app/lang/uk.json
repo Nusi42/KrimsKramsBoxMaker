@@ -535,7 +535,7 @@
   "Relief: deeper where darker": "Рельєф: темніше — глибше",
   "Colours: a part for each": "Кольори: деталь на кожен",
   "Colours come from": "Звідки брати кольори",
-  "Enter yours under “Filaments”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "Укажіть свої в розділі «Філаменти»: кожна точка дістане найближчий на вигляд. Якщо їх немає, беруться кольори самого зображення.",
+  "Enter yours under “Filaments in the printer”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "Укажіть свої в розділі «Філаменти в принтері»: кожна точка дістане найближчий на вигляд. Якщо їх немає, беруться кольори самого зображення.",
   "My filaments": "Мої філаменти",
   "The picture itself": "Саме зображення",
   "At most this many colours": "Щонайбільше стільки кольорів",

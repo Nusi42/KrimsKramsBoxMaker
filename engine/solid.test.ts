@@ -187,6 +187,21 @@ test("thumbscrew threads stay light enough for a slicer", async () => {
   assert.ok((bin?.solid.numTri() ?? Infinity) < 25_000);
 });
 
+test("holes stay open at the top when their bevels meet", async () => {
+  const s = await freshShapes();
+  for (const holeShape of ["circle", "hexagon", "rectangle"] as const)
+    for (const [holeSpacing, holeChamfer] of [
+      [2, 1],
+      [2, 5],
+      [0.4, 5],
+    ] as const) {
+      const [bin] = make(s, { interior: "holes", holeShape, holeSpacing, holeChamfer });
+      // Holes from above change nothing about how the surface hangs together.
+      assert.equal(bin?.solid.genus(), 0, `${holeShape} ${holeSpacing} ${holeChamfer}`);
+      assert.equal(bin.solid.decompose().length, 1);
+    }
+});
+
 for (const [name, over] of Object.entries({ ...DESIGNS, ...patterns() })) {
   test(`${name} is closed and in one piece`, async () => {
     const parts = make(await freshShapes(), over);

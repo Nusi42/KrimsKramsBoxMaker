@@ -535,7 +535,7 @@
   "Relief: deeper where darker": "浮雕：越暗越深",
   "Colours: a part for each": "颜色：每种一个部件",
   "Colours come from": "颜色来源",
-  "Enter yours under “Filaments”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "请在“耗材”中输入您的颜色，每个点会采用看起来最接近的一种。未输入时使用图片自身的颜色。",
+  "Enter yours under “Filaments in the printer”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "请在“打印机中的耗材”中输入您的颜色，每个点会采用看起来最接近的一种。未输入时使用图片自身的颜色。",
   "My filaments": "我的耗材",
   "The picture itself": "图片本身",
   "At most this many colours": "颜色数量上限",

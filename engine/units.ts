@@ -35,6 +35,10 @@ export function parseLength(text: string, unit: LengthUnit): number | undefined 
   return sign === "-" ? -mm : mm;
 }
 
+/** A length with its unit, to read beside a drawing. */
+export const roughLength = (mm: number, unit: LengthUnit): string =>
+  unit === "mm" ? `${Number(mm.toFixed(1))} mm` : `${Number((mm / MM_PER_INCH).toFixed(2))} in`;
+
 /** A length without its unit, rounded to what a printer can tell apart. */
 export function formatLength(mm: number, unit: LengthUnit): string {
   return unit === "mm"

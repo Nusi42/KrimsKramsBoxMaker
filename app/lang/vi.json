@@ -535,7 +535,7 @@
   "Relief: deeper where darker": "Phù điêu: càng tối càng sâu",
   "Colours: a part for each": "Màu: mỗi màu một chi tiết",
   "Colours come from": "Lấy màu từ",
-  "Enter yours under “Filaments”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "Nhập màu của bạn ở mục “Sợi nhựa”: mỗi điểm sẽ nhận màu trông gần nhất. Nếu không có, màu của chính hình sẽ được dùng.",
+  "Enter yours under “Filaments in the printer”: each point then gets the one that looks closest. Without any, the picture's own are taken.": "Nhập màu của bạn ở mục “Sợi nhựa trong máy in”: mỗi điểm sẽ nhận màu trông gần nhất. Nếu không có, màu của chính hình sẽ được dùng.",
   "My filaments": "Sợi nhựa của tôi",
   "The picture itself": "Chính hình đó",
   "At most this many colours": "Số màu tối đa",

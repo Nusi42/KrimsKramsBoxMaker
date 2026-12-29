@@ -1,7 +1,7 @@
 // A design as a value: defaults, the check of anything that comes from
 // outside (a link, a file, the browser's storage), and the text of a link.
 import { MARK_KEYS, markChanges, markField, type Mark } from "./marks.ts";
-import { ELEMENT_FIELDS, ELEMENT_KEYS, newElement, type Element } from "./elements.ts";
+import { ELEMENT_KEYS, elementChanges, elementField, type Element } from "./elements.ts";
 import { FIELD_KEYS, KINDS, fieldOf, type Design, type Field, type FieldKey } from "./fields.ts";
 
 export type { Design } from "./fields.ts";
@@ -79,40 +79,34 @@ function accept(field: Field, raw: unknown): unknown {
   }
 }
 
-/** A text or picture from anything, every value within its limits. */
-export function toMark(raw: unknown): Mark {
+/** The values of one table from anything: unknown keys dropped, each within its limits. */
+function acceptAll<K extends string>(
+  raw: unknown,
+  keys: readonly K[],
+  fieldOf: (key: K) => Field,
+): Record<string, unknown> {
   const from = record(raw);
   return Object.fromEntries(
-    MARK_KEYS.map((k) => {
-      const field = markField(k);
+    keys.map((k) => {
+      const field = fieldOf(k);
       return [k, k in from ? accept(field, from[k]) : field.default];
     }),
-  ) as Mark;
+  );
 }
 
-/** A wall, ledge or scoop from anything, every value within its limits. */
-export function toElement(raw: unknown): Element {
-  const from = record(raw);
-  return Object.fromEntries(
-    ELEMENT_KEYS.map((k) => {
-      const field = ELEMENT_FIELDS[k];
-      return [k, k in from ? accept(field, from[k]) : field.default];
-    }),
-  ) as Element;
-}
-/** Only what was chosen, like `markChanges`. */
-const elementChanges = (e: Element): Partial<Element> =>
-  Object.fromEntries(ELEMENT_KEYS.filter((k) => e[k] !== newElement[k]).map((k) => [k, e[k]]));
+/** A text or picture from anything. */
+export const toMark = (raw: unknown): Mark => acceptAll(raw, MARK_KEYS, markField) as Mark;
 
-/** A design from anything: unknown keys dropped, every value within its limits. */
+/** A wall, ledge or scoop from anything. */
+export const toElement = (raw: unknown): Element =>
+  acceptAll(raw, ELEMENT_KEYS, elementField) as Element;
+
+/** A design from anything. */
 export function toDesign(raw: unknown): Design {
-  const from = record(raw);
-  const kind = KINDS.find((k) => k.value === from.kind)?.value ?? defaults.kind;
+  const { kind } = record(raw);
   return {
-    kind,
-    ...Object.fromEntries(
-      FIELD_KEYS.map((k) => [k, k in from ? accept(fieldOf(k), from[k]) : fieldOf(k).default]),
-    ),
+    kind: KINDS.find((k) => k.value === kind)?.value ?? defaults.kind,
+    ...acceptAll(raw, FIELD_KEYS, fieldOf),
   } as Design;
 }
 
@@ -137,7 +131,7 @@ function lostOf<K extends string>(
     const each =
       f.type === "marks"
         ? (one: unknown) => lostOf(one, MARK_KEYS, markField)
-        : (one: unknown) => lostOf(one, ELEMENT_KEYS, (k) => ELEMENT_FIELDS[k]);
+        : (one: unknown) => lostOf(one, ELEMENT_KEYS, elementField);
     return [...(value.length > MAX_MARKS ? [f.label] : []), ...value.flatMap(each)];
   });
 }
@@ -206,6 +200,7 @@ function rawHash(hash: string): Record<string, unknown> | undefined {
 export function fromHash(hash: string): Design | undefined {
   return openHash(hash)?.design;
 }
+
 /** The same with what is lost, see `lostIn`. */
 export function openHash(hash: string): { design: Design; lost: string[] } | undefined {
   const raw = rawHash(hash);

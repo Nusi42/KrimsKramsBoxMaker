@@ -21,7 +21,7 @@ import {
   type Grid,
   type Run,
 } from "./compartments.ts";
-import { elementRegion, elementSolid } from "./elements.ts";
+import { elementRegion, elementSolid, LEDGE } from "./elements.ts";
 import { applies, anyCut, hasFloor, type Design } from "./fields.ts";
 import {
   decorate,
@@ -30,19 +30,21 @@ import {
   ownParts,
   place,
   type Decor,
-  type Pictures,
+  type Extras,
   type Surface,
 } from "./decor.ts";
 import { dropInLid } from "./lid.ts";
 import type { Part } from "./parts.ts";
-import { openings, type PatternOptions } from "./patterns.ts";
+import { openings, optionsOf } from "./patterns.ts";
 import { boxAround, standingOn, type Region } from "./regions.ts";
 import {
   centred,
   clipRings,
   inset,
   insetAt,
+  ledgeProfile,
   OVER,
+  scoopArc,
   SIDES,
   type Box2,
   type Manifold,
@@ -69,8 +71,6 @@ const TEXT_HEIGHT = 0.4;
 const MARK_MARGIN = 1.5;
 /** On a wall no more than this stands out: two bins side by side have 0.5 between them. */
 const WALL_RAISED = 0.2;
-/** How thick a label ledge is at its front. */
-const LEDGE = 1;
 /** A shell thinner than this does not hold as a foot. */
 const MIN_SHELL = 0.8;
 /** The bevel around the bottom of a flat base. */
@@ -152,9 +152,9 @@ export function binSize(d: Design): BinSize {
   return { outer, floor, body, top, roof, dividers: roof - drop, rim, rimFrom, inside };
 }
 
-/** The dividers and compartments of a bin. */
 /** The room between the outer walls, from above. */
 export const roomOf = (d: Design): Box2 => inset(footprint(d), d.wall);
+/** The dividers and compartments of a bin. */
 export const gridOf = (d: Design): Grid => makeGrid(d, roomOf(d));
 
 const cornerRadius = (d: Design) => Math.max(0.3, Math.min(CORNER, BIN_RADIUS - d.wall));
@@ -241,14 +241,10 @@ function scoops(s: Shapes, d: Design, m: BinSize, g: Grid): Manifold[] {
     const { lead, r } = scoopSize(d, m, p.outer, p.depth);
     const top = p.outer ? m.roof : m.dividers;
     if (r <= 0.5) return [];
-    const arc = Array.from({ length: 25 }, (_, i): Vec2 => {
-      const a = Math.PI * 1.5 - (i / 24) * (Math.PI / 2);
-      return [lead + r + r * Math.cos(a), m.floor + r + r * Math.sin(a)];
-    });
     const profile: Vec2[] = [
       [-OVER, m.floor - OVER],
       [lead + r, m.floor - OVER],
-      ...arc,
+      ...scoopArc(r, lead, m.floor),
       ...(lead > 0 ? [[lead, top] as Vec2] : []),
       [-OVER, lead > 0 ? top : m.floor + r],
     ];
@@ -283,13 +279,6 @@ function labels(s: Shapes, d: Design, m: BinSize, g: Grid): Label[] {
         : d.label === "center"
           ? (p.from + p.to - wide) / 2
           : p.from;
-    const profile: Vec2[] = [
-      [-OVER, top],
-      [deep, top],
-      [deep, top - LEDGE],
-      // Down at 45°, which prints without supports.
-      [-OVER, top - LEDGE - deep - OVER],
-    ];
     const side = Math.max(1.5, m.rim - d.wall);
     const ends = (at: number, edge: number, by: number) =>
       Math.abs(at - edge) < 1e-6 ? at + by : at;
@@ -300,7 +289,7 @@ function labels(s: Shapes, d: Design, m: BinSize, g: Grid): Label[] {
           p.at,
           ends(from, p.from, -OVER),
           ends(from + wide, p.to, OVER),
-          profile,
+          ledgeProfile(deep, top, LEDGE),
         ),
         surface: {
           area: {
@@ -497,7 +486,7 @@ function wallOpenings(
   notes: string[],
 ): Manifold[] {
   const cuts: Manifold[] = [];
-  const o: PatternOptions = { cell: d.patternCell, rib: d.patternRib, crop: d.patternCrop };
+  const o = optionsOf(d);
   const on = {
     front: d.patternFront,
     back: d.patternBack,
@@ -628,7 +617,7 @@ function floorOpenings(
   const area = insetAt(FOOT, 0) + shellOf(d);
   const places =
     d.base === "flat" ? [inset(m.outer, d.wall + 2)] : feetOf(d).map((f) => inset(f, area));
-  const o = { cell: d.patternCell, rib: d.patternRib, crop: d.patternCrop, avoid };
+  const o = { ...optionsOf(d), avoid };
   return places.flatMap((b) => {
     const cells = openings(d.floorPattern, b, o);
     const up = m.floor + (d.base === "lite" ? 0 : d.floorEdge);
@@ -674,7 +663,8 @@ function itemHoles(s: Shapes, d: Design, m: BinSize, top: number, notes: string[
     d.holeShape === "rectangle"
       ? s.k.CrossSection.square([wide, long], true)
       : s.k.CrossSection.circle(across / 2, d.holeShape === "circle" ? roundness(across / 2) : 6);
-  const c = Math.min(d.holeChamfer, deep, d.holeSpacing / 2);
+  // Bevels stay apart at the top, where the cuts are widest: `copies` must not touch.
+  const c = Math.min(d.holeChamfer, deep, d.holeSpacing / 2 - 2 * OVER);
   const one = [section.extrude(deep + OVER).translate([0, 0, top - deep])];
   if (c > 0) {
     // Wider towards the top: the lower end is the hole itself.
@@ -777,9 +767,7 @@ export function buildBin(
     pictures = new Map(),
     handle,
     grid = false,
-  }: {
-    cutter?: Manifold;
-    pictures?: Pictures;
+  }: Extras & {
     /** What stands on the front, as it is seen from there. */
     handle?: Box2;
     /** Its floor is a grid for bins: nothing can lie on it. */

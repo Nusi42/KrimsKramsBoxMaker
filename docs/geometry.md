@@ -140,6 +140,11 @@ walls, and then moved; their middle never leaves that room. Without a length
 they go from wall to wall. Walls and ledges end where dividers do; a ledge is 1
 thick with a slope of 45° below it. Texts and pictures do not avoid them.
 
+## Item holders
+
+The bevel at a hole's rim is never wider than half the wall between two holes,
+less 0.1: so 0.2 of the wall is left at the top, and the holes stay apart.
+
 ## Walls and joints
 
 Joints and walls take the place of a bin (`engine/walls.ts`). A joint has the
@@ -205,6 +210,10 @@ The walls are lower by 1.2 where a cap sits, so its top is level with theirs,
 and it stays within the outside size. Caps are printed upside down. An outer
 wall on a line stands further in than an inner one because a cap needs that
 room outside it.
+
+Walls always go on for at least 4 above the feet or clamps and the floors beside
+them. Low walls get a cap that is less deep: its slot takes up to 0.6 of what
+the wall has there, so it ends above everything below.
 
 Cells without a wall can have a floor. Neighbouring ones are one piece until it
 is larger than **Largest floor** each way. Tiles have feet; flat plates lie on
