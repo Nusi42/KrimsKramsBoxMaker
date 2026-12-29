@@ -15,7 +15,7 @@ import {
 } from "./footed.ts";
 import type { Manifold } from "./shapes.ts";
 import { design, freshShapes, part, wasm } from "./testing.ts";
-import { ARMS, movedWalls, pieceCount, wallTop } from "./walls.ts";
+import { ARMS, movedLayout, movedWalls, pieceCount, wallPlan, wallTop } from "./walls.ts";
 
 const footed = (over: Partial<Design> = {}) =>
   design({ kind: "walls", wallStands: "feet", floorStyle: "tiles", ...over });
@@ -145,7 +145,12 @@ test("a floor can be left out, has any shape, and is split when it is too large"
 
 test("flat floors have no feet, and a pattern opens them", async () => {
   const s = await freshShapes();
-  const shape = { cells: [[0, 0]] as [number, number][], walls: [[]], cols: 1, rows: 1 };
+  const shape = {
+    cells: [[0, 0]] as [number, number][],
+    clamps: [{ sides: [], corners: [] }],
+    cols: 1,
+    rows: 1,
+  };
   const flat = floorSolid(s, footed({ floorStyle: "flat" }), shape);
   const { min, max } = flat.boundingBox();
   assert.ok(Math.abs(max[2] - min[2] - 1.2) < 1e-6);
@@ -212,6 +217,69 @@ test("caps and floors fit low walls too, and a hidden setting changes nothing", 
   assert.equal(wallTop({ ...low, wallFloor: 10 }), wallTop(low));
 });
 
+test("caps close together and floors at the corners of clamped walls keep apart", async () => {
+  const s = await freshShapes();
+  const all = { width: 2, depth: 2, wallStart: "all", wallFeet: "2" } as const;
+  // Two walls that meet between four cells go around the corner of the fourth.
+  const corner = { width: 3, depth: 3, wallStands: "rim", wallStart: "none" } as const;
+  const turned = [
+    ["h1.0", "v1.0"],
+    ["h1.1", "v1.0"],
+    ["h1.1", "v1.1"],
+    ["h1.0", "v1.1"],
+  ];
+  for (const over of [
+    { ...all, wallStands: "feet", wallsAt: "lines", panel: 4, floorStyle: "none" },
+    { ...all, wallStands: "rim", panel: 4, floorStyle: "none" },
+    ...turned.map((wallsTurned) => ({ ...corner, wallsTurned })),
+    ...turned.map((wallsTurned) => ({ ...corner, wallsTurned, panel: 0.8 })),
+  ] as const) {
+    const d = footed(over);
+    const plan = footedPlan(d);
+    const pieces = [
+      ...plan.walls.map((w) => put(standingWall(s, d, w.shape), w)),
+      ...plan.floors.map((f) => put(floorSolid(s, d, f.shape), f)),
+      ...plan.caps.map((c) => put(capSolid(s, d, c.kind), c)),
+    ];
+    pieces.forEach((a, i) => {
+      for (const b of pieces.slice(i + 1))
+        if (close(a, b)) assert.ok(shared(a, b) < 1e-3, JSON.stringify(over));
+    });
+  }
+});
+
+test("the longest wall on the widest grid is as long as the plate", async () => {
+  const s = await freshShapes();
+  const d = footed({
+    width: 20,
+    depth: 1,
+    pitch: 100,
+    wallLongest: 20,
+    wallStands: "rim",
+    floorStyle: "none",
+  });
+  const long = footedPlan(d).walls.find((w) => w.units === 20);
+  assert.ok(long);
+  const { min, max } = standingWall(s, d, long.shape).boundingBox();
+  // The points at its ends are cut a little shorter, to leave room for the next wall.
+  assert.ok(outsideSize(d)[0] - (max[0] - min[0]) < 0.3, `${max[0] - min[0]}`);
+});
+
+test("a click on the outside of a clamp means its wall, however thick that is", async () => {
+  const d = footed({
+    width: 2,
+    depth: 2,
+    wallStands: "rim",
+    panel: 4,
+    wallPlay: 0.5,
+    rimPlay: 0.5,
+  });
+  const { parts } = await build(wasm, d, { assembled: true });
+  const outside = -outsideSize(d)[1] / 2;
+  const region = parts[0]?.regions.find((r) => r.name === "stretch:f0.0");
+  assert.ok(region && region.middle[1] - region.half[1][1] <= outside);
+});
+
 test("less play makes a clamp tighter", async () => {
   const s = await freshShapes();
   const plate = part(s, "baseplate", { kind: "baseplate", width: 2, depth: 2 });
@@ -224,6 +292,42 @@ test("less play makes a clamp tighter", async () => {
   };
   assert.ok(press(0) < 1e-3);
   assert.ok(press(-0.1) > 1);
+});
+
+test("walls and floors that were clicked stay where they are on another grid", () => {
+  const places = (d: Design) =>
+    wallPlan(d).walls.map((w) => [w.upright, ...[w.at, w.from, w.to].map(Math.round)].join(" "));
+  const full = design({
+    kind: "walls",
+    width: 6,
+    depth: 4,
+    wallStands: "rim",
+    wallStart: "none",
+    wallsTurned: ["v2.0", "v2.1", "h1.3", "f0.2"],
+    floorsOut: ["1.2"],
+  });
+  const halved = design({ ...full, wallFeet: "2" });
+  const half = design({ ...halved, ...movedLayout(full, halved) });
+  assert.deepEqual(places(half), places(full));
+  assert.deepEqual([...half.floorsOut].sort(), ["2.4", "2.5", "3.4", "3.5"]);
+  const back = movedLayout(half, full);
+  assert.deepEqual([...back.wallsTurned].sort(), [...full.wallsTurned].sort());
+  assert.deepEqual(back.floorsOut, full.floorsOut);
+
+  // On cells a wall still reaches the outer ones.
+  const cells = design({ ...full, wallStands: "joints", wallsTurned: ["v2.0", "v2.1", "v2.2"] });
+  const small = design({ ...cells, wallFeet: "2" });
+  const all = movedLayout(cells, small);
+  const wall = wallPlan(design({ ...small, ...all })).walls;
+  assert.equal(
+    wall.reduce((sum, w) => sum + w.count, 0),
+    7,
+  );
+  assert.deepEqual([...movedLayout(design({ ...small, ...all }), cells).wallsTurned].sort(), [
+    "v2.0",
+    "v2.1",
+    "v2.2",
+  ]);
 });
 
 test("walls that were clicked stay where they are when all go to the lines", () => {

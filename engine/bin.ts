@@ -380,16 +380,16 @@ function compartments(
   m: BinSize,
   g: Grid,
   regions: Region[],
-): { room: Manifold; ledges: Label[] } {
+): { room: Manifold; ledges: Label[]; own: Manifold[] } {
   const standing: Manifold[] = d.scoop ? scoops(s, d, m, g) : [];
+  /** Where the dividers end and the room is one. */
+  const open = Math.max(m.floor, m.dividers);
   const named = (name: string, solid: Manifold) => {
     const { min, max } = solid.boundingBox();
     regions.push(boxAround(name, min, max));
   };
   d.elements.forEach((e, i) => {
-    regions.push(
-      elementRegion(e, roomOf(d), m.floor, Math.max(m.floor, m.dividers), `element:${i}`),
-    );
+    regions.push(elementRegion(e, roomOf(d), m.floor, open, `element:${i}`));
   });
   for (const { name, upright, at, from, to, stands } of dividers(g)) {
     const [low, high] = [at - d.dividerThickness / 2, at + d.dividerThickness / 2];
@@ -400,9 +400,7 @@ function compartments(
   }
   for (const scoop of standing) named("scoop", scoop);
   // Down through hollow feet, too.
-  const own = d.elements.map((e) =>
-    elementSolid(s, e, inset(roomOf(d), -OVER), m.floor, Math.max(m.floor, m.dividers), -2),
-  );
+  const own = d.elements.map((e) => elementSolid(s, e, inset(roomOf(d), -OVER), m.floor, open, -2));
   standing.push(...own);
   const ledges = d.label === "none" ? [] : labels(s, d, m, g);
   for (const { ledge } of ledges) named("label", ledge);
@@ -425,13 +423,16 @@ function compartments(
   }
   // The walls and the lip bound the room; above the dividers it is one.
   const low = Math.min(m.floor, 0) - 1;
-  const open = Math.max(m.floor, m.dividers);
   const last = m.inside.at(-1)?.z ?? m.top;
   const bound = (from: number) => s.loft(m.outer, BIN_RADIUS, clipRings(m.inside, from, last));
   room = room.intersect(bound(low));
   const above = Math.min(open, last - OVER);
   // What stands at the outer walls reaches higher than a lowered divider.
-  return { room: s.union([room, s.cut(bound(above), standing), ...removable.grooves]), ledges };
+  return {
+    room: s.union([room, s.cut(bound(above), standing), ...removable.grooves]),
+    ledges,
+    own,
+  };
 }
 
 /** The words of the label text on the ledges. */
@@ -786,7 +787,7 @@ export function buildBin(
   const inside: Region[] = [];
   if (d.interior === "compartments") {
     const g = gridOf(d);
-    const { room, ledges } = compartments(s, d, m, g, inside);
+    const { room, ledges, own } = compartments(s, d, m, g, inside);
     cuts.push(room);
     if (d.label !== "none") labelTexts(s, d, ledges, decor);
     const floor = grid ? [] : floors(d, m, g);
@@ -826,7 +827,8 @@ export function buildBin(
         decor.notes.push(
           "The floor has no pattern: its openings do not fit there, or there would be too many. Change their size.",
         );
-      cuts.push(...open);
+      // Nor through what was put in by hand, and the floor below that stays closed.
+      if (open.length > 0) cuts.push(s.cut(s.union(open), own));
     }
     if (applies("insertSlots", d) && d.insertSlots > 0) extra.push(...looseDividers(s, d, m));
   } else {

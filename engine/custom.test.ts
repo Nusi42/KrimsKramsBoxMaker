@@ -2,9 +2,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { feetOf, footprint } from "./base.ts";
-import { roomOf } from "./bin.ts";
+import { binSize, roomOf } from "./bin.ts";
 import { build } from "./build.ts";
-import { fromHash, toElement, toHash, type Design } from "./design.ts";
+import { openHash, toElement, toHash, type Design } from "./design.ts";
 import { ELEMENT_KEYS, standing, type Element } from "./elements.ts";
 import { ANCHORS } from "./fields.ts";
 import type { Manifold } from "./shapes.ts";
@@ -97,6 +97,21 @@ test("walls, ledges and scoops take room from the bin", async () => {
   assert.ok(more({ turn: 90, drop: 5 }) < tall);
 });
 
+test("the openings of a floor leave a wall that was put in by hand whole", async () => {
+  const s = await freshShapes();
+  for (const base of ["standard", "flat"] as const)
+    for (const turn of [90, 60]) {
+      // Between the outer walls, where of the bin only this one stands above the floor.
+      const above = (floorPattern: "none" | "squares") => {
+        const over = { base, floorPattern, elements: [toElement({ turn, x: 12 })] };
+        const { floor } = binSize(design(over));
+        const room = s.box({ x0: -38, x1: 38, y0: -38, y1: 38 }, floor + 0.01, floor + 4);
+        return part(s, "bin", over).intersect(room).volume();
+      };
+      near(above("squares"), above("none"), 0.01);
+    }
+});
+
 test("elements go down into a hollow base, and one without hold is noticed", async () => {
   const s = await freshShapes();
   for (const base of ["lite", "riser"] as const) {
@@ -113,7 +128,7 @@ test("elements go down into a hollow base, and one without hold is noticed", asy
 
 test("elements survive a link, and nonsense in one does not", () => {
   const d = design({ elements: [toElement({ is: "scoop", turn: 45, align: "front" })] });
-  assert.deepEqual(fromHash(toHash(d))?.elements, d.elements);
+  assert.deepEqual(openHash(toHash(d))?.design.elements, d.elements);
   const odd = toElement({ is: "castle", length: 1e9, x: "7" });
   assert.equal(odd.is, "wall");
   assert.equal(odd.length, 1000);

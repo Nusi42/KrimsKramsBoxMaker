@@ -1,6 +1,14 @@
 // Walls, ledges and scoops put into a bin by hand: what each can be set to, in
 // a table like the design's own (engine/fields.ts), and where it then stands.
-import { ANCHORS, sideOfAnchor, table, type Field, type ValueOf } from "./fields.ts";
+import {
+  ANCHORS,
+  chosenOf,
+  defaultsOf,
+  sideOfAnchor,
+  table,
+  type Field,
+  type ValueOf,
+} from "./fields.ts";
 import type { Region } from "./regions.ts";
 import {
   ledgeProfile,
@@ -125,13 +133,11 @@ export type Element = { readonly [K in ElementKey]: ValueOf<Table[K]> };
 
 export const ELEMENT_KEYS = Object.keys(ELEMENT_FIELDS) as ElementKey[];
 export const elementField = (key: ElementKey): Field => ELEMENT_FIELDS[key];
-export const newElement = Object.freeze(
-  Object.fromEntries(ELEMENT_KEYS.map((k) => [k, elementField(k).default])),
-) as Element;
+export const newElement = Object.freeze(defaultsOf(ELEMENT_KEYS, elementField)) as Element;
 
 /** Only what was chosen, for files and links. */
 export const elementChanges = (e: Element): Partial<Element> =>
-  Object.fromEntries(ELEMENT_KEYS.filter((k) => e[k] !== newElement[k]).map((k) => [k, e[k]]));
+  chosenOf(ELEMENT_KEYS, e, newElement);
 
 const WHEN: Partial<Record<ElementKey, Element["is"][]>> = {
   thick: ["wall"],
@@ -180,6 +186,12 @@ export function standing(e: Element, room: Box2): Standing {
   };
 }
 
+/** The upper edge of a wall or ledge, and the radius a scoop has room for. */
+const upTo = (e: Element, floor: number, top: number) => ({
+  high: Math.max(floor + 0.5, top - e.drop),
+  radius: Math.min(e.radius, top - floor),
+});
+
 /** The box around an element, as far as the room goes. */
 export function elementRegion(
   e: Element,
@@ -202,11 +214,11 @@ export function elementRegion(
     return way * Math.min(p.length / 2, Math.max(0, free));
   };
   const [from, end] = [reach(-1), reach(1)];
-  const high = Math.max(floor + 0.5, top - e.drop);
+  const { high, radius } = upTo(e, floor, top);
   const [z0, z1] = {
     wall: [floor, high],
     ledge: [high - LEDGE - p.deep, high],
-    scoop: [floor, floor + Math.min(e.radius, top - floor)],
+    scoop: [floor, floor + radius],
   }[e.is] as [number, number];
   const [long, deep] = [(end - from) / 2 + 0.05, p.deep / 2 + 0.05];
   const middle = (from + end) / 2;
@@ -231,8 +243,7 @@ export function elementSolid(
   below: number,
 ): Manifold {
   const p = standing(e, room);
-  const high = Math.max(floor + 0.5, top - e.drop);
-  const r = Math.min(e.radius, top - floor);
+  const { high, radius: r } = upTo(e, floor, top);
   // Away from its high side, and up.
   const profile: Vec2[] = {
     wall: [

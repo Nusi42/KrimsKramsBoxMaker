@@ -102,6 +102,7 @@ const BIN = ["bin"] as const;
 const PLATE = ["baseplate"] as const;
 const CABINET = ["cabinet"] as const;
 const WALLS = ["walls"] as const;
+const EVERY = [...BIN, ...PLATE, ...CABINET, ...WALLS] as const;
 /** What has an inside: bins, and the drawers of a cabinet. */
 const BOXES = ["bin", "cabinet"] as const;
 
@@ -148,7 +149,7 @@ export const FIELDS = table({
     type: "number",
     unit: "grid",
     label: "Width",
-    kinds: [...BIN, ...PLATE, ...CABINET, ...WALLS],
+    kinds: EVERY,
     default: 2,
     min: 0.5,
     max: 20,
@@ -160,7 +161,7 @@ export const FIELDS = table({
     type: "number",
     unit: "grid",
     label: "Depth",
-    kinds: [...BIN, ...PLATE, ...CABINET, ...WALLS],
+    kinds: EVERY,
     default: 2,
     min: 0.5,
     max: 20,
@@ -880,7 +881,7 @@ export const FIELDS = table({
   filaments: {
     type: "colours",
     label: "Filaments in the printer",
-    kinds: [...BIN, ...PLATE, ...CABINET, ...WALLS],
+    kinds: EVERY,
     default: [],
     help: "In the order of the printer's slots; the first is what the part itself is made of. Pictures can be split into these colours. Write them as #e8743b, as RGB (232 116 59) or as CMYK in per cent (0 50 75 9), which is only close: it depends on the ink.",
   },
@@ -1106,7 +1107,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Magnet hole diameter",
-    kinds: ["bin", "baseplate"],
+    kinds: [...BIN, ...PLATE],
     default: 6.5,
     min: 2,
     max: 12,
@@ -1117,7 +1118,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Magnet hole depth",
-    kinds: ["bin", "baseplate"],
+    kinds: [...BIN, ...PLATE],
     default: 2.4,
     min: 0.5,
     max: 6,
@@ -1442,7 +1443,7 @@ export const FIELDS = table({
     type: "number",
     unit: "length",
     label: "Grid unit",
-    kinds: [...BIN, ...PLATE, ...CABINET, ...WALLS],
+    kinds: EVERY,
     default: PITCH,
     min: 20,
     max: 100,
@@ -1462,6 +1463,23 @@ export const FIELDS = table({
 });
 
 export type FieldKey = keyof typeof FIELDS;
+
+/** The value of every setting of a table as long as nobody chose one. */
+export const defaultsOf = <K extends string>(
+  keys: readonly K[],
+  field: (key: K) => Field,
+): Record<string, unknown> => Object.fromEntries(keys.map((k) => [k, field(k).default]));
+
+/** Only what differs from the defaults, for settings that hold a single value. */
+export function chosenOf<T extends object>(
+  keys: readonly (keyof T)[],
+  one: T,
+  defaults: T,
+): Partial<T> {
+  const chosen: Partial<T> = {};
+  for (const key of keys) if (one[key] !== defaults[key]) chosen[key] = one[key];
+  return chosen;
+}
 
 function outside(label: string) {
   return {
@@ -1544,11 +1562,12 @@ const openMagnets = (d: Design) => baseHoles(d) && (d.magnets === "glue" || d.ma
 const magnets = (d: Design) => baseHoles(d) && d.magnets !== "none";
 const walled = (d: Design) => d.kind === "walls" || sided(d);
 const patterned = (d: Design) => walled(d) && d.wallPattern !== "none";
-/** Something has openings: the walls, the cabinet around the drawers, or the floors between walls. */
+/** Upright walls have openings: those of the part, or the cabinet around the drawers. */
+const wallsPierced = (d: Design) =>
+  patterned(d) || (d.kind === "cabinet" && d.cabinetPattern !== "none");
+/** Something has openings: walls, or a floor. */
 const pierced = (d: Design) =>
-  patterned(d) ||
-  (d.kind === "cabinet" && d.cabinetPattern !== "none") ||
-  (applies("floorPattern", d) && d.floorPattern !== "none");
+  wallsPierced(d) || (applies("floorPattern", d) && d.floorPattern !== "none");
 const thickPlate = (d: Design) => d.plateStyle !== "frame";
 
 /** The walls have feet of their own. */
@@ -1630,7 +1649,7 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
   patternDividers: (d) => patterned(d) && divided(d),
   patternCell: pierced,
   patternRib: pierced,
-  patternBorder: (d) => patterned(d) || (d.kind === "cabinet" && d.cabinetPattern !== "none"),
+  patternBorder: wallsPierced,
   patternCrop: pierced,
   patternDepth: patterned,
   cutFront: sided,

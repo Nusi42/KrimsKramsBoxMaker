@@ -2,7 +2,15 @@
 // outside (a link, a file, the browser's storage), and the text of a link.
 import { MARK_KEYS, markChanges, markField, type Mark } from "./marks.ts";
 import { ELEMENT_KEYS, elementChanges, elementField, type Element } from "./elements.ts";
-import { FIELD_KEYS, KINDS, fieldOf, type Design, type Field, type FieldKey } from "./fields.ts";
+import {
+  defaultsOf,
+  FIELD_KEYS,
+  KINDS,
+  fieldOf,
+  type Design,
+  type Field,
+  type FieldKey,
+} from "./fields.ts";
 
 export type { Design } from "./fields.ts";
 
@@ -15,7 +23,7 @@ export const FORMAT: number = 1;
 
 export const defaults: Design = Object.freeze({
   kind: "bin",
-  ...Object.fromEntries(FIELD_KEYS.map((k) => [k, fieldOf(k).default])),
+  ...defaultsOf(FIELD_KEYS, fieldOf),
 }) as Design;
 
 /** At most this many entries in a list: enough for every divider and cell there can be. */
@@ -193,15 +201,10 @@ function rawHash(hash: string): Record<string, unknown> | undefined {
 }
 
 /**
- * The design of a link; undefined when the link holds none. A link without a
- * `format` is of the first one; later ones have to name theirs. Throws, in
- * words for the user, when a newer format wrote it.
+ * The design of a link with what is lost, see `lostIn`; undefined when the link
+ * holds none. A link without a `format` is of the first one; later ones have to
+ * name theirs. Throws, in words for the user, when a newer format wrote it.
  */
-export function fromHash(hash: string): Design | undefined {
-  return openHash(hash)?.design;
-}
-
-/** The same with what is lost, see `lostIn`. */
 export function openHash(hash: string): { design: Design; lost: string[] } | undefined {
   const raw = rawHash(hash);
   if (!raw) return undefined;

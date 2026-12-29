@@ -25,7 +25,7 @@ const isObject = (raw: unknown) => typeof raw === "object" && raw !== null && !A
  * What a file holds; undefined when it is none of this program. Throws, in
  * words for the user, when a newer format wrote it: guessing would lose things.
  *
- * Migrations go here and into `fromHash`, on the raw data, before `toDesign`
+ * Migrations go here and into `openHash`, on the raw data, before `toDesign`
  * and `toPlan` see it: from `format` up to `FORMAT`, step by step.
  */
 export function fromFile(raw: unknown): Opened | undefined {

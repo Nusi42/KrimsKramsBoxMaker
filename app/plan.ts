@@ -1,6 +1,6 @@
 // The drawer plan as a drawing: pull open a bin, move it, choose it.
 import { PITCH, PLATE_RADIUS } from "../engine/spec.ts";
-import { arrowWay, follow, h, svg } from "./dom.ts";
+import { arrowWay, follow, h, placeIn, svg } from "./dom.ts";
 import { reachOf } from "../engine/base.ts";
 import { isFree, misplaced, planGrid, roomFor, type Plan } from "./plan-model.ts";
 
@@ -68,10 +68,8 @@ export class PlanView {
     }
     const step = plan.half ? 0.5 : 1;
     const place = (e: PointerEvent) => {
-      const m = root.getScreenCTM();
-      if (!m) return { x: 0, y: 0 };
-      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-      return { x: p.x / PITCH, y: rows - p.y / PITCH };
+      const p = placeIn(root, e);
+      return p ? { x: p.x / PITCH, y: rows - p.y / PITCH } : { x: 0, y: 0 };
     };
 
     // Pulling over free cells makes a bin.

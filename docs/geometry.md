@@ -187,7 +187,8 @@ cross. Walls that meet are cut to a point towards each other.
 | Outer wall, from the plate's edge  | 2 to its outside                  |
 
 The jaws take the room of a bin's foot, so no bin fits into a cell beside a
-wall. Floors do: they leave out 0.25 more than the clamp takes.
+wall. Floors do: they leave out 0.25 more than the clamp takes, also at the
+corner of a cell that two walls go around.
 
 ### Walls with feet, caps and floors
 
@@ -209,7 +210,8 @@ itself. On the lines an outer wall goes through and the others end at it.
 The walls are lower by 1.2 where a cap sits, so its top is level with theirs,
 and it stays within the outside size. Caps are printed upside down. An outer
 wall on a line stands further in than an inner one because a cap needs that
-room outside it.
+room outside it. So the outermost crossings are closer together, and caps reach
+only as far as leaves 1 between them there.
 
 Walls always go on for at least 4 above the feet or clamps and the floors beside
 them. Low walls get a cap that is less deep: its slot takes up to 0.6 of what

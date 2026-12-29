@@ -6,6 +6,7 @@ import { createServer } from "vite";
 import { build, type PartMesh } from "../../engine/build.ts";
 import { toDesign } from "../../engine/design.ts";
 import { sharpEdges } from "../../engine/edges.ts";
+import { PITCH } from "../../engine/spec.ts";
 
 const wasm = new Uint8Array(readFileSync("node_modules/manifold-3d/manifold.wasm"));
 const SCENE: [x: number, y: number, z: number, colour: string, design: object][] = [
@@ -53,7 +54,7 @@ test("about", async ({ page }) => {
   for (const [x, y, z, colour, design] of SCENE) {
     const [first, ...rest] = (await build(wasm, toDesign({ kind: "bin", ...design }))).parts;
     for (const p of first ? [first, ...rest.filter((r) => r.inPlace)] : []) {
-      const by = [x * 42, y * 42, z] as const;
+      const by = [x * PITCH, y * PITCH, z] as const;
       const move = (v: readonly number[]) => v.map((n, i) => n + (by[i % 3] ?? 0));
       parts.push({
         ...p,

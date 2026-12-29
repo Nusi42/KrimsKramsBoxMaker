@@ -16,7 +16,7 @@ import {
 import type { Part } from "./parts.ts";
 import { openings, optionsOf } from "./patterns.ts";
 import { standingOn, type Region } from "./regions.ts";
-import { clampTop } from "./rim.ts";
+import { clampReach, clampTop } from "./rim.ts";
 import { centred, type Box2, type Manifold, type Shapes } from "./shapes.ts";
 import { BIN_RADIUS, FOOT, FOOT_HEIGHT, GAP } from "./spec.ts";
 
@@ -26,7 +26,7 @@ const CHEEK = 1.6;
 /** Feet of two joints side by side leave this much between their arms. */
 const APART = 1;
 /** On the lines between cells: a wall beside the edge of its cells, with room for a cap outside. */
-const beside = (d: Design, outer: boolean) =>
+export const beside = (d: Design, outer: boolean) =>
   GAP / 2 + d.panel / 2 + (outer ? CHEEK + d.wallPlay : 0);
 /** How far a wall clamped to the edge of the plate stands inside it. */
 export const onEdge = (d: Design): number => beside(d, true);
@@ -88,6 +88,14 @@ export const stepsIn = (d: Design, size: number): number =>
 export const spareSteps = (d: Design): number =>
   Math.max(1, Math.round(d.spareWallLength / unitsPerStep(d)));
 
+/** What the name of a stretch says, see `Stretch`; `inner` when it is none of the outer walls. */
+function readName(name: string) {
+  const [, way = "", line = "", lane = ""] = /^([a-z])(\d+)\.(\d+)$/.exec(name) ?? [];
+  const inner = way === "v" || way === "h";
+  const upright = way === "l" || way === "r" || way === "v";
+  return { way, inner, upright, line: Number(line), lane: Number(lane) };
+}
+
 /**
  * The names of the walls that were clicked, after a change of how or where walls
  * stand: on the lines there is one line more each way than in the middles.
@@ -96,16 +104,13 @@ export function movedWalls(d: Design, after: Design): string[] {
   if (onLines(d) === onLines(after)) return [...d.wallsTurned];
   const { cols, rows } = wallPlan(d);
   const moved = d.wallsTurned.flatMap((name) => {
-    const [, way = "", l = "", at = ""] = /^([a-z])(\d+)\.(\d+)$/.exec(name) ?? [];
-    const upright = way === "l" || way === "r" || way === "v";
+    const { way, inner, upright, line, lane } = readName(name);
     const [across, along] = upright ? [cols, rows] : [rows, cols];
-    const [line, lane] = [Number(l), Number(at)];
     if (onLines(after)) {
       // The last piece reaches on to the edge.
       const lanes = lane === along - 2 ? [lane, lane + 1] : [lane];
       return lanes.map((n) => `${way}${line}.${n}`);
     }
-    const inner = way === "v" || way === "h";
     const near = inner ? Math.min(line, across - 2) : line;
     return near < (inner ? 1 : 0) || along < 2
       ? []
@@ -114,8 +119,47 @@ export function movedWalls(d: Design, after: Design): string[] {
   return [...new Set(moved)];
 }
 
-export function wallPlan(d: Design): WallPlan {
-  const units = unitsPerStep(d);
+/** The same after a change between the full and the half grid, where each piece is two of the other. */
+function regridded(names: readonly string[], d: Design, after: Design): string[] {
+  const finer = Number(after.wallFeet) > Number(d.wallFeet);
+  const lines = onLines(after);
+  const moved = names.flatMap((name) => {
+    const { way, inner, upright, line, lane } = readName(name);
+    const [across, along] = upright ? [d.width, d.depth] : [d.depth, d.width];
+    if (finer) {
+      const lanes = [2 * lane, 2 * lane + 1];
+      // From the middle of the last cell there is half a cell more to the outer wall.
+      if (!lines && lane === stepsIn(d, along) - 2) lanes.push(2 * lane + 2);
+      return lanes.map((n) => `${way}${2 * line}.${n}`);
+    }
+    const [lastLine, lastLane] = [stepsIn(after, across), stepsIn(after, along)].map(
+      (n) => n - (lines ? 1 : 2),
+    ) as [number, number];
+    if (lastLane < 0 || (inner && lastLine < 1)) return [];
+    const near = inner ? Math.min(lastLine, Math.max(1, Math.floor(line / 2))) : 0;
+    return [`${way}${near}.${Math.min(lastLane, Math.floor(lane / 2))}`];
+  });
+  return [...new Set(moved)];
+}
+
+/** What was clicked in the drawings, for the same places after a change of how or where walls stand. */
+export function movedLayout(d: Design, after: Design): Pick<Design, "wallsTurned" | "floorsOut"> {
+  const wallsTurned = movedWalls(d, after);
+  if (d.wallFeet === after.wallFeet) return { wallsTurned, floorsOut: d.floorsOut };
+  const finer = Number(after.wallFeet) > Number(d.wallFeet);
+  const floorsOut = d.floorsOut.flatMap((name) => {
+    const [c = 0, r = 0] = name.split(".").map(Number);
+    if (!finer) return [`${Math.floor(c / 2)}.${Math.floor(r / 2)}`];
+    return [0, 1].flatMap((x) => [0, 1].map((y) => `${2 * c + x}.${2 * r + y}`));
+  });
+  return {
+    wallsTurned: regridded(wallsTurned, d, after),
+    floorsOut: [...new Set(floorsOut)],
+  };
+}
+
+/** Where walls can cross, and where they end, along both sides of the cells they take. */
+function crossings(d: Design): { cols: number; rows: number; xs: number[]; ys: number[] } {
   const step = stepOf(d);
   const [cols, rows] = [stepsIn(d, d.width), stepsIn(d, d.depth)];
   const places = (count: number) =>
@@ -126,8 +170,13 @@ export function wallPlan(d: Design): WallPlan {
           return i === count ? edge - beside(d, true) : edge + beside(d, i === 0);
         })
       : unitsAlong(count, step, false).map((u) => u.from + u.size / 2);
-  const xs = places(cols);
-  const ys = places(rows);
+  return { cols, rows, xs: places(cols), ys: places(rows) };
+}
+
+export function wallPlan(d: Design): WallPlan {
+  const units = unitsPerStep(d);
+  const step = stepOf(d);
+  const { cols, rows, xs, ys } = crossings(d);
   const turned = new Set(d.wallsTurned);
 
   const along = (upright: boolean): Stretch[][] => {
@@ -265,10 +314,18 @@ export const pieceCount = (d: Design): number => {
   return [...joints, ...walls].reduce((sum, [, n]) => sum + n, 0);
 };
 
-/** The width across a joint's arm, and how far the arm reaches from the middle. */
-export function armOf(d: Design): { half: number; reach: number } {
-  const half = d.panel / 2 + d.wallPlay + CHEEK;
-  return { half, reach: Math.min(half + GRIP, (stepOf(d) - APART) / 2) };
+/**
+ * Half the width of the slot in the arm of a joint or cap, half the width of
+ * the arm, and how far it reaches from the middle. On the lines the outermost
+ * crossings are closer to the next ones than a step.
+ */
+export function armOf(d: Design): { slot: number; half: number; reach: number } {
+  const slot = d.panel / 2 + d.wallPlay;
+  const half = slot + CHEEK;
+  const { xs, ys } = crossings(d);
+  const apart = [xs, ys].flatMap((all) => all.slice(1).map((at, i) => at - (all[i] ?? at)));
+  const closest = Math.min(stepOf(d), ...apart);
+  return { slot, half, reach: Math.min(half + GRIP, (closest - APART) / 2) };
 }
 
 /** Too little is left to hold a wall: the grid is too small for walls this thick. */
@@ -298,9 +355,8 @@ export const ARMS: Record<Joint, readonly number[]> = {
 
 /** A joint around 0, 0, standing like in the plate. */
 export function jointSolid(s: Shapes, d: Design, kind: Joint): Manifold {
-  const { half, reach } = armOf(d);
+  const { slot, half, reach } = armOf(d);
   const top = wallTop(d);
-  const slot = d.panel / 2 + d.wallPlay;
   const size = stepOf(d) - GAP;
   const turnedTo = (b: Box2, quarter: number, z0: number, z1: number) =>
     s.box(b, z0, z1).rotate([0, 0, quarter * 90]);
@@ -343,8 +399,8 @@ export function wallSolid(s: Shapes, d: Design, units: number): Manifold {
 
 /** Every wall that stands, by its name in the drawing of the settings. */
 function stretchRegions(d: Design): Region[] {
-  // The clamps at the rim are wider than the wall on them.
-  const half = byThemselves(d) ? CLAMP_REACH : d.panel / 2 + 0.05;
+  // Feet and clamps are wider than the wall on them.
+  const half = onRim(d) ? clampReach(d) : byThemselves(d) ? FOOT_REACH : d.panel / 2 + 0.05;
   const { stretches } = wallPlan(d);
   return stretches
     .filter((s) => s.stands)
@@ -362,8 +418,8 @@ function stretchRegions(d: Design): Region[] {
       );
     });
 }
-/** How far feet and clamps reach out beside a wall. */
-const CLAMP_REACH = 5;
+/** This much of the feet beside a wall means the wall. */
+const FOOT_REACH = 5;
 
 export function buildWalls(s: Shapes, d: Design): Part[] {
   const total = pieceCount(d);
@@ -388,6 +444,13 @@ export function buildWalls(s: Shapes, d: Design): Part[] {
   if (byThemselves(d)) {
     const { caps, walls, floors } = footedPieces(d);
     const plan = footedPlan(d);
+    const cells = plan.free
+      .filter((c) => c.filled)
+      .map(({ name, x, y }) => {
+        const half = plan.step / 2;
+        const cell = { x0: x - half, x1: x + half, y0: y - half, y1: y + half };
+        return standingOn(`floor:${name}`, cell, 0, wallTop(d));
+      });
     return [
       ...walls.flatMap((w) => {
         const solid = standingWall(s, d, w.shape);
@@ -397,13 +460,6 @@ export function buildWalls(s: Shapes, d: Design): Part[] {
       ...floors.flatMap((f) => {
         const solid = floorSolid(s, d, f.shape);
         const homes = plan.floors.filter((p) => p.key === f.key).map((p) => put(solid, p));
-        const cells = plan.free
-          .filter((c) => c.filled)
-          .map(({ name, x, y }) => {
-            const half = plan.step / 2;
-            const cell = { x0: x - half, x1: x + half, y0: y - half, y1: y + half };
-            return standingOn(`floor:${name}`, cell, 0, wallTop(d));
-          });
         return times(f.name, f.count, solid, homes).map((p) => ({ ...p, homeRegions: cells }));
       }),
       ...caps.flatMap(([kind, n]) => {

@@ -3,7 +3,7 @@ import type { Design } from "../engine/design.ts";
 import type { Format } from "../engine/files.ts";
 import type { Triangles } from "../engine/stl.ts";
 import type { ZipEntry } from "../engine/zip.ts";
-import type { Answer, Job, Request, Preview, Standing } from "./worker.ts";
+import type { Answer, Job, Request, Preview, DrawerPart } from "./worker.ts";
 import MakerWorker from "./worker.ts?worker&inline";
 
 type Without<T> = T extends unknown ? Omit<T, "id"> : never;
@@ -35,7 +35,7 @@ export const show = (design: Design, assembled: boolean, cutter?: Triangles): Pr
   ask({ do: "show", design, assembled, ...(cutter && { cutter }) }) as Promise<Preview>;
 
 export const showDrawer = (
-  all: Standing[],
+  all: DrawerPart[],
   /** Another number for another model to cut out. */
   model: number,
   cutter?: Triangles,

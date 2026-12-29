@@ -6,7 +6,7 @@ import { FIELDS } from "../engine/fields.ts";
 import { nameOf } from "../engine/files.ts";
 import { counted, distinctNames } from "../engine/parts.ts";
 import { PITCH } from "../engine/spec.ts";
-import type { Job, Standing } from "./worker.ts";
+import type { DrawerPart, Job } from "./worker.ts";
 
 export interface PlanItem {
   /** Its left front corner, in grid units. */
@@ -141,7 +141,7 @@ export function freePlace(p: Plan, room: Room): { x: number; y: number } | undef
 }
 
 /** The baseplate in one piece and every bin, where they stand. */
-export function standing(p: Plan): Standing[] {
+export function drawerParts(p: Plan): DrawerPart[] {
   const { cols, rows } = planGrid(p);
   const middle = (at: number, r: Reach, cells: number) =>
     (at + (r.from + r.to) / 2 - cells / 2) * PITCH;

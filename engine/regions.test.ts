@@ -66,6 +66,23 @@ test("in a cabinet they go with the drawers that stand open", async () => {
   }
 });
 
+test("a text on a cabinet is found there, standing or on its back", async () => {
+  const over = { kind: "cabinet", width: 2, marks: [toMark({ text: "Hi", on: "cabinet-left" })] };
+  for (const assembled of [true, false]) {
+    const all = await parts(over as Partial<Design>, assembled);
+    const cabinet = all.find((p) => p.name === "cabinet");
+    assert.ok(named(cabinet).has("mark:0"), assembled ? "standing" : "on its back");
+    const region = cabinet?.regions[0];
+    assert.ok(cabinet && region);
+    // All of its box lies at the part, but for the room it has around it.
+    for (const a of [0, 1, 2] as const) {
+      const reach: number = Math.hypot(...region.half.map((h): number => h[a])) - 1;
+      assert.ok(region.middle[a] - reach >= cabinet.min[a]);
+      assert.ok(region.middle[a] + reach <= cabinet.max[a]);
+    }
+  }
+});
+
 test("walls, floors and the cells of a plate are found by their names", async () => {
   const all = await parts(
     { kind: "walls", width: 3, depth: 3, wallStands: "rim", floorStyle: "tiles" },

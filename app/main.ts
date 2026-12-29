@@ -23,11 +23,11 @@ import { changeLanguage, language, LANGUAGES, t, translatePage } from "./lang.ts
 import { save, show, showDrawer } from "./maker.ts";
 import { messageOf } from "./message.ts";
 import {
+  drawerParts,
   freePlace,
   misplaced,
   MOST_ITEMS,
   printList,
-  standing,
   toPlan,
   type Plan,
 } from "./plan-model.ts";
@@ -35,9 +35,9 @@ import { PlanView } from "./plan.ts";
 import { openFile, saveFile } from "./platform.ts";
 import { ITEMS, STARTS } from "./presets.ts";
 import { fromFile, toFile } from "./design-file.ts";
-import { targetOf } from "./pick.ts";
+import { targetOf, type Target } from "./pick.ts";
 import { State } from "./state.ts";
-import { Viewer, type DIRECTIONS } from "./viewer.ts";
+import { Viewer, type DIRECTIONS, type Hit } from "./viewer.ts";
 import type { Preview } from "./worker.ts";
 
 const SOURCE = "https://github.com/Nusi42/KrimsKramsBoxMaker";
@@ -570,13 +570,13 @@ let drawerAsked = "";
 let drawerMade = "";
 let drawerBuilding = false;
 async function refreshDrawer(): Promise<void> {
-  drawerAsked = JSON.stringify([standing(state.work.plan), models]);
+  drawerAsked = JSON.stringify([drawerParts(state.work.plan), models]);
   if (drawerBuilding) return;
   drawerBuilding = true;
   while (drawerMade !== drawerAsked) {
     const asked = drawerAsked;
     try {
-      drawer = await showDrawer(standing(state.work.plan), models, cutter?.mesh);
+      drawer = await showDrawer(drawerParts(state.work.plan), models, cutter?.mesh);
     } catch (e) {
       drawer = undefined;
       toast(messageOf(e));
@@ -590,34 +590,40 @@ async function refreshDrawer(): Promise<void> {
 /** What a bin of the plan is called: its size. */
 const binTitle = (d: Design) => t(`Bin ${nameOf(d).replace(/^bin-/, "").replaceAll("x", "×")}`);
 
-/** The parts of the view that belong to the same bin of the drawer. */
-const partsOf = (owner: number) =>
-  (drawer?.owners ?? []).flatMap((o, i) => (o === owner ? [i] : []));
+/** The parts of the view that belong to this bin of the plan. */
+const partsOf = (bin: number) =>
+  (drawer?.owners ?? []).flatMap((_, part) => (binAt({ part }) === bin ? [part] : []));
+/** The bin of the plan that a place in the drawer belongs to; the plate comes before the bins. */
+const binAt = ({ part }: Hit): number | undefined => {
+  const owner = drawer?.owners?.[part] ?? 0;
+  return owner > 0 ? owner - 1 : undefined;
+};
+/** The setting that a place on a single part leads to. */
+const settingAt = ({ part, region }: Hit): Target | undefined => {
+  const design = shown();
+  const built = viewed?.parts[part];
+  return design && built && targetOf(design.kind, built.name, region?.name);
+};
 if (viewer) {
-  // In a drawer the plate comes first, then its bins; elsewhere a place leads to its setting.
-  viewer.aimAt = ({ part, region }) => {
-    const design = shown();
+  viewer.aimAt = (hit) => {
+    const { part, region } = hit;
     if (state.work.planning) {
-      const owner = drawer?.owners?.[part] ?? 0;
-      const item = state.work.plan.items[owner - 1];
-      if (!item) return undefined;
-      return { parts: partsOf(owner), title: binTitle(item.design) };
+      const index = binAt(hit);
+      const item = index === undefined ? undefined : state.work.plan.items[index];
+      if (index === undefined || !item) return undefined;
+      return { parts: partsOf(index), title: binTitle(item.design) };
     }
-    const built = viewed?.parts[part];
-    if (!design || !built) return undefined;
-    const title = controls.nameOf(targetOf(design.kind, built.name, region?.name));
-    return { parts: [part], title, ...(region && { region }) };
+    const target = settingAt(hit);
+    if (!target) return undefined;
+    return { parts: [part], title: controls.nameOf(target), ...(region && { region }) };
   };
-  viewer.choose = ({ part, region }, { touch }) => {
-    const design = shown();
+  viewer.choose = (hit, { touch }) => {
     if (state.work.planning) {
-      const owner = drawer?.owners?.[part] ?? 0;
-      choose(owner > 0 ? owner - 1 : undefined);
+      choose(binAt(hit));
       return;
     }
-    const built = viewed?.parts[part];
-    if (!design || !built) return;
-    controls.reveal(targetOf(design.kind, built.name, region?.name), !touch);
+    const target = settingAt(hit);
+    if (target) controls.reveal(target, !touch);
   };
   viewer.measure = (mm) => roughly(mm);
 }
@@ -630,7 +636,7 @@ function view(): void {
   const { planning } = state.work;
   if (planning && !solid) return;
   const next = planning ? drawer : result && "parts" in result ? result : undefined;
-  viewer?.mark(planning && chosen !== undefined ? partsOf(chosen + 1) : []);
+  viewer?.mark(planning && chosen !== undefined ? partsOf(chosen) : []);
   if (!next || next === viewed) return;
   viewed = next;
   viewer?.show(next, planning ? PITCH : (shown()?.pitch ?? PITCH));

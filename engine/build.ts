@@ -1,5 +1,5 @@
 // From a design to meshes: what the page's worker and the tests call.
-import { feetOf, hasHoles, holePlaces, holeTop } from "./base.ts";
+import { feetOf, hasHoles, holePlaces, holeTop, MIN_FOOT } from "./base.ts";
 import { buildBaseplate, cornerOf, MIN_RIM, plateLayout } from "./baseplate.ts";
 import { binSize, buildBin, deepestIn } from "./bin.ts";
 import { buildCabinet, cabinetSize } from "./cabinet.ts";
@@ -226,7 +226,7 @@ function notes(d: Design): string[] {
         "The holes in the base go through the floor. Make them shallower or the floor thicker.",
       );
   }
-  if (d.base !== "flat" && feetOf(d).some((f) => Math.min(f.x1 - f.x0, f.y1 - f.y0) < 8)) {
+  if (d.base !== "flat" && feetOf(d).some((f) => Math.min(f.x1 - f.x0, f.y1 - f.y0) < MIN_FOOT)) {
     out.push("Some feet are too small to print well.");
   }
   if (d.lip === "none" && (d.lid === "flat" || d.lid === "stackable")) {

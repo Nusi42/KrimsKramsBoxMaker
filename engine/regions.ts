@@ -38,6 +38,16 @@ export const moveRegions = (all: readonly Region[] = [], by: Vec3): Region[] =>
     middle: [r.middle[0] + by[0], r.middle[1] + by[1], r.middle[2] + by[2]],
   }));
 
+/** The same for a solid that was laid on its back: turned by -90° around x. */
+export const layRegionsBack = (all: readonly Region[] = []): Region[] => {
+  const back = ([x, y, z]: Vec3): Vec3 => [x, z, -y];
+  return all.map(({ name, middle, half: [a, b, c] }) => ({
+    name,
+    middle: back(middle),
+    half: [back(a), back(b), back(c)],
+  }));
+};
+
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /** Rounded corners reach this far out of the boxes, in mm. */

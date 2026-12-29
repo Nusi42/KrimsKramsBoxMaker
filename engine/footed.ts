@@ -4,9 +4,8 @@
 import { hasFloors, onRim, type Design } from "./fields.ts";
 import { counted, distinctNames } from "./parts.ts";
 import { openings, optionsOf } from "./patterns.ts";
-import { besideClamp, rimPlan, rimWall, type RimShape } from "./rim.ts";
+import { besideClamp, cornerClamp, rimPlan, rimWall, type RimShape } from "./rim.ts";
 import {
-  boxPolygon,
   centred,
   inset,
   insetAt,
@@ -21,6 +20,7 @@ import { BIN_RADIUS, FOOT, FOOT_HEIGHT, GAP } from "./spec.ts";
 import {
   armOf,
   ARMS,
+  beside,
   kindsOf,
   spareSteps,
   stepOf,
@@ -41,6 +41,9 @@ const CAP_ROOF = 1.2;
 /** Right, back, left, front: a quarter turn adds one. */
 export type Way = 0 | 1 | 2 | 3;
 export const turnWay = (w: Way, by: number): Way => ((((w + by) % 4) + 4) % 4) as Way;
+/** The same for several, in their order again. */
+export const turnWays = (ways: readonly Way[], by: number): Way[] =>
+  ways.map((w) => turnWay(w, by)).sort((a, b) => a - b);
 export const STEP: Record<Way, Vec2> = { 0: [1, 0], 1: [0, 1], 2: [-1, 0], 3: [0, -1] };
 
 /** Another wall in the same cell; `first` means that one goes through and this one gives way. */
@@ -74,15 +77,22 @@ export interface Placed<T> {
   x: number;
   y: number;
 }
-export interface ClosedSide {
-  way: Way;
-  outer: boolean;
+/** Where clamps on the rim reach into a cell. */
+export interface Clamps {
+  /** The sides a wall stands on. */
+  sides: { way: Way; outer: boolean }[];
+  /**
+   * The corners that two walls meeting there go around, although neither stands
+   * on a side of the cell: each between the way it is named after and the next.
+   */
+  corners: Way[];
 }
+const NO_CLAMPS: Clamps = { sides: [], corners: [] };
 export interface FloorShape {
   /** Column and row of each cell, from 0. */
   cells: [number, number][];
-  /** The sides of each cell where a wall is clamped to the rim. */
-  walls: ClosedSide[][];
+  /** What each cell leaves free. */
+  clamps: Clamps[];
   cols: number;
   rows: number;
 }
@@ -104,7 +114,7 @@ function half(shape: FootedShape): FootedShape {
     cells: shape.cells
       .map((c) => ({
         ...c,
-        ways: c.ways.map((w) => turnWay(w, 2)).sort((a, b) => a - b),
+        ways: turnWays(c.ways, 2),
         others: c.others.map((o) => ({ ...o, way: turnWay(o.way, 2) })),
       }))
       .toReversed(),
@@ -140,7 +150,7 @@ export function besideWalls(
   d: Design,
   plan: WallPlan,
   taken: (cell: string) => boolean,
-  closed?: (cell: [number, number]) => ClosedSide[],
+  clamps?: (cell: [number, number]) => Clamps,
 ): Omit<FootedPlan, "walls"> {
   const { step, units, cols, rows } = plan;
   const middle = middleOf(plan);
@@ -159,7 +169,7 @@ export function besideWalls(
       free.filter((f) => f.filled).map((f) => f.cell),
       stepsIn(d, d.floorLargest),
       (c, r) => middle(c - 0.5, r - 0.5),
-      closed,
+      clamps,
     ),
     free: free.map(({ name, x, y, filled }) => ({ name, x, y, filled })),
   };
@@ -223,7 +233,10 @@ export function footedPlan(d: Design): FootedPlan {
         const all = claims.get(cell.join(".")) ?? [];
         const mine = all.filter((c) => c.wall === wall);
         return {
-          ways: mine.map((c) => turnWay(c.way, by)).sort((a, b) => a - b),
+          ways: turnWays(
+            mine.map((c) => c.way),
+            by,
+          ),
           strip: mine[0]?.strip ?? 0,
           others: all
             .filter((c) => c.wall !== wall)
@@ -261,7 +274,7 @@ export function floorsOf(
   most: number,
   corner: (c: number, r: number) => Vec2,
   /** Where walls stand on the sides of a cell, no floor goes on. */
-  closed: (cell: [number, number]) => ClosedSide[] = () => [],
+  clamps: (cell: [number, number]) => Clamps = () => NO_CLAMPS,
 ): Placed<FloorShape>[] {
   const open = new Map(cells.map((c) => [c.join("."), c]));
   const areas: [number, number][][] = [];
@@ -271,7 +284,7 @@ export function floorsOf(
     open.delete(from.join("."));
     for (let next = queue.pop(); next; next = queue.pop()) {
       found.push(next);
-      const shut = closed(next).map((side) => side.way);
+      const shut = clamps(next).sides.map((side) => side.way);
       for (const way of [0, 1, 2, 3] as const) {
         if (shut.includes(way)) continue;
         const [x, y] = STEP[way];
@@ -303,30 +316,36 @@ export function floorsOf(
       const rows = Math.max(...tile.map(([, r]) => r)) - r0 + 1;
       let shape: FloorShape = {
         cells: tile.map(([c, r]) => [c - c0, r - r0]),
-        walls: tile.map(closed),
+        clamps: tile.map(clamps),
         cols,
         rows,
       };
       const [x, y] = corner(c0 + cols / 2, r0 + rows / 2);
       const turns = [0, 90, 180, 270].map((turn) => {
         const sorted = shape.cells
-          .map((cell, i) => ({ cell, sides: shape.walls[i] ?? [] }))
+          .map((cell, i) => ({ cell, clamps: shape.clamps[i] ?? NO_CLAMPS }))
           .toSorted(({ cell: [a, b] }, { cell: [c, e] }) => b - e || a - c);
         const now = {
           shape: {
             ...shape,
             cells: sorted.map((one) => one.cell),
-            walls: sorted.map((one) => one.sides.toSorted((a, b) => a.way - b.way)),
+            clamps: sorted.map((one) => ({
+              sides: one.clamps.sides.toSorted((a, b) => a.way - b.way),
+              corners: one.clamps.corners,
+            })),
           },
           key: "",
           turn,
         };
-        now.key = JSON.stringify([now.shape.cells, now.shape.walls]);
+        now.key = JSON.stringify([now.shape.cells, now.shape.clamps]);
         // A quarter turn clockwise, so that turning back by `turn` puts it in place.
         const high = shape.cols;
         shape = {
           cells: shape.cells.map(([c, r]) => [r, high - 1 - c]),
-          walls: shape.walls.map((all) => all.map((w) => ({ ...w, way: turnWay(w.way, -1) }))),
+          clamps: shape.clamps.map(({ sides, corners }) => ({
+            sides: sides.map((side) => ({ ...side, way: turnWay(side.way, -1) })),
+            corners: turnWays(corners, -1),
+          })),
           cols: shape.rows,
           rows: shape.cols,
         };
@@ -347,15 +366,15 @@ const slotOf = (d: Design) => Math.min(CAP - CAP_ROOF, (wallTop(d) - wallFrom(d)
 export function nearer(s: Shapes, u: Way, v: Way, far: number): CrossSection {
   const n: Vec2 = [STEP[u][0] - STEP[v][0], STEP[u][1] - STEP[v][1]];
   const a = (Math.atan2(n[1], n[0]) * 180) / Math.PI;
-  return s.section([boxPolygon({ x0: SPLIT, x1: far, y0: -far, y1: far })]).rotate(a);
+  return s.rect({ x0: SPLIT, x1: far, y0: -far, y1: far }).rotate(a);
 }
 
 /** The part of a cell a wall has, around the middle of the cell. */
 function shareOf(s: Shapes, step: number, share: Share): CrossSection {
   const h = step / 2;
-  const whole = s.section([boxPolygon(centred(step, step))]);
+  const whole = s.rect(centred(step, step));
   const strip = (way: Way, width: number) =>
-    s.section([boxPolygon({ x0: h - width, x1: h + 1, y0: -h - 1, y1: h + 1 })]).rotate(way * 90);
+    s.rect({ x0: h - width, x1: h + 1, y0: -h - 1, y1: h + 1 }).rotate(way * 90);
   let part = s.k.CrossSection.union(
     share.ways.map((u) => {
       const sector = share.others.reduce(
@@ -450,8 +469,7 @@ export const standingWall = (s: Shapes, d: Design, shape: FootedShape | RimShape
 
 /** A cap around 0, 0, at the height it sits: it holds the tops of walls together. */
 export function capSolid(s: Shapes, d: Design, kind: Joint): Manifold {
-  const { half: wide, reach } = armOf(d);
-  const slot = d.panel / 2 + d.wallPlay;
+  const { slot, half: wide, reach } = armOf(d);
   const top = wallTop(d);
   const roof = top - CAP_ROOF;
   const low = roof - slotOf(d);
@@ -467,7 +485,7 @@ export function capSolid(s: Shapes, d: Design, kind: Joint): Manifold {
 export function floorSolid(
   s: Shapes,
   d: Design,
-  { cells, walls, cols, rows }: FloorShape,
+  { cells, clamps, cols, rows }: FloorShape,
 ): Manifold {
   const step = stepOf(d);
   const boxes = cells.map(([c, r]): Box2 => {
@@ -476,7 +494,7 @@ export function floorSolid(
   });
   const flat = d.floorStyle === "flat";
   const low = flat ? FOOT_HEIGHT : 0;
-  const outline = s.k.CrossSection.union(boxes.map((b) => s.section([boxPolygon(b)])))
+  const outline = s.k.CrossSection.union(boxes.map((b) => s.rect(b)))
     .offset(-GAP / 2 - BIN_RADIUS, "Miter")
     .offset(BIN_RADIUS, "Round", 2, 48);
   const plate = outline.extrude(d.wallFloor).translate([0, 0, FOOT_HEIGHT]);
@@ -489,11 +507,13 @@ export function floorSolid(
       ]);
   const solid = s.cut(
     whole,
-    boxes.flatMap((b, i) =>
-      (walls[i] ?? []).map(({ way, outer }) =>
-        besideClamp(s, d, way, outer).translate([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 0]),
-      ),
-    ),
+    boxes.flatMap((b, i) => {
+      const { sides, corners } = clamps[i] ?? NO_CLAMPS;
+      return [
+        ...sides.map(({ way, outer }) => besideClamp(s, d, way, outer)),
+        ...corners.map((way) => cornerClamp(s, d, way)),
+      ].map((cut) => cut.translate([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 0]));
+    }),
   );
   if (d.floorPattern === "none") return solid;
   const o = optionsOf(d);
@@ -573,10 +593,10 @@ function spareWalls(d: Design, { step, units }: FootedPlan): FootedPlan["walls"]
   }
   const lines = d.wallsAt === "lines";
   const cells = count + (lines ? 0 : 1);
-  const long = (count * step) / 2 - (lines ? GAP / 2 + d.panel / 2 : 0);
+  const long = (count * step) / 2 - (lines ? beside(d, false) : 0);
   const shape: FootedShape = {
     cells: Array.from({ length: cells }, () => ({ ways: [0], others: [], strip: 0 })),
-    across: lines ? round(GAP / 2 + d.panel / 2 - step / 2) : 0,
+    across: lines ? round(beside(d, false) - step / 2) : 0,
     from: -long,
     to: long,
     caps: [true, true],

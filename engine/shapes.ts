@@ -264,6 +264,11 @@ export class Shapes {
   section(polygons: Vec2[][]): CrossSection {
     return new this.k.CrossSection(polygons.map(ccw));
   }
+
+  /** A rectangle to draw with. */
+  rect(b: Box2): CrossSection {
+    return this.section([boxPolygon(b)]);
+  }
 }
 
 /** Twice the signed area: positive for counter-clockwise. */

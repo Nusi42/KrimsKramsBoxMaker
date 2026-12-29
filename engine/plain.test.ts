@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { holePlaces, subdivide, unitsAlong } from "./base.ts";
 import { chunks } from "./baseplate.ts";
 import { blocks, compartmentBlocks, makeGrid, runs } from "./compartments.ts";
-import { changes, defaults, fromHash, toDesign, toHash } from "./design.ts";
+import { changes, defaults, openHash, toDesign, toHash } from "./design.ts";
 import { sharpEdges } from "./edges.ts";
 import { applies, FIELD_KEYS, FIELDS, fieldOf } from "./fields.ts";
 import { openings, shrink } from "./patterns.ts";
@@ -51,9 +51,9 @@ test("a link brings back the design", () => {
     label: "full",
     labelText: "M3; ½ & Ä=1",
   });
-  assert.deepEqual(fromHash(`#${toHash(d)}`), d);
+  assert.deepEqual(openHash(`#${toHash(d)}`)?.design, d);
   assert.equal(toHash(defaults), "kind=bin");
-  assert.equal(fromHash("#"), undefined);
+  assert.equal(openHash("#"), undefined);
 });
 
 test("nothing from outside gets past its limits", () => {

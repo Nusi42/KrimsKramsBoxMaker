@@ -5,6 +5,7 @@ import type { Design } from "../engine/design.ts";
 import { sharpEdges } from "../engine/edges.ts";
 import { writeAll, writeFile, type Format } from "../engine/files.ts";
 import type { Pixels } from "../engine/picture.ts";
+import { grouped } from "../engine/parts.ts";
 import type { Triangles } from "../engine/stl.ts";
 import type { ZipEntry } from "../engine/zip.ts";
 import { messageOf } from "./message.ts";
@@ -12,7 +13,7 @@ import { messageOf } from "./message.ts";
 export interface Preview extends Built {
   /** For every part, the lines drawn over it. */
   edges: Float32Array[];
-  /** Of a drawer: which of its `Standing`s each part belongs to. */
+  /** Of a drawer: which of its `DrawerPart`s each part belongs to. */
   owners?: number[];
 }
 
@@ -24,7 +25,7 @@ export interface Job {
 }
 
 /** A part of a drawer: the middle of a bin from the middle of the grid, in mm. */
-export interface Standing {
+export interface DrawerPart {
   design: Design;
   x: number;
   y: number;
@@ -33,7 +34,7 @@ export interface Standing {
 }
 
 export type Request =
-  | { id: number; do: "drawer"; all: Standing[]; cutter?: Triangles; model: number }
+  | { id: number; do: "drawer"; all: DrawerPart[]; cutter?: Triangles; model: number }
   | { id: number; do: "show"; design: Design; assembled: boolean; cutter?: Triangles }
   | { id: number; do: "save"; jobs: Job[]; format: Format; name: string };
 export type Answer = { id: number } & ({ ok: Preview | ZipEntry } | { error: string });
@@ -85,7 +86,7 @@ async function show(design: Design, assembled: boolean, cutter?: Triangles): Pro
 let known = new Map<string, Preview>();
 
 /** Everything of a drawer where it stands. Lids and loose dividers would only hide the inside. */
-async function drawer(all: Standing[], model: number, cutter?: Triangles): Promise<Preview> {
+async function drawer(all: DrawerPart[], model: number, cutter?: Triangles): Promise<Preview> {
   const owners: number[] = [];
   const out: Preview = { parts: [], edges: [], owners, notes: [], marks: [], count: 0, volume: 0 };
   const used: typeof known = new Map();
@@ -101,7 +102,8 @@ async function drawer(all: Standing[], model: number, cutter?: Triangles): Promi
     }
     used.set(key, one);
     out.notes.push(...one.notes.filter((n) => !out.notes.includes(n)));
-    const [first, ...rest] = one.parts;
+    const [body = []] = grouped(one.parts);
+    const [first] = body;
     if (!first) continue;
     const by = [
       x - (first.min[0] + first.max[0]) / 2,
@@ -110,8 +112,6 @@ async function drawer(all: Standing[], model: number, cutter?: Triangles): Promi
     ] as const;
     const move = (from: Float32Array) => from.map((n, i) => n + (by[i % 3] ?? 0));
     const corner = ([a, b, c]: PartMesh["min"]): PartMesh["min"] => [a + by[0], b + by[1], c];
-    const next = rest.findIndex((p) => !p.inPlace);
-    const body = next < 0 ? one.parts : one.parts.slice(0, next + 1);
     body.forEach((p, i) => {
       out.parts.push({
         ...p,

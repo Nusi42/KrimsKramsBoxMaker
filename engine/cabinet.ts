@@ -1,7 +1,7 @@
 // A cabinet with drawers that bins fit into. It prints standing on its back.
 // A drawer is made like a bin and can have what a bin has.
 import { sockets } from "./baseplate.ts";
-import { unitsAlong, type Unit } from "./base.ts";
+import { beyondUnits, footprint, unitsAlong, type Unit } from "./base.ts";
 import { buildBin, deepestIn, fromInside } from "./bin.ts";
 import {
   decorateAll,
@@ -16,7 +16,7 @@ import { applies, type Design } from "./fields.ts";
 import type { Mark } from "./marks.ts";
 import type { Part } from "./parts.ts";
 import { openings, optionsOf } from "./patterns.ts";
-import { moveRegions } from "./regions.ts";
+import { layRegionsBack, moveRegions } from "./regions.ts";
 import {
   centred,
   inset,
@@ -26,7 +26,7 @@ import {
   type Manifold,
   type Shapes,
 } from "./shapes.ts";
-import { GAP, LIP_HEIGHT, SOCKET_HEIGHT } from "./spec.ts";
+import { LIP_HEIGHT, SOCKET_HEIGHT } from "./spec.ts";
 import { labelWords } from "./text.ts";
 
 /** Air above the tallest bin. */
@@ -48,10 +48,10 @@ export interface CabinetSize {
 }
 
 export function cabinetSize(d: Design): CabinetSize {
-  const wall = 2 * d.drawerWall + GAP;
+  const outside = footprint(d);
   const drawer = {
-    width: d.customSize ? d.outsideWidth : d.width * d.pitch + wall,
-    depth: d.customSize ? d.outsideDepth : d.depth * d.pitch + wall,
+    width: outside.x1 - outside.x0,
+    depth: outside.y1 - outside.y0,
     height: d.drawerFloor + d.drawerUnits * d.unitHeight + LIP_HEIGHT + HEADROOM,
   };
   const gap = 2 * d.drawerClearance;
@@ -60,7 +60,7 @@ export function cabinetSize(d: Design): CabinetSize {
   const shelf = (i: number) => i * (room + d.cabinetWall);
   const cells = (units: number, outside: number) =>
     unitsAlong(
-      d.customSize ? Math.floor((outside - wall) / d.pitch + 1e-9) : units,
+      d.customSize ? Math.floor((outside - beyondUnits(d)) / d.pitch + 1e-9) : units,
       d.pitch,
       false,
     );
@@ -142,7 +142,7 @@ export function buildCabinet(
     // On its back: no shelf hangs in the air.
     solid: p.solid.rotate([-90, 0, 0]),
     home: p.solid,
-    ...(p.regions && { homeRegions: p.regions }),
+    ...(p.regions && { regions: layRegionsBack(p.regions), homeRegions: p.regions }),
   }));
 
   const plain = drawerDesign(d);
@@ -167,11 +167,12 @@ export function buildCabinet(
       if (box) {
         if (d.drawerGrid) {
           const inside = inset(centred(size.drawer.width, size.drawer.depth), d.drawerWall);
-          const units = { x: size.cells.x, y: size.cells.y };
           const room = s.box(inside, d.drawerFloor, top + 1);
           box.solid = s.cut(
             box.solid,
-            sockets(s, units.x, units.y, d.drawerFloor).map((one) => one.intersect(room)),
+            sockets(s, size.cells.x, size.cells.y, d.drawerFloor).map((cell) =>
+              cell.intersect(room),
+            ),
           );
         }
         if (grip) box.solid = box.solid.add(grip.solid);

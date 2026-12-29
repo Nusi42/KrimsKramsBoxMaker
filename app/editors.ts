@@ -8,7 +8,7 @@ import { dividers, type Divider } from "../engine/compartments.ts";
 import type { Design } from "../engine/design.ts";
 import { centred, type Box2 } from "../engine/shapes.ts";
 import { BIN_RADIUS, PLATE_RADIUS } from "../engine/spec.ts";
-import { footedPieces, footedPlan } from "../engine/footed.ts";
+import { footedPieces, footedPlan, middleOf } from "../engine/footed.ts";
 import { byThemselves } from "../engine/fields.ts";
 import { pieces, wallPlan } from "../engine/walls.ts";
 import { svg, toggles } from "./dom.ts";
@@ -85,15 +85,16 @@ export function wallEditor(of: Design, change: (names: string[]) => void): SVGSV
 
 /** The cells of a baseplate that walls take. */
 function gridDrawing(d: Design): { root: SVGSVGElement; thin: number } {
-  const { cols, rows, step } = wallPlan(d);
+  const plan = wallPlan(d);
+  const { cols, rows, step } = plan;
+  const middle = middleOf(plan);
   const root = drawing(centred(cols * step, rows * step), PLATE_RADIUS);
   root.classList.add("joined");
   // So that a line is as wide on the page whatever the size.
   const thin = (Math.max(cols, rows) * step) / 84;
   root.style.setProperty("--thin", String(thin));
   for (let c = 0; c < cols; c++)
-    for (let r = 0; r < rows; r++)
-      root.append(cellAt("socket", (c - (cols - 1) / 2) * step, (r - (rows - 1) / 2) * step, step));
+    for (let r = 0; r < rows; r++) root.append(cellAt("socket", ...middle(c, r), step));
   return { root, thin };
 }
 const cellAt = (name: string, x: number, y: number, step: number) =>

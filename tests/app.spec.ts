@@ -439,6 +439,15 @@ test("walls can be clamped onto the rims of the baseplate", async ({ page }) => 
     page.getByRole("checkbox", { name: "Wall right of column 2, piece 1" }),
   ).toBeChecked();
   await expect(facts(page)).toContainText("Outside 170.5 × 128.5");
+  // On the half grid the same wall is on another line, counted from the left.
+  await page.locator("#field-wallFeet").selectOption("2");
+  await expect(
+    page.getByRole("checkbox", { name: "Wall right of column 4, piece 1", exact: true }),
+  ).toBeChecked();
+  await page.locator("#field-wallFeet").selectOption("1");
+  await expect(
+    page.getByRole("checkbox", { name: "Wall right of column 2, piece 1" }),
+  ).toBeChecked();
   await page.locator("#field-rimAround").uncheck();
   await expect(facts(page)).toContainText("Outside 168 × 126");
   await page.locator("#field-floorStyle").selectOption("flat");

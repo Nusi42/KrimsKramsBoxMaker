@@ -9,7 +9,7 @@ import { emptyPlan, lostInPlan, planChanges } from "../app/plan-model.ts";
 import { gridOf } from "../engine/bin.ts";
 import { build } from "../engine/build.ts";
 import { compartmentBlocks, dividers } from "../engine/compartments.ts";
-import { changes, fromHash, lostIn, openHash, toDesign, toHash } from "../engine/design.ts";
+import { changes, lostIn, openHash, toDesign, toHash } from "../engine/design.ts";
 import { ELEMENT_FIELDS } from "../engine/elements.ts";
 import { FIELDS, KINDS, type Field } from "../engine/fields.ts";
 import { MARK_FIELDS } from "../engine/marks.ts";
@@ -142,8 +142,8 @@ test("a file names the program, its version and the format", () => {
 test("a newer format is refused, by file and by link", () => {
   const file = { ...toFile({ design: design() }, "9.1.0"), format: 2 };
   assert.throws(() => fromFile(file), /newer version of this program, 9\.1\.0 or later/);
-  assert.throws(() => fromHash("kind=bin&format=2"), /newer version/);
-  assert.equal(fromHash("kind=bin&format=1&width=3")?.width, 3);
+  assert.throws(() => openHash("kind=bin&format=2"), /newer version/);
+  assert.equal(openHash("kind=bin&format=1&width=3")?.design.width, 3);
 });
 
 test("what is no design file is none", () => {

@@ -1,6 +1,6 @@
 // Texts and pictures on a bin: what each can be set to, in one table like the
 // design's own (engine/fields.ts).
-import { table, type Field, type ValueOf } from "./fields.ts";
+import { chosenOf, defaultsOf, table, type Field, type ValueOf } from "./fields.ts";
 import { FONTS } from "./text.ts";
 
 const base = (group: string) => ({ group, kinds: ["bin"] as const });
@@ -337,9 +337,7 @@ export type Mark = { readonly [K in MarkKey]: ValueOf<Table[K]> };
 
 export const MARK_KEYS = Object.keys(MARK_FIELDS) as MarkKey[];
 export const markField = (key: MarkKey): Field => MARK_FIELDS[key];
-export const newMark = Object.freeze(
-  Object.fromEntries(MARK_KEYS.map((k) => [k, markField(k).default])),
-) as Mark;
+export const newMark = Object.freeze(defaultsOf(MARK_KEYS, markField)) as Mark;
 
 const text = (m: Mark) => m.kind === "text";
 const picture = (m: Mark) => m.kind === "picture";
@@ -375,5 +373,4 @@ export const markApplies = (key: MarkKey, m: Mark): boolean =>
   (markField(key).group !== "Conversion" || picture(m)) && (WHEN[key]?.(m) ?? true);
 
 /** Only what was chosen, for files and links. */
-export const markChanges = (m: Mark): Partial<Mark> =>
-  Object.fromEntries(MARK_KEYS.filter((k) => m[k] !== newMark[k]).map((k) => [k, m[k]]));
+export const markChanges = (m: Mark): Partial<Mark> => chosenOf(MARK_KEYS, m, newMark);

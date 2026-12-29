@@ -12,6 +12,8 @@ import {
   STEP,
   topCuts,
   turnWay,
+  turnWays,
+  type Clamps,
   type FootedPlan,
   type Way,
 } from "./footed.ts";
@@ -37,6 +39,8 @@ export interface RimShape {
   caps: [boolean, boolean];
 }
 
+const WAYS = [0, 1, 2, 3] as const;
+
 /** Half the width of the rim where it is upright, and of the clamp around it. */
 const rim = (d: Design) => insetAt(SOCKET, 1) + d.rimPlay;
 const jaw = (d: Design) => rim(d) + JAW;
@@ -46,9 +50,7 @@ function half(shape: RimShape): RimShape {
     ...shape,
     from: round(-shape.to),
     to: round(-shape.from),
-    ends: [shape.ends[1], shape.ends[0]].map((ways) =>
-      ways.map((w) => turnWay(w, 2)).sort((a, b) => a - b),
-    ) as [Way[], Way[]],
+    ends: [turnWays(shape.ends[1], 2), turnWays(shape.ends[0], 2)],
     caps: [shape.caps[1], shape.caps[0]],
   };
 }
@@ -86,10 +88,7 @@ export function rimPlan(d: Design): FootedPlan {
     const end = (lane: number, own: Way): [Way[], boolean] => {
       const [c, r] = w.upright ? [w.line, lane] : [lane, w.line];
       const others = (ways.get(`${c}.${r}`) ?? []).filter((way) => way !== own);
-      return [
-        others.map((way) => turnWay(way, -quarter)).sort((a, b) => a - b),
-        hasCap(xs[c] ?? 0, ys[r] ?? 0),
-      ];
+      return [turnWays(others, -quarter), hasCap(xs[c] ?? 0, ys[r] ?? 0)];
     };
     const near = end(w.lane, w.upright ? 1 : 0);
     const far = end(w.lane + w.count, w.upright ? 3 : 2);
@@ -116,14 +115,22 @@ export function rimPlan(d: Design): FootedPlan {
     };
   });
 
-  const sides = ([c, r]: [number, number]) =>
-    ([0, 1, 2, 3] as const).flatMap((way) => {
+  const clamps = ([c, r]: [number, number]): Clamps => ({
+    sides: WAYS.flatMap((way) => {
       if (!closed.has(`${c}.${r} ${way}`)) return [];
       const [x, y] = STEP[way];
       const outer = c + x < 0 || c + x >= cols || r + y < 0 || r + y >= rows;
       return [{ way, outer }];
-    });
-  return { ...besideWalls(d, plan, () => false, sides), walls };
+    }),
+    corners: WAYS.filter((way) => {
+      // Only the two walls that lead away from the cell meet there.
+      const next = turnWay(way, 1);
+      const [x, y] = [STEP[way][0] + STEP[next][0], STEP[way][1] + STEP[next][1]];
+      const there = ways.get(`${c + (x + 1) / 2}.${r + (y + 1) / 2}`) ?? [];
+      return there.length === 2 && there.includes(way) && there.includes(next);
+    }),
+  });
+  return { ...besideWalls(d, plan, () => false, clamps), walls };
 }
 
 /** The section of a wall across its line: y is 0 in the middle of the wall, z goes up. */
@@ -161,17 +168,17 @@ function profile(d: Design, outer: boolean, top: number): Vec2[] {
 /** How far the outer walls reach beyond the plate. */
 export const clampOutside = (d: Design): number => (d.rimAround ? d.rimPlay + JAW : 0);
 
+/** How far a clamp reaches from the middle of its wall. */
+export const clampReach = (d: Design): number =>
+  Math.max(jaw(d), onEdge(d) + clampOutside(d), d.panel / 2);
+
 /** Where the wall itself begins above its clamp. */
 export const clampTop = (d: Design): number =>
   Math.max(JAW_TO + jaw(d) - d.panel / 2, OUTER_TO + onEdge(d) + clampOutside(d) - d.panel / 2);
 
 /** A section across x, drawn out along x. */
 const along = (s: Shapes, section: Vec2[], from: number, to: number) =>
-  s
-    .section([section])
-    .extrude(to - from)
-    .rotate([90, 0, 90])
-    .translate([from, 0, 0]);
+  s.along("front", 0, from, to, section);
 
 /** A wall as it stands on the rim, along x around 0. */
 export function rimWall(s: Shapes, d: Design, shape: RimShape): Manifold {
@@ -190,7 +197,8 @@ export function rimWall(s: Shapes, d: Design, shape: RimShape): Manifold {
     { z: SOCKET_HEIGHT + OVER, inset: 0 },
   ]);
   const sides = outer ? [0.5] : [-0.5, 0.5];
-  const far = 1000;
+  // Beyond both ends, however long the wall is.
+  const far = (cells + 2) * step;
   const free = [
     ...sides.flatMap((side) =>
       Array.from({ length: cells + 2 }, (_, i) =>
@@ -220,28 +228,47 @@ export function rimWall(s: Shapes, d: Design, shape: RimShape): Manifold {
   return s.cut(wall, topCuts(s, d, { ...shape, across: 0 }));
 }
 
-/** What a floor leaves free beside a wall on this side of a cell around 0, 0. */
-export function besideClamp(s: Shapes, d: Design, way: Way, outer: boolean): Manifold {
-  const step = stepOf(d);
+/** The section of what a floor leaves free around a clamp, and how far it reaches at its widest. */
+function freeAround(d: Design, outer: boolean): { section: Vec2[]; wide: number } {
   const t = d.panel / 2;
   const gap = GAP / 2;
-  const wide = Math.max(jaw(d), outer ? onEdge(d) + t : t) + gap;
   const above = (outer ? onEdge(d) + t : t) + gap;
-  const h = step / 2;
+  const wide = Math.max(jaw(d) + gap, above);
   const section: Vec2[] = [
-    [h - wide, -1],
-    [h + wide, -1],
-    [h + wide, JAW_TO + gap],
-    [h + above, JAW_TO + gap + wide - above],
-    [h + above, floorLevel(d) + 1],
-    [h - above, floorLevel(d) + 1],
-    [h - above, JAW_TO + gap + wide - above],
-    [h - wide, JAW_TO + gap],
+    [-wide, -1],
+    [wide, -1],
+    [wide, JAW_TO + gap],
+    [above, JAW_TO + gap + wide - above],
+    [above, floorLevel(d) + 1],
+    [-above, floorLevel(d) + 1],
+    [-above, JAW_TO + gap + wide - above],
+    [-wide, JAW_TO + gap],
   ];
   const clean = section.filter((p, i) => {
     const q = section[(i + 1) % section.length] ?? p;
     return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-6;
   });
+  return { section: clean, wide };
+}
+
+/** What a floor leaves free beside a wall on this side of a cell around 0, 0. */
+export function besideClamp(s: Shapes, d: Design, way: Way, outer: boolean): Manifold {
+  const h = stepOf(d) / 2;
+  const past = h + (d.panel + GAP) / 2;
   // Drawn along x with the wall at the back, then turned to its side.
-  return along(s, clean, -h - t - gap, h + t + gap).rotate([0, 0, (way - 1) * 90]);
+  return along(s, freeAround(d, outer).section, -past, past)
+    .translate([0, h, 0])
+    .rotate([0, 0, (way - 1) * 90]);
+}
+
+/** What a floor leaves free at the corner of a cell that two walls go around, see `Clamps`. */
+export function cornerClamp(s: Shapes, d: Design, way: Way): Manifold {
+  const h = stepOf(d) / 2;
+  const { section, wide } = freeAround(d, false);
+  const bar = along(s, section, -wide, wide);
+  // Drawn at the right back corner.
+  return bar
+    .intersect(bar.rotate([0, 0, 90]))
+    .translate([h, h, 0])
+    .rotate([0, 0, way * 90]);
 }

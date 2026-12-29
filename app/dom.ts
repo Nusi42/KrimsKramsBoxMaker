@@ -34,6 +34,12 @@ export function byId<E extends HTMLElement>(id: string, type: abstract new () =>
   return found;
 }
 
+/** Where a pointer is in the drawing's own coordinates, y down; undefined while it is not shown. */
+export const placeIn = (root: SVGSVGElement, e: PointerEvent): DOMPoint | undefined => {
+  const m = root.getScreenCTM();
+  return m ? new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()) : undefined;
+};
+
 /** Follows the pointer that went down on a shape; `end` hears whether it was let go or taken away. */
 export function follow(
   shape: SVGElement,

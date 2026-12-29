@@ -1,11 +1,12 @@
 // Baseplates: a slab with a socket in every cell, cut into pieces that fit
 // the printer.
-import { holesAlong, subdivide, unitsAlong, type Unit } from "./base.ts";
+import { holesAlong, subdivide, unitBox, unitsAlong, type Unit } from "./base.ts";
 import type { Design } from "./fields.ts";
 import type { Part } from "./parts.ts";
 import { standingOn } from "./regions.ts";
 import {
   centred,
+  inset,
   insetAt,
   OVER,
   type Box2,
@@ -195,10 +196,7 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
   const top = floor + SOCKET_HEIGHT;
 
   const cells = xs.map((x, c) =>
-    ys.map((y, r) => {
-      const box = { x0: x.from, x1: x.from + x.size, y0: y.from, y1: y.from + y.size };
-      return standingOn(`cell:${c}.${r}`, box, 0, top);
-    }),
+    ys.map((y, r) => standingOn(`cell:${c}.${r}`, unitBox(x, y), 0, top)),
   );
 
   cells.push([standingOn("edge", outline, 0, top + d.edgeHeight + 1)]);
@@ -209,19 +207,18 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
     const y = ys[r];
     if (!x || !y) return undefined;
     // A cell at the edge takes its part of the border with it.
+    const own = unitBox(x, y);
     return {
-      x0: c === 0 ? outline.x0 - 1 : x.from,
-      x1: c === xs.length - 1 ? outline.x1 + 1 : x.from + x.size,
-      y0: r === 0 ? outline.y0 - 1 : y.from,
-      y1: r === ys.length - 1 ? outline.y1 + 1 : y.from + y.size,
+      x0: c === 0 ? outline.x0 - 1 : own.x0,
+      x1: c === xs.length - 1 ? outline.x1 + 1 : own.x1,
+      y0: r === 0 ? outline.y0 - 1 : own.y0,
+      y1: r === ys.length - 1 ? outline.y1 + 1 : own.y1,
     };
   };
-  const rect = (b: Box2): CrossSection =>
-    s.k.CrossSection.square([b.x1 - b.x0, b.y1 - b.y0]).translate([b.x0, b.y0]);
   const gone = xs.flatMap((_, c) =>
     ys.flatMap((_, r) => {
       const box = missing.has(`${c}.${r}`) ? cellBox(c, r) : undefined;
-      return box ? [rect(box)] : [];
+      return box ? [s.rect(box)] : [];
     }),
   );
   // Rounds the outer corners and leaves the inner ones.
@@ -230,12 +227,12 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
     by > 0
       ? flat.offset(-by, "Miter", 2).offset(by, "Round", 2, Math.max(48, Math.ceil(by) * 4))
       : flat;
-  const whole = rounded(rect(outline), corner);
+  const whole = rounded(s.rect(outline), corner);
   // Beside a cell left out there is no edge, only the socket: no corner there is rounder than it.
   const shape =
     gone.length > 0
       ? rounded(
-          rect(outline).subtract(s.k.CrossSection.union(gone)),
+          s.rect(outline).subtract(s.k.CrossSection.union(gone)),
           Math.min(corner, PLATE_RADIUS),
         ).intersect(whole)
       : whole;
@@ -263,12 +260,7 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
       const pad = Math.max(d.magnetDiameter / 2 + 2, d.mountDiameter + 1.5);
       const disc = s.k.CrossSection.circle(pad, 48);
       for (const { x, y } of present) {
-        const hole = rect({
-          x0: x.from + 4.5,
-          x1: x.from + x.size - 4.5,
-          y0: y.from + 4.5,
-          y1: y.from + y.size - 4.5,
-        });
+        const hole = s.rect(inset(unitBox(x, y), 4.5));
         const pads = near(x).flatMap((cx) =>
           near(y).flatMap((cy) => {
             // The pad reaches into its corner.
@@ -311,11 +303,7 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
   let rim: CrossSection | undefined;
   if (d.edgeHeight > 0) {
     // As round at the corners as the bins inside it, so that it goes around round corners too.
-    const cells = s.k.CrossSection.union(
-      present.map(({ x, y }) =>
-        rect({ x0: x.from, x1: x.from + x.size, y0: y.from, y1: y.from + y.size }),
-      ),
-    )
+    const cells = s.k.CrossSection.union(present.map(({ x, y }) => s.rect(unitBox(x, y))))
       .offset(-PLATE_RADIUS, "Miter", 2)
       .offset(PLATE_RADIUS, "Round", 2, 48);
     rim = shape
@@ -435,9 +423,9 @@ function coveOf(outline: CrossSection, radius: number, high: number): Manifold[]
   for (let i = 0; i * LAYER < Math.min(radius, high) - 0.01; i++) {
     const z = i * LAYER;
     // As far in as the joint reaches at the layer's lower side, so that it never touches.
-    const inset = radius - Math.sqrt(radius ** 2 - (radius - z) ** 2);
-    if (inset < 0.01) break;
-    const cut = outside.subtract(outline.offset(-inset, "Round", 2, 48));
+    const reach = radius - Math.sqrt(radius ** 2 - (radius - z) ** 2);
+    if (reach < 0.01) break;
+    const cut = outside.subtract(outline.offset(-reach, "Round", 2, 48));
     // Each step reaches down through the ones below it, which cut away more.
     cuts.push(cut.extrude(Math.min(LAYER, radius - z) + OVER).translate([0, 0, z - OVER]));
   }

@@ -45,6 +45,14 @@ export function unitsAlong(count: number, pitch: number, partFirst: boolean): Un
   });
 }
 
+/** The place of a cell between the lines of its two units. */
+export const unitBox = (x: Unit, y: Unit): Box2 => ({
+  x0: x.from,
+  x1: x.from + x.size,
+  y0: y.from,
+  y1: y.from + y.size,
+});
+
 /** Units cut into halves or quarters, counted from the edge of the cell; what is left may be less. */
 export function subdivide(units: readonly Unit[], pitch: number, parts: number): Unit[] {
   const step = pitch / parts;
@@ -61,14 +69,23 @@ export interface BinUnits {
   y: Unit[];
 }
 
-/** The outside of a bin from above. */
+/**
+ * How much larger than its grid units the outside of a bin or drawer is: a bin
+ * is smaller by the gap, a drawer has bins and that gap between its walls.
+ */
+export const beyondUnits = (d: Design): number =>
+  d.kind === "cabinet" ? 2 * d.drawerWall + GAP : -GAP;
+
+/** The outside of a bin, or of one drawer of a cabinet, from above. */
 export const footprint = (d: Design): Box2 =>
   d.customSize
     ? centred(d.outsideWidth, d.outsideDepth)
-    : centred(d.width * d.pitch - GAP, d.depth * d.pitch - GAP);
+    : centred(d.width * d.pitch + beyondUnits(d), d.depth * d.pitch + beyondUnits(d));
 
-/** A narrower stretch gets no foot: it would not print well. */
-const MIN_FOOT = 8 + GAP;
+/** A narrower foot does not print well. */
+export const MIN_FOOT = 8;
+/** So a narrower stretch of a free size gets none. */
+const MIN_STRETCH = MIN_FOOT + GAP;
 
 /** Whole units in a free length, and where the first begins; the rest lies before or after them. */
 function unitsIn(d: Design, outside: number, side: -1 | 0 | 1): { units: Unit[]; start: number } {
@@ -89,7 +106,7 @@ function unitsIn(d: Design, outside: number, side: -1 | 0 | 1): { units: Unit[];
     ...Array.from({ length: whole }, (_, i) => ({ from: start + i * d.pitch, size: d.pitch })),
     { from: start + whole * d.pitch, size: high },
   ];
-  return { units: units.filter((u) => u.size >= MIN_FOOT), start };
+  return { units: units.filter((u) => u.size >= MIN_STRETCH), start };
 }
 
 export function unitsOf(d: Design): BinUnits {
@@ -139,13 +156,9 @@ export function feetOf(d: Design): Box2[] {
   const units = unitsOf(d);
   const parts = Number(d.feet);
   const along = (all: readonly Unit[]) =>
-    subdivide(all, d.pitch, parts).filter((u) => !d.customSize || u.size >= MIN_FOOT);
+    subdivide(all, d.pitch, parts).filter((u) => !d.customSize || u.size >= MIN_STRETCH);
   const ys = along(units.y);
-  return along(units.x).flatMap((x) =>
-    ys.map((y) =>
-      inset({ x0: x.from, x1: x.from + x.size, y0: y.from, y1: y.from + y.size }, GAP / 2),
-    ),
-  );
+  return along(units.x).flatMap((x) => ys.map((y) => inset(unitBox(x, y), GAP / 2)));
 }
 
 /** The hollow of one foot of a lite base, up to `top`; its shell is `shell` thick on the slopes. */

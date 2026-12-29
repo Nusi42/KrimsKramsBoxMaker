@@ -1,6 +1,6 @@
 // What pieces in a drawing have in common: they are pulled around, turned at a
 // handle, and moved and turned with the keyboard.
-import { arrowWay, follow, svg } from "./dom.ts";
+import { arrowWay, follow, placeIn, svg } from "./dom.ts";
 
 export interface Place {
   x: number;
@@ -47,11 +47,9 @@ export function movable(
     if (e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
-    const from = root.getScreenCTM()?.inverse();
-    if (!from) return;
     const move = (now: PointerEvent) => {
-      const q = new DOMPoint(now.clientX, now.clientY).matrixTransform(from);
-      to(q.x, -q.y, now);
+      const q = placeIn(root, now);
+      if (q) to(q.x, -q.y, now);
     };
     follow(root, e, move, (letGo) => {
       if (letGo) done();
@@ -59,9 +57,8 @@ export function movable(
     });
   };
   piece.addEventListener("pointerdown", (e) => {
-    const from = root.getScreenCTM()?.inverse();
-    if (!from) return;
-    const start = new DOMPoint(e.clientX, e.clientY).matrixTransform(from);
+    const start = placeIn(root, e);
+    if (!start) return;
     let [dx, dy] = [0, 0];
     drag(
       e,

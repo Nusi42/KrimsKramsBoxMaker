@@ -4,15 +4,7 @@ import { inCells, type Mark } from "./marks.ts";
 import type { Part } from "./parts.ts";
 import { trace, type Art, type Pixels } from "./picture.ts";
 import { boxAround, type Region } from "./regions.ts";
-import {
-  boxPolygon,
-  inset,
-  OVER,
-  type Box2,
-  type Manifold,
-  type Shapes,
-  type Vec2,
-} from "./shapes.ts";
+import { inset, OVER, type Box2, type Manifold, type Shapes, type Vec2 } from "./shapes.ts";
 import { labelWords, textArt } from "./text.ts";
 
 /** The decoded pictures, by their `data:` address. */
@@ -52,7 +44,7 @@ export interface PlacedMark {
   paths: { d: string; colour?: string }[];
 }
 
-export interface Placed {
+export interface PlacedArt {
   x: number;
   y: number;
   width: number;
@@ -93,7 +85,7 @@ export function place(
   art: Art,
   area: Box2,
   o: { size: number; x: number; y: number; turn: number; mirror?: boolean },
-): Placed | undefined {
+): PlacedArt | undefined {
   const [w, h] = [art.x1 - art.x0, art.y1 - art.y0];
   const [wide, deep] = [area.x1 - area.x0, area.y1 - area.y0];
   if (w <= 0 || h <= 0 || wide <= 0 || deep <= 0) return undefined;
@@ -127,10 +119,10 @@ interface Piece {
 function solidsOf(
   s: Shapes,
   art: Art,
-  at: Placed,
+  at: PlacedArt,
   o: { high: number; raised: boolean; area: Box2; grow: number; outline: number; mirror: boolean },
 ): Piece[] {
-  const bounds = s.section([boxPolygon(o.area)]);
+  const bounds = s.rect(o.area);
   const flats = art.layers.map(({ polygons, colour }) => {
     let flat = new s.k.CrossSection(
       polygons.map((loop) => {
@@ -190,7 +182,7 @@ export function decorate(
   out: Decor,
   surface: Surface,
   art: Art,
-  at: Placed,
+  at: PlacedArt,
   o: Pick<Mark, "style" | "deep" | "grow" | "outline" | "mirror" | "colour">,
   /** What a click on it means. */
   name: string,

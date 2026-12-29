@@ -7,8 +7,8 @@
 // A zip is unpacked (nested too), and so is a base64 `data:` URI.
 //
 // A finding names the file, the byte offset and the KIND of value, never the
-// value. The public GitHub account and the
-// creator's public name (scripts/lib/identity.mjs) are allowed.
+// value. The public GitHub account and the creator's public name
+// (scripts/lib/identity.mjs) are allowed.
 //
 // Tests: scripts/test/ship-scan.test.mjs.
 import fs from "node:fs";

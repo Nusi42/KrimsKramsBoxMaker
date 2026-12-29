@@ -1,15 +1,15 @@
 // What the page works on, kept in the browser between visits, with undo.
 import { changes, defaults, record, toDesign, type Design } from "../engine/design.ts";
+import { beyondUnits } from "../engine/base.ts";
 import type { Kind } from "../engine/fields.ts";
-import { movedWalls } from "../engine/walls.ts";
-import { GAP } from "../engine/spec.ts";
+import { movedLayout } from "../engine/walls.ts";
 import type { LengthUnit } from "../engine/units.ts";
 import { envelope } from "./design-file.ts";
 import { emptyPlan, planChanges, toPlan, type Plan } from "./plan-model.ts";
 
 /** The size a design has, for the other way to give it: so nothing jumps when that changes. */
 export function sameSize(d: Design, custom: boolean): Partial<Design> {
-  const more = d.kind === "cabinet" ? 2 * d.drawerWall + GAP : -GAP;
+  const more = beyondUnits(d);
   if (custom)
     return { outsideWidth: d.width * d.pitch + more, outsideDepth: d.depth * d.pitch + more };
   const units = (mm: number) => Math.round(((mm - more) / d.pitch) * 2) / 2;
@@ -149,7 +149,7 @@ export class State {
       ...before,
       // Other walls to start with: what was clicked before means something else then.
       ...("wallStart" in values && { wallsTurned: [] }),
-      ...((values.wallsAt ?? values.wallStands) && { wallsTurned: movedWalls(before, after) }),
+      ...((values.wallsAt ?? values.wallStands ?? values.wallFeet) && movedLayout(before, after)),
       ...values,
     });
     if (values.filaments) {
