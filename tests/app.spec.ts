@@ -744,6 +744,22 @@ test("a worker that dies is replaced, and the page says so", async ({ page }) =>
   await expect(page.getByText("This was too much for the browser.")).toBeHidden();
 });
 
+test("undo works from a number box once its number is taken", async ({ page }) => {
+  await open(page);
+  const width = page.locator("#field-width");
+  await width.fill("5");
+  await width.press("Enter");
+  await width.press("Control+z");
+  await expect(width).toHaveValue("2");
+  // What is being typed is the field's own to take back.
+  await width.press("ArrowUp");
+  await expect(width).toHaveValue("3");
+  await width.pressSequentially("7");
+  await width.press("Control+z");
+  await width.press("Escape");
+  await expect(page.locator("#facts")).toContainText("Outside 125.5");
+});
+
 test("undo leaves the design alone while the about box is open", async ({ page }) => {
   await open(page);
   await page.locator("#field-width").fill("5");

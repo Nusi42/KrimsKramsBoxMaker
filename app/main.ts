@@ -19,6 +19,7 @@ import { PITCH } from "../engine/spec.ts";
 import { readStl, type Triangles } from "../kit/print/stl.ts";
 import { formatLength, parseLength, roughLength } from "../engine/units.ts";
 import { Controls } from "./controls.ts";
+import { typing } from "../kit/ui/dom.ts";
 import { byId, h } from "./dom.ts";
 import { Inputs } from "./inputs.ts";
 import { does, icon, type IconName } from "./icons.ts";
@@ -308,6 +309,7 @@ button("undo").addEventListener("click", () => {
 button("redo").addEventListener("click", () => {
   state.redo();
 });
+const isTyping = typing();
 document.addEventListener("keydown", (e) => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
   const key = e.key.toLowerCase();
@@ -319,7 +321,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (about.open) return;
   // A text box has its own undo while it is being typed in.
-  if (e.target instanceof HTMLInputElement && e.target.type === "text") return;
+  if (isTyping(e.target)) return;
   if (key === "z" && !e.shiftKey) state.undo();
   else if (key === "y" || (key === "z" && e.shiftKey)) state.redo();
   else return;
