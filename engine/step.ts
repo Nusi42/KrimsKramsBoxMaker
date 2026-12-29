@@ -2,7 +2,7 @@
 // plane become one face, so a wall is a wall and not a net; what is round
 // stays made of narrow flat strips.
 import type { PartMesh } from "./build.ts";
-import { areaVector, type Triangles } from "./stl.ts";
+import { areaVector, type Triangles } from "../kit/print/stl.ts";
 
 type Vec = [number, number, number];
 

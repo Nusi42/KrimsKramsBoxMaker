@@ -1,16 +1,4 @@
-// Saving and opening files.
-import type { ZipEntry } from "../engine/zip.ts";
-import { h } from "./dom.ts";
-
-/** Hands a file to the browser's downloads. */
-export function saveFile(file: ZipEntry): void {
-  const url = URL.createObjectURL(new Blob([file.bytes]));
-  h("a", { href: url, download: file.name }).click();
-  // The browser reads the file after this turn.
-  setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 60_000);
-}
+// Reading the pictures the user brings.
 
 /** Pictures are kept no larger than this, which is finer than a nozzle draws. */
 const PICTURE_SIZE = 800;
@@ -63,18 +51,4 @@ export async function trueWidth(file: File): Promise<number> {
     /^\s*([\d.]+)\s*([a-z]*)\s*$/.exec(root.getAttribute("width") ?? "") ?? [];
   const mm = Number(n) * (MM[unit] ?? 0);
   return Number.isFinite(mm) ? Math.round(mm * 100) / 100 : 0;
-}
-
-/** A file the user picks; undefined when they cancel. */
-export function openFile(accept: string): Promise<File | undefined> {
-  return new Promise((done) => {
-    const input = h("input", { type: "file", accept });
-    input.addEventListener("change", () => {
-      done(input.files?.[0]);
-    });
-    input.addEventListener("cancel", () => {
-      done(undefined);
-    });
-    input.click();
-  });
 }

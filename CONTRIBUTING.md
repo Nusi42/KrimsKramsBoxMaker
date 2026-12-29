@@ -15,6 +15,13 @@ Thank you for helping.
   [Conventional Commit](https://www.conventionalcommits.org/) of at most 72
   characters, for example `fix(lid): keep the rim above the lip`.
 
+## The shared kit
+
+`kit/` holds what several programs share: controls, colours, languages, printers
+and file formats. It is a copy with the sums of its files in `kit/kit.json`, and
+the check refuses changes made here, as the next copy would undo them. Propose
+such a change in an issue; it is made at the source.
+
 ## Texts and languages
 
 The source is written in English, and the English text is the key of its

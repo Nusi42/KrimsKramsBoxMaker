@@ -1,70 +1,20 @@
 // The page's language. Everything is written in English in the code; `t` puts
 // another language's words in its place where the elements are made (dom.ts).
 // A text with values in it is found by its pattern: `{0} parts`.
+import * as kit from "../kit/ui/lang.ts";
+import { languageOf, PSEUDO, setDirection } from "../kit/ui/lang.ts";
 import { allTexts } from "./texts.ts";
 
-/** Each language by its own name. */
-export const LANGUAGES = [
-  ["en", "English"],
-  ["id", "Bahasa Indonesia"],
-  ["cs", "Čeština"],
-  ["de", "Deutsch"],
-  ["es", "Español"],
-  ["fr", "Français"],
-  ["it", "Italiano"],
-  ["nl", "Nederlands"],
-  ["pl", "Polski"],
-  ["pt", "Português"],
-  ["sv", "Svenska"],
-  ["vi", "Tiếng Việt"],
-  ["tr", "Türkçe"],
-  ["ru", "Русский"],
-  ["uk", "Українська"],
-  ["ar", "العربية"],
-  ["ur", "اردو"],
-  ["hi", "हिन्दी"],
-  ["bn", "বাংলা"],
-  ["zh-Hans", "简体中文"],
-  ["zh-Hant", "繁體中文"],
-  ["ja", "日本語"],
-  ["ko", "한국어"],
-] as const;
-export type Language = (typeof LANGUAGES)[number][0];
+export { LANGUAGES } from "../kit/ui/lang.ts";
 
-const RIGHT_TO_LEFT = new Set<string>(["ar", "ur"]);
 const KEY = "KrimsKramsBoxMaker.language";
-/** Marks every text that can be translated, so that a test finds those that cannot. */
-const PSEUDO = "test";
 
 const files = import.meta.glob<Record<string, string>>("./lang/*.json", {
   eager: true,
   import: "default",
 });
 
-/** The first of the browser's languages there is. */
-export function languageFor(wanted: readonly string[]): Language {
-  for (const tag of wanted) {
-    const lower = tag.toLowerCase();
-    if (/^zh\b/.test(lower)) return /hant|tw|hk|mo/.test(lower) ? "zh-Hant" : "zh-Hans";
-    const found = LANGUAGES.find(([code]) => code === lower.split("-")[0]);
-    if (found) return found[0];
-  }
-  return "en";
-}
-
-function stored(): string | null {
-  try {
-    return localStorage.getItem(KEY);
-  } catch {
-    return null;
-  }
-}
-
-const chosen = stored();
-export const language: string =
-  chosen === PSEUDO || LANGUAGES.some(([code]) => code === chosen)
-    ? (chosen ?? "en")
-    : languageFor(navigator.languages);
+export const language = languageOf(KEY);
 
 const words = new Map(
   language === PSEUDO
@@ -109,9 +59,7 @@ export const SPOKEN: ReadonlySet<string> = new Set(["aria-label", "title", "alt"
 
 /** Translates what index.html itself holds, and sets the direction to read in. */
 export function translatePage(): void {
-  const root = document.documentElement;
-  root.lang = language === PSEUDO ? "en" : language;
-  root.dir = RIGHT_TO_LEFT.has(language) ? "rtl" : "ltr";
+  setDirection(language);
   const all = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = all.nextNode(); n; n = all.nextNode()) {
     const text = n.textContent?.trim().replace(/\s+/g, " ") ?? "";
@@ -125,12 +73,6 @@ export function translatePage(): void {
 }
 
 /** Keeps the choice and starts the page again in it; the work is kept anyway. */
-export function changeLanguage(to: string): void {
-  try {
-    localStorage.setItem(KEY, to);
-  } catch {
-    // Without storage the work would be lost, so all stays as it is.
-    return;
-  }
-  location.reload();
-}
+export const changeLanguage = (to: string): void => {
+  kit.changeLanguage(KEY, to);
+};

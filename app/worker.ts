@@ -8,8 +8,8 @@ import type { FitKey } from "../engine/fittest.ts";
 import { writeAll, writeFile, type Format } from "../engine/files.ts";
 import type { Pixels } from "../engine/picture.ts";
 import { grouped } from "../engine/parts.ts";
-import type { Triangles } from "../engine/stl.ts";
-import type { ZipEntry } from "../engine/zip.ts";
+import type { Triangles } from "../kit/print/stl.ts";
+import type { ZipEntry } from "../kit/print/zip.ts";
 import { messageOf } from "./message.ts";
 
 export type { Estimate };

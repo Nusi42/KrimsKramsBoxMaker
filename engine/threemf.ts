@@ -2,7 +2,10 @@
 import type { PartMesh } from "./build.ts";
 import { BODY_COLOUR, SECOND_COLOUR } from "./colour.ts";
 import { grouped } from "./parts.ts";
-import { zip } from "./zip.ts";
+import { zip } from "../kit/print/zip.ts";
+
+/** The name that files say they were made by. */
+export const PROGRAM = "KrimsKramsBoxMaker";
 
 const HEAD = `<?xml version="1.0" encoding="UTF-8"?>\n`;
 const CORE = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02";
@@ -88,7 +91,7 @@ export function modelXml(parts: readonly PartMesh[], title: string): string {
   });
   return (
     `${HEAD}<model unit="millimeter" xml:lang="en-US" xmlns="${CORE}">` +
-    `<metadata name="Title">${escape(title)}</metadata><metadata name="Application">KrimsKramsBoxMaker</metadata>` +
+    `<metadata name="Title">${escape(title)}</metadata><metadata name="Application">${PROGRAM}</metadata>` +
     `<resources><basematerials id="${MATERIALS}">${bases.join("")}</basematerials>` +
     `${objects.join("")}</resources><build>${items.join("")}</build></model>`
   );

@@ -19,7 +19,7 @@ import {
   toPlan,
   type PlanItem,
 } from "../app/plan-model.ts";
-import { bedOf, PRINTERS } from "../app/printers.ts";
+import { bedOf, PRINTERS } from "../kit/print/printers.ts";
 import { reachOf } from "../engine/base.ts";
 import { toDesign, type Design } from "../engine/design.ts";
 import { counted, distinctNames } from "../engine/parts.ts";

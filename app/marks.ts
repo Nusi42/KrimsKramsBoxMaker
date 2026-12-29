@@ -24,7 +24,8 @@ import { messageOf } from "./message.ts";
 import { at, handleOf, movable, upTo180 } from "./movable.ts";
 import { choices, copyAndRemove, toTenth, within } from "./pieces.ts";
 import { measure } from "./measure.ts";
-import { openFile, readPicture, trueWidth } from "./platform.ts";
+import { openFile } from "../kit/ui/files.ts";
+import { readPicture, trueWidth } from "./platform.ts";
 import { rowsOf, type Row } from "./rows.ts";
 
 type Change = (marks: readonly Mark[], name?: string) => void;

@@ -2,9 +2,9 @@
 import type { PartMesh } from "./build.ts";
 import { applies, type Design } from "./fields.ts";
 import { writeStep } from "./step.ts";
-import { writeStl } from "./stl.ts";
-import { write3mf } from "./threemf.ts";
-import { zip, type ZipEntry } from "./zip.ts";
+import { writeStl } from "../kit/print/stl.ts";
+import { PROGRAM, write3mf } from "./threemf.ts";
+import { zip, type ZipEntry } from "../kit/print/zip.ts";
 
 export const FORMATS = [
   { value: "3mf", label: "3MF", help: "For slicers: all parts, named, in millimetres" },
@@ -52,7 +52,7 @@ function writeObj(parts: readonly PartMesh[]): Uint8Array<ArrayBuffer> {
 
 /** Every part as an STL file of its own. */
 const stlFiles = (parts: readonly PartMesh[], folder = ""): ZipEntry[] =>
-  parts.map((p) => ({ name: `${folder}${p.name}.stl`, bytes: writeStl([p]) }));
+  parts.map((p) => ({ name: `${folder}${p.name}.stl`, bytes: writeStl(PROGRAM, [p]) }));
 
 /** Several designs in one ZIP, every part a file of its own where it has to be. */
 export async function writeAll(
@@ -82,7 +82,7 @@ export async function writeFile(
     case "obj":
       return { name: `${name}.obj`, bytes: writeObj(parts) };
     case "stl":
-      if (parts.length <= 1) return { name: `${name}.stl`, bytes: writeStl(parts) };
+      if (parts.length <= 1) return { name: `${name}.stl`, bytes: writeStl(PROGRAM, parts) };
       return { name: `${name}.zip`, bytes: await zip(stlFiles(parts)) };
   }
 }

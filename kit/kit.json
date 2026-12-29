@@ -1,0 +1,19 @@
+{
+  "kit": "Klimbim",
+  "version": "0.1.0",
+  "commit": "a3fd594",
+  "files": {
+    "check.mjs": "eef40c270f20df459ee49e466d144cbb8709654810111c81fb7b53a691493e45",
+    "print/kernel.ts": "aa9b1153273dc583fb2cc72b74f694399ebdf1873706d301a6a6d5a2123c4777",
+    "print/printers.ts": "5e833d02b40ac7b68048d96f8f8730edce0cb06361f1c5d64f68ff66ccb02f1f",
+    "print/stl.ts": "5e281ca02cc0136e5cb7bc25876cc542f2fa0052b40808726590dff586248d7c",
+    "print/zip.ts": "c7735cfebe3feffe391cc15bf6d15401d9403942c0f9c77fb4e960230977b8f1",
+    "ui/base.css": "e6793392b4b161d9ec5e4aba3c6cfef3b588b2d3f2b1c4846e703ca554847a57",
+    "ui/controls.ts": "9c160d1dba3bdac1b76b2eea56fa2ed70c7e0b63c01f0b24f52050cb94beb7e5",
+    "ui/dom.ts": "3c79dfa0e38b2a5ece0dadcb5163388bf49b72d2e21abc647269308ae8f1d312",
+    "ui/files.ts": "82d04faa07a53933a6dd8ac44e30a29c83f9f66e0d8ba90f21ac61fa6ed9f49d",
+    "ui/frame.css": "c0a682be309cae64ccf096c01a184d5473543490e351e59971fca007888853f6",
+    "ui/icons.ts": "eeca624f279f79eaa0ec0bc3b57a4d7fbcf7a6498dca0bb494dc9169d3bf3776",
+    "ui/lang.ts": "49ced4101f1ee51e8efc0aa969f9f3e16e46b1133345c5586f74d3af8d21f5f3"
+  }
+}

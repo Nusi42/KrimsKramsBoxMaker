@@ -5,9 +5,9 @@ import { inflateRawSync } from "node:zlib";
 import { build, type PartMesh } from "./build.ts";
 import { FORMATS, nameOf, writeFile } from "./files.ts";
 import { flatFaces } from "./step.ts";
-import { readStl, writeStl, type Triangles } from "./stl.ts";
+import { readStl, writeStl, type Triangles } from "../kit/print/stl.ts";
 import { design, wasm } from "./testing.ts";
-import { crc32 } from "./zip.ts";
+import { crc32 } from "../kit/print/zip.ts";
 
 const { parts } = await build(
   wasm,
@@ -87,7 +87,7 @@ test("parts are closed meshes on the bed that do not overlap", () => {
 test("an STL holds the same solid", () => {
   const [bin] = parts;
   assert.ok(bin);
-  const back = readStl(writeStl([bin]));
+  const back = readStl(writeStl("test", [bin]));
   assert.equal(back.triangles.length, bin.triangles.length);
   assert.ok(Math.abs(volume(back) - bin.volume) < 0.5);
 });

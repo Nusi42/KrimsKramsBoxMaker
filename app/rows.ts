@@ -3,8 +3,8 @@
 import type { Field, FieldKey } from "../engine/fields.ts";
 import type { ElementKey } from "../engine/elements.ts";
 import type { MarkKey } from "../engine/marks.ts";
+import * as kit from "../kit/ui/controls.ts";
 import { h } from "./dom.ts";
-import { icon } from "./icons.ts";
 import { t } from "./lang.ts";
 import type { Control, Values } from "./inputs.ts";
 
@@ -81,23 +81,8 @@ export interface Row<K> {
 
 /** A button that opens an explanation below its row. */
 export function explained(name: string, text: string, id: string) {
-  const more = h("p", { class: "help", id, hidden: true }, text);
-  const button = h(
-    "button",
-    {
-      type: "button",
-      class: "info",
-      "aria-label": `Help: ${name}`,
-      "aria-expanded": "false",
-      "aria-controls": id,
-    },
-    icon("help"),
-  );
-  button.addEventListener("click", () => {
-    more.hidden = !more.hidden;
-    button.setAttribute("aria-expanded", String(!more.hidden));
-  });
-  return { button, more };
+  const { mark, more } = kit.explained(t(text), id, t(`Help: ${name}`));
+  return { button: mark, more };
 }
 
 function single<K extends AnyKey>(key: K, field: Field, id: string, c: Control): Row<K> {

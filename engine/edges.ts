@@ -1,5 +1,5 @@
 // The lines that make a shape readable on the screen: edges with a real angle.
-import { normalOf, type Triangles } from "./stl.ts";
+import { normalOf, type Triangles } from "../kit/print/stl.ts";
 
 /** Two faces that turn less than about 25° look round. */
 const ROUND = 0.906;

@@ -4,7 +4,7 @@ import { beyondUnits } from "../engine/base.ts";
 import type { Kind } from "../engine/fields.ts";
 import { movedLayout } from "../engine/walls.ts";
 import type { LengthUnit } from "../engine/units.ts";
-import { bedOf } from "./printers.ts";
+import { bedOf } from "../kit/print/printers.ts";
 import { envelope, toName } from "./design-file.ts";
 import { emptyPlan, planChanges, toPlan, type Plan } from "./plan-model.ts";
 

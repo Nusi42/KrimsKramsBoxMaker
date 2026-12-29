@@ -14,13 +14,13 @@ import type { Extras, PlacedMark, Pictures } from "./decor.ts";
 import { applies, isStacked, onRim, type Design } from "./fields.ts";
 import { printedVolume } from "./estimate.ts";
 import { buildFitTest, type FitKey } from "./fittest.ts";
-import { loadKernel } from "./kernel.ts";
+import { loadKernel } from "../kit/print/kernel.ts";
 import { layOut, type Part } from "./parts.ts";
 import type { Region } from "./regions.ts";
 import { clampOutside } from "./rim.ts";
 import { Shapes, type Manifold } from "./shapes.ts";
 import { GAP, KEPT } from "./spec.ts";
-import type { Triangles } from "./stl.ts";
+import type { Triangles } from "../kit/print/stl.ts";
 import { buildWalls, MOST_PIECES, pieceCount, wallPlan, wallTop } from "./walls.ts";
 
 /** One part, ready to show and to save. */

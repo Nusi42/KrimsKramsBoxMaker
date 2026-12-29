@@ -1,7 +1,9 @@
 # KrimsKramsBoxMaker: working rules
 
 A Gridfinity generator in one HTML file. `engine/` turns a design into solids
-and files and knows nothing of the page; `app/` is the page.
+and files and knows nothing of the page; `app/` is the page. `kit/` is a copy of
+Klimbim, the parts shared with sister programs: never change it here, change it
+there and copy it again (`node kit/check.mjs` finds changes).
 
 - **Before you call something done**: `npm run check`. A change comes with its
   test, and with its doc: `docs/geometry.md` for dimensions, `README.md` for

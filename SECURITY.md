@@ -23,7 +23,7 @@ Fixes go into the newest release and
 the `main` branch; older releases are not patched.
 
 The parts most worth a look are the readers of files that come from
-elsewhere: the STL models to cut out (`engine/stl.ts`), and the designs that
+elsewhere: the STL models to cut out (`kit/print/stl.ts`), and the designs that
 come from a file or a link (`engine/design.ts`, `app/plan-model.ts`). A damaged or crafted file must give an
 error, never a crash or worse.
 

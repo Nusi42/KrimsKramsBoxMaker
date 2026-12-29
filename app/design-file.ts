@@ -10,8 +10,9 @@ import {
   type Design,
 } from "../engine/design.ts";
 import { lostInPlan, planChanges, toPlan, type Plan } from "./plan-model.ts";
+import { PROGRAM } from "../engine/threemf.ts";
 
-export const PROGRAM = "KrimsKramsBoxMaker";
+export { PROGRAM };
 
 /** What every file and the stored work begin with. `version` is the app's that wrote it. */
 export const envelope = (version: string) => ({ program: PROGRAM, format: FORMAT, version });

@@ -1,144 +1,6 @@
-/* All styling. Colours are named here once; the 3D view reads its own from here too. */
-:root {
-  color-scheme: light;
-  --back: #f4f2ee;
-  --panel: #ffffff;
-  --field: #f0ede8;
-  --line: #d9d4cb;
-  --text: #22252a;
-  --soft: #646a73;
-  --accent: #b04a15;
-  --on-accent: #ffffff;
-  --wrong: #b3261e;
-  --part: #e8743b;
-  --part-second: #f7f5f0;
-  --part-plate: #8b919a;
-  --part-edge: #5a2710;
-  --part-glow: #3f8cff;
-  --bed-line: #cdc8be;
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --back: #17191d;
-  --panel: #1f2227;
-  --field: #2a2e35;
-  --line: #383d46;
-  --text: #e8e6e2;
-  --soft: #a0a7b1;
-  --accent: #f08a50;
-  --on-accent: #1b1007;
-  --wrong: #ff8a80;
-  --part-edge: #3a1808;
-  --bed-line: #343941;
-}
-* {
-  box-sizing: border-box;
-}
-[hidden] {
-  display: none !important;
-}
-body {
-  margin: 0;
-  height: 100dvh;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  font:
-    14px/1.4 system-ui,
-    sans-serif;
-  background: var(--back);
-  color: var(--text);
-}
-button,
-select,
-input {
-  font: inherit;
-  color: inherit;
-  background: var(--field);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  min-height: 30px;
-  padding: 3px 9px;
-}
-button,
-select,
-summary,
-input[type="checkbox"] {
-  cursor: pointer;
-}
-button:hover:enabled,
-select:hover {
-  border-color: var(--accent);
-}
-button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-button.main,
-nav button[aria-pressed="true"] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 18px;
-  padding: 8px 14px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
-}
-h1 {
-  font-size: 18px;
-  margin: 0;
-}
-nav,
-.tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.tools {
-  margin-inline-start: auto;
-}
-main {
-  display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
-  min-height: 0;
-}
-#settings {
-  overflow-y: auto;
-  /* The bar has its place, so nothing shifts when a group opens. */
-  scrollbar-gutter: stable;
-  background: var(--panel);
-  border-inline-end: 1px solid var(--line);
-  padding: 10px 6px 30px 14px;
-}
-.group {
-  border-top: 1px solid var(--line);
-}
-.group summary {
-  font-weight: 600;
-  padding: 9px 0;
-}
-.rows {
-  display: grid;
-  gap: 9px;
-  padding-bottom: 12px;
-}
-.row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 160px;
-  align-items: center;
-  gap: 3px 10px;
-}
-.row.wide {
-  grid-template-columns: minmax(0, 1fr);
-}
+/* What only this page has; the rest is the kit's. The 3D view reads its colours from here, too. */
+@import "../kit/ui/base.css";
+@import "../kit/ui/frame.css";
 #starts {
   max-width: 190px;
 }
@@ -159,62 +21,6 @@ main {
   flex: 1;
   margin: 0;
   font-size: 15px;
-}
-.about-picture {
-  display: block;
-  width: min(100%, 460px);
-  margin: 0 auto;
-}
-.row > select,
-.row.wide > input,
-.row > button {
-  width: 100%;
-}
-.row > button {
-  grid-column: 1 / -1;
-}
-.help {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: var(--soft);
-  font-size: 12px;
-}
-input[type="checkbox"] {
-  justify-self: end;
-  width: 24px;
-  height: 24px;
-  min-height: 0;
-  accent-color: var(--accent);
-}
-input[aria-invalid] {
-  border-color: var(--wrong);
-  outline-color: var(--wrong);
-}
-/* A minus sign stays before its number, and # before a colour, in every language. */
-input[inputmode="decimal"],
-.swatch input {
-  direction: ltr;
-}
-span.number {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.number input {
-  width: 100%;
-  min-width: 0;
-  text-align: end;
-}
-.number button {
-  flex: 0 0 30px;
-  padding: 0;
-}
-.steps input {
-  text-align: center;
-}
-.unit {
-  flex: 0 0 24px;
-  color: var(--soft);
 }
 .editor svg {
   display: block;
@@ -262,12 +68,6 @@ svg :focus:not(:focus-visible),
 }
 .cell:hover {
   stroke: var(--accent);
-}
-#stage {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  min-width: 0;
-  min-height: 0;
 }
 #editing {
   display: flex;
@@ -404,23 +204,6 @@ svg.plan {
   fill: color-mix(in srgb, var(--wrong) 55%, transparent);
   stroke: var(--wrong);
 }
-.list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 4px;
-}
-footer {
-  grid-row: 3;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 4px 14px;
-  padding: 10px 14px;
-  background: var(--panel);
-  border-top: 1px solid var(--line);
-}
 #facts {
   /* Two lines, so the view keeps its size whatever is written here. */
   min-height: 2.8em;
@@ -437,93 +220,12 @@ footer {
 #notes .failed {
   color: var(--wrong);
 }
-.export {
-  display: flex;
-  gap: 6px;
-}
-dialog {
-  max-width: 640px;
-  color: var(--text);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-}
 #about-box > .main {
   margin-top: 12px;
-}
-dialog::backdrop {
-  background: rgb(0 0 0 / 50%);
-}
-/* A file is held over the page. */
-body.over::after {
-  content: attr(data-drop);
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  font-size: 20px;
-  text-align: center;
-  color: var(--text);
-  background: color-mix(in srgb, var(--panel) 85%, transparent);
-  outline: 3px dashed var(--accent);
-  outline-offset: -14px;
-  pointer-events: none;
-}
-#working {
-  grid-area: 2 / 1;
-  align-self: end;
-  justify-self: center;
-  z-index: 1;
-  margin: 0 0 14px;
-  padding: 5px 12px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--panel);
-  pointer-events: none;
 }
 #name {
   width: 170px;
   min-width: 0;
-}
-input[type="range"] {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 0;
-  height: 24px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  accent-color: var(--accent);
-  cursor: pointer;
-  /* A finger that scrolls the settings changes nothing on its way. */
-  touch-action: pan-y;
-}
-.number input[type="range"] + input {
-  flex: 0 0 62px;
-  padding-inline: 6px;
-}
-dialog a {
-  color: var(--accent);
-}
-dialog pre {
-  max-height: 220px;
-  overflow: auto;
-  font-size: 11px;
-  white-space: pre-wrap;
-}
-#toast {
-  position: fixed;
-  left: 50%;
-  bottom: 90px;
-  translate: -50% 0;
-  max-width: 90vw;
-  padding: 9px 16px;
-  border-radius: 8px;
-  background: var(--text);
-  color: var(--back);
 }
 .marks {
   display: grid;
@@ -544,12 +246,6 @@ dialog pre {
 .mark-list button[aria-pressed="true"] {
   border-color: var(--accent);
   color: var(--accent);
-}
-.help.failed {
-  color: var(--wrong);
-}
-.help.failed:empty {
-  display: none;
 }
 .thumb {
   display: grid;
@@ -588,20 +284,6 @@ dialog pre {
 .mark circle.handle {
   cursor: grab;
 }
-.swatch {
-  display: flex;
-  gap: 4px;
-}
-.swatch input[type="text"] {
-  flex: 1;
-  width: 100%;
-  min-width: 0;
-}
-input[type="color"] {
-  flex: 0 0 34px;
-  padding: 2px;
-  cursor: pointer;
-}
 .filaments {
   display: grid;
   gap: 6px;
@@ -626,100 +308,6 @@ ol.colours li > .swatch {
   width: calc(100% - 40px);
   margin-inline-end: 6px;
   vertical-align: middle;
-}
-.icon {
-  display: block;
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.icon .solid {
-  fill: currentcolor;
-  stroke: none;
-}
-button.square {
-  width: 32px;
-  height: 32px;
-  padding: 5px;
-}
-/* The name of a setting, with the button that explains it. */
-.name {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-}
-button.info {
-  flex: 0 0 24px;
-  height: 24px;
-  min-height: 0;
-  padding: 4px;
-  border: 0;
-  background: none;
-  color: var(--soft);
-}
-button.info .icon {
-  width: 16px;
-  height: 16px;
-}
-button.info:hover,
-button.info[aria-expanded="true"] {
-  color: var(--accent);
-}
-.count {
-  margin-inline-start: 8px;
-  font-weight: 400;
-  font-size: 12px;
-  color: var(--accent);
-}
-.group[open] > summary .count {
-  display: none;
-}
-/* A choice of few, side by side. */
-.segments {
-  display: flex;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--field);
-}
-.segments label {
-  position: relative;
-  flex: 1;
-  display: grid;
-  place-items: center;
-  min-width: 30px;
-  min-height: 30px;
-  border-radius: 5px;
-}
-.segments input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.segments label:hover {
-  color: var(--accent);
-}
-.segments label:has(:checked) {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.segments label:has(:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-.word {
-  display: block;
-  text-align: center;
-  font-size: 12px;
-  color: var(--soft);
 }
 /* The same setting for every side, like the bin from above. */
 /* Left is left in every language. */
@@ -826,9 +414,6 @@ nav .short {
 .marks .group summary {
   padding: 6px 0;
 }
-header {
-  position: relative;
-}
 #files {
   display: none;
 }
@@ -865,9 +450,6 @@ header {
   width: 18px;
   height: 18px;
 }
-#stage {
-  position: relative;
-}
 /* What only counts for a custom size belongs to it. */
 [data-key="alignment"],
 [data-key="restFeet"] {
@@ -880,10 +462,6 @@ header {
   top: 10px;
   inset-inline-start: 10px;
   z-index: 1;
-}
-.segments.words label {
-  flex: none;
-  padding: 0 12px;
 }
 #to-drawer {
   display: flex;
@@ -956,25 +534,6 @@ header {
   }
   .file .icon {
     display: none;
-  }
-}
-/* Fingers need more room than a mouse. */
-@media (pointer: coarse) {
-  button,
-  select,
-  input:not([type="checkbox"], [type="radio"], [type="range"]),
-  summary {
-    min-height: 40px;
-  }
-  button.square {
-    display: inline-grid;
-    place-items: center;
-    padding: 0;
-    width: 40px;
-    height: 40px;
-  }
-  button.info {
-    min-height: 0;
   }
 }
 /* A phone held sideways: every line counts. */

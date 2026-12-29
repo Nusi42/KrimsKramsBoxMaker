@@ -29,7 +29,7 @@ test("what the engine says is among the texts to translate", () => {
 });
 
 test("there is a file for every language of the list", () => {
-  const list = readFileSync(new URL("../app/lang.ts", import.meta.url), "utf8");
+  const list = readFileSync(new URL("../kit/ui/lang.ts", import.meta.url), "utf8");
   const codes = [...list.matchAll(/^ {2}\["([\w-]+)", "/gm)].map((m) => m[1] ?? "");
   assert.deepEqual(
     files.sort(),

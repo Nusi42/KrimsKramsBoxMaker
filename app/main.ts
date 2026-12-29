@@ -16,7 +16,7 @@ import { FIT_KEYS, type FitKey } from "../engine/fittest.ts";
 import { FORMATS, nameOf, type Format } from "../engine/files.ts";
 import { estimate, type Estimate } from "../engine/estimate.ts";
 import { PITCH } from "../engine/spec.ts";
-import { readStl, type Triangles } from "../engine/stl.ts";
+import { readStl, type Triangles } from "../kit/print/stl.ts";
 import { formatLength, parseLength, roughLength } from "../engine/units.ts";
 import { Controls } from "./controls.ts";
 import { byId, h } from "./dom.ts";
@@ -41,10 +41,10 @@ import {
   toPlan,
   type Plan,
 } from "./plan-model.ts";
-import { bedOf, PRINTERS } from "./printers.ts";
+import { bedOf, PRINTERS } from "../kit/print/printers.ts";
 import { explained, rowsOf } from "./rows.ts";
 import { PlanView } from "./plan.ts";
-import { openFile, saveFile } from "./platform.ts";
+import { openFile, saveFile } from "../kit/ui/files.ts";
 import { ITEMS, STARTS } from "./presets.ts";
 import { fromFile, PROGRAM, toFile } from "./design-file.ts";
 import { targetOf, type Target } from "./pick.ts";
@@ -718,7 +718,7 @@ const binName = h("h2", {});
 box("plan-bin").append(
   backToDrawer,
   binName,
-  onChosen("Show the chosen bin in 3D", "view", openItem),
+  onChosen("Show the chosen bin in 3D", "cube", openItem),
   onChosen("Copy the chosen bin", "copy", (index) => {
     const { plan } = state.work;
     const item = plan.items[index];

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { buildParts } from "./build.ts";
 import type { Extras } from "./decor.ts";
 import { defaults, type Design } from "./design.ts";
-import { loadKernel } from "./kernel.ts";
+import { loadKernel } from "../kit/print/kernel.ts";
 import type { Part } from "./parts.ts";
 import { Shapes, type Manifold } from "./shapes.ts";
 

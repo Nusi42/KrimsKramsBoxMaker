@@ -2,8 +2,8 @@
 import type { Design } from "../engine/design.ts";
 import type { FitKey } from "../engine/fittest.ts";
 import type { Format } from "../engine/files.ts";
-import type { Triangles } from "../engine/stl.ts";
-import type { ZipEntry } from "../engine/zip.ts";
+import type { Triangles } from "../kit/print/stl.ts";
+import type { ZipEntry } from "../kit/print/zip.ts";
 import type { Answer, Estimate, Job, Request, Preview, DrawerPart } from "./worker.ts";
 import MakerWorker from "./worker.ts?worker&inline";
 

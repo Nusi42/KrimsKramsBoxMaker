@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { pathToFileURL } from "node:url";
-import { writeStl } from "../engine/stl.ts";
+import { writeStl } from "../kit/print/stl.ts";
 
 const FILE = pathToFileURL("dist/index.html").href;
 
@@ -38,7 +38,7 @@ async function chooseModel(page: Page): Promise<void> {
   await chooser.setFiles({
     name: "pyramid.stl",
     mimeType: "model/stl",
-    buffer: Buffer.from(writeStl([{ positions, triangles: index }])),
+    buffer: Buffer.from(writeStl("test", [{ positions, triangles: index }])),
   });
 }
 
