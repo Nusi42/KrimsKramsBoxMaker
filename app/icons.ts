@@ -4,6 +4,7 @@ import { h } from "./dom.ts";
 import { t } from "./lang.ts";
 
 const LEDGE = "M3 5h18v14H3Z";
+const PLATE = "M3 4h18v16H3Z";
 
 const set = iconSet({
   // Where the 3D view looks from at first.
@@ -13,6 +14,8 @@ const set = iconSet({
   },
   copy: { d: "M9 9h11v11H9ZM15 9V4H4v11h5" },
   back: { d: "M15 5l-7 7 7 7" },
+  linked: { d: "M10 8H7a4 4 0 0 0 0 8h3M14 8h3a4 4 0 0 1 0 8h-3M8.5 12h7" },
+  unlinked: { d: "M9 8H7a4 4 0 0 0 0 8h2M15 8h2a4 4 0 0 1 0 8h-2" },
   // Settings, as `key-value`.
   "holeShape-circle": { d: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z" },
   "holeShape-hexagon": { d: "M8 5h8l4 7-4 7H8l-4-7Z" },
@@ -25,6 +28,13 @@ const set = iconSet({
   "label-left": { d: LEDGE, fill: "M3 5h8v5H3Z" },
   "label-center": { d: LEDGE, fill: "M8 5h8v5H8Z" },
   "label-right": { d: LEDGE, fill: "M13 5h8v5h-8Z" },
+  // The grid in the plate, with what is left over beside it.
+  "borderX-center": { d: PLATE, fill: "M7 4h10v16H7Z" },
+  "borderX-start": { d: PLATE, fill: "M3 4h11v16H3Z" },
+  "borderX-end": { d: PLATE, fill: "M10 4h11v16H10Z" },
+  "borderY-center": { d: PLATE, fill: "M3 8h18v8H3Z" },
+  "borderY-start": { d: PLATE, fill: "M3 11h18v9H3Z" },
+  "borderY-end": { d: PLATE, fill: "M3 4h18v9H3Z" },
   "feet-1": { d: "M4 4h16v16H4Z" },
   "feet-2": { d: "M4 4h16v16H4ZM12 4v16M4 12h16" },
   "feet-4": { d: "M4 4h16v16H4ZM8 4v16M12 4v16M16 4v16M4 8h16M4 12h16M4 16h16" },

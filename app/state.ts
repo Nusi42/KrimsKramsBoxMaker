@@ -3,6 +3,7 @@ import type { Theme } from "../kit/ui/page.ts";
 import { History } from "../kit/work/history.ts";
 import { changes, defaults, record, toDesign, type Design } from "../engine/design.ts";
 import { beyondUnits } from "../engine/base.ts";
+import { binSize } from "../engine/bin.ts";
 import { fieldOf, type Kind } from "../engine/fields.ts";
 import { movedLayout } from "../engine/walls.ts";
 import type { LengthUnit } from "../engine/units.ts";
@@ -17,6 +18,14 @@ export function sameSize(d: Design, custom: boolean): Partial<Design> {
     return { outsideWidth: d.width * d.pitch + more, outsideDepth: d.depth * d.pitch + more };
   const units = (mm: number) => Math.round(((mm - more) / d.pitch) * 2) / 2;
   return { width: units(d.outsideWidth), depth: units(d.outsideDepth) };
+}
+
+/** The height a bin has, for another way to give it. */
+export function sameHeight(d: Design, heightMode: Design["heightMode"]): Partial<Design> {
+  const { floor, body, top } = binSize(d);
+  if (heightMode === "units") return { heightUnits: Math.max(1, Math.round(body / d.unitHeight)) };
+  const height = { body, total: top, inside: body - floor }[heightMode];
+  return { height: Number(height.toFixed(2)) };
 }
 
 /** The four widths start with the common one, unless they were set before. */
@@ -37,6 +46,24 @@ const unitsFor = (kind: Kind, from: Partial<Units>): Partial<Units> =>
       from[k],
     ]),
   );
+
+/** A design with other settings, and with what follows from them. */
+export function edited(before: Design, values: Partial<Design>): Design {
+  const { customSize, heightMode } = values;
+  if (customSize !== undefined && customSize !== before.customSize)
+    values = { ...sameSize(before, customSize), ...values };
+  if (heightMode !== undefined && heightMode !== before.heightMode)
+    values = { ...sameHeight(before, heightMode), ...values };
+  if (values.edgeEach && !before.edgeEach) values = { ...sameEdge(before), ...values };
+  const after = { ...before, ...values };
+  return toDesign({
+    ...before,
+    // Other walls to start with: what was clicked before means something else then.
+    ...("wallStart" in values && { wallsTurned: [] }),
+    ...((values.wallsAt ?? values.wallStands ?? values.wallFeet) && movedLayout(before, after)),
+    ...values,
+  });
+}
 
 type Bed = Pick<Design, "bedWidth" | "bedDepth">;
 const sameBed = (a: Bed, b: Bed) => a.bedWidth === b.bedWidth && a.bedDepth === b.bedDepth;
@@ -237,18 +264,7 @@ export class State {
   set(values: Partial<Design>, name = "", chosen?: number): void {
     const before = this.shown(chosen);
     if (!before) return;
-    const custom = values.customSize;
-    if (custom !== undefined && custom !== before.customSize)
-      values = { ...sameSize(before, custom), ...values };
-    if (values.edgeEach && !before.edgeEach) values = { ...sameEdge(before), ...values };
-    const after = { ...before, ...values };
-    const design = toDesign({
-      ...before,
-      // Other walls to start with: what was clicked before means something else then.
-      ...("wallStart" in values && { wallsTurned: [] }),
-      ...((values.wallsAt ?? values.wallStands ?? values.wallFeet) && movedLayout(before, after)),
-      ...values,
-    });
+    const design = edited(before, values);
     if (values.filaments) {
       this.preferences.filaments = design.filaments;
       write(PREFERENCES, this.preferences);

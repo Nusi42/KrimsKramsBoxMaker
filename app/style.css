@@ -20,6 +20,9 @@
 }
 #plan-bin h2 {
   flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   margin: 0;
   font-size: 15px;
 }
@@ -238,11 +241,23 @@ svg.plan {
   flex-wrap: wrap;
   gap: 6px;
 }
+/* As wide as the others, whatever is typed as its name. */
+.mark-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+}
 .mark-list button {
-  max-width: 100%;
+  text-align: start;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.held .name > :first-child,
+.held input {
+  color: var(--soft);
+}
+.held input[type="checkbox"] {
+  opacity: 0.5;
 }
 .mark-list button[aria-pressed="true"] {
   border-color: var(--accent);
@@ -366,6 +381,106 @@ nav .short {
 .around.bool .bottom-left,
 .around.bool .bottom-right {
   height: 24px;
+}
+.edges {
+  position: relative;
+  display: grid;
+  grid-template: "top top top" auto "left plan right" auto "bottom bottom bottom" auto / auto 1fr auto;
+  gap: 4px 6px;
+  align-items: center;
+  justify-items: center;
+  direction: ltr;
+}
+.edges .side {
+  display: grid;
+  justify-items: center;
+  font-size: 12px;
+  color: var(--soft);
+}
+.edges .side.top {
+  grid-area: top;
+}
+.edges .side.left {
+  grid-area: left;
+}
+.edges .side.right {
+  grid-area: right;
+}
+.edges .side.bottom {
+  grid-area: bottom;
+}
+.edges .sign {
+  display: inline-block;
+  width: 14px;
+  margin-inline-start: -14px;
+}
+.edges .side.left .sign,
+.edges .side.right .sign {
+  margin-inline-start: 0;
+}
+.edges .number {
+  display: inline-block;
+  width: 52px;
+}
+.edges .number input {
+  width: 100%;
+  color: var(--text);
+  padding: 3px;
+  text-align: center;
+}
+.edges .number > :not(input) {
+  display: none;
+}
+.edges .link {
+  position: absolute;
+  inset: auto 0 0 auto;
+}
+.plan-of-edges {
+  grid-area: plan;
+  width: 100%;
+}
+.plan-of-edges svg {
+  display: block;
+  width: 100%;
+  height: 140px;
+}
+@media (max-width: 760px) {
+  .plan-of-edges svg {
+    height: 110px;
+  }
+}
+.plan-of-edges .drawer {
+  fill: var(--panel);
+  stroke: var(--soft);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.plan-of-edges .drawer.none {
+  stroke: none;
+}
+.plan-of-edges .plate {
+  fill: color-mix(in srgb, var(--part) 45%, var(--panel));
+}
+.plan-of-edges .strip {
+  fill: none;
+}
+.edges[data-lit="front"] .strip.front,
+.edges[data-lit="back"] .strip.back,
+.edges[data-lit="left"] .strip.left,
+.edges[data-lit="right"] .strip.right {
+  fill: var(--accent);
+}
+.plan-of-edges .socket {
+  fill: var(--field);
+}
+.plan-of-edges text {
+  fill: var(--text);
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke: var(--field);
+  stroke-width: 0.35em;
 }
 .missing {
   fill: var(--panel);

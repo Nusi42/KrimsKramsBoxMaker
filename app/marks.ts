@@ -6,7 +6,6 @@ import { movedTo, type PlacedMark } from "../engine/decor.ts";
 import { toMark, type Design } from "../engine/design.ts";
 import {
   inCells,
-  MARK_KEYS,
   markApplies,
   markField,
   newMark,
@@ -22,6 +21,7 @@ import { t } from "./lang.ts";
 import { Inputs, type Values } from "./inputs.ts";
 import { messageOf } from "./message.ts";
 import { at, handleOf, movable, upTo180 } from "./movable.ts";
+import { MARK_LAYOUT } from "./layout.ts";
 import { choices, copyAndRemove, toTenth, within } from "./pieces.ts";
 import { measure } from "./measure.ts";
 import { openFile } from "../kit/ui/files.ts";
@@ -86,7 +86,6 @@ export class MarksEditor {
     this.tools = h(
       "div",
       { class: "mark-tools" },
-      this.each,
       ...copyAndRemove(
         () => ({ all: this.marks, chosen: this.chosen }),
         (marks, choose) => {
@@ -94,23 +93,32 @@ export class MarksEditor {
         },
       ),
     );
-    const names = [...new Set(MARK_KEYS.map((k) => markField(k).group ?? ""))];
-    this.groups = names.map((name) => {
-      const keys = MARK_KEYS.filter((k) => markField(k).group === name);
+    this.groups = MARK_LAYOUT.map(({ name, keys }) => {
       const rows = rowsOf(keys, markField, "mark", (key, field, id) => {
         if (field.type === "picture") return this.pictureControl(id);
         if (field.type === "set" || field.type === "marks" || field.type === "elements")
           throw new Error(`${key} has no control`);
         return this.inputs.make(key, field, id);
       });
-      const element = h(
-        "details",
-        { class: "group", open: name === "Place" },
-        h("summary", {}, name),
-        h("div", { class: "rows" }, ...rows.map((r) => r.element)),
-      );
+      const inside = h("div", { class: "rows" }, ...rows.map((r) => r.element));
+      const element =
+        name === ""
+          ? inside
+          : h(
+              "details",
+              { class: "group", open: name === "Place" },
+              h("summary", {}, name),
+              inside,
+            );
       return { element, rows };
     });
+    const [surface, ...others] = this.groups.map((g) => g.element);
+    // What a row opens lies below it.
+    const below = (key: MarkKey, more: HTMLElement) => {
+      for (const e of others) e.querySelector(`[data-key="mark-${key}"]`)?.after(more);
+    };
+    below("picture", this.measuring);
+    below("cell", this.each);
     this.element.append(
       h(
         "div",
@@ -125,10 +133,10 @@ export class MarksEditor {
       ),
       this.problem,
       this.list,
+      ...(surface ? [surface] : []),
       this.stage,
       this.tools,
-      this.measuring,
-      ...this.groups.map((g) => g.element),
+      ...others,
     );
   }
 

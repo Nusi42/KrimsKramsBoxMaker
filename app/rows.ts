@@ -7,6 +7,8 @@ import * as kit from "../kit/ui/controls.ts";
 import { h } from "./dom.ts";
 import { t } from "./lang.ts";
 import type { Control, Values } from "./inputs.ts";
+import { HELD, heldBy } from "./layout.ts";
+import type { Design } from "../engine/design.ts";
 
 type AnyKey = FieldKey | MarkKey | ElementKey;
 type Place =
@@ -49,10 +51,6 @@ const SIDES: Partial<Record<AnyKey, [row: string, at: Place]>> = {
   gripBack: ["Handle holes", "top"],
   gripLeft: ["Handle holes", "left"],
   gripRight: ["Handle holes", "right"],
-  edgeFront: ["Extra width", "bottom"],
-  edgeBack: ["Extra width", "top"],
-  edgeLeft: ["Extra width", "left"],
-  edgeRight: ["Extra width", "right"],
   coveFront: ["Sides with the joint", "bottom"],
   coveBack: ["Sides with the joint", "top"],
   coveLeft: ["Sides with the joint", "left"],
@@ -88,6 +86,9 @@ export function explained(name: string, text: string, id: string) {
 function single<K extends AnyKey>(key: K, field: Field, id: string, c: Control): Row<K> {
   const help = field.help;
   const shown = SHOWN.has(key);
+  /** Of a design, a control below may rule it out. */
+  const mine = id === `field-${key}` && key in HELD ? (key as FieldKey) : undefined;
+  const explains = help !== undefined || mine !== undefined;
   const { button, more } = explained(field.label, help ?? "", `${id}-help`);
   if (shown) more.hidden = false;
   const label = MANY.has(field.type)
@@ -99,15 +100,31 @@ function single<K extends AnyKey>(key: K, field: Field, id: string, c: Control):
       class: `row ${field.type}${WIDE.has(field.type) ? " wide" : ""}`,
       "data-key": id.startsWith("field-") ? key : id,
     },
-    h("div", { class: "name" }, label, ...(help === undefined || shown ? [] : [button])),
+    h("div", { class: "name" }, label, ...(!explains || shown ? [] : [button])),
     c.control,
-    ...(help === undefined ? [] : [more]),
+    ...(explains ? [more] : []),
   );
+  /** Disables the control and says why, or takes that back. */
+  const hold = (setting: FieldKey, v: Values): Values => {
+    const design = v.of as unknown as Design;
+    const held = heldBy(setting, design);
+    const off = held !== undefined;
+    const all = c.control.matches("input")
+      ? [c.control]
+      : c.control.querySelectorAll("input,button");
+    for (const e of all) (e as HTMLInputElement | HTMLButtonElement).disabled = off;
+    element.classList.toggle("held", off);
+    const text = held?.why ?? help ?? "";
+    button.hidden = text === "";
+    if (text === "") more.hidden = true;
+    more.textContent = button.title = text === "" ? "" : t(text);
+    return held ? { ...v, of: { ...v.of, [setting]: held.value(design) } } : v;
+  };
   return {
     element,
     show: (v, applies) => {
       element.hidden = !applies(key);
-      if (!element.hidden) c.fill(v);
+      if (!element.hidden) c.fill(mine ? hold(mine, v) : v);
     },
   };
 }

@@ -1107,45 +1107,99 @@ test("a picture is split into the filaments that were entered", async ({ page })
   expect(errors).toEqual([]);
 });
 
-test("a baseplate's edge is set for all sides, each side, and a rounded joint", async ({
+test("a baseplate's edges are entered around its plan, linked or each by itself", async ({
   page,
 }) => {
   const errors = await open(page, "#kind=baseplate&width=3&depth=2");
-  await page.locator("summary", { hasText: "Outside edge" }).click();
+  const field = (name: string) => page.locator(`#field-${name}`);
   const type = async (name: string, value: string) => {
-    await page.locator(`#field-${name}`).fill(value);
-    await page.locator(`#field-${name}`).press("Enter");
+    await field(name).fill(value);
+    await field(name).press("Enter");
     await ready(page);
   };
-  await type("edge", "5");
+  await type("edgeFront", "5");
+  await expect(field("edgeBack")).toHaveValue("5");
   await expect(facts(page)).toContainText("136 × 94 mm");
-  // Nothing moves: the switch stays where it is, and so does the size.
-  const each = page.locator("#field-edgeEach");
-  const before = await each.boundingBox();
-  await each.check();
-  expect(await each.boundingBox()).toEqual(before);
-  await ready(page);
-  await expect(page.locator("#field-edge")).toBeHidden();
-  await expect(page.locator("#field-edgeBack")).toHaveValue("5");
-  await expect(facts(page)).toContainText("136 × 94 mm");
+  // Nothing moves, and unlinked every side starts with the width it had.
+  const link = page.getByRole("button", { name: "The same on all sides" });
+  const before = await link.boundingBox();
+  await link.click();
+  expect(await link.boundingBox()).toEqual(before);
+  await expect(link).toHaveAttribute("aria-pressed", "false");
   await type("edgeLeft", "10");
   await expect(facts(page)).toContainText("141 × 94 mm");
+  await expect(field("edgeBack")).toHaveValue("5");
   await type("edgeRight", "0");
   await type("edgeFront", "0");
   await type("edgeBack", "0");
   await expect(facts(page)).toContainText("136 × 84 mm");
-  await expect(page.locator("#field-coveLeft")).toBeHidden();
+  await expect(page.locator(".edges")).toHaveAttribute("data-lit", "back");
+  await expect(field("coveLeft")).toBeHidden();
+  await page.locator("summary", { hasText: "Outside edge" }).click();
   await type("edgeCorner", "30");
   await expect(page.locator("#notes")).toContainText("The corner is only 4.0 mm round");
   await type("coveRadius", "6.2");
   await expect(facts(page)).toContainText("141 × 94 mm");
-  await page.locator("#field-coveRight").uncheck();
+  await field("coveRight").uncheck();
   await expect(facts(page)).toContainText("136 × 94 mm");
-  // Off and on again, the widths of the sides are still there.
-  await each.uncheck();
-  await each.check();
-  await expect(page.locator("#field-edgeLeft")).toHaveValue("10");
+  // Linked and unlinked again, the widths of the sides are still there.
+  await link.click();
+  await expect(field("edgeLeft")).toHaveValue("5");
+  await link.click();
+  await expect(field("edgeLeft")).toHaveValue("10");
   expect(errors).toEqual([]);
+});
+
+test("in a drawer, the plan of a baseplate says what comes of its edges", async ({ page }) => {
+  const errors = await open(
+    page,
+    "#kind=baseplate&fitDrawer=true&drawerWidth=460&drawerDepth=400&edgeEach=true&edgeLeft=5&split=false",
+  );
+  const got = async (...all: string[]) => {
+    for (const [i, side] of ["Left", "Right", "Front", "Back"].entries())
+      await expect(page.locator(`#field-edge${side}-got`)).toHaveText(all[i] ?? "");
+  };
+  const plan = page.locator(".plan-of-edges text");
+  await expect(plan).toHaveText("10 × 9");
+  await got("22.5", "17.5", "11", "11");
+  await page.locator("#field-drawerGap").fill("0.5");
+  await page.locator("#field-drawerGap").press("Enter");
+  await got("22", "17", "10.5", "10.5");
+  await expect(facts(page)).toContainText("459 × 399 mm");
+  await page.locator("#field-edgeFront").fill("12");
+  await page.locator("#field-edgeFront").press("Enter");
+  await expect(plan).toHaveText("10 × 9");
+  await page.locator("#field-edgeBack").fill("12");
+  await page.locator("#field-edgeBack").press("Enter");
+  await expect(plan).toHaveText("10 × 8");
+  expect(errors).toEqual([]);
+});
+
+test("a setting that others rule out stays in its place and says why", async ({ page }) => {
+  const errors = await open(page, "#kind=bin&width=3");
+  const columns = page.locator("#field-columns");
+  const at = page.locator("#field-columnsAt");
+  await at.scrollIntoViewIfNeeded();
+  const before = await at.boundingBox();
+  await at.fill("40; 80");
+  await at.press("Enter");
+  expect(await at.boundingBox()).toEqual(before);
+  await expect(columns).toHaveValue("3");
+  await expect(columns).toBeDisabled();
+  await page.getByRole("button", { name: "Help: Columns" }).click();
+  await expect(page.locator("#field-columns-help")).toHaveText("Set by the distances below.");
+  await at.fill("");
+  await at.press("Enter");
+  await expect(columns).toBeEnabled();
+  await expect(columns).toHaveValue("1");
+  await expect(page.getByRole("button", { name: "Help: Columns" })).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("of parts beside each other, the first one is measured", async ({ page }) => {
+  await open(page, "#kind=baseplate&width=8&depth=8");
+  const first = await page.locator(".size").first().textContent();
+  expect(parseFloat(first ?? "")).toBeLessThan(200);
 });
 
 test("the printer is chosen in the menu, and everything keeps to its bed", async ({ page }) => {

@@ -164,9 +164,10 @@ hang over: stacked plates are frames joined by keys.
 
 ### The outside edge
 
-The bars of a plate end in a sharp ridge at the top, the outer ones too. **Extra
-width** puts solid material around the grid; in a drawer it is taken from the
-border, and the grid gets a unit smaller where that is not enough. The rim
+The bars of a plate end in a sharp ridge at the top, the outer ones too. The **edges
+around the grid** are solid material outside it; in a drawer they are the least
+widths and are taken from the border, and the grid gets a unit smaller where that is
+not enough. The **gap to the drawer** comes off the drawer's size on every side first. The rim
 stands only outside the cells, so bins keep their play.
 
 Corners are rounded only as far as the narrowest place of the edge allows, so

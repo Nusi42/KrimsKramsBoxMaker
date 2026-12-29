@@ -25,14 +25,15 @@ export const MOST_LAYERS = 10;
 
 /** The settings of the drawer's baseplate that the plan has under their own names. */
 export const PLATE_KEYS = [
+  "drawerGap",
   "coveFront",
   "coveBack",
   "coveLeft",
   "coveRight",
   "bedWidth",
   "bedDepth",
-  "joining",
   "stackPlates",
+  "joining",
   "borderStrips",
   "cornerShape",
   "cornerWidth",

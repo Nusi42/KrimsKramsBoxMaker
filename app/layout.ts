@@ -1,8 +1,10 @@
 // Which settings lie together on the page, and in which order: the same idea
-// for every kind, from the size to what only the printer needs to know.
+// for every kind, from the size to what only the printer needs to know. A
+// control changes only what lies below it; what it rules out above is `HELD`.
 import type { Design } from "../engine/design.ts";
-import { applies, type FieldKey, type Kind } from "../engine/fields.ts";
+import { applies, fieldOf, isStacked, type FieldKey, type Kind } from "../engine/fields.ts";
 import { canTest, FIT_KEYS, type FitKey } from "../engine/fittest.ts";
+import { MARK_KEYS, markField, type MarkKey } from "../engine/marks.ts";
 
 /** Rows that are no setting: things that fit into holes, the model to cut out, and the way to the printer. */
 export type Extra = "@items" | "@model" | "@printer" | Fit;
@@ -40,14 +42,14 @@ const HOLES = [
 const INSIDE = [
   "interior",
   "columns",
-  "rows",
-  "openWalls",
-  "scoop",
-  "scoopRadius",
   "columnsAt",
+  "rows",
   "rowsAt",
+  "openWalls",
   "dividerThickness",
   "dividerDrop",
+  "scoop",
+  "scoopRadius",
   "insertSlots",
   "insertThickness",
   "insertCount",
@@ -119,9 +121,9 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
         "halfAt",
         "alignment",
         "restFeet",
+        "heightMode",
         "heightUnits",
         "height",
-        "heightMode",
         "heightSnap",
       ],
     },
@@ -131,10 +133,14 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
       name: "Walls and finger cutouts",
       keys: ["wall", ...CUTOUTS, ...GRIPS],
     },
-    { name: "Patterns", keys: PATTERN },
     {
       name: "Floor and feet",
       keys: ["base", "feet", "floor", "floorEdge", "cornerRadius", "drain", "drainSize"],
+    },
+    { name: "Patterns", keys: PATTERN },
+    {
+      name: "Top edge and lid",
+      keys: ["lip", "lid", "lidThickness", "lidClearance", "@fit-lidClearance"],
     },
     {
       name: "Magnets and screws",
@@ -152,10 +158,6 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
         "thumbscrew",
       ],
       instead: "Only standard feet have room for these. Change them under “Floor and feet”.",
-    },
-    {
-      name: "Top edge and lid",
-      keys: ["lip", "lid", "lidThickness", "lidClearance", "@fit-lidClearance"],
     },
     { name: PRINTING, keys: ["filaments", "ears", "pitch", "unitHeight"] },
   ],
@@ -203,17 +205,27 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
         "depth",
         "drawerWidth",
         "drawerDepth",
+        "drawerGap",
         "drawerHalf",
         "borderX",
         "borderY",
+        "edgeEach",
+        "edge",
+        "edgeFront",
+        "edgeBack",
+        "edgeLeft",
+        "edgeRight",
       ],
     },
     {
-      name: "Layout",
+      name: "Shape of the drawer",
       open: true,
       keys: [
-        "plateGrid",
-        "plateCells",
+        "coveRadius",
+        "coveFront",
+        "coveBack",
+        "coveLeft",
+        "coveRight",
         "cornerShape",
         "cornerWidth",
         "cornerDepth",
@@ -221,27 +233,11 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
         "cornerBackRight",
         "cornerFrontLeft",
         "cornerFrontRight",
+        "plateCells",
       ],
     },
-    {
-      name: "Outside edge",
-      keys: [
-        "edgeEach",
-        "edge",
-        "edgeFront",
-        "edgeBack",
-        "edgeLeft",
-        "edgeRight",
-        "edgeHeight",
-        "edgeCorner",
-        "coveRadius",
-        "coveFront",
-        "coveBack",
-        "coveLeft",
-        "coveRight",
-      ],
-    },
-    { name: "Floor", open: true, keys: ["plateStyle", "plateFloor"] },
+    { name: "Outside edge", keys: ["edgeCorner", "edgeHeight"] },
+    { name: "Floor", open: true, keys: ["plateGrid", "plateStyle", "plateFloor"] },
     {
       name: "Magnets and screws",
       keys: [
@@ -258,6 +254,11 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
       name: "Parts to print",
       open: true,
       keys: [
+        "stackPlates",
+        "stackGap",
+        "@fit-stackGap",
+        "stackHeight",
+        "stackSets",
         "split",
         "@printer",
         "splitAt",
@@ -266,11 +267,6 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
         "joining",
         "jointClearance",
         "@fit-jointClearance",
-        "stackPlates",
-        "stackGap",
-        "@fit-stackGap",
-        "stackHeight",
-        "stackSets",
       ],
     },
     { name: PRINTING, keys: ["filaments", "pitch"] },
@@ -286,7 +282,7 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
     {
       name: "Drawers",
       open: true,
-      keys: ["handle", ...CUTOUTS, "drawerWall", "drawerFloor", "floorEdge", "cornerRadius"],
+      keys: [...CUTOUTS, "handle", "drawerWall", "drawerFloor", "floorEdge", "cornerRadius"],
     },
     { name: "Cabinet", keys: ["cabinetTop", "cabinetWall", "drawerClearance"] },
     { name: "Patterns", keys: ["cabinetPattern", ...PATTERN] },
@@ -301,9 +297,59 @@ export const isExtra = (key: FieldKey | Extra): key is Extra => key.startsWith("
 /** The setting a row saves a test print for. */
 const tested = (key: string): FitKey | undefined => FIT_KEYS.find((k) => key === `@fit-${k}`);
 
+/** Why a setting above cannot be used now, and what is shown for it meanwhile. */
+interface Hold {
+  when: (d: Design) => boolean;
+  why: string;
+  value: (d: Design) => unknown;
+}
+const threaded = (d: Design) => d.thumbscrew && applies("thumbscrew", d) && applies("floorEdge", d);
+const THREAD = "The thumbscrew thread is in the same place.";
+const DISTANCES = "Set by the distances below.";
+/**
+ * Settings that a control below them rules out. They stay in their places, disabled and
+ * with the reason, so that nothing moves away from under the pointer.
+ */
+export const HELD: Partial<Record<FieldKey, Hold>> = {
+  columns: {
+    when: (d) => applies("columnsAt", d) && d.columnsAt.length > 0,
+    why: DISTANCES,
+    value: (d) => d.columnsAt.length + 1,
+  },
+  rows: {
+    when: (d) => applies("rowsAt", d) && d.rowsAt.length > 0,
+    why: DISTANCES,
+    value: (d) => d.rowsAt.length + 1,
+  },
+  drain: { when: threaded, why: THREAD, value: () => false },
+  drainSize: { when: (d) => threaded(d) && d.drain, why: THREAD, value: (d) => d.drainSize },
+  restFeet: {
+    when: (d) => d.customSize && d.base === "flat",
+    why: "A flat base has no feet.",
+    value: () => false,
+  },
+  edgeHeight: { when: isStacked, why: "Stacked plates have no rim.", value: () => 0 },
+};
+/** What holds a setting of this design, if anything does. */
+export const heldBy = (key: FieldKey | Extra, d: Design): Hold | undefined => {
+  if (isExtra(key) || !fieldOf(key).kinds.includes(d.kind)) return undefined;
+  const hold = HELD[key];
+  return hold?.when(d) ? hold : undefined;
+};
+
+/** The settings of a text or picture: `on` lies above the drawing, which shows that surface. */
+export const MARK_LAYOUT: readonly { name: string; keys: readonly MarkKey[] }[] = [
+  { name: "", keys: ["on"] },
+  ...["Place", "Conversion", "Look"].map((name) => ({
+    name,
+    keys: MARK_KEYS.filter((k) => k !== "on" && markField(k).group === name),
+  })),
+];
+
 /** Whether a row is there for this design. */
 export function there(key: FieldKey | Extra, d: Design): boolean {
   const fit = tested(key);
   if (fit) return canTest(fit, d);
+  if (heldBy(key, d)) return true;
   return applies(key in WITH ? WITH[key as keyof typeof WITH] : (key as FieldKey), d);
 }

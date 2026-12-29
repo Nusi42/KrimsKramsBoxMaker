@@ -85,6 +85,21 @@ export interface PlateLayout {
   narrowest: number;
 }
 
+/** How wide the plate is outside its grid on each side. */
+export function plateBorders({
+  xs,
+  ys,
+  outline,
+}: Omit<PlateLayout, "narrowest">): Record<Side, number> {
+  const end = (units: readonly Unit[]) => (units.at(-1)?.from ?? 0) + (units.at(-1)?.size ?? 0);
+  return {
+    front: (ys[0]?.from ?? 0) - outline.y0,
+    back: outline.y1 - end(ys),
+    left: (xs[0]?.from ?? 0) - outline.x0,
+    right: outline.x1 - end(xs),
+  };
+}
+
 const perSide = <T>(of: (side: Side) => T): Record<Side, T> => ({
   front: of("front"),
   back: of("back"),
@@ -117,7 +132,7 @@ function fitAxis(
     return { units, from: -half - before, to: half + after };
   }
   const step = d.drawerHalf ? 0.5 : 1;
-  const room = drawer - before - after;
+  const room = drawer - 2 * d.drawerGap - before - after;
   const most = Math.max(step, Math.floor(room / d.pitch / step + 1e-9) * step);
   const { units, half } = middle(most);
   const spare = Math.max(0, room - most * d.pitch);
@@ -130,21 +145,8 @@ export function plateLayout(d: Design): PlateLayout {
   const x = fitAxis(d, d.width, d.drawerWidth, d.borderX, edge.left, edge.right);
   const y = fitAxis(d, d.depth, d.drawerDepth, d.borderY, edge.front, edge.back);
   const outline = { x0: x.from, x1: x.to, y0: y.from, y1: y.to };
-  const end = (units: readonly Unit[]) => (units.at(-1)?.from ?? 0) + (units.at(-1)?.size ?? 0);
-  return {
-    xs: x.units,
-    ys: y.units,
-    outline,
-    narrowest: Math.max(
-      0,
-      Math.min(
-        (x.units[0]?.from ?? 0) - outline.x0,
-        outline.x1 - end(x.units),
-        (y.units[0]?.from ?? 0) - outline.y0,
-        outline.y1 - end(y.units),
-      ),
-    ),
-  };
+  const layout = { xs: x.units, ys: y.units, outline };
+  return { ...layout, narrowest: Math.max(0, Math.min(...Object.values(plateBorders(layout)))) };
 }
 
 /**
@@ -384,7 +386,25 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
     ys.map((y, r) => standingOn(`cell:${c}.${r}`, unitBox(x, y), 0, top)),
   );
 
-  cells.push([standingOn("edge", outline, 0, top + d.edgeHeight + 1)]);
+  // Whatever lies outside the cells belongs to the edge of its side.
+  const border = plateBorders(layout);
+  const grid = {
+    x0: outline.x0 + border.left,
+    x1: outline.x1 - border.right,
+    y0: outline.y0 + border.front,
+    y1: outline.y1 - border.back,
+  };
+  const sides = {
+    front: { ...outline, y1: grid.y0 },
+    back: { ...outline, y0: grid.y1 },
+    left: { ...outline, x1: grid.x0 },
+    right: { ...outline, x0: grid.x1 },
+  };
+  cells.push(
+    Object.entries(sides).map(([side, box]) =>
+      standingOn(`edge:${side}`, box, 0, top + d.edgeHeight + 1),
+    ),
+  );
 
   // The outline: the whole rectangle without the cells left out.
   const cellBox = (c: number, r: number): Box2 | undefined => {

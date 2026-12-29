@@ -102,5 +102,10 @@ test("walls, floors and the cells of a plate are found by their names", async ()
     edge: 4,
   });
   const cells = named(plate);
-  assert.ok(cells.has("cell:0.0") && cells.has("cell:1.0") && cells.has("edge"));
+  assert.ok(
+    cells.has("cell:0.0") &&
+      cells.has("cell:1.0") &&
+      cells.has("edge:front") &&
+      cells.has("edge:left"),
+  );
 });

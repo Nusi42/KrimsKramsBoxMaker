@@ -6,7 +6,7 @@ import { ELEMENT_FIELDS } from "../engine/elements.ts";
 import { FIELDS, KINDS, type Field } from "../engine/fields.ts";
 import { FORMATS } from "../engine/files.ts";
 import { MARK_FIELDS } from "../engine/marks.ts";
-import { LAYOUT } from "./layout.ts";
+import { HELD, LAYOUT } from "./layout.ts";
 import { ITEMS, STARTS } from "./presets.ts";
 
 /** `{0}`, `{1}` stand for values: numbers, sizes, or another text of these. */
@@ -90,7 +90,7 @@ const PAGE = [
   "Remove filament {0}",
   "On these walls",
   "Finger cutouts",
-  "Extra width",
+  "The same on all sides",
   "Handle holes",
   "At these corners",
   "Cut off (%)",
@@ -298,6 +298,7 @@ export function allTexts(): string[] {
       all.add(g.name);
       if (g.instead !== undefined) all.add(g.instead);
     }
+  for (const hold of Object.values(HELD)) all.add(hold.why);
   for (const f of FORMATS) all.add(f.help);
   for (const { label } of [...STARTS, ...ITEMS]) all.add(label);
   return [...all];

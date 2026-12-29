@@ -42,6 +42,8 @@ export interface PartMesh extends Triangles {
 
 export interface Built {
   parts: PartMesh[];
+  /** The parts lie next to each other for printing: together they are no size of anything. */
+  loose?: boolean;
   /** Of everything there is to print, spare parts too: how many, and what is laid down for it in mm³. */
   count: number;
   printed: number;
@@ -114,6 +116,7 @@ export async function build(
     );
     return {
       parts: shown,
+      loose: together.length === 0,
       count: parts.length,
       printed: parts.reduce(
         (sum, p) => sum + printedVolume(p.solid.volume(), p.solid.surfaceArea()),
@@ -226,8 +229,8 @@ function notes(d: Design): string[] {
       );
     if (
       d.fitDrawer &&
-      (outline.x1 - outline.x0 > d.drawerWidth + 0.01 ||
-        outline.y1 - outline.y0 > d.drawerDepth + 0.01)
+      (outline.x1 - outline.x0 + 2 * d.drawerGap > d.drawerWidth + 0.01 ||
+        outline.y1 - outline.y0 + 2 * d.drawerGap > d.drawerDepth + 0.01)
     )
       out.push("The drawer is too small: not one unit fits beside its edge.");
     if (applies("edgeHeight", d) && d.edgeHeight > 0 && narrowest < MIN_RIM)

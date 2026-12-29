@@ -48,7 +48,6 @@ const SLIDERS: Record<string, number> = {
   patternRib: 6,
   patternBorder: 20,
   panel: 4,
-  edge: 30,
   edgeHeight: 30,
   edgeCorner: 30,
   holeSpacing: 10,

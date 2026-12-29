@@ -762,6 +762,13 @@
       "max": 2000,
       "step": 1
     },
+    "drawerGap": {
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 10,
+      "step": 0.1
+    },
     "drawerHalf": {
       "type": "bool",
       "default": false
@@ -1408,6 +1415,7 @@
     "half": false,
     "height": 0,
     "platePrinted": false,
+    "drawerGap": 0,
     "coveFront": true,
     "coveBack": true,
     "coveLeft": true,

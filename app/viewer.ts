@@ -172,8 +172,10 @@ export class Viewer {
     const least = (a: number) => Math.min(...parts.map((p) => p.min[a] ?? 0));
     const most = (a: number) => Math.max(...parts.map((p) => p.max[a] ?? 0));
     const size = [0, 1, 2].map((a) => most(a) - least(a));
-    this.low = [0, 1, 2].map(least) as V3;
-    this.high = [0, 1, 2].map(most) as V3;
+    const first = parts[0];
+    // Of parts beside each other, the first one is measured.
+    this.low = preview.loose && first ? first.min : ([0, 1, 2].map(least) as V3);
+    this.high = preview.loose && first ? first.max : ([0, 1, 2].map(most) as V3);
     this.middle = [0, 1, 2].map((a) => (most(a) + least(a)) / 2) as V3;
     this.radius = Math.max(20, Math.hypot(...size) / 2);
     if (this.floor) this.drop(this.floor);

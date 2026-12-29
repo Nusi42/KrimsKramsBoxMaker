@@ -12,12 +12,13 @@ import {
   splitsEditor,
   wallEditor,
 } from "./editors.ts";
+import { EDGE_KEYS, edgesRow } from "./edges.ts";
 import { ElementsEditor } from "./elements.ts";
 import { Inputs, type Control } from "./inputs.ts";
 import { t } from "./lang.ts";
 import { MarksEditor } from "./marks.ts";
 import type { Target } from "./pick.ts";
-import { isExtra, LAYOUT, there, type Extra } from "./layout.ts";
+import { heldBy, isExtra, LAYOUT, there, type Extra } from "./layout.ts";
 import { rowsOf, type Row } from "./rows.ts";
 
 export interface Shown {
@@ -71,7 +72,9 @@ export class Controls {
       const some = g.keys.some((key) => there(key, s.design));
       g.element.hidden = !some && !g.instead;
       if (g.instead) g.instead.hidden = some;
-      const n = g.keys.filter((k) => k in changed && there(k, s.design)).length;
+      const n = g.keys.filter(
+        (k) => k in changed && there(k, s.design) && !heldBy(k, s.design),
+      ).length;
       g.count.textContent = n === 0 ? "" : t(`${n} changed`);
     }
   }
@@ -162,7 +165,10 @@ export class Controls {
             element.hidden = !applies(key);
           },
         });
-      } else keys.push(key);
+      } else if (key === EDGE_KEYS[0]) {
+        settle();
+        rows.push(edgesRow(this.set));
+      } else if (!(EDGE_KEYS as readonly FieldKey[]).includes(key)) keys.push(key);
     }
     settle();
     return rows;
