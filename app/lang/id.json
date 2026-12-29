@@ -232,6 +232,7 @@
   "Only designs, STL files and pictures can be opened here.": "Hanya desain, file STL, dan gambar yang bisa dibuka di sini.",
   "There is no place for {0} here. Open a bin first.": "Tidak ada tempat untuk {0} di sini. Buka wadah dulu.",
   "Building the parts…": "Membuat bagian…",
+  "This was too much for the browser. A smaller or coarser print may work.": "Ini terlalu berat untuk browser. Cetakan lebih kecil atau lebih kasar mungkin bisa.",
   "Building the parts… {0} s": "Membuat bagian… {0} dtk",
   "File name": "Nama file",
   "The name of the files that Save and Export write. Left empty, it says the size.": "Nama file yang ditulis oleh Simpan dan Ekspor. Jika kosong, namanya menyebut ukuran.",

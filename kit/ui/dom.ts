@@ -59,10 +59,14 @@ export function follow(
   shape.setPointerCapture(e.pointerId);
   const held = new AbortController();
   const { signal } = held;
-  const stop = (now: PointerEvent) => {
+  // A second finger is none of its business.
+  const same = (act: (now: PointerEvent) => void) => (now: PointerEvent) => {
+    if (now.pointerId === e.pointerId) act(now);
+  };
+  const stop = same((now) => {
     held.abort();
     end(now.type === "pointerup");
-  };
+  });
   // Escape takes back what is being pulled, and nothing else.
   const leave = (key: KeyboardEvent) => {
     if (key.key !== "Escape") return;
@@ -72,7 +76,7 @@ export function follow(
     end(false);
   };
   document.addEventListener("keydown", leave, { signal, capture: true });
-  shape.addEventListener("pointermove", move, { signal });
+  shape.addEventListener("pointermove", same(move), { signal });
   shape.addEventListener("pointerup", stop, { signal });
   shape.addEventListener("pointercancel", stop, { signal });
 }

@@ -713,6 +713,57 @@ test("Escape takes back what is being pulled", async ({ page }) => {
   await expect(page.locator(".plan .item")).toHaveCount(0);
 });
 
+test("a worker that dies is replaced, and the page says so", async ({ page }) => {
+  // Keeps the page's workers, to end one as the browser does when its memory is full.
+  await page.addInitScript(() => {
+    const all: Worker[] = [];
+    const Real = Worker;
+    Object.assign(window, {
+      all,
+      Worker: class extends Real {
+        constructor(...how: ConstructorParameters<typeof Worker>) {
+          super(...how);
+          all.push(this);
+        }
+      },
+    });
+  });
+  await open(page);
+  await page.evaluate(() => {
+    const [one] = (window as unknown as { all: Worker[] }).all;
+    if (one) one.postMessage = () => one.dispatchEvent(new ErrorEvent("error"));
+  });
+  const width = page.locator("#field-width");
+  await width.fill("3");
+  await width.press("Enter");
+  await expect(page.getByText("This was too much for the browser.")).toBeVisible();
+  await expect(page.locator("#working")).toBeHidden();
+  await width.fill("4");
+  await width.press("Enter");
+  await expect(page.locator("#facts")).toContainText("Outside 167.5");
+  await expect(page.getByText("This was too much for the browser.")).toBeHidden();
+});
+
+test("undo leaves the design alone while the about box is open", async ({ page }) => {
+  await open(page);
+  await page.locator("#field-width").fill("5");
+  await page.locator("#field-width").press("Enter");
+  await page.locator("#about-box").evaluate((box: HTMLDialogElement) => box.showModal());
+  await page.keyboard.press("Control+z");
+  await expect(page.locator("#field-width")).toHaveValue("5");
+});
+
+test("what is being typed stays when a build ends", async ({ page }) => {
+  await open(page);
+  await unfold(page, "Walls and finger cutouts");
+  const wall = page.locator("#field-wall");
+  await page.locator('[data-key="wall"] input[type=range]').fill("2");
+  await wall.fill("3.");
+  await ready(page);
+  await page.waitForTimeout(300);
+  await expect(wall).toHaveValue("3.");
+});
+
 test("a long build says so", async ({ page }) => {
   await open(
     page,

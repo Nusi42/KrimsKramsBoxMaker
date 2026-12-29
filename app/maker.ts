@@ -9,25 +9,42 @@ import MakerWorker from "./worker.ts?worker&inline";
 
 type Without<T> = T extends unknown ? Omit<T, "id"> : never;
 
-const worker = new MakerWorker();
 const waiting = new Map<
   number,
   { done: (v: Preview | ZipEntry | Estimate) => void; failed: (e: Error) => void }
 >();
 let last = 0;
 
-worker.addEventListener("message", (e: MessageEvent<Answer>) => {
-  const a = e.data;
-  const w = waiting.get(a.id);
-  waiting.delete(a.id);
-  if ("error" in a) w?.failed(new Error(a.error));
-  else w?.done(a.ok);
-});
+let worker: Worker | undefined;
+
+function start(): Worker {
+  const made = new MakerWorker();
+  made.addEventListener("message", (e: MessageEvent<Answer>) => {
+    const a = e.data;
+    const w = waiting.get(a.id);
+    waiting.delete(a.id);
+    if ("error" in a) w?.failed(new Error(a.error));
+    else w?.done(a.ok);
+  });
+  // It answers its own errors; one that arrives here ended it, as a lack of memory does.
+  made.addEventListener("error", () => {
+    made.terminate();
+    worker = undefined;
+    const all = [...waiting.values()];
+    waiting.clear();
+    for (const w of all)
+      w.failed(
+        new Error("This was too much for the browser. A smaller or coarser print may work."),
+      );
+  });
+  return made;
+}
 
 function ask(request: Without<Request>): Promise<Preview | ZipEntry | Estimate> {
   const id = ++last;
   return new Promise((done, failed) => {
     waiting.set(id, { done, failed });
+    worker ??= start();
     worker.postMessage({ ...request, id });
   });
 }

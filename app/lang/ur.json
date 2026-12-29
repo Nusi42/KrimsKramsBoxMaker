@@ -232,6 +232,7 @@
   "Only designs, STL files and pictures can be opened here.": "یہاں صرف ڈیزائن، STL فائلیں اور تصویریں کھل سکتی ہیں۔",
   "There is no place for {0} here. Open a bin first.": "یہاں {0} کے لیے جگہ نہیں۔ پہلے ایک ڈبہ کھولیں۔",
   "Building the parts…": "حصے بن رہے ہیں…",
+  "This was too much for the browser. A smaller or coarser print may work.": "یہ براؤزر کے لیے بہت زیادہ تھا۔ شاید چھوٹا یا موٹا پرنٹ چل جائے۔",
   "Building the parts… {0} s": "حصے بن رہے ہیں… {0} سیکنڈ",
   "File name": "فائل کا نام",
   "The name of the files that Save and Export write. Left empty, it says the size.": "محفوظ کرنے اور ایکسپورٹ سے بننے والی فائلوں کا نام۔ خالی ہو تو نام میں سائز ہوتا ہے۔",

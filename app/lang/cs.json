@@ -232,6 +232,7 @@
   "Only designs, STL files and pictures can be opened here.": "Zde lze otevřít jen návrhy, soubory STL a obrázky.",
   "There is no place for {0} here. Open a bin first.": "Pro {0} tu není místo. Nejprve otevřete krabičku.",
   "Building the parts…": "Vytvářejí se díly…",
+  "This was too much for the browser. A smaller or coarser print may work.": "Na prohlížeč to bylo příliš. Menší nebo hrubší výtisk může fungovat.",
   "Building the parts… {0} s": "Vytvářejí se díly… {0} s",
   "File name": "Název souboru",
   "The name of the files that Save and Export write. Left empty, it says the size.": "Název souborů, které zapisují Uložit a Exportovat. Prázdný udává velikost.",

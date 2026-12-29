@@ -232,6 +232,7 @@
   "Only designs, STL files and pictures can be opened here.": "Här går det bara att öppna designer, STL-filer och bilder.",
   "There is no place for {0} here. Open a bin first.": "Det finns ingen plats för {0} här. Öppna en låda först.",
   "Building the parts…": "Delarna byggs …",
+  "This was too much for the browser. A smaller or coarser print may work.": "Det blev för mycket för webbläsaren. En mindre eller grövre utskrift kan fungera.",
   "Building the parts… {0} s": "Delarna byggs … {0} s",
   "File name": "Filnamn",
   "The name of the files that Save and Export write. Left empty, it says the size.": "Namnet på filerna som Spara och Exportera skriver. Tomt anger det storleken.",

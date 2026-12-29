@@ -254,6 +254,7 @@ const NOTES = [
   "Only designs, STL files and pictures can be opened here.",
   "There is no place for {0} here. Open a bin first.",
   "Building the parts…",
+  "This was too much for the browser. A smaller or coarser print may work.",
   "Building the parts… {0} s",
   "File name",
   "The name of the files that Save and Export write. Left empty, it says the size.",

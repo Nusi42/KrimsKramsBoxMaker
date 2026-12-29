@@ -12,7 +12,13 @@ export function explained(text: string, id: string, says: string) {
       more.hidden = !more.hidden;
       mark.setAttribute("aria-expanded", String(!more.hidden));
     },
-    { class: "info", "aria-label": says, "aria-expanded": "false", "aria-controls": id },
+    {
+      class: "info",
+      "aria-label": says,
+      title: text,
+      "aria-expanded": "false",
+      "aria-controls": id,
+    },
   );
   return { mark, more };
 }
@@ -71,7 +77,10 @@ export function segments<T extends string>(
   };
 }
 
-/** A text box that takes a value on Enter or when left, and marks what it cannot read. */
+/**
+ * A text box that takes a value on Enter or when left, and marks what it cannot
+ * read. What is being typed stays, whenever the rest of the page is shown anew.
+ */
 export function typed<V>(o: {
   id: string;
   described?: string | undefined;
@@ -80,7 +89,10 @@ export function typed<V>(o: {
   /** The value of a text; undefined for one that is none. */
   read: (text: string) => V | undefined;
   put: (value: V) => void;
+  /** What the arrow keys do, up is 1. */
+  step?: (way: 1 | -1, e: KeyboardEvent) => void;
 }) {
+  const { step } = o;
   const element = h("input", {
     type: "text",
     id: o.id,
@@ -88,35 +100,112 @@ export function typed<V>(o: {
     autocomplete: "off",
     "aria-describedby": o.described,
   });
-  element.addEventListener("change", () => {
-    const value = element.value === o.text() ? undefined : o.read(element.value);
-    if (value === undefined && element.value !== o.text()) {
-      element.setAttribute("aria-invalid", "true");
-      return;
-    }
+  let written = "";
+  const write = () => {
     element.removeAttribute("aria-invalid");
-    if (value === undefined) return;
-    o.put(value);
+    element.value = written = o.text();
+  };
+  element.addEventListener("change", () => {
+    if (element.value !== o.text()) {
+      const value = o.read(element.value);
+      if (value === undefined) {
+        element.setAttribute("aria-invalid", "true");
+        return;
+      }
+      o.put(value);
+    }
     // The value may have been moved to a limit.
-    element.value = o.text();
+    write();
   });
   element.addEventListener("focus", () => {
     element.select();
   });
+  if (step)
+    element.addEventListener("keydown", (e) => {
+      const way = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : undefined;
+      if (way === undefined) return;
+      e.preventDefault();
+      step(way, e);
+      write();
+    });
   return {
     element,
     show: () => {
-      // What cannot be read stays to be corrected.
-      if (document.activeElement === element && element.getAttribute("aria-invalid")) return;
-      element.removeAttribute("aria-invalid");
-      element.value = o.text();
+      if (document.activeElement === element && element.value !== written) return;
+      write();
+    },
+  };
+}
+
+export interface NumberOptions extends Named {
+  get: () => number;
+  put: (value: number) => void;
+  min: number;
+  max: number;
+  step: number;
+  /** Where the slider ends, if there is to be one; more can be typed, up to `max`. */
+  far?: number | undefined;
+  /** What is shown is this many times what is kept: 100 for per cent. */
+  times?: number;
+  unit?: () => string;
+  /** For numbers that are written in another way, such as inches. */
+  text?: (value: number) => string;
+  read?: (text: string) => number | undefined;
+  /** How far an arrow key goes; `step`, ten times as far with Shift, unless given. */
+  by?: (e: KeyboardEvent) => number;
+}
+
+/** How often a number is kept more exactly than it is shown is not to be seen: 0.1 + 0.2 is 0.3. */
+const tidy = (value: number) => Number(value.toFixed(6));
+
+/** A comma does as well as a point; an empty text is no number. */
+export function readNumber(text: string): number | undefined {
+  const n = Number(text.replace(",", "."));
+  return text.trim() === "" || !Number.isFinite(n) ? undefined : n;
+}
+
+/** A number with its unit, and with a slider if it says how `far` that goes. */
+export function number(o: NumberOptions) {
+  const { min, max, far, times = 1 } = o;
+  const put = (value: number) => {
+    o.put(Math.min(max, Math.max(min, tidy(value))));
+  };
+  const text = o.text ?? ((value: number) => String(tidy(value * times)));
+  const read =
+    o.read ??
+    ((written: string) => {
+      const n = readNumber(written);
+      return n === undefined ? undefined : n / times;
+    });
+  const box = typed({
+    id: o.id,
+    described: o.described,
+    text: () => text(o.get()),
+    read,
+    put,
+    step: (way, e) => {
+      put(o.get() + way * (o.by?.(e) ?? o.step * (e.shiftKey ? 10 : 1)));
+    },
+  });
+  const range =
+    far === undefined
+      ? undefined
+      : slider({ label: o.label, min, max: Math.min(far, max), step: o.step }, put);
+  const unit = h("span", { class: "unit" });
+  return {
+    element: h("span", { class: "number" }, ...(range ? [range.element] : []), box.element, unit),
+    input: box.element,
+    show: () => {
+      box.show();
+      range?.show(o.get());
+      unit.textContent = o.unit?.() ?? "";
     },
   };
 }
 
 /**
- * A slider beside a number. It goes as far as is usual; the number may take
- * more. The number does the same with the arrow keys, so Tab passes the slider.
+ * A slider to go beside a number, which does the same with the arrow keys: so Tab
+ * passes the slider. It goes as far as is usual; the number may take more.
  */
 export function slider(
   o: { label: string; min: number; max: number; step: number },

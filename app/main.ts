@@ -317,6 +317,7 @@ document.addEventListener("keydown", (e) => {
     if (!about.open) button(key === "s" ? "store" : "open").click();
     return;
   }
+  if (about.open) return;
   // A text box has its own undo while it is being typed in.
   if (e.target instanceof HTMLInputElement && e.target.type === "text") return;
   if (key === "z" && !e.shiftKey) state.undo();

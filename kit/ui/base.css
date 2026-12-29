@@ -213,7 +213,7 @@ input[type="color"] {
   padding: 2px;
   cursor: pointer;
 }
-.icon {
+svg.icon {
   display: block;
   width: 20px;
   height: 20px;
@@ -223,11 +223,12 @@ input[type="color"] {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.icon .solid {
+svg.icon .solid {
   fill: currentcolor;
   stroke: none;
 }
 button.square {
+  flex: none;
   width: 32px;
   height: 32px;
   padding: 5px;

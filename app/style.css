@@ -1,6 +1,7 @@
 /* What only this page has; the rest is the kit's. The 3D view reads its colours from here, too. */
 @import "../kit/ui/base.css";
 @import "../kit/ui/frame.css";
+@import "../kit/ui/layout.css";
 #starts {
   max-width: 190px;
 }

@@ -232,6 +232,7 @@
   "Only designs, STL files and pictures can be opened here.": "Hier lassen sich nur Entwürfe, STL-Dateien und Bilder öffnen.",
   "There is no place for {0} here. Open a bin first.": "Für {0} ist hier kein Platz. Erst eine Box öffnen.",
   "Building the parts…": "Teile werden gebaut …",
+  "This was too much for the browser. A smaller or coarser print may work.": "Das war zu viel für den Browser. Ein kleinerer oder gröberer Druck geht vielleicht.",
   "Building the parts… {0} s": "Teile werden gebaut … {0} s",
   "File name": "Dateiname",
   "The name of the files that Save and Export write. Left empty, it says the size.": "Der Name der Dateien, die Speichern und Exportieren schreiben. Leer nennt er die Größe.",

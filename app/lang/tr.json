@@ -232,6 +232,7 @@
   "Only designs, STL files and pictures can be opened here.": "Burada yalnızca tasarımlar, STL dosyaları ve resimler açılabilir.",
   "There is no place for {0} here. Open a bin first.": "Burada {0} için yer yok. Önce bir kutu açın.",
   "Building the parts…": "Parçalar oluşturuluyor…",
+  "This was too much for the browser. A smaller or coarser print may work.": "Bu, tarayıcı için fazla geldi. Daha küçük veya daha kaba bir baskı olabilir.",
   "Building the parts… {0} s": "Parçalar oluşturuluyor… {0} sn",
   "File name": "Dosya adı",
   "The name of the files that Save and Export write. Left empty, it says the size.": "Kaydet ve Dışa aktar ile yazılan dosyaların adı. Boşsa boyutu belirtir.",

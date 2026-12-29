@@ -232,6 +232,7 @@
   "Only designs, STL files and pictures can be opened here.": "這裡只能開啟設計、STL 檔案和圖片。",
   "There is no place for {0} here. Open a bin first.": "這裡沒有放置 {0} 的位置。請先開啟一個收納盒。",
   "Building the parts…": "正在產生零件…",
+  "This was too much for the browser. A smaller or coarser print may work.": "超出瀏覽器的負荷。縮小尺寸或降低精細度可能就行。",
   "Building the parts… {0} s": "正在產生零件… {0} 秒",
   "File name": "檔案名稱",
   "The name of the files that Save and Export write. Left empty, it says the size.": "儲存和匯出所寫檔案的名稱。留空則以尺寸命名。",

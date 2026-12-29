@@ -232,6 +232,7 @@
   "Only designs, STL files and pictures can be opened here.": "يمكن هنا فتح التصاميم وملفات STL والصور فقط.",
   "There is no place for {0} here. Open a bin first.": "لا مكان هنا لـ {0}. افتح علبة أولًا.",
   "Building the parts…": "يجري إنشاء الأجزاء…",
+  "This was too much for the browser. A smaller or coarser print may work.": "كان هذا أكثر مما يحتمله المتصفح. قد تنجح طباعة أصغر أو أقل دقة.",
   "Building the parts… {0} s": "يجري إنشاء الأجزاء… {0} ث",
   "File name": "اسم الملف",
   "The name of the files that Save and Export write. Left empty, it says the size.": "اسم الملفات التي يكتبها الحفظ والتصدير. إذا تُرك فارغًا فهو المقاس.",

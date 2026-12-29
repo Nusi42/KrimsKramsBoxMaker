@@ -232,6 +232,7 @@
   "Only designs, STL files and pictures can be opened here.": "Здесь открываются только проекты, файлы STL и картинки.",
   "There is no place for {0} here. Open a bin first.": "Для {0} здесь нет места. Сначала откройте контейнер.",
   "Building the parts…": "Создаются детали…",
+  "This was too much for the browser. A smaller or coarser print may work.": "Для браузера это слишком много. Может получиться печать поменьше или погрубее.",
   "Building the parts… {0} s": "Создаются детали… {0} с",
   "File name": "Имя файла",
   "The name of the files that Save and Export write. Left empty, it says the size.": "Имя файлов, которые записывают «Сохранить» и «Экспорт». Пустое поле — имя по размеру.",

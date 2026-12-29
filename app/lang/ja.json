@@ -232,6 +232,7 @@
   "Only designs, STL files and pictures can be opened here.": "ここで開けるのはデザイン、STLファイル、画像だけです。",
   "There is no place for {0} here. Open a bin first.": "{0} を置く場所がありません。先にビンを開いてください。",
   "Building the parts…": "パーツを作成中…",
+  "This was too much for the browser. A smaller or coarser print may work.": "ブラウザーの処理能力を超えました。小さくするか粗くすれば印刷データを作れる可能性があります。",
   "Building the parts… {0} s": "パーツを作成中… {0} 秒",
   "File name": "ファイル名",
   "The name of the files that Save and Export write. Left empty, it says the size.": "保存と書き出しで作られるファイルの名前。空欄ならサイズが名前になります。",

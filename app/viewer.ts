@@ -511,7 +511,9 @@ export class Viewer {
       "wheel",
       (e) => {
         e.preventDefault();
-        closer(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.04 : 0.0012)), {
+        // Some wheels and touchpads send very large steps.
+        const turned = e.deltaY * (e.deltaMode === 1 ? 33 : 1);
+        closer(Math.exp(-Math.min(200, Math.max(-200, turned)) * 0.0012), {
           x: e.clientX,
           y: e.clientY,
         });

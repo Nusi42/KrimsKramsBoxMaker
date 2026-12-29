@@ -232,6 +232,7 @@
   "Only designs, STL files and pictures can be opened here.": "Hier kun je alleen ontwerpen, STL-bestanden en afbeeldingen openen.",
   "There is no place for {0} here. Open a bin first.": "Voor {0} is hier geen plaats. Open eerst een bak.",
   "Building the parts…": "Onderdelen worden gemaakt…",
+  "This was too much for the browser. A smaller or coarser print may work.": "Dit was te veel voor de browser. Een kleinere of grovere print lukt misschien.",
   "Building the parts… {0} s": "Onderdelen worden gemaakt… {0} s",
   "File name": "Bestandsnaam",
   "The name of the files that Save and Export write. Left empty, it says the size.": "De naam van de bestanden die Opslaan en Exporteren schrijven. Leeg noemt hij de maat.",

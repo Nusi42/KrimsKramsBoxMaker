@@ -3,7 +3,7 @@ import { BODY_COLOUR, parseColour, SECOND_COLOUR } from "../engine/colour.ts";
 import { MAX_FILAMENTS } from "../engine/design.ts";
 import { ANCHORS, type Field } from "../engine/fields.ts";
 import { formatLength, MM_PER_INCH, parseLength, type LengthUnit } from "../engine/units.ts";
-import { radios, segments, slider, typed, type Choice } from "../kit/ui/controls.ts";
+import { number, radios, readNumber, segments, typed, type Choice } from "../kit/ui/controls.ts";
 import { h } from "./dom.ts";
 import { t } from "./lang.ts";
 import { hasIcon, icon } from "./icons.ts";
@@ -209,6 +209,7 @@ export class Inputs {
       text: (v: Values) => string;
       read: (text: string) => unknown;
       put: (value: unknown) => void;
+      step?: (way: 1 | -1, e: KeyboardEvent) => void;
     },
   ): { control: HTMLInputElement; fill: Control["fill"] } {
     const { element, show } = typed({ ...o, id, described, text: () => o.text(this.shown) });
@@ -227,55 +228,47 @@ export class Inputs {
     id: string,
     described: string | undefined,
   ): Control {
-    const length = field.unit === "length";
-    const { control: input, fill } = this.typed(id, described, {
-      text: (v) => (length ? formatLength(v.of[key] as number, v.unit) : String(v.of[key])),
-      read: (text) => {
-        if (length) return parseLength(text, this.shown.unit);
-        const n = Number(text.replace(",", "."));
-        return text.trim() === "" || !Number.isFinite(n) ? undefined : n;
-      },
-      put: (value) => {
-        this.put(key, value);
-      },
-    });
+    if (field.unit === "length") {
+      const { element, show } = number({
+        id,
+        label: t(field.label),
+        described,
+        min: field.min,
+        max: field.max,
+        step: field.step,
+        far: SLIDERS[id.replace(/^field-/, "")],
+        unit: () => this.shown.unit,
+        get: () => this.shown.of[key] as number,
+        put: (value) => {
+          this.put(key, value);
+        },
+        text: (value) => formatLength(value, this.shown.unit),
+        read: (text) => parseLength(text, this.shown.unit),
+        by: (e) => stepOf(field, this.shown.unit, e),
+      });
+      return {
+        control: element,
+        fill: (v) => {
+          this.shown = v;
+          show();
+        },
+      };
+    }
     const step = (by: number) => {
       const now = this.shown.of[key] as number;
       const whole = by > 0 ? Math.floor(now) + 1 : Math.ceil(now) - 1;
       this.put(key, field.whole ? Math.max(field.min, whole) : Number((now + by).toFixed(6)));
     };
-    input.addEventListener("keydown", (e) => {
-      const way = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
-      if (way === 0) return;
-      e.preventDefault();
-      step(way * stepOf(field, this.shown.unit, e));
+    const { control: input, fill } = this.typed(id, described, {
+      text: (v) => String(v.of[key]),
+      read: readNumber,
+      put: (value) => {
+        this.put(key, value);
+      },
+      step: (way, e) => {
+        step(way * stepOf(field, this.shown.unit, e));
+      },
     });
-    if (length) {
-      const suffix = h("span", { class: "unit" });
-      const far = SLIDERS[id.replace(/^field-/, "")];
-      const beside =
-        far === undefined
-          ? undefined
-          : slider(
-              {
-                label: t(field.label),
-                min: field.min,
-                max: Math.min(far, field.max),
-                step: field.step,
-              },
-              (value) => {
-                this.put(key, value);
-              },
-            );
-      return {
-        control: h("span", { class: "number" }, ...(beside ? [beside.element] : []), input, suffix),
-        fill: (v) => {
-          suffix.textContent = v.unit;
-          beside?.show(v.of[key] as number);
-          fill(v);
-        },
-      };
-    }
     const button = (text: string, name: string, by: number) => {
       const b = h(
         "button",

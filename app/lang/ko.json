@@ -232,6 +232,7 @@
   "Only designs, STL files and pictures can be opened here.": "여기서는 디자인, STL 파일, 그림만 열 수 있습니다.",
   "There is no place for {0} here. Open a bin first.": "여기에는 {0}을(를) 넣을 곳이 없습니다. 먼저 수납함을 여세요.",
   "Building the parts…": "부품을 만드는 중…",
+  "This was too much for the browser. A smaller or coarser print may work.": "브라우저가 감당하기에 너무 큽니다. 더 작거나 거칠게 하면 될 수 있습니다.",
   "Building the parts… {0} s": "부품을 만드는 중… {0}초",
   "File name": "파일 이름",
   "The name of the files that Save and Export write. Left empty, it says the size.": "저장과 내보내기로 만드는 파일의 이름입니다. 비워 두면 크기가 이름이 됩니다.",
