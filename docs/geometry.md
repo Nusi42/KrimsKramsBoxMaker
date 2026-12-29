@@ -148,8 +148,9 @@ reach into it. What is left of such a cell is solid border.
 
 Printed on top of each other, every second plate is upside down
 (`engine/towers.ts`). Ridges then stand on ridges and undersides on undersides,
-so nothing hangs over and no supports are needed; the gap, 0.2 unless set, keeps them
-apart. The ridges are cut off by 0.4, to have something flat to meet on; bins stand
+so nothing hangs over and no supports are needed; the gap, 0.25 unless set, keeps them
+apart. In print, 0.2 fused with layers of 0.2; 0.25 and 0.3 came apart, with a rough
+underside. The ridges are cut off by 0.4, to have something flat to meet on; bins stand
 on the slopes below and do not notice. Only pieces with the same outline and
 ridges, turned or mirrored, go into one tower. Click tabs, magnets and floors would
 hang over: stacked plates are frames joined by keys.
@@ -217,15 +218,18 @@ upright corners of a compartment are at most as round as half its width.
 
 All lids lie in the stacking lip like the foot of a bin (`engine/lid.ts`).
 
-| Lid     | What holds it                                                                   |
-| ------- | ------------------------------------------------------------------------------- |
-| Click   | arms 1 thick and 9 to 59 long, which reach 0.6 under the lip                    |
-| Magnets | a hole in every corner of bin and lid, 1.2 of material around it                |
-| Hinge   | knuckles of 4.4 across, about 12 long, on a pin of 1.75 mm filament at the back |
+| Lid     | What holds it                                                                    |
+| ------- | -------------------------------------------------------------------------------- |
+| Click   | springs 1.2 thick and 29 long, with a hook 8 wide that reaches 0.6 under the lip |
+| Magnets | a hole in every corner of bin and lid, 1.2 of material around it                 |
+| Hinge   | knuckles of 4.4 across, about 12 long, on a pin of 1.75 mm filament at the back  |
 
-The arms bend inwards by up to 0.9, so they are left out where a label ledge,
-divider or anything else of the bin is in the way. The pin's hole is 1.9 wide in
-the bin and 2 in the lid. The lid has nothing but its knuckles behind the pin;
+A spring lies along each edge of the lid, two along one longer than 120. It is
+held at both ends only and 0.6 away from the plate, so it bends along its layers;
+upright arms were too stiff in print and broke between their layers. Where a
+divider is in the way of a hook, the hook moves aside by up to 7; where a label
+ledge is, the spring is left out. The pin's hole is 2.1 wide in the bin, where the
+pin turns, and 2 in the lid, which holds it: 1.9 was too narrow in print. The lid has nothing but its knuckles behind the pin;
 so it opens by more than 90° without touching the bin.
 `engine/lids.test.ts` opens and lifts them.
 

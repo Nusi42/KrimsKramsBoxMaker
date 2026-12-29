@@ -588,7 +588,7 @@
   "Print stacked": "اوپر تلے پرنٹ کریں",
   "Pieces of the same shape become one tower, every second one upside down with a thin gap between them. Print it without supports, with layers no higher than the gap, and pry the plates apart. They are 0.4 mm lower than others and are joined by keys.": "ایک جیسی شکل کے ٹکڑے ایک ٹاور بن جاتے ہیں؛ ہر دوسرا ٹکڑا الٹا ہوتا ہے اور بیچ میں باریک خلا رہتا ہے۔ اسے سپورٹ کے بغیر پرنٹ کریں، لیئر کی اونچائی خلا سے زیادہ نہ ہو، پھر پلیٹوں کو بلیڈ سے الگ کریں۔ یہ دوسری پلیٹوں سے 0.4 mm نیچی ہوتی ہیں اور چابیوں سے جڑتی ہیں۔",
   "Gap between the plates": "پلیٹوں کے بیچ خلا",
-  "One layer is a good start. More comes apart more easily, but looks rougher.": "شروع کے لیے ایک لیئر اچھی ہے۔ زیادہ ہو تو پلیٹیں آسانی سے الگ ہوتی ہیں، مگر سطح کھردری دکھتی ہے۔",
+  "A little more than one layer is a good start. More comes apart more easily, but looks rougher.": "شروع کے لیے ایک لیئر سے تھوڑا زیادہ اچھا ہے۔ اور زیادہ ہو تو پلیٹیں آسانی سے الگ ہوتی ہیں، مگر سطح کھردری دکھتی ہے۔",
   "Highest tower": "ٹاور کی زیادہ سے زیادہ اونچائی",
   "What does not fit goes into another tower.": "جو نہیں سماتا وہ دوسرے ٹاور میں جاتا ہے۔",
   "How many baseplates": "کتنی بیس پلیٹیں",

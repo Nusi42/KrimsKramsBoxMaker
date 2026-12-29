@@ -588,7 +588,7 @@
   "Print stacked": "Imprimir apiladas",
   "Pieces of the same shape become one tower, every second one upside down with a thin gap between them. Print it without supports, with layers no higher than the gap, and pry the plates apart. They are 0.4 mm lower than others and are joined by keys.": "Las piezas de igual forma se convierten en una torre, una de cada dos boca abajo y con una separación fina entre ellas. Imprímela sin soportes, con capas no más altas que la separación, y separa las placas haciendo palanca. Son 0,4 mm más bajas que las demás y se unen con pajaritas.",
   "Gap between the plates": "Separación entre placas",
-  "One layer is a good start. More comes apart more easily, but looks rougher.": "Una capa es un buen comienzo. Con más se separan mejor, pero el acabado es más áspero.",
+  "A little more than one layer is a good start. More comes apart more easily, but looks rougher.": "Un poco más de una capa es un buen comienzo. Con más se separan mejor, pero el acabado es más áspero.",
   "Highest tower": "Altura máxima de torre",
   "What does not fit goes into another tower.": "Lo que no cabe va a otra torre.",
   "How many baseplates": "Número de placas base",

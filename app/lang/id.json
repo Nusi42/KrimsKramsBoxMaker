@@ -588,7 +588,7 @@
   "Print stacked": "Cetak bertumpuk",
   "Pieces of the same shape become one tower, every second one upside down with a thin gap between them. Print it without supports, with layers no higher than the gap, and pry the plates apart. They are 0.4 mm lower than others and are joined by keys.": "Potongan yang bentuknya sama menjadi satu menara, berselang-seling terbalik dengan celah tipis di antaranya. Cetak tanpa penyangga, dengan tinggi lapisan tidak melebihi celah, lalu cungkil pelat hingga terpisah. Pelat ini 0,4 mm lebih rendah dari yang lain dan disatukan dengan pasak.",
   "Gap between the plates": "Celah antarpelat",
-  "One layer is a good start. More comes apart more easily, but looks rougher.": "Mulailah dengan setinggi satu lapisan cetak. Makin besar makin mudah dilepas, tetapi tampak lebih kasar.",
+  "A little more than one layer is a good start. More comes apart more easily, but looks rougher.": "Mulailah dengan sedikit lebih dari satu lapisan cetak. Makin besar makin mudah dilepas, tetapi tampak lebih kasar.",
   "Highest tower": "Tinggi menara maksimum",
   "What does not fit goes into another tower.": "Yang tidak muat masuk ke menara lain.",
   "How many baseplates": "Jumlah pelat dasar",

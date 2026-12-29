@@ -110,7 +110,7 @@ test("stacked plates touch nowhere and rest on each other all over", () => {
   const [one, two, three] = plates;
   assert.ok(one && two && three);
   const gap = (a: typeof one, b: typeof one) => b.boundingBox().min[2] - a.boundingBox().max[2];
-  assert.ok(Math.abs(gap(one, two) - 0.2) < 1e-3 && Math.abs(gap(two, three) - 0.2) < 1e-3);
+  assert.ok(Math.abs(gap(one, two) - 0.25) < 1e-3 && Math.abs(gap(two, three) - 0.25) < 1e-3);
   // Ridge on ridge, then underside on underside: nothing hangs over.
   const over1 = two.slice(two.boundingBox().min[2] + 0.02);
   assert.ok(over1.subtract(one.slice(one.boundingBox().max[2] - 0.02)).area() < 1);

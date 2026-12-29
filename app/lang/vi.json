@@ -588,7 +588,7 @@
   "Print stacked": "In chồng",
   "Pieces of the same shape become one tower, every second one upside down with a thin gap between them. Print it without supports, with layers no higher than the gap, and pry the plates apart. They are 0.4 mm lower than others and are joined by keys.": "Các mảnh cùng hình dạng xếp thành một tháp, cứ hai mảnh thì một mảnh lật ngược, có khe mỏng ở giữa. In không cần support, với chiều cao lớp không vượt quá khe, rồi nạy các tấm rời ra. Chúng thấp hơn tấm thường 0,4 mm và được ghép bằng chốt.",
   "Gap between the plates": "Khe giữa các tấm",
-  "One layer is a good start. More comes apart more easily, but looks rougher.": "Nên bắt đầu với một lớp in. Khe lớn hơn thì dễ tách hơn nhưng bề mặt thô hơn.",
+  "A little more than one layer is a good start. More comes apart more easily, but looks rougher.": "Nên bắt đầu với khe lớn hơn một lớp in một chút. Khe lớn hơn thì dễ tách hơn nhưng bề mặt thô hơn.",
   "Highest tower": "Chiều cao tháp tối đa",
   "What does not fit goes into another tower.": "Phần không vừa sẽ chuyển sang tháp khác.",
   "How many baseplates": "Số lượng tấm đế",

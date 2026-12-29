@@ -588,7 +588,7 @@
   "Print stacked": "重ねて印刷",
   "Pieces of the same shape become one tower, every second one upside down with a thin gap between them. Print it without supports, with layers no higher than the gap, and pry the plates apart. They are 0.4 mm lower than others and are joined by keys.": "同じ形のピースを1つのタワーに重ねます。1枚おきに裏返し、間に薄いすき間を空けます。サポートなしで、積層ピッチをすき間以下にして印刷し、あとでプレートをはがしてください。通常より 0.4 mm 低く、キーでつなぎます。",
   "Gap between the plates": "プレート間のすき間",
-  "One layer is a good start. More comes apart more easily, but looks rougher.": "まずは積層ピッチ1層分がおすすめです。大きくするとはがしやすくなりますが、面は粗くなります。",
+  "A little more than one layer is a good start. More comes apart more easily, but looks rougher.": "まずは積層ピッチ1層分より少し大きめがおすすめです。大きくするとはがしやすくなりますが、面は粗くなります。",
   "Highest tower": "タワーの最大の高さ",
   "What does not fit goes into another tower.": "入りきらない分は別のタワーになります。",
   "How many baseplates": "ベースプレートの枚数",

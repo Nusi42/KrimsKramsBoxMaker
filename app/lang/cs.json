@@ -588,7 +588,7 @@
   "Print stacked": "Tisk na sobě",
   "Pieces of the same shape become one tower, every second one upside down with a thin gap between them. Print it without supports, with layers no higher than the gap, and pry the plates apart. They are 0.4 mm lower than others and are joined by keys.": "Díly stejného tvaru tvoří jednu věž, každý druhý vzhůru nohama, s tenkou mezerou mezi nimi. Tiskněte bez podpěr, s vrstvou ne vyšší než mezera, a pak desky od sebe odpáčte. Jsou o 0,4 mm nižší než běžné a spojují se sponami.",
   "Gap between the plates": "Mezera mezi deskami",
-  "One layer is a good start. More comes apart more easily, but looks rougher.": "Jedna vrstva je dobrý začátek. Větší mezera usnadní oddělení, ale povrch je hrubší.",
+  "A little more than one layer is a good start. More comes apart more easily, but looks rougher.": "Dobrý začátek je o trochu víc než jedna vrstva. Větší mezera usnadní oddělení, ale povrch je hrubší.",
   "Highest tower": "Nejvyšší věž",
   "What does not fit goes into another tower.": "Co se nevejde, přijde do další věže.",
   "How many baseplates": "Počet základních desek",

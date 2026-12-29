@@ -588,7 +588,7 @@
   "Print stacked": "Gestapelt drucken",
   "Pieces of the same shape become one tower, every second one upside down with a thin gap between them. Print it without supports, with layers no higher than the gap, and pry the plates apart. They are 0.4 mm lower than others and are joined by keys.": "Stücke gleicher Form werden zu einem Turm, jedes zweite kopfüber und mit einem dünnen Spalt dazwischen. Ohne Stützen drucken, mit Schichten nicht höher als der Spalt, und die Platten dann auseinanderhebeln. Sie sind 0,4 mm niedriger als andere und werden mit Keilen verbunden.",
   "Gap between the plates": "Spalt zwischen den Platten",
-  "One layer is a good start. More comes apart more easily, but looks rougher.": "Eine Schicht ist ein guter Anfang. Mehr löst sich leichter, sieht aber rauer aus.",
+  "A little more than one layer is a good start. More comes apart more easily, but looks rougher.": "Etwas mehr als eine Schicht ist ein guter Anfang. Mehr löst sich leichter, sieht aber rauer aus.",
   "Highest tower": "Höchster Turm",
   "What does not fit goes into another tower.": "Was nicht passt, kommt in einen weiteren Turm.",
   "How many baseplates": "Anzahl Grundplatten",

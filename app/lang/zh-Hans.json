@@ -588,7 +588,7 @@
   "Print stacked": "叠放打印",
   "Pieces of the same shape become one tower, every second one upside down with a thin gap between them. Print it without supports, with layers no higher than the gap, and pry the plates apart. They are 0.4 mm lower than others and are joined by keys.": "形状相同的块叠成一摞，每隔一块翻转放置，中间留一道薄缝。打印时不加支撑，层高不超过缝隙，打印后将底板撬开。它们比普通底板矮 0.4 mm，用蝶形键连接。",
   "Gap between the plates": "底板之间的缝隙",
-  "One layer is a good start. More comes apart more easily, but looks rougher.": "建议先用一个打印层高。更大时更容易分开，但表面更粗糙。",
+  "A little more than one layer is a good start. More comes apart more easily, but looks rougher.": "建议先用略大于一个打印层高的间隙。更大时更容易分开，但表面更粗糙。",
   "Highest tower": "每摞最大高度",
   "What does not fit goes into another tower.": "放不下的会另叠一摞。",
   "How many baseplates": "底板数量",

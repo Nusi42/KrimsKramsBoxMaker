@@ -588,7 +588,7 @@
   "Print stacked": "Üst üste yazdır",
   "Pieces of the same shape become one tower, every second one upside down with a thin gap between them. Print it without supports, with layers no higher than the gap, and pry the plates apart. They are 0.4 mm lower than others and are joined by keys.": "Aynı biçimdeki parçalar tek bir kule olur; her ikincisi baş aşağı durur, aralarında ince bir boşluk vardır. Desteksiz ve boşluktan yüksek olmayan katmanlarla yazdırın, sonra plakaları bir bıçakla ayırın. Diğerlerinden 0,4 mm alçaktırlar ve kilitlerle birleştirilirler.",
   "Gap between the plates": "Plakalar arası boşluk",
-  "One layer is a good start. More comes apart more easily, but looks rougher.": "Bir katman iyi bir başlangıçtır. Daha fazlası kolay ayrılır ama daha pürüzlü görünür.",
+  "A little more than one layer is a good start. More comes apart more easily, but looks rougher.": "Bir katmandan biraz fazlası iyi bir başlangıçtır. Daha fazlası kolay ayrılır ama daha pürüzlü görünür.",
   "Highest tower": "En yüksek kule",
   "What does not fit goes into another tower.": "Sığmayanlar başka bir kuleye gider.",
   "How many baseplates": "Taban plakası sayısı",

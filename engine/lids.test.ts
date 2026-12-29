@@ -49,6 +49,41 @@ test("a clicked lid holds when it is lifted, and a loose one does not", () => {
   assert.ok(shared(flat.bin, flat.lid.translate([0, 0, 0.6])) < 1e-3);
 });
 
+test("a lid clicks with springs that have room to bend, and stay soft", () => {
+  for (const over of sizes) {
+    const { bin, lid, d, body } = shut({ ...over, lid: "click" });
+    const { outer, rim } = binSize(d);
+    const middle = (outer.y0 + outer.y1) / 2;
+    const x = outer.x0 + rim + d.lidClearance;
+    /** What the lid has between two distances from the left hook's face, and two heights. */
+    const part = (from: number, to: number, z0: number, z1: number, half: number) =>
+      s
+        .box(
+          { x0: x + from, x1: x + to, y0: middle - half, y1: middle + half },
+          body + z0,
+          body + z1,
+        )
+        .intersect(lid)
+        .volume();
+    // Held at its ends only: nothing behind it, nothing above it.
+    assert.ok(part(0, 1.2, 1, 3, 14) > 60);
+    assert.ok(part(1.25, 2.15, -3, 4.7, 14) < 1e-3);
+    assert.ok(part(0, 2, 4.2, 4.7, 14) < 1e-3);
+    // Pushed in by as much as the hook reaches under the lip, it passes.
+    const hook = lid.intersect(
+      s.box({ x0: x - 1, x1: x + 1.2, y0: middle - 14, y1: middle + 14 }, body - 9, body + 4.2),
+    );
+    for (const up of [0, 1, 2, 3])
+      assert.ok(shared(bin, hook.translate([0.85, 0, up])) < 1e-3, `${up} up`);
+  }
+});
+
+test("a divider in the way moves the hook aside, not the spring", () => {
+  const { bin, lid } = shut({ lid: "click", columns: 2, rows: 2 });
+  assert.ok(shared(bin, lid) < 1e-3);
+  assert.ok(shared(bin, lid.translate([0, 0, 0.6])) > 5);
+});
+
 test("where a lid has nothing to click under, that is said", () => {
   const notes = (over: Partial<Design>) =>
     buildBin(s, design({ lid: "click", ...over })).decor.notes;
@@ -82,7 +117,7 @@ test("a hinged lid swings open without touching its bin", () => {
       assert.ok(shared(bin, open) < 1e-2, `${angle}°`);
     }
     // It turns on its pin and cannot be lifted off.
-    const pin = s.k.Manifold.cylinder(30, 0.9, 0.9, 32)
+    const pin = s.k.Manifold.cylinder(30, 0.95, 0.95, 32)
       .rotate([0, 90, 0])
       .translate([binSize(d).outer.x1 - 30, y, z]);
     assert.ok(shared(pin, bin) < 1e-3 && shared(pin, lid) < 1e-3);

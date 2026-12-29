@@ -588,7 +588,7 @@
   "Print stacked": "Gestapeld printen",
   "Pieces of the same shape become one tower, every second one upside down with a thin gap between them. Print it without supports, with layers no higher than the gap, and pry the plates apart. They are 0.4 mm lower than others and are joined by keys.": "Stukken met dezelfde vorm worden één toren, om en om ondersteboven met een dunne spleet ertussen. Print die zonder ondersteuning, met lagen niet hoger dan de spleet, en wrik de platen daarna los. Ze zijn 0,4 mm lager dan andere en worden met spieën verbonden.",
   "Gap between the plates": "Spleet tussen de platen",
-  "One layer is a good start. More comes apart more easily, but looks rougher.": "Eén laag is een goed begin. Meer laat makkelijker los, maar ziet er ruwer uit.",
+  "A little more than one layer is a good start. More comes apart more easily, but looks rougher.": "Iets meer dan één laag is een goed begin. Meer laat makkelijker los, maar ziet er ruwer uit.",
   "Highest tower": "Hoogste toren",
   "What does not fit goes into another tower.": "Wat niet past, komt in een volgende toren.",
   "How many baseplates": "Aantal grondplaten",

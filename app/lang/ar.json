@@ -588,7 +588,7 @@
   "Print stacked": "طباعة فوق بعضها",
   "Pieces of the same shape become one tower, every second one upside down with a thin gap between them. Print it without supports, with layers no higher than the gap, and pry the plates apart. They are 0.4 mm lower than others and are joined by keys.": "تصبح القطع ذات الشكل نفسه برجًا واحدًا، وتُقلب كل قطعة ثانية رأسًا على عقب مع فجوة رفيعة بينها. اطبعه من دون دعامات وبطبقات لا يزيد ارتفاعها على الفجوة، ثم افصل اللوحات بشفرة. وهي أخفض من غيرها بمقدار 0.4 mm وتوصل بمفاتيح.",
   "Gap between the plates": "الفجوة بين اللوحات",
-  "One layer is a good start. More comes apart more easily, but looks rougher.": "طبقة واحدة بداية جيدة. الفجوة الأكبر تسهّل الفصل، لكن السطح يبدو أخشن.",
+  "A little more than one layer is a good start. More comes apart more easily, but looks rougher.": "ابدأ بفجوة أكبر قليلًا من طبقة واحدة. الفجوة الأكبر تسهّل الفصل، لكن السطح يبدو أخشن.",
   "Highest tower": "أقصى ارتفاع للبرج",
   "What does not fit goes into another tower.": "ما لا يتسع له البرج ينتقل إلى برج آخر.",
   "How many baseplates": "عدد لوحات القاعدة",

@@ -588,7 +588,7 @@
   "Print stacked": "Skriv ut staplat",
   "Pieces of the same shape become one tower, every second one upside down with a thin gap between them. Print it without supports, with layers no higher than the gap, and pry the plates apart. They are 0.4 mm lower than others and are joined by keys.": "Delar med samma form blir ett torn, varannan upp och ned med en tunn spalt emellan. Skriv ut det utan stöd, med lager som inte är högre än spalten, och bänd isär plattorna. De är 0,4 mm lägre än andra och fogas ihop med kilar.",
   "Gap between the plates": "Spalt mellan plattorna",
-  "One layer is a good start. More comes apart more easily, but looks rougher.": "Ett lager är en bra början. Mer lossnar lättare men ser grövre ut.",
+  "A little more than one layer is a good start. More comes apart more easily, but looks rougher.": "Lite mer än ett lager är en bra början. Mer lossnar lättare men ser grövre ut.",
   "Highest tower": "Högsta torn",
   "What does not fit goes into another tower.": "Det som inte får plats hamnar i ett annat torn.",
   "How many baseplates": "Antal bottenplattor",

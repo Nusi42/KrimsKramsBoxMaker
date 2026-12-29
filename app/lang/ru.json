@@ -588,7 +588,7 @@
   "Print stacked": "Печатать стопкой",
   "Pieces of the same shape become one tower, every second one upside down with a thin gap between them. Print it without supports, with layers no higher than the gap, and pry the plates apart. They are 0.4 mm lower than others and are joined by keys.": "Части одинаковой формы складываются в одну башню, каждая вторая вверх дном, с тонким зазором между ними. Печатайте без поддержек, со слоем не выше зазора, затем отделите плиты лезвием. Они на 0,4 мм ниже обычных и соединяются шпонками.",
   "Gap between the plates": "Зазор между плитами",
-  "One layer is a good start. More comes apart more easily, but looks rougher.": "Для начала хорош один слой. Чем больше зазор, тем легче разделить, но поверхность грубее.",
+  "A little more than one layer is a good start. More comes apart more easily, but looks rougher.": "Для начала хорошо чуть больше одного слоя. Чем больше зазор, тем легче разделить, но поверхность грубее.",
   "Highest tower": "Предельная высота башни",
   "What does not fit goes into another tower.": "Что не помещается, идёт в другую башню.",
   "How many baseplates": "Сколько базовых плит",

@@ -10,12 +10,31 @@ import { BIN_RADIUS, FOOT, FOOT_HEIGHT, LIP_SUPPORT, SOCKET_HEIGHT } from "./spe
 
 /** The rim around the hollow under a flat lid. */
 const RIM = 1.6;
-/** The arms that snap in: how thick, how far under the lip, and the shortest one. */
-const ARM = { thick: 1, under: 0.6, tip: 0.4, step: 6, least: 10, most: 60, bend: 0.9 };
+/**
+ * The springs that snap in. Each lies along an edge of the lid, held at both
+ * ends, so that it bends along its layers; an upright arm broke between them.
+ * `long` between its ends, `free` from the plate above it; the hook in its
+ * middle is `hook` wide and reaches `under` the lip. `aside` is how far the hook
+ * may be from the middle, `two` the length of an edge that gets two of them.
+ */
+const SPRING = {
+  thick: 1.2,
+  long: 29,
+  free: 0.6,
+  hook: 8,
+  under: 0.6,
+  tip: 0.4,
+  bend: 1,
+  aside: 7,
+  two: 120,
+};
 /** Around a magnet. */
 const AROUND = 1.2;
-/** The hinge: its knuckles, and the hole for a pin of 1.75 mm filament. */
-const HINGE = { r: 2.2, lid: 1, bin: 0.95, long: 12, least: 5 };
+/**
+ * The hinge: its knuckles, and the holes for a pin of 1.75 mm filament. The
+ * lid's hold it; in the bin's it turns. 0.95 was too narrow there in print.
+ */
+const HINGE = { r: 2.2, lid: 1, bin: 1.05, long: 12, least: 5 };
 
 /** A flat lid the right way up, its foot from z = 0. */
 function flatLid(s: Shapes, d: Design): Manifold {
@@ -47,65 +66,71 @@ export interface Held {
   note?: string;
 }
 
-/** Arms on the lid that snap under the lip, wherever the bin leaves them room. */
+/** Springs on the lid that snap under the lip, wherever the bin leaves room for a hook. */
 export function clickLid(s: Shapes, d: Design, m: BinSize, bin: Manifold): Held {
   const play = d.lidClearance;
-  const under = Math.min(ARM.under, m.rim - d.wall - 0.2);
+  const under = Math.min(SPRING.under, m.rim - d.wall - 0.2);
   const face = m.rim + play;
+  const inner = face + SPRING.thick;
+  const back = inner + SPRING.bend;
   const z = -LIP_SUPPORT - under - play;
-  const end = z - ARM.tip - under - play - 0.4;
-  const profile: Vec2[] = [
-    [face + ARM.thick, FOOT_HEIGHT + OVER],
-    [face, FOOT_HEIGHT + OVER],
+  const end = z - SPRING.tip - under - play - 0.4;
+  const high = FOOT_HEIGHT - SPRING.free;
+  const box = (near: number, far: number, z0: number, z1: number): Vec2[] => [
+    [near, z0],
+    [far, z0],
+    [far, z1],
+    [near, z1],
+  ];
+  const hook: Vec2[] = [
+    [inner, OVER],
+    [face, OVER],
     [face, -LIP_SUPPORT],
     [m.rim - under, z],
-    [m.rim - under, z - ARM.tip],
+    [m.rim - under, z - SPRING.tip],
     [face + 0.4, end],
-    [face + ARM.thick, end],
+    [inner, end],
   ];
-  const back = face + ARM.thick + ARM.bend;
-  const arms: Manifold[] = [];
+  const springs: Manifold[] = [];
   const slots: Manifold[] = [];
   for (const side of under > 0.25 ? SIDES : []) {
     const across = side === "front" || side === "back";
-    const [low, high] = across ? [m.outer.x0, m.outer.x1] : [m.outer.y0, m.outer.y1];
+    const [low, top] = across ? [m.outer.x0, m.outer.x1] : [m.outer.y0, m.outer.y1];
     const at = { front: m.outer.y0, back: m.outer.y1, left: m.outer.x0, right: m.outer.x1 }[side];
-    const count = Math.floor(Math.min(ARM.most, (high - low) * 0.6) / ARM.step);
-    const first = (low + high - count * ARM.step) / 2;
-    /** Where the bin has nothing in the way of an arm and of its bending. */
-    const free = Array.from({ length: count }, (_, i) => {
-      const from = first + i * ARM.step;
-      const room = s.along(side, at, from, from + ARM.step, [
-        [face, m.body + end - 0.3],
-        [back, m.body + end - 0.3],
-        [back, m.body - OVER],
-        [face, m.body - OVER],
-      ]);
-      return room.intersect(bin).volume() < 0.01;
-    });
+    const count = top - low > SPRING.two ? 2 : 1;
+    const each = (top - low) / count;
     for (let i = 0; i < count; i++) {
-      if (!free[i]) continue;
-      let to = i;
-      while (free[to]) to++;
-      const [a, b] = [first + i * ARM.step + 0.5, first + to * ARM.step - 0.5];
-      i = to;
-      if (b - a < ARM.least) continue;
-      arms.push(s.along(side, at, a, b, profile));
-      slots.push(
-        s.along(side, at, a - 0.8, b + 0.8, [
-          [-1, -1],
-          [back, -1],
-          [back, FOOT_HEIGHT],
-          [-1, FOOT_HEIGHT],
-        ]),
+      const middle = low + (i + 0.5) * each;
+      const [a, b] = [middle - SPRING.long / 2, middle + SPRING.long / 2];
+      /** Whether the bin has nothing in the way of a hook there and of its bending. */
+      const free = (by: number) => {
+        const [from, to] = [middle + by - SPRING.hook / 2, middle + by + SPRING.hook / 2];
+        const room = s.along(
+          side,
+          at,
+          from - 0.3,
+          to + 0.3,
+          box(face, back, m.body + end - 0.3, m.body - OVER),
+        );
+        return room.intersect(bin).volume() < 0.01;
+      };
+      // The middle bends best; a divider there moves the hook aside.
+      const by = Array.from({ length: 2 * SPRING.aside + 1 }, (_, k) =>
+        k % 2 === 0 ? -k / 2 : (k + 1) / 2,
+      ).find(free);
+      if (by === undefined) continue;
+      slots.push(s.along(side, at, a, b, box(-1, back, -1, FOOT_HEIGHT)));
+      springs.push(
+        s.along(side, at, a - 1, b + 1, box(face, inner, 0, high)),
+        s.along(side, at, middle + by - SPRING.hook / 2, middle + by + SPRING.hook / 2, hook),
       );
     }
   }
-  const lid = asPart(s.union([s.cut(flatLid(s, d), slots), ...arms]));
+  const lid = asPart(s.union([s.cut(flatLid(s, d), slots), ...springs]));
   return {
     bin,
     lid,
-    ...(arms.length === 0 && {
+    ...(springs.length === 0 && {
       note: "The lid does not click: nothing is free below a stacking lip for its arms. It only lies in the lip.",
     }),
   };
