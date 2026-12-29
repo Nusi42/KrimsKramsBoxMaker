@@ -15,6 +15,7 @@ import {
   LINEAR,
   MESSAGES,
   PRIVATE_PUSHED,
+  PAGES_BRANCH,
   PUBLIC_REMOTE,
   PUBLISH_BRANCH,
   checkoutRole,
@@ -95,6 +96,7 @@ test("the publish script pushes the same remote and branch", () => {
   );
   assert.equal(/\$Remote = "([^"]+)"/.exec(script)?.[1], PUBLIC_REMOTE);
   assert.equal(/\$Branch = "([^"]+)"/.exec(script)?.[1], PUBLISH_BRANCH);
+  assert.equal(/\$PagesBranch = "([^"]+)"/.exec(script)?.[1], PAGES_BRANCH);
 });
 
 test("the master never pushes to a local path", () => {
@@ -118,11 +120,12 @@ test("the master publishes main and release tags with checks that build nothing"
   }
 });
 
-test("the master publishes nothing but main and release tags", () => {
+test("the master publishes nothing but main, the website and release tags", () => {
   const others = [
     { localRef: "refs/heads/WIN1", remoteRef: "refs/heads/WIN1" },
     { localRef: "refs/heads/WIN1", remoteRef: "refs/heads/main" },
     { localRef: "refs/heads/main", remoteRef: "refs/heads/other" },
+    { localRef: "refs/heads/main", remoteRef: `refs/heads/${PAGES_BRANCH}` },
     { localRef: "refs/tags/v1.2", remoteRef: "refs/tags/v1.2" },
     { localRef: "refs/tags/v1.2.3", remoteRef: "refs/tags/v1.2.4" },
   ];
@@ -133,6 +136,8 @@ test("the master publishes nothing but main and release tags", () => {
   }
   assert.equal(publishable(MAIN), true);
   assert.equal(publishable(TAG), true);
+  const site = `refs/heads/${PAGES_BRANCH}`;
+  assert.equal(publishable({ localRef: site, remoteRef: site }), true);
   assert.equal(
     publishable({ localRef: "refs/tags/v0.9.3-dev", remoteRef: "refs/tags/v0.9.3-dev" }),
     true,

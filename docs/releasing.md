@@ -2,13 +2,14 @@
 
 Releases are built on the maintainer's machine, in the master checkout, from a
 clean tree. There is no hosted build. What ships is one file, the page with
-everything in it, attached to the GitHub release as `KrimsKramsBoxMaker.html`.
+everything in it, attached to the GitHub release as `KrimsKramsBoxMaker.html`
+and put on the website.
 
 ```sh
 npm run release-notes:catchup   # HISTORY.md: the entry of the coming version
 git commit -am "docs(history): add X.Y.Z"   # after reading it
 npm run release:win             # gates, build, scan, commit, tag, next version
-npm run release:publish         # push, and the GitHub release; asks first
+npm run release:publish         # push, the GitHub release and the website; asks first
 ```
 
 ## The version
@@ -44,11 +45,23 @@ A failure before the commit puts the version files back. `-- -SkipTests` and
 `scripts/release/publish-release.ps1` takes the newest manifest in `releases/`
 (or `-- -Version X.Y.Z`), checks everything, shows it and waits for `yes`.
 Then it pushes `main` with its tags to the remote `github` and makes the GitHub
-release, with the entry from `HISTORY.md` as its text. Done steps are skipped,
-so it can run again after a failure. A published tag never moves.
+release, with the entry from `HISTORY.md` as its text, and puts the page on the
+website. Done steps are skipped, so it can run again after a failure. A
+published tag never moves.
 
 It needs the GitHub CLI, logged in (`gh auth login`). No token is stored in
 the repository or read from a file.
+
+## The website
+
+<https://nusi42.github.io/KrimsKramsBoxMaker/> is the released page, byte for
+byte. `release:publish` commits it as `index.html` to the branch `gh-pages`,
+with the files of `app/public/` (icon, manifest, and `sw.js`, which keeps a copy
+for visits without a network), and never puts an older version over a newer one.
+Nothing is built there, and the branch shares no history with `main`.
+
+Set up once in the repository's settings: **Pages**, "Deploy from a branch",
+`gh-pages`, folder `/`.
 
 ## The privacy scan
 

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { CREATOR } from "../lib/identity.mjs";
+import { COMMIT_IDENTITY, CREATOR, WEBSITE } from "../lib/identity.mjs";
 import { findPrivate, parsePatterns } from "../lib/private-patterns.mjs";
 
 const sets = [
@@ -32,6 +32,12 @@ test("the creator's name is allowed in its public spelling only", () => {
 test("the page names its creator in the spelling that is allowed", () => {
   const page = readFileSync(new URL("../../app/main.ts", import.meta.url), "utf8");
   assert.ok(page.includes(`const CREATOR = "${CREATOR}";`));
+});
+
+test("the website's address is allowed, no other with the login", () => {
+  const login = [parsePatterns(`\\b${COMMIT_IDENTITY.name}\\b`, "x/p.txt")];
+  assert.equal(findPrivate(`Open <${WEBSITE}>`, login, "a").length, 0);
+  assert.equal(findPrivate(WEBSITE.replace("KrimsKramsBoxMaker", "other"), login, "a").length, 1);
 });
 
 test("a login is allowed in its GitHub forms only", () => {

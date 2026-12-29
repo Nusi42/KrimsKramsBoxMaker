@@ -11,6 +11,10 @@
 </p>
 
 <p align="center">
+  <a href="https://nusi42.github.io/KrimsKramsBoxMaker/"><b>Open it in your browser</b></a>
+</p>
+
+<p align="center">
   <a href="#a-tour">Tour</a> ·
   <a href="#what-it-makes">Features</a> ·
   <a href="#getting-started">Getting started</a> ·
@@ -171,13 +175,18 @@ STL model you cut out.
 
 ## Getting started
 
+Open [**the website**](https://nusi42.github.io/KrimsKramsBoxMaker/).
+Once it was open, it also works there without a network.
+
+Or keep it as a file:
+
 1. Download
    [**KrimsKramsBoxMaker.html**](https://github.com/Nusi42/KrimsKramsBoxMaker/releases/latest/download/KrimsKramsBoxMaker.html)
    from the latest release.
 2. Open it in a browser.
 
 That was the installation. Everything is computed on your device; nothing is
-sent anywhere, and it needs no network. What changed in each version is in
+sent anywhere, and the file needs no network. What changed in each version is in
 [HISTORY.md](HISTORY.md).
 
 ## How it is built

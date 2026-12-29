@@ -17,5 +17,8 @@ export const COMMIT_IDENTITY = Object.freeze({
  */
 export const CREATOR = "Nusi㊷";
 
+/** The program's website on GitHub Pages: its address holds the login, and is public. */
+export const WEBSITE = `https://${COMMIT_IDENTITY.name.toLowerCase()}.github.io/KrimsKramsBoxMaker/`;
+
 /** The same as git writes it. */
 export const PUBLIC = `${COMMIT_IDENTITY.name} <${COMMIT_IDENTITY.email}>`;

@@ -4,7 +4,7 @@
 // tests in scripts/test/push-plan.test.mjs.
 //
 // - The master (`KRIMSKRAMSBOXMAKER_CHECKOUT_ROLE=master`) is the only checkout that
-//   publishes: it pushes `main` and release tags (`v<semver>`) to a network
+//   publishes: it pushes `main`, the website's branch and release tags (`v<semver>`) to a network
 //   remote and runs only checks that build nothing: the public identity and
 //   the message rule on every pushed commit, no private data or secret in
 //   them, no merge commits, and the content guard on every tracked file. `main` only moves to commits that
@@ -27,6 +27,9 @@ export const PUBLIC_REMOTE = "github";
 
 /** The branch the master publishes. */
 export const PUBLISH_BRANCH = "main";
+
+/** The branch GitHub Pages serves: the released page, put there by publish-release.ps1. */
+export const PAGES_BRANCH = "gh-pages";
 
 /** A release tag: `v` and a semantic version. */
 export const RELEASE_TAG = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
@@ -213,15 +216,15 @@ export function isConfiguredRemote(root, name) {
 }
 
 /**
- * Whether the master may push this ref: `main` to `main`, or a release tag
- * to itself.
+ * Whether the master may push this ref: `main` or the website's branch, or a
+ * release tag, each to itself.
  *
  * @param {{ localRef: string, remoteRef: string }} ref
  * @returns {boolean}
  */
 export function publishable(ref) {
-  const branch = `refs/heads/${PUBLISH_BRANCH}`;
-  if (ref.localRef === branch && ref.remoteRef === branch) return true;
+  const branches = [PUBLISH_BRANCH, PAGES_BRANCH].map((name) => `refs/heads/${name}`);
+  if (ref.localRef === ref.remoteRef && branches.includes(ref.localRef)) return true;
   const tag = ref.localRef.replace(/^refs\/tags\//, "");
   return ref.localRef === ref.remoteRef && tag !== ref.localRef && RELEASE_TAG.test(tag);
 }
@@ -312,7 +315,7 @@ export function pushPlan({ role, url, refs, master = "<master>", intoMaster = fa
   if (other.length > 0) {
     return {
       refusal:
-        `the master publishes only ${PUBLISH_BRANCH} and release tags, not ` +
+        `the master publishes only ${PUBLISH_BRANCH}, ${PAGES_BRANCH} and release tags, not ` +
         `${other.map((r) => `${r.localRef} -> ${r.remoteRef}`).join(", ")}.`,
     };
   }

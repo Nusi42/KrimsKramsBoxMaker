@@ -18,7 +18,7 @@ and files and knows nothing of the page; `app/` is the page.
 - **Commits**: only when asked. Conventional Commits, at most 72 characters in
   the subject (CONTRIBUTING.md, "Commit messages"); no session link. Never
   `--no-verify`: fix the finding.
-- **Only the master publishes**, `main` and release tags. Rebase, never merge.
+- **Only the master publishes**, `main`, release tags and the website. Rebase, never merge.
   Pushing and `npm run release:publish` need the maintainer's explicit yes.
 - **`HISTORY.md` is written by `npm run release-notes:catchup`**, never by
   hand; releases are made as `docs/releasing.md` says.

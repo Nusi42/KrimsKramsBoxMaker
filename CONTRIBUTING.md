@@ -44,7 +44,8 @@ private-data and no-merge checks and `npm run check`. The maintainer keeps more 
 - **The master** is the only checkout that publishes. It is marked by
   `KRIMSKRAMSBOXMAKER_CHECKOUT_ROLE=master` in its gitignored `.env.local`
   (`npm run guard-master` writes it and turns the hooks on). It pushes only
-  `main` and release tags (`v<semver>`) to its remote `github`:
+  `main`, release tags (`v<semver>`) and the website (`gh-pages`, by
+  `npm run release:publish`) to its remote `github`:
   `git push github main`. It builds nothing then: every pushed commit must
   carry the public identity (`scripts/lib/identity.mjs`), a message by the
   rule and no private data or secret, no merge commit, and every tracked file passes the content guard.
@@ -90,8 +91,8 @@ pushed commit to this, in the hooks and in `npm run check`. It looks for:
   `~/.config/krimskramsboxmaker/private-patterns.txt`, or the files
   `KRIMSKRAMSBOXMAKER_PRIVATE_PATTERNS` names). The master and its work
   folders fail without any; a plain clone passes. Never copy a value from
-  them anywhere. The GitHub account and the creator's name as the about box
-  shows it (`scripts/lib/identity.mjs`) are public and pass.
+  them anywhere. The GitHub account, the website's address and the creator's
+  name as the about box shows it (`scripts/lib/identity.mjs`) are public and pass.
 
 A finding names the place and the kind, never the value. A push is read commit
 by commit, so what a later commit removed is still found. A secret that did

@@ -11,7 +11,9 @@
       2. pushes the branch with its tags to the GitHub remote,
       3. creates the `vX.Y.Z` GitHub release on that tag, with the version's
          HISTORY.md entry (as of the release commit) as its text and
-         the page attached as KrimsKramsBoxMaker.html.
+         the page attached as KrimsKramsBoxMaker.html,
+      4. puts the same page on the website: the branch GitHub Pages serves,
+         with the files of app/public as of the release commit beside it.
 
     Every step accepts work already done, so a re-run after a failure goes on
     where the last one stopped. A tag that exists on a DIFFERENT commit is
@@ -31,7 +33,7 @@
     The branch the release commit must be on, and that is pushed. Default `main`.
 
 .PARAMETER NoGitHubRelease
-    Tag and push only; no GitHub release.
+    Tag and push only; no GitHub release and no website.
 
 .PARAMETER Yes
     Skip the confirmation prompt.
@@ -60,6 +62,57 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 . (Join-Path $PSScriptRoot "release-common.ps1")
 $releasesDir = Join-Path $root "releases"
+
+# The branch GitHub Pages serves. It holds only the website, one commit for
+# each release (PAGES_BRANCH in scripts/lib/push-plan.mjs; its test holds the
+# two together).
+$PagesBranch = "gh-pages"
+
+# Commits the page as the website on $PagesBranch and pushes it. It works in an
+# index of its own, so the checkout is not touched. Skipped when the website
+# is this version already, or a newer one.
+function Publish-Website {
+    $subject = "chore(website): put {0} online"
+    $ref = "refs/heads/$PagesBranch"
+    $parent = $null
+    if (& git -C $root ls-remote --heads $Remote $ref) {
+        Invoke-GitChecked -C $root fetch -q $Remote "+${ref}:${ref}"
+        $parent = [string](& git -C $root rev-parse $ref)
+        $last = [string](& git -C $root log -1 --format=%s $ref)
+        if ($last -match ('^' + ([regex]::Escape($subject) -replace '\\\{0}', '(\d+\.\d+\.\d+)') + '$') -and [version]$Matches[1] -ge [version]$Version) {
+            Write-Host "the website is at $($Matches[1]) already"
+            return
+        }
+    }
+    if ($LASTEXITCODE -ne 0) { throw "could not read $PagesBranch from $Remote" }
+
+    $work = Join-Path ([System.IO.Path]::GetTempPath()) ("KrimsKramsBoxMaker-website-" + [guid]::NewGuid())
+    New-Item -ItemType Directory -Path $work | Out-Null
+    $env:GIT_INDEX_FILE = Join-Path $work "index"
+    try {
+        Invoke-GitChecked -C $root read-tree "${commit}:app/public"
+        # Without it GitHub would run the files through Jekyll.
+        $plain = Join-Path $work "nojekyll"
+        [System.IO.File]::WriteAllText($plain, "")
+        foreach ($file in @(@("index.html", $page), @(".nojekyll", $plain))) {
+            $blob = [string](& git -C $root hash-object -w --no-filters $file[1])
+            if ($LASTEXITCODE -ne 0) { throw "git hash-object failed" }
+            Invoke-GitChecked -C $root update-index --add --cacheinfo "100644,$blob,$($file[0])"
+        }
+        $tree = [string](& git -C $root write-tree)
+        if ($LASTEXITCODE -ne 0) { throw "git write-tree failed" }
+        $parents = @(if ($parent) { "-p"; $parent })
+        $made = [string](& git -C $root commit-tree $tree @parents -m ($subject -f $Version))
+        if ($LASTEXITCODE -ne 0) { throw "git commit-tree failed" }
+    }
+    finally {
+        Remove-Item Env:GIT_INDEX_FILE
+        Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    Invoke-GitChecked -C $root update-ref $ref $made
+    Invoke-GitChecked -C $root push $Remote "${ref}:${ref}"
+    Write-Host "the website gets $Version in a minute or two"
+}
 
 # ---------------------------------------------------------------------------
 # Which release: the named one, else the newest manifest.
@@ -141,6 +194,7 @@ Write-Host "  Push:           $Remote $Branch + tags"
 if ($repo) {
     Write-Host "  GitHub release: $repo $(if ($releaseExists) { '(exists, left as it is)' } else { '(to create)' })"
     Write-Host "  Attached:       $page as $PublicPageName"
+    Write-Host "  Website:        the same page, on $Remote $PagesBranch"
 }
 Write-Host ""
 Write-Host $notes
@@ -175,5 +229,7 @@ if ($repo -and -not $releaseExists) {
     }
     finally { Remove-Item $upload -Recurse -Force -ErrorAction SilentlyContinue }
 }
+
+if ($repo) { Publish-Website }
 
 Write-Host "`nPublished $tag." -ForegroundColor Green

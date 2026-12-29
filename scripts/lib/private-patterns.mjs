@@ -15,7 +15,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { CREATOR } from "./identity.mjs";
+import { CREATOR, WEBSITE } from "./identity.mjs";
 
 export const PATTERNS_ENV = "KRIMSKRAMSBOXMAKER_PRIVATE_PATTERNS";
 export const PATTERN_FILES = Object.freeze([
@@ -67,7 +67,7 @@ export function loadPatterns(env = process.env) {
 /**
  * `text` with the public forms of the maintainer's name blanked out: the
  * GitHub no-reply address (and the login as the name before it), github.com
- * URLs, and the creator's name exactly as the about box shows it. The name is
+ * URLs, the website's address, and the creator's name exactly as the about box shows it. The name is
  * a pattern elsewhere; these are the forms it may take in public.
  *
  * @param {string} text
@@ -78,6 +78,7 @@ export function maskPublic(text) {
     .replace(/\b([\w-]+) <\d+\+\1@users\.noreply\.github\.com>/g, blank)
     .replace(/\d+\+[\w-]+@users\.noreply\.github\.com/g, blank)
     .replace(/github\.com\/[\w./-]+/g, blank)
+    .replaceAll(WEBSITE, blank)
     .replaceAll(CREATOR, blank);
 }
 
