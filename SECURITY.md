@@ -19,7 +19,7 @@ you are named as the finder if you wish.
 
 ## What is covered
 
-KrimsKramsBoxMaker is a preview before version 1.0. Fixes go into the newest release and
+Fixes go into the newest release and
 the `main` branch; older releases are not patched.
 
 The parts most worth a look are the readers of files that come from
