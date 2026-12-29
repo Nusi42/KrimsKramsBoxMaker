@@ -725,5 +725,6 @@
   "1/4″ hex bit": "Šestihranný bit 1/4″",
   "4 mm hex bit": "Šestihranný bit 4 mm",
   "ER11 collet": "Kleština ER11",
-  "ER20 collet": "Kleština ER20"
+  "ER20 collet": "Kleština ER20",
+  "A part is larger than your print bed. Make it smaller, or choose another printer in the menu.": "Jeden díl je větší než vaše tisková podložka. Zmenšete ho, nebo v nabídce zvolte jinou tiskárnu."
 }

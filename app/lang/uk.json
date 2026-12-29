@@ -725,5 +725,6 @@
   "1/4″ hex bit": "Біта 1/4″",
   "4 mm hex bit": "Біта 4 мм",
   "ER11 collet": "Цанга ER11",
-  "ER20 collet": "Цанга ER20"
+  "ER20 collet": "Цанга ER20",
+  "A part is larger than your print bed. Make it smaller, or choose another printer in the menu.": "Одна з деталей більша за ваш стіл для друку. Зменште її або виберіть у меню інший принтер."
 }

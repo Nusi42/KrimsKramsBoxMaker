@@ -494,6 +494,13 @@ nav .short {
   align-self: center;
   text-align: center;
 }
+#printing {
+  display: grid;
+  gap: 6px;
+}
+#printing .row {
+  margin: 0;
+}
 .price {
   display: flex;
   gap: 8px;

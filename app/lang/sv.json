@@ -725,5 +725,6 @@
   "1/4″ hex bit": "1/4″ sexkantsbits",
   "4 mm hex bit": "4 mm sexkantsbits",
   "ER11 collet": "ER11-spännhylsa",
-  "ER20 collet": "ER20-spännhylsa"
+  "ER20 collet": "ER20-spännhylsa",
+  "A part is larger than your print bed. Make it smaller, or choose another printer in the menu.": "En del är större än din skrivarbädd. Gör den mindre eller välj en annan skrivare i menyn."
 }

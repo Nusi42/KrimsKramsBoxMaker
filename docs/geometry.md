@@ -133,6 +133,10 @@ The list of printers (`kit/print/printers.ts`) sets the size of the bed. It has 
 area for one part of one material: with two nozzles, what one of them
 reaches, and where the slicer keeps a corner free, a rectangle without it.
 
+The bed belongs to the user, not to a design. Once it is chosen, every plate is split
+for it, also one from a file made for another printer; the parts are laid
+out on it where all of them have room, and a part that does not fit on it either way round is told.
+
 **Split lines** set by hand take the place of the program's, for each direction by
 itself; a piece larger than the bed is told. **Wide borders as strips** cuts the
 border off along the grid from 8 wide on, above a rounded joint from 8 plus its

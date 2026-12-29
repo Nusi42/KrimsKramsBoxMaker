@@ -246,6 +246,8 @@ test("a bin at the edge grows up to the drawer's sides, and stays clear of a rou
   const both = { ...p, items: [corner, back].flatMap((i) => (i ? [i] : [])) };
   assert.equal(misplaced(both).size, 0);
   assert.equal(grown(both, 0), undefined, "once is enough");
+  const small = { bedWidth: 60, bedDepth: 60 };
+  assert.equal(grown({ ...p, ...small, bedWidth: 43, bedDepth: 43 }, 0), undefined, "no room");
   assert.equal(grown({ ...p, items: [bin(1, 0, 1, 1)], depth: 85 }, 0), undefined);
   // All of the width: it grows on both sides alike.
   const wide = grown({ ...p, items: [bin(0, 0, 4, 1)] }, 0);

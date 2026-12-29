@@ -725,5 +725,6 @@
   "1/4″ hex bit": "1/4″ ہیکس بٹ",
   "4 mm hex bit": "4 mm ہیکس بٹ",
   "ER11 collet": "ER11 کولیٹ",
-  "ER20 collet": "ER20 کولیٹ"
+  "ER20 collet": "ER20 کولیٹ",
+  "A part is larger than your print bed. Make it smaller, or choose another printer in the menu.": "ایک حصہ آپ کے پرنٹ بیڈ سے بڑا ہے۔ اسے چھوٹا کریں، یا مینو میں دوسرا پرنٹر منتخب کریں۔"
 }

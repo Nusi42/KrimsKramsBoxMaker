@@ -725,5 +725,6 @@
   "1/4″ hex bit": "Mata obeng hex 1/4″",
   "4 mm hex bit": "Mata obeng hex 4 mm",
   "ER11 collet": "Collet ER11",
-  "ER20 collet": "Collet ER20"
+  "ER20 collet": "Collet ER20",
+  "A part is larger than your print bed. Make it smaller, or choose another printer in the menu.": "Ada bagian yang lebih besar dari alas cetak Anda. Perkecil, atau pilih printer lain di menu."
 }

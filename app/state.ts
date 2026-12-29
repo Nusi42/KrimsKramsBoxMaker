@@ -53,8 +53,11 @@ export interface Preferences {
   filaments: readonly string[];
   /** What 1 kg of filament costs, in whatever money; 0 when nobody said. */
   price: number;
-  /** The print bed entered last, for new baseplates and plans, and the printer it belongs to. */
-  bed: Bed;
+  /**
+   * The user's print bed, once it was chosen, and the printer it belongs to. Whatever is
+   * opened is split for it; before that, a plate or plan has the one it came with.
+   */
+  bed?: Bed;
   printer: string;
 }
 
@@ -136,11 +139,13 @@ export class State {
       assembled: p.assembled !== false,
       theme: p.theme === "light" || p.theme === "dark" ? p.theme : "auto",
       filaments: toDesign({ filaments: p.filaments }).filaments,
-      bed: bedOnly(toDesign(record(p.bed))),
       price: typeof p.price === "number" && p.price > 0 && p.price < 1e6 ? p.price : 0,
       printer: typeof p.printer === "string" ? p.printer : "",
     };
-    this.work = { ...work, design: this.equipped(work.design) };
+    // The standard size without a printer is what an older version kept when nobody chose.
+    const bed = bedOnly(toDesign(record(p.bed)));
+    if (this.preferences.printer !== "" || !sameBed(bed, defaults)) this.preferences.bed = bed;
+    this.work = this.onBed({ ...work, design: this.equipped(work.design) });
   }
 
   /** The design with the user's filaments when it names none. */
@@ -149,29 +154,46 @@ export class State {
     return design.filaments.length > 0 ? design : { ...design, filaments };
   }
 
-  /** With the user's print bed when it has the standard one. */
-  private onBed<T extends Bed>(what: T): T {
-    return sameBed(what, defaults) ? { ...what, ...this.preferences.bed } : what;
-  }
-
   /** A design to start from, for this user. */
   fresh(values: Partial<Design>): Design {
-    const design = this.equipped(toDesign(values));
-    return design.kind === "baseplate" ? this.onBed(design) : design;
+    return this.equipped(toDesign(values));
   }
 
-  /** Keeps the print bed for what is made later. */
-  rememberBed(bed: Bed): void {
-    if (sameBed(bed, this.preferences.bed)) return;
+  /** The print bed that counts now. */
+  get bed(): Bed {
+    const { planning, plan, design } = this.work;
+    return bedOnly(this.preferences.bed ?? (planning ? plan : design));
+  }
+
+  /** Takes another print bed, for everything there is. Like the unit, it is no step to undo. */
+  chooseBed(bed: Bed, printer = this.preferences.printer): void {
     this.preferences.bed = bedOnly(bed);
+    this.preferences.printer = printer;
     write(PREFERENCES, this.preferences);
+    this.show(this.work);
   }
 
-  /** The printer the list shows for a print bed, if it was chosen there. */
-  printerFor(bed: Bed): string {
+  /** The printer of the list that was chosen, as long as the bed is still its own. */
+  get printer(): string {
     const { printer } = this.preferences;
     const its = bedOf(printer);
-    return its && sameBed(its, bed) ? printer : "";
+    return its && sameBed(its, this.bed) ? printer : "";
+  }
+
+  /** The work with every plate split for the user's print bed. */
+  private onBed(work: Work): Work {
+    const { bed } = this.preferences;
+    if (!bed) return work;
+    const plate = (d: Design) =>
+      d.kind === "baseplate" && !sameBed(d, bed) ? { ...d, ...bed } : d;
+    const { others, plan } = work;
+    return {
+      ...work,
+      design: plate(work.design),
+      others: { ...others, ...(others.baseplate && { baseplate: plate(others.baseplate) }) },
+      // In other pieces, the plate has to be printed again.
+      plan: sameBed(plan, bed) ? plan : { ...plan, ...bed, platePrinted: false },
+    };
   }
 
   /** One step that undo takes back; steps with the same `name` in a row are one. */
@@ -207,7 +229,6 @@ export class State {
       this.preferences.filaments = design.filaments;
       write(PREFERENCES, this.preferences);
     }
-    if (values.bedWidth !== undefined || values.bedDepth !== undefined) this.rememberBed(design);
     const { plan, planning } = this.work;
     const editing = planning ? chosen : this.work.editing;
     const items =
@@ -263,7 +284,7 @@ export class State {
   }
 
   /** Opens the plan, or another one. */
-  openPlan(plan = this.onBed(this.work.plan), name = this.work.names.plan ?? ""): void {
+  openPlan(plan = this.work.plan, name = this.work.names.plan ?? ""): void {
     const others = this.kept();
     const design = this.work.editing === undefined ? this.work.design : others.bin;
     this.change({
@@ -279,7 +300,7 @@ export class State {
   /** Starts what is open anew: the plan, or the part. A bin of the plan keeps its place there. */
   reset(): void {
     const { planning, editing, design } = this.work;
-    if (planning) this.openPlan(this.onBed(emptyPlan), "");
+    if (planning) this.openPlan(emptyPlan, "");
     else if (editing === undefined) this.open(this.fresh({ kind: design.kind }));
     else this.replace({ kind: design.kind });
   }
@@ -326,8 +347,8 @@ export class State {
   }
 
   private show(work: Work): void {
-    this.work = work;
-    this.stored = write(WORK, toStore(work));
+    this.work = this.onBed(work);
+    this.stored = write(WORK, toStore(this.work));
     this.changed();
   }
 }

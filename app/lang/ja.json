@@ -725,5 +725,6 @@
   "1/4″ hex bit": "1/4″六角ビット",
   "4 mm hex bit": "4 mm六角ビット",
   "ER11 collet": "ER11コレット",
-  "ER20 collet": "ER20コレット"
+  "ER20 collet": "ER20コレット",
+  "A part is larger than your print bed. Make it smaller, or choose another printer in the menu.": "プリントベッドより大きいパーツがあります。小さくするか、メニューで別のプリンターを選んでください。"
 }

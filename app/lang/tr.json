@@ -725,5 +725,6 @@
   "1/4″ hex bit": "1/4″ altıgen uç",
   "4 mm hex bit": "4 mm altıgen uç",
   "ER11 collet": "ER11 pens",
-  "ER20 collet": "ER20 pens"
+  "ER20 collet": "ER20 pens",
+  "A part is larger than your print bed. Make it smaller, or choose another printer in the menu.": "Bir parça baskı tablanızdan büyük. Küçültün veya menüden başka bir yazıcı seçin."
 }

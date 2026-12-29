@@ -725,5 +725,6 @@
   "1/4″ hex bit": "1/4″ 六角起子頭",
   "4 mm hex bit": "4 mm 六角起子頭",
   "ER11 collet": "ER11 筒夾",
-  "ER20 collet": "ER20 筒夾"
+  "ER20 collet": "ER20 筒夾",
+  "A part is larger than your print bed. Make it smaller, or choose another printer in the menu.": "有一個零件比您的列印床大。請將它縮小，或在選單中選擇其他印表機。"
 }

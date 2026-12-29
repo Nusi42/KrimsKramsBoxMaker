@@ -8,7 +8,8 @@ import robotoSlab from "../node_modules/@fontsource/roboto-slab/LICENSE?raw";
 import saira from "../node_modules/@fontsource/saira-stencil-one/LICENSE?raw";
 import ownLicense from "../LICENSE?raw";
 import aboutPicture from "../docs/media/about.png?inline";
-import { outsideSize } from "../engine/build.ts";
+import { outsideSize, TOO_LARGE } from "../engine/build.ts";
+import { fitsBed } from "../engine/parts.ts";
 import { openHash, toDesign, toHash, type Design } from "../engine/design.ts";
 import { reachOf } from "../engine/base.ts";
 import { applies, fieldOf, KINDS, type Kind } from "../engine/fields.ts";
@@ -48,8 +49,9 @@ import { PlanView } from "./plan.ts";
 import { openFile, saveFile } from "../kit/ui/files.ts";
 import { ITEMS, STARTS } from "./presets.ts";
 import { fromFile, PROGRAM, toFile } from "./design-file.ts";
+import { isOwn, OWN } from "./layout.ts";
 import { targetOf, type Target } from "./pick.ts";
-import { State } from "./state.ts";
+import { State, type Preferences } from "./state.ts";
 import { Viewer, type DIRECTIONS, type Hit } from "./viewer.ts";
 import type { Preview } from "./worker.ts";
 
@@ -186,33 +188,53 @@ const modelRow = h(
   modelName,
 );
 
-/** The list of printers, which sets the size of the print bed. */
-function printerList(id: string, put: (bed: Pick<Design, "bedWidth" | "bedDepth">) => void) {
-  const list = h(
-    "select",
-    { id },
-    h("option", { value: "" }, "Not in the list"),
-    ...Object.entries(PRINTERS).map(([maker, printers]) =>
-      h(
-        "optgroup",
-        { label: maker },
-        ...printers.map((p) => h("option", { value: `${maker} ${p.name}` }, p.name)),
-      ),
+// The printer and its bed belong to the user like the unit does, so they lie in the menu.
+const printers = h(
+  "select",
+  { id: "printer" },
+  h("option", { value: "" }, "Not in the list"),
+  ...Object.entries(PRINTERS).map(([maker, all]) =>
+    h(
+      "optgroup",
+      { label: maker },
+      ...all.map((p) => h("option", { value: `${maker} ${p.name}` }, p.name)),
     ),
-  );
-  list.addEventListener("change", () => {
-    const bed = bedOf(list.value);
-    state.prefer({ printer: list.value });
-    if (bed) put(bed);
+  ),
+);
+printers.addEventListener("change", () => {
+  state.chooseBed(bedOf(printers.value) ?? state.bed, printers.value);
+});
+const bedInputs = new Inputs((key, value) => {
+  state.chooseBed({ ...state.bed, [key]: value });
+});
+const bedRows = rowsOf(OWN, fieldOf, "my", (key, field, id) => {
+  if (field.type !== "number") throw new Error(`${key} is no number`);
+  return bedInputs.make(key, field, id);
+});
+box("printing").append(
+  h("div", { class: "row" }, h("label", { for: "printer" }, "Printer"), printers),
+  ...bedRows.map((r) => r.element),
+);
+
+/** A row that says which printer something is split for, and leads to it in the menu. */
+function printerRow(id: string) {
+  const b = h("button", { type: "button", id, class: "to-printer", "aria-haspopup": "true" });
+  b.addEventListener("click", () => {
+    openMenu(true);
+    printers.focus();
   });
   return {
-    row: h("div", { class: "row" }, h("label", { for: id }, "Printer"), list),
-    show: (bed: Pick<Design, "bedWidth" | "bedDepth">) => {
-      list.value = state.printerFor(bed);
+    row: h("div", { class: "row" }, h("label", { for: id }, "Printer"), b),
+    show: () => {
+      const { unit } = state.preferences;
+      const { bedWidth, bedDepth } = state.bed;
+      b.textContent =
+        state.printer ||
+        `${formatLength(bedWidth, unit)} × ${formatLength(bedDepth, unit)} ${unit}`;
     },
   };
 }
-const printer = printerList("printer", set);
+const printer = printerRow("field-printer");
 
 /** The row below a clearance: a small print that shows which value is the right one. */
 function fitRow(key: FitKey): HTMLElement {
@@ -323,14 +345,7 @@ button("theme").addEventListener("click", () => {
   state.prefer({ theme: page.nextTheme(state.preferences.theme) });
   showTheme(state.preferences.theme);
 });
-// The rarer buttons lie in a menu, on a phone the preferences too.
-const phone = matchMedia("(max-width: 760px)");
-const arrange = () => {
-  if (phone.matches) box("prefs").prepend(box("unit"));
-  else button("menu").before(box("unit"));
-};
-phone.addEventListener("change", arrange);
-arrange();
+// The rarer buttons and the preferences lie in a menu.
 const openMenu = (open: boolean) => {
   button("menu").setAttribute("aria-expanded", String(open));
   box("files").classList.toggle("open", open);
@@ -341,7 +356,9 @@ button("menu").addEventListener("click", () => {
 document.addEventListener("click", (e) => {
   // The way of the click, as it was: a button may have new contents by now.
   const way = e.composedPath();
-  if (!way.includes(button("menu")) && !way.includes(box("prefs"))) openMenu(false);
+  if (way.includes(button("menu")) || way.includes(box("prefs"))) return;
+  if (way.some((e) => e instanceof Element && e.matches(".to-printer"))) return;
+  openMenu(false);
 });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || !box("files").classList.contains("open")) return;
@@ -612,20 +629,18 @@ planHalf.addEventListener("change", () => {
 const plateInputs = new Inputs((key, value) => {
   const plan = toPlan({ ...state.work.plan, platePrinted: false, [key]: value });
   changePlan(plan, key);
-  if (key === "bedWidth" || key === "bedDepth") state.rememberBed(plan);
 });
-const plateRows = rowsOf(PLATE_KEYS, fieldOf, "plan", (key, field, id) => {
-  if (field.type !== "bool" && field.type !== "number" && field.type !== "choice")
-    throw new Error(`${key} is no single control`);
-  return plateInputs.make(key, field, id);
-});
-const PRINT_KEYS = new Set<string>([
-  "bedWidth",
-  "bedDepth",
-  "joining",
-  "stackPlates",
-  "borderStrips",
-]);
+const plateRows = rowsOf(
+  PLATE_KEYS.filter((k) => !isOwn(k)),
+  fieldOf,
+  "plan",
+  (key, field, id) => {
+    if (field.type !== "bool" && field.type !== "number" && field.type !== "choice")
+      throw new Error(`${key} is no single control`);
+    return plateInputs.make(key, field, id);
+  },
+);
+const PRINT_KEYS = new Set<string>(["joining", "stackPlates", "borderStrips"]);
 /** The rows about the drawer, and those about printing its plate. */
 const drawerRows: HTMLElement[] = [];
 const printRows: HTMLElement[] = [];
@@ -633,10 +648,7 @@ for (const { element } of plateRows)
   (PRINT_KEYS.has((element.dataset.key ?? "").replace("plan-", "")) ? printRows : drawerRows).push(
     element,
   );
-const planPrinter = printerList("plan-printer", (bed) => {
-  changePlan({ ...bed, platePrinted: false });
-  state.rememberBed(bed);
-});
+const planPrinter = printerRow("plan-printer");
 const onChosen = (text: string, as: IconName, run: (index: number) => void) =>
   does(
     text,
@@ -915,17 +927,26 @@ function view(): void {
 
 let refreshing = false;
 /** What is shown or being built, to build only what changed. */
-let wanted: { design: Design; assembled: boolean; cutter: Triangles | undefined } | undefined;
+let wanted:
+  | {
+      design: Design;
+      assembled: boolean;
+      cutter: Triangles | undefined;
+      bed: Preferences["bed"] | undefined;
+    }
+  | undefined;
 let stale = false;
 let result: Preview | { failed: string } | undefined;
 
 /** Builds the design; of the changes made meanwhile only the last one counts. */
 async function refresh(design: Design): Promise<void> {
-  const next = { design, assembled: state.preferences.assembled, cutter: cutter?.mesh };
+  const { assembled, bed } = state.preferences;
+  const next = { design, assembled, cutter: cutter?.mesh, bed };
   if (
     wanted &&
     wanted.cutter === next.cutter &&
     wanted.assembled === next.assembled &&
+    wanted.bed === next.bed &&
     JSON.stringify(wanted.design) === JSON.stringify(next.design)
   )
     return;
@@ -935,9 +956,9 @@ async function refresh(design: Design): Promise<void> {
   refreshing = true;
   while (stale) {
     stale = false;
-    const { design, assembled, cutter: mesh } = wanted;
+    const { design, assembled, cutter: mesh, bed } = wanted;
     try {
-      const shown = await working(() => show(design, assembled, mesh));
+      const shown = await working(() => show(design, assembled, mesh, bed));
       result = shown;
       view();
       controls.placed(shown.marks);
@@ -978,6 +999,14 @@ function facts(): void {
   const made = result && "parts" in result && design ? result : undefined;
   const wrong = planning ? misplaced(plan).size : 0;
   const { loose, high } = planning ? standings(plan) : { loose: new Set<number>(), high: 0 };
+  const { bed } = state.preferences;
+  const large =
+    planning &&
+    bed !== undefined &&
+    plan.items.some((i) => {
+      const [wide, deep] = outsideSize(i.design);
+      return !fitsBed(wide, deep, bed);
+    });
   const said = [
     ...(loose.size > 0
       ? [
@@ -1008,7 +1037,9 @@ function facts(): void {
         ]
       : []),
     ...said.map((s) => h("li", { class: "failed" }, s)),
-    ...((whole ? drawer : made)?.notes ?? []).map((s) => h("li", {}, s)),
+    ...[...(large ? [TOO_LARGE] : []), ...((whole ? drawer : made)?.notes ?? [])].map((s) =>
+      h("li", {}, s),
+    ),
   );
   const { unit } = state.preferences;
   const size = design
@@ -1061,7 +1092,9 @@ saveButton.addEventListener("click", () => {
     saveButton.disabled = true;
     try {
       const only = planning && jobs.length === 1 ? jobs[0]?.name : undefined;
-      const file = await working(() => save(jobs, format.value as Format, only ?? fileName()));
+      const file = await working(() =>
+        save(jobs, format.value as Format, only ?? fileName(), state.preferences.bed),
+      );
       saveFile(file);
     } finally {
       saveButton.disabled = false;
@@ -1093,6 +1126,9 @@ function render(): void {
   const colours = t(`Colours: ${THEMES[preferences.theme]}`);
   button("theme").replaceChildren(icon(preferences.theme), colours);
   for (const u of units) u.checked = u.value === preferences.unit;
+  printers.value = state.printer;
+  bedInputs.shown = { of: { ...state.bed }, unit: preferences.unit };
+  for (const row of bedRows) row.show(bedInputs.shown, () => true);
   price.value = preferences.price > 0 ? String(preferences.price) : "";
   if (workName.value !== state.name) workName.value = state.name;
   workName.placeholder = ownName();
@@ -1131,7 +1167,7 @@ function render(): void {
     const values = { of: { ...plate }, unit: preferences.unit };
     plateInputs.shown = values;
     for (const row of plateRows) row.show(values, (key) => applies(key, plate));
-    planPrinter.show(work.plan);
+    planPrinter.show();
     const list = printList(work.plan);
     planList.replaceChildren(
       ...list.map((p, i) => {
@@ -1154,7 +1190,7 @@ function render(): void {
     o.hidden = bound && o.dataset.kind !== "bin";
   if (design) {
     controls.show({ design, unit: preferences.unit });
-    printer.show(design);
+    printer.show();
     if (work.planning) binName.textContent = binTitle(design);
     for (const i of together) i.checked = (i.value === "yes") === preferences.assembled;
     modelName.textContent = cutter

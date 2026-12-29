@@ -725,5 +725,6 @@
   "1/4″ hex bit": "Punta hexagonal de 1/4″",
   "4 mm hex bit": "Punta hexagonal de 4 mm",
   "ER11 collet": "Pinza ER11",
-  "ER20 collet": "Pinza ER20"
+  "ER20 collet": "Pinza ER20",
+  "A part is larger than your print bed. Make it smaller, or choose another printer in the menu.": "Una pieza es más grande que tu cama de impresión. Hazla más pequeña o elige otra impresora en el menú."
 }

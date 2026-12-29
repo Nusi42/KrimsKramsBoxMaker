@@ -49,14 +49,6 @@
         >
           <span>Save</span>
         </button>
-        <div id="unit" class="segments" role="radiogroup" aria-label="Unit of length">
-          <label title="Millimetres"
-            ><input type="radio" name="unit" value="mm" aria-label="Millimetres" />mm</label
-          >
-          <label title="Inches"
-            ><input type="radio" name="unit" value="in" aria-label="Inches" />in</label
-          >
-        </div>
         <button
           type="button"
           id="menu"
@@ -70,6 +62,15 @@
           <div id="prefs">
             <span class="language"><select id="language" aria-label="Language"></select></span>
             <button type="button" id="theme"></button>
+            <div id="unit" class="segments" role="radiogroup" aria-label="Unit of length">
+              <label title="Millimetres"
+                ><input type="radio" name="unit" value="mm" aria-label="Millimetres" />mm</label
+              >
+              <label title="Inches"
+                ><input type="radio" name="unit" value="in" aria-label="Inches" />in</label
+              >
+            </div>
+            <div id="printing"></div>
             <label class="price"
               ><span>Filament: price per kg</span
               ><input id="price" type="text" inputmode="decimal" autocomplete="off"

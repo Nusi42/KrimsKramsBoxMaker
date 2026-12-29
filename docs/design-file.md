@@ -21,6 +21,9 @@ names they have in a design: `coveFront`, `coveBack`, `coveLeft`, `coveRight`,
 there to warn; and `platePrinted`. An item can have a `layer`, counted from 0 on
 the baseplate, and `printed`.
 
+`bedWidth` and `bedDepth` are the bed it was split for. The page takes them only from
+somebody who has not chosen a printer yet; else the plate is split for that one.
+
 A file can also have a `name`, which the user gave the work. The files that are
 saved and exported are called like it.
 

@@ -1,6 +1,7 @@
 // Every text of the page, in English: what a language file has to translate.
 // The tables bring their own; the others are listed here. A test compares the
 // language files with this, and another looks for texts that are missing here.
+import { TOO_LARGE } from "../engine/build.ts";
 import { ELEMENT_FIELDS } from "../engine/elements.ts";
 import { FIELDS, KINDS, type Field } from "../engine/fields.ts";
 import { FORMATS } from "../engine/files.ts";
@@ -261,6 +262,7 @@ const NOTES = [
   "{0} is made smaller: there is no room for its true size.",
   "A label plate does not fit everywhere: it takes 37 mm of free width and a compartment 21 mm deep.",
   "A piece is larger than the print bed. Add a split line or choose another bed.",
+  TOO_LARGE,
   "No border is wide enough for a strip: that takes {0} mm, and more above a rounded joint.",
   "No handle hole on this side: {0}. The wall is too low, or a cutout, scoop or label is in the way.",
   "Stacked plates are joined by keys: tabs would hang in the air.",

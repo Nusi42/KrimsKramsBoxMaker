@@ -725,5 +725,6 @@
   "1/4″ hex bit": "1/4″-zeskantbit",
   "4 mm hex bit": "4mm-zeskantbit",
   "ER11 collet": "ER11-spantang",
-  "ER20 collet": "ER20-spantang"
+  "ER20 collet": "ER20-spantang",
+  "A part is larger than your print bed. Make it smaller, or choose another printer in the menu.": "Een onderdeel is groter dan je printbed. Maak het kleiner of kies in het menu een andere printer."
 }

@@ -725,5 +725,6 @@
   "1/4″ hex bit": "Inserto esagonale da 1/4″",
   "4 mm hex bit": "Inserto esagonale da 4 mm",
   "ER11 collet": "Pinza ER11",
-  "ER20 collet": "Pinza ER20"
+  "ER20 collet": "Pinza ER20",
+  "A part is larger than your print bed. Make it smaller, or choose another printer in the menu.": "Una parte è più grande del tuo piano di stampa. Rimpiccioliscila o scegli un’altra stampante nel menu."
 }

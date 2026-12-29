@@ -8,6 +8,7 @@ import type { FitKey } from "../engine/fittest.ts";
 import { writeAll, writeFile, type Format } from "../engine/files.ts";
 import type { Pixels } from "../engine/picture.ts";
 import { grouped } from "../engine/parts.ts";
+import type { Bed } from "../kit/print/printers.ts";
 import type { Triangles } from "../kit/print/stl.ts";
 import type { ZipEntry } from "../kit/print/zip.ts";
 import type { Reply } from "../kit/work/desk.ts";
@@ -41,8 +42,8 @@ export interface DrawerPart {
 
 export type Request =
   | { do: "drawer"; all: DrawerPart[]; cutter?: Triangles; model: number }
-  | { do: "show"; design: Design; assembled: boolean; cutter?: Triangles }
-  | { do: "save"; jobs: Job[]; format: Format; name: string }
+  | { do: "show"; design: Design; assembled: boolean; cutter?: Triangles; bed?: Bed }
+  | { do: "save"; jobs: Job[]; format: Format; name: string; bed?: Bed }
   | { do: "weigh"; jobs: Job[]; copies: number[] }
   | { do: "fit"; design: Design; key: FitKey; format: Format };
 /** What is answered to each. */
@@ -85,15 +86,21 @@ async function picturesOf(design: Design): Promise<Map<string, Pixels>> {
   return (decoded = found);
 }
 
-const make = async (design: Design, cutter?: Triangles, assembled = false) =>
+const make = async (design: Design, cutter?: Triangles, assembled = false, bed?: Bed) =>
   build(await wasm, design, {
     assembled,
     pictures: await picturesOf(design),
     ...(cutter && { cutter }),
+    ...(bed && { bed }),
   });
 
-async function show(design: Design, assembled: boolean, cutter?: Triangles): Promise<Preview> {
-  const built = await make(design, cutter, assembled);
+async function show(
+  design: Design,
+  assembled: boolean,
+  cutter?: Triangles,
+  bed?: Bed,
+): Promise<Preview> {
+  const built = await make(design, cutter, assembled, bed);
   return { ...built, edges: built.parts.map(sharpEdges) };
 }
 
@@ -149,10 +156,10 @@ async function drawer(all: DrawerPart[], model: number, cutter?: Triangles): Pro
   return out;
 }
 
-async function save(jobs: Job[], format: Format, name: string): Promise<ZipEntry> {
+async function save(jobs: Job[], format: Format, name: string, bed?: Bed): Promise<ZipEntry> {
   const made: { name: string; parts: PartMesh[] }[] = [];
   for (const job of jobs) {
-    made.push({ name: job.name, parts: (await make(job.design, job.cutter)).parts });
+    made.push({ name: job.name, parts: (await make(job.design, job.cutter, false, bed)).parts });
   }
   const [only] = made;
   return made.length === 1 && only
@@ -172,14 +179,14 @@ async function answer(r: Request): Promise<Reply> {
   try {
     const ok =
       r.do === "show"
-        ? await show(r.design, r.assembled, r.cutter)
+        ? await show(r.design, r.assembled, r.cutter, r.bed)
         : r.do === "drawer"
           ? await drawer(r.all, r.model, r.cutter)
           : r.do === "weigh"
             ? await weigh(r.jobs, r.copies)
             : r.do === "fit"
               ? await writeFile(await buildTest(await wasm, r.design, r.key), r.format, "fit-test")
-              : await save(r.jobs, r.format, r.name);
+              : await save(r.jobs, r.format, r.name, r.bed);
     return { ok };
   } catch (e) {
     return { error: messageOf(e) };

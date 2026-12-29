@@ -1,4 +1,5 @@
 // The drawer plan: a drawer's inside and the bins put into it. No page in here.
+import { fitsBed } from "../engine/parts.ts";
 import { changes, defaults, lostIn, record, toDesign, type Design } from "../engine/design.ts";
 import { reachOf, type Reach } from "../engine/base.ts";
 import { closedCells, drawerUnits, plateLayout } from "../engine/baseplate.ts";
@@ -337,6 +338,12 @@ export function grown(p: Plan, index: number): PlanItem | undefined {
   const x = axis(item.x, design.width, cols, p.width, [p.coveLeft, p.coveRight]);
   const y = axis(item.y, design.depth, rows, p.depth, [p.coveFront, p.coveBack]);
   if (x.more + y.more <= 0) return undefined;
+  // What fits on the print bed now must not outgrow it.
+  if (
+    fitsBed(design.width * PITCH - GAP, design.depth * PITCH - GAP, p) &&
+    !fitsBed(x.size, y.size, p)
+  )
+    return undefined;
   const next: PlanItem = {
     ...item,
     design: toDesign({

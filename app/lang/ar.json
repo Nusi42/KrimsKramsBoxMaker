@@ -725,5 +725,6 @@
   "1/4″ hex bit": "رأس سداسي 1/4″",
   "4 mm hex bit": "رأس سداسي 4 mm",
   "ER11 collet": "ظرف ER11",
-  "ER20 collet": "ظرف ER20"
+  "ER20 collet": "ظرف ER20",
+  "A part is larger than your print bed. Make it smaller, or choose another printer in the menu.": "أحد الأجزاء أكبر من سرير الطباعة لديك. صغّره أو اختر طابعة أخرى في القائمة."
 }

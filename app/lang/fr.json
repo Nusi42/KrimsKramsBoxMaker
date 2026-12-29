@@ -725,5 +725,6 @@
   "1/4″ hex bit": "Embout hexagonal 1/4″",
   "4 mm hex bit": "Embout hexagonal 4 mm",
   "ER11 collet": "Pince ER11",
-  "ER20 collet": "Pince ER20"
+  "ER20 collet": "Pince ER20",
+  "A part is larger than your print bed. Make it smaller, or choose another printer in the menu.": "Une pièce est plus grande que votre plateau d’impression. Réduisez-la ou choisissez une autre imprimante dans le menu."
 }

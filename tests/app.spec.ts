@@ -97,6 +97,7 @@ test("the page builds a bin, shows it and saves it, from a file and without a ne
 test("a height in inches is taken, shown and built", async ({ page }) => {
   await open(page);
   await page.getByLabel("Height is", { exact: true }).selectOption("total");
+  await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("radio", { name: "Inches" }).check();
   const height = page.locator("#field-height");
   await height.fill("2 1/2");
@@ -215,6 +216,7 @@ test("the view says how large things are, in the chosen unit", async ({ page }) 
   await open(page, "#kind=bin&width=3&depth=2");
   await expect(page.locator(".size").first()).toHaveText("125.5 mm");
   await expect(page.locator("#scale")).toHaveText("1 square = 42 mm");
+  await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("radio", { name: "Inches" }).check();
   await expect(page.locator(".size").first()).toHaveText("4.94 in");
   await expect(page.locator("#scale")).toHaveText("1 square = 1.65 in");
@@ -1146,28 +1148,37 @@ test("a baseplate's edge is set for all sides, each side, and a rounded joint", 
   expect(errors).toEqual([]);
 });
 
-test("a printer is chosen from the list and remembered", async ({ page }) => {
+test("the printer is chosen in the menu, and everything keeps to its bed", async ({ page }) => {
   const errors = await open(page, "#kind=baseplate&width=8&depth=8");
-  const bed = async (at: string, width: string, depth: string) => {
-    await expect(page.locator(`#${at}-bedWidth`)).toHaveValue(width);
-    await expect(page.locator(`#${at}-bedDepth`)).toHaveValue(depth);
+  const menu = page.getByRole("button", { name: "Menu" });
+  const printer = page.locator("#printer");
+  const bed = async (width: string, depth: string) => {
+    await expect(page.locator("#my-bedWidth")).toHaveValue(width);
+    await expect(page.locator("#my-bedDepth")).toHaveValue(depth);
   };
-  await expect(page.locator("#printer")).toHaveValue("");
   await expect(facts(page)).toContainText("18 parts");
   await page.locator("#field-joining").selectOption("click");
   await expect(facts(page)).toContainText("4 parts");
-  await page.locator("#printer").selectOption("Bambu Lab H3C");
-  await bed("field", "330", "320");
+  // The row beside the split says for what, and leads to the menu.
+  const row = page.locator("#field-printer");
+  await expect(row).toHaveText("250 × 250 mm");
+  await row.click();
+  await expect(printer).toBeFocused();
+  await printer.selectOption("Bambu Lab H3C");
+  await bed("330", "320");
+  await expect(row).toHaveText("Bambu Lab H3C");
   // A size of one's own is no printer of the list.
-  await page.locator("#field-bedWidth").fill("340");
-  await page.locator("#field-bedWidth").press("Enter");
-  await expect(page.locator("#printer")).toHaveValue("");
+  await page.locator("#my-bedWidth").fill("340");
+  await page.locator("#my-bedWidth").press("Enter");
+  await expect(printer).toHaveValue("");
   await expect(facts(page)).toContainText("2 parts");
-  await page.locator("#printer").selectOption("Bambu Lab H3C");
-  // The plan has it too, and after a reset it is still there.
+  await printer.selectOption("Bambu Lab H3C");
+  await page.keyboard.press("Escape");
+  await expect(printer).toBeHidden();
+
+  // The plan has it too, and after a reset, with a file and by undo it is still there.
   await page.getByRole("button", { name: "Drawer plan" }).click();
-  await expect(page.locator("#plan-printer")).toHaveValue("Bambu Lab H3C");
-  await bed("plan", "330", "320");
+  await expect(page.locator("#plan-printer")).toHaveText("Bambu Lab H3C");
   await expect(page.locator("#plan-coveLeft")).toBeHidden();
   await page.locator("#plan-cove").fill("8");
   await page.locator("#plan-cove").press("Enter");
@@ -1177,9 +1188,34 @@ test("a printer is chosen from the list and remembered", async ({ page }) => {
   await expect(page.locator(".plan .socket")).toHaveCount(8 * 5);
   await page.getByRole("button", { name: "Baseplate", exact: true }).click();
   await page.locator("#reset").click();
-  await bed("field", "330", "320");
-  await expect(page.locator("#printer")).toHaveValue("Bambu Lab H3C");
+  await expect(row).toHaveText("Bambu Lab H3C");
+  await page.evaluate(() => (location.hash = "#kind=baseplate&width=8&bedWidth=180&bedDepth=180"));
+  await expect(page.locator("#field-width")).toHaveValue("8");
+  await expect(row).toHaveText("Bambu Lab H3C");
+  await menu.click();
+  await printer.selectOption("Prusa MINI, MINI+");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(row).toHaveText("Prusa MINI, MINI+");
+
+  // Not only plates: a bin that has no room on it says so.
+  await page.getByRole("button", { name: "Bin", exact: true }).click();
+  const notes = page.locator("#notes");
+  await expect(notes).not.toContainText("larger than your print bed");
+  await page.locator("#field-width").fill("5");
+  await page.locator("#field-width").press("Enter");
+  await expect(notes).toContainText("larger than your print bed");
+  await menu.click();
+  await printer.selectOption("Bambu Lab H3C");
+  await expect(notes).not.toContainText("larger than your print bed");
+  await page.reload();
+  await menu.click();
+  await expect(printer).toHaveValue("Bambu Lab H3C");
   expect(errors).toEqual([]);
+});
+
+test("a design from elsewhere keeps its bed until one is chosen", async ({ page }) => {
+  await open(page, "#kind=baseplate&width=8&bedWidth=180&bedDepth=180");
+  await expect(page.locator("#field-printer")).toHaveText("180 × 180 mm");
 });
 
 test("the colour of a text's part stays readable and can be emptied again", async ({ page }) => {
@@ -1388,7 +1424,7 @@ test("every text of the page can be translated", async ({ page }) => {
     const found = await page.evaluate(() => {
       const out: string[] = [];
       // Names, units and file formats are the same everywhere.
-      const same = /^(KrimsKramsBoxMaker|mm|in|3MF|STL|STEP|OBJ|a\.svg)$/;
+      const same = /^(KrimsKramsBoxMaker|mm|in|3MF|STL|STEP|OBJ|a\.svg|\d+ × \d+ mm)$/;
       const check = (text: string | null) => {
         const s = text?.trim() ?? "";
         if (/[A-Za-z]{2}/.test(s) && !s.includes("⟦") && !same.test(s)) out.push(s);
@@ -1397,7 +1433,7 @@ test("every text of the page can be translated", async ({ page }) => {
       for (let n = all.nextNode(); n; n = all.nextNode())
         if (
           !n.parentElement?.closest(
-            "script, pre, #language, #plan-list, .item, .size, #printer optgroup, #plan-printer optgroup",
+            "script, pre, #language, #plan-list, .item, .size, #printer optgroup",
           )
         )
           check(n.textContent);

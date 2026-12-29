@@ -2,6 +2,7 @@
 import type { Design } from "../engine/design.ts";
 import type { FitKey } from "../engine/fittest.ts";
 import type { Format } from "../engine/files.ts";
+import type { Bed } from "../kit/print/printers.ts";
 import type { Triangles } from "../kit/print/stl.ts";
 import { Desk } from "../kit/work/desk.ts";
 import type { Answers, DrawerPart, Job, Request } from "./worker.ts";
@@ -9,15 +10,15 @@ import MakerWorker from "./worker.ts?worker&inline";
 
 const desk = new Desk<Request, Answers>(() => new MakerWorker(), { answers: "every" });
 
-export const show = (design: Design, assembled: boolean, cutter?: Triangles) =>
-  desk.ask({ do: "show", design, assembled, ...(cutter && { cutter }) });
+export const show = (design: Design, assembled: boolean, cutter?: Triangles, bed?: Bed) =>
+  desk.ask({ do: "show", design, assembled, ...(cutter && { cutter }), ...(bed && { bed }) });
 
 /** `model` is another number for another model to cut out. */
 export const showDrawer = (all: DrawerPart[], model: number, cutter?: Triangles) =>
   desk.ask({ do: "drawer", all, model, ...(cutter && { cutter }) });
 
-export const save = (jobs: Job[], format: Format, name: string) =>
-  desk.ask({ do: "save", jobs, format, name });
+export const save = (jobs: Job[], format: Format, name: string, bed?: Bed) =>
+  desk.ask({ do: "save", jobs, format, name, ...(bed && { bed }) });
 
 /** The filament and time for all of it, each design as often as `copies` says. */
 export const weigh = (jobs: Job[], copies: number[]) => desk.ask({ do: "weigh", jobs, copies });

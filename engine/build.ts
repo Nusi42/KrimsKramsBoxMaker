@@ -1,4 +1,5 @@
 // From a design to meshes: what the page's worker and the tests call.
+import type { Bed } from "../kit/print/printers.ts";
 import { feetOf, hasHoles, holePlaces, holeTop, MIN_FOOT } from "./base.ts";
 import {
   buildBaseplate,
@@ -15,7 +16,7 @@ import { applies, isStacked, onRim, type Design } from "./fields.ts";
 import { printedVolume } from "./estimate.ts";
 import { buildFitTest, type FitKey } from "./fittest.ts";
 import { loadKernel } from "../kit/print/kernel.ts";
-import { layOut, type Part } from "./parts.ts";
+import { fitsBed, layOut, type Part } from "./parts.ts";
 import type { Region } from "./regions.ts";
 import { clampOutside } from "./rim.ts";
 import { Shapes, type Manifold } from "./shapes.ts";
@@ -86,11 +87,14 @@ export async function build(
     cutter,
     pictures = new Map(),
     assembled = false,
+    bed,
   }: {
     cutter?: Triangles;
     pictures?: Pictures;
     /** To look at: the parts where they belong, not next to each other for printing. */
     assembled?: boolean;
+    /** The user's print bed, when it is known. */
+    bed?: Bed;
   } = {},
 ): Promise<Built> {
   const s = new Shapes(await loadKernel(wasm));
@@ -105,7 +109,7 @@ export async function build(
             solid: p.home ?? p.solid,
             regions: p.homeRegions ?? [],
           }))
-        : layOut(parts),
+        : layOut(parts, bed),
       d,
     );
     return {
@@ -121,14 +125,27 @@ export async function build(
     const { parts, decor } = d.kind === "bin" ? buildBin(s, d, extras) : buildCabinet(s, d, extras);
     return {
       ...made(parts),
-      notes: [...new Set([...notes(d), ...decor.notes])],
+      notes: [...new Set([...notes(d), ...decor.notes, ...tooLarge(parts, d, bed)])],
       marks: decor.placed,
     };
   }
   const parts = buildParts(s, d);
   if (parts.length === 0) throw new Error("Nothing is left to print: every cell is left out.");
-  return { ...made(parts), notes: notes(d), marks: [] };
+  return { ...made(parts), notes: [...notes(d), ...tooLarge(parts, d, bed)], marks: [] };
 }
+
+export const TOO_LARGE =
+  "A part is larger than your print bed. Make it smaller, or choose another printer in the menu.";
+/** Says so when a part has no room on the bed. A plate that is split says it by itself. */
+const tooLarge = (parts: readonly Part[], d: Design, bed: Bed | undefined): string[] =>
+  bed &&
+  !(d.kind === "baseplate" && d.split) &&
+  parts.some(({ solid }) => {
+    const { min, max } = solid.boundingBox();
+    return !solid.isEmpty() && !fitsBed(max[0] - min[0], max[1] - min[1], bed);
+  })
+    ? [TOO_LARGE]
+    : [];
 
 /** A small print to find the best value of a setting. */
 export const buildTest = async (wasm: Uint8Array, d: Design, key: FitKey): Promise<PartMesh[]> =>

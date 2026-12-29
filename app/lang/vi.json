@@ -725,5 +725,6 @@
   "1/4″ hex bit": "Đầu vít lục giác 1/4″",
   "4 mm hex bit": "Đầu vít lục giác 4 mm",
   "ER11 collet": "Collet ER11",
-  "ER20 collet": "Collet ER20"
+  "ER20 collet": "Collet ER20",
+  "A part is larger than your print bed. Make it smaller, or choose another printer in the menu.": "Có một phần lớn hơn bàn in của bạn. Hãy thu nhỏ nó hoặc chọn máy in khác trong menu."
 }

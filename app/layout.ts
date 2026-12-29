@@ -4,7 +4,7 @@ import type { Design } from "../engine/design.ts";
 import { applies, type FieldKey, type Kind } from "../engine/fields.ts";
 import { canTest, FIT_KEYS, type FitKey } from "../engine/fittest.ts";
 
-/** Rows that are no setting: things that fit into holes, the model to cut out, and printers. */
+/** Rows that are no setting: things that fit into holes, the model to cut out, and the way to the printer. */
 export type Extra = "@items" | "@model" | "@printer" | Fit;
 /** A row that saves a small print to find the best value of the setting before it. */
 type Fit = `@fit-${FitKey}`;
@@ -17,6 +17,10 @@ export interface LayoutGroup {
   /** What to say where nothing of the group applies; without it the group is hidden. */
   instead?: string;
 }
+
+/** Settings that belong to the user, not to a design: they lie in the menu. */
+export const OWN = ["bedWidth", "bedDepth"] as const satisfies readonly FieldKey[];
+export const isOwn = (key: FieldKey): boolean => (OWN as readonly FieldKey[]).includes(key);
 
 /** Width and depth stay in their places when their unit changes. */
 const FOOTPRINT = ["customSize", "width", "outsideWidth", "depth", "outsideDepth"] as const;
@@ -256,8 +260,6 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
       keys: [
         "split",
         "@printer",
-        "bedWidth",
-        "bedDepth",
         "splitAt",
         "borderStrips",
         "joints",

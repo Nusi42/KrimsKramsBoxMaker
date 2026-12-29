@@ -725,5 +725,6 @@
   "1/4″ hex bit": "1/4″-Sechskant-Bit",
   "4 mm hex bit": "4-mm-Sechskant-Bit",
   "ER11 collet": "ER11-Spannzange",
-  "ER20 collet": "ER20-Spannzange"
+  "ER20 collet": "ER20-Spannzange",
+  "A part is larger than your print bed. Make it smaller, or choose another printer in the menu.": "Ein Teil ist größer als dein Druckbett. Mach es kleiner oder wähle im Menü einen anderen Drucker."
 }
