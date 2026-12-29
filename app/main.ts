@@ -281,7 +281,7 @@ const viewButtons = views.map(({ value, label }) => {
 });
 byId("kinds", HTMLElement).append(...viewButtons.map((v) => v.b));
 
-for (const name of ["undo", "redo", "menu"] as const) button(name).append(icon(name));
+for (const name of ["undo", "redo", "reset", "menu"] as const) button(name).append(icon(name));
 button("undo").addEventListener("click", () => {
   state.undo();
 });
@@ -494,7 +494,6 @@ button("about").addEventListener("click", () => {
 const starts = select("starts");
 starts.append(
   h("option", { value: "" }, "Templates"),
-  h("option", { value: "empty" }, "Reset to standard settings"),
   ...KINDS.map(({ value: kind, label }) =>
     h(
       "optgroup",
@@ -505,20 +504,20 @@ starts.append(
     ),
   ),
 );
+const TAKEN = "Done. Undo brings your design back.";
 starts.addEventListener("change", () => {
-  const now = shown();
-  const start = starts.value === "empty" ? undefined : STARTS[Number(starts.value)];
-  if (now && starts.value !== "") {
-    // In the plan a bin keeps the place it takes.
-    const { width, depth, customSize, outsideWidth, outsideDepth, alignment } = now;
-    const place = { width, depth, customSize, outsideWidth, outsideDepth, alignment };
-    set({
-      ...state.fresh({ kind: start ? "bin" : now.kind, ...start?.values }),
-      ...((state.work.planning || state.work.editing !== undefined) && place),
-    });
-    toast("Done. Undo brings your design back.");
+  const start = STARTS[Number(starts.value)];
+  if (starts.value !== "" && start) {
+    state.replace({ kind: "bin", ...start.values }, state.work.planning ? chosen : undefined);
+    toast(TAKEN);
   }
   starts.value = "";
+});
+button("reset").addEventListener("click", () => {
+  chosen = undefined;
+  layer = 0;
+  state.reset();
+  toast(TAKEN);
 });
 
 // ---- The plan -------------------------------------------------------------------

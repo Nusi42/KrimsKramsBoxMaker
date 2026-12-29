@@ -1098,7 +1098,7 @@ test("a picture is split into the filaments that were entered", async ({ page })
   const { bytes } = await saved(page);
   expect(bytes.includes("Metadata/model_settings.config")).toBe(true);
   // A new design starts with the same filaments.
-  await page.getByLabel("Templates").selectOption({ label: "Reset to standard settings" });
+  await page.getByRole("button", { name: "Reset to standard settings" }).click();
   await expect(page.getByRole("textbox", { name: "Filament 3", exact: true })).toHaveValue(
     "#0000ff",
   );
@@ -1176,7 +1176,7 @@ test("a printer is chosen from the list and remembered", async ({ page }) => {
   await page.locator("#plan-coveRight").uncheck();
   await expect(page.locator(".plan .socket")).toHaveCount(8 * 5);
   await page.getByRole("button", { name: "Baseplate", exact: true }).click();
-  await page.locator("#starts").selectOption("empty");
+  await page.locator("#reset").click();
   await bed("field", "330", "320");
   await expect(page.locator("#printer")).toHaveValue("Bambu Lab H3C");
   expect(errors).toEqual([]);
@@ -1530,4 +1530,49 @@ test("the view comes back after the graphics card was away", async ({ page }) =>
     await back;
   });
   expect(await seen()).toBe(first);
+});
+
+test("one button resets what is open: a part, the drawer plan or a bin of it", async ({ page }) => {
+  const errors = await open(page, "#kind=bin&width=4&depth=1");
+  const reset = page.getByRole("button", { name: "Reset to standard settings" });
+  const undo = page.getByRole("button", { name: "Undo", exact: true });
+  const width = page.locator("#field-width");
+  await page.locator("#name").fill("Mine");
+  await reset.click();
+  await expect(width).toHaveValue("2");
+  await expect(page.locator("#name")).toHaveValue("");
+  await undo.click();
+  await expect(width).toHaveValue("4");
+
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  const drawer = page.locator("#plan-width");
+  const usual = await drawer.inputValue();
+  const none = await page.locator(".plan .item").count();
+  await drawer.fill("200");
+  await drawer.press("Enter");
+  await page.getByRole("button", { name: "Fill free cells with bins" }).click();
+  const bins = await page.locator(".plan .item").count();
+  expect(bins).toBeGreaterThan(none);
+  // With a bin chosen it is still the whole plan.
+  await page.locator(".plan .item").first().press("Space");
+  await reset.click();
+  await expect(drawer).toHaveValue(usual);
+  await expect(page.locator(".plan .item")).toHaveCount(none);
+  await undo.click();
+  await expect(page.locator(".plan .item")).toHaveCount(bins);
+
+  // A bin of the plan that is open by itself keeps its place there.
+  await page.locator(".plan .item").first().press("Space");
+  await page.locator("#field-width").fill("3");
+  await page.locator("#field-width").press("Enter");
+  await page.locator("#field-heightUnits").fill("9");
+  await page.locator("#field-heightUnits").press("Enter");
+  await page.getByRole("button", { name: "Show the chosen bin in 3D" }).click();
+  await expect(page.locator("#editing")).toBeVisible();
+  await reset.click();
+  await expect(page.locator("#field-heightUnits")).toHaveValue("6");
+  await expect(width).toHaveValue("3");
+  await page.getByRole("button", { name: "Back to the plan" }).click();
+  await expect(page.locator(".plan .item")).toHaveCount(bins);
+  expect(errors).toEqual([]);
 });

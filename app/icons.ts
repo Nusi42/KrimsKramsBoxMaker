@@ -11,6 +11,7 @@ const set = iconSet({
   about: {
     d: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM9.5 9.5a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.1.9-1.1 1.7M12 16.8v.01",
   },
+  reset: { d: "M4 4v6h6M4.6 10a8 8 0 1 1-.4 4" },
   copy: { d: "M9 9h11v11H9ZM15 9V4H4v11h5" },
   back: { d: "M15 5l-7 7 7 7" },
   // Settings, as `key-value`.

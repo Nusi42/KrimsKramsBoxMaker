@@ -276,6 +276,24 @@ export class State {
     });
   }
 
+  /** Starts what is open anew: the plan, or the part. A bin of the plan keeps its place there. */
+  reset(): void {
+    const { planning, editing, design } = this.work;
+    if (planning) this.openPlan(this.onBed(emptyPlan), "");
+    else if (editing === undefined) this.open(this.fresh({ kind: design.kind }));
+    else this.replace({ kind: design.kind });
+  }
+
+  /** Other settings for the part that is shown; in the plan it keeps the place it takes. */
+  replace(values: Partial<Design>, chosen?: number): void {
+    const now = this.shown(chosen);
+    if (!now) return;
+    const { width, depth, customSize, outsideWidth, outsideDepth, alignment } = now;
+    const place = { width, depth, customSize, outsideWidth, outsideDepth, alignment };
+    const inPlan = this.work.planning || this.work.editing !== undefined;
+    this.set({ ...this.fresh(values), ...(inPlan && place) }, "", chosen);
+  }
+
   /** Opens a bin of the plan by itself. */
   edit(index: number): void {
     const item = this.work.plan.items[index];

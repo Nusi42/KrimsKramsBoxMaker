@@ -179,6 +179,8 @@ their own. `Bolts;Nuts;Lost` puts one word on each.
   its settings. Lines beside the model say how large it is, in mm or inches
 - **Drawer plans** that save everything there is to print at once, with the
   settings of each bin beside the plan, in several layers, with a list to tick off
+- **Undo** for everything, and one button that resets what is open: the part, or
+  the whole drawer plan
 - **Drop or paste** a design, an STL file or a picture onto the page, and give your
   work a name; its files are called like it
 - **Fit tests**: a small print with five values of a clearance, so that lids,
