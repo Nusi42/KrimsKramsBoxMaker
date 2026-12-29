@@ -50,6 +50,7 @@ import { openFile, saveFile } from "../kit/ui/files.ts";
 import { ITEMS, STARTS } from "./presets.ts";
 import { fromFile, PROGRAM, toFile } from "./design-file.ts";
 import { isOwn, OWN } from "./layout.ts";
+import { Explain } from "./explain.ts";
 import { targetOf, type Target } from "./pick.ts";
 import { State, type Preferences } from "./state.ts";
 import { Viewer, type DIRECTIONS, type Hit } from "./viewer.ts";
@@ -72,8 +73,9 @@ const box = (id: string) => byId(id, HTMLElement);
 
 translatePage();
 
+const still = page.steady(box("settings"));
 const state = new State(() => {
-  render();
+  still(render);
 });
 /** The model to cut out of a solid bin; it is not kept between visits. */
 let cutter: { mesh: Triangles; name: string } | undefined;
@@ -274,6 +276,12 @@ const controls = new Controls(box("controls"), set, {
     HTMLElement
   >),
 });
+/** What the setting in use measures, over the view. */
+const explain = new Explain(box("controls"), box("stage"), () => {
+  const design = shown();
+  return design && { design, unit: state.preferences.unit };
+});
+box("stage").append(explain.element);
 
 // ---- The header ---------------------------------------------------------------
 
@@ -1190,6 +1198,7 @@ function render(): void {
     o.hidden = bound && o.dataset.kind !== "bin";
   if (design) {
     controls.show({ design, unit: preferences.unit });
+    explain.show();
     printer.show();
     if (work.planning) binName.textContent = binTitle(design);
     for (const i of together) i.checked = (i.value === "yes") === preferences.assembled;

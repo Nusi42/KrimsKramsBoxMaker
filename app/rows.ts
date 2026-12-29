@@ -147,7 +147,7 @@ function around<K extends AnyKey>(
   const lengths = all.some((a) => a.field.type === "number" && a.field.unit === "length");
   const element = h(
     "div",
-    { class: "row sides" },
+    { class: "row sides", ...(all[0]?.id.startsWith("field-") && { "data-key": all[0].key }) },
     h("div", { class: "name" }, h("span", {}, name), ...(help === undefined ? [] : [button])),
     h(
       "div",

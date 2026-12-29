@@ -482,6 +482,94 @@ nav .short {
   stroke: var(--field);
   stroke-width: 0.35em;
 }
+/* What the setting in use measures. It covers a corner of the view and takes no clicks. */
+#figure {
+  grid-area: 2 / 1;
+  align-self: start;
+  justify-self: start;
+  z-index: 1;
+  width: 260px;
+  margin: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  pointer-events: none;
+}
+/* Below the switch that lies there for some kinds. */
+#stage:has(#together:not([hidden])) #figure,
+#stage:has(#solid:not([hidden])) #figure {
+  margin-top: 56px;
+}
+#figure svg {
+  display: block;
+  width: 100%;
+}
+#figure .body {
+  fill: color-mix(in srgb, var(--part) 45%, var(--panel));
+}
+#figure .other,
+#figure .thing {
+  fill: var(--field);
+  stroke: var(--soft);
+}
+#figure .room {
+  fill: var(--field);
+}
+#figure .opening {
+  fill: var(--panel);
+  stroke: var(--soft);
+  stroke-dasharray: 3 2;
+}
+#figure .lit {
+  fill: var(--part);
+}
+#figure .line,
+#figure .guide,
+#figure .dim,
+#figure .lit-line {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 2;
+}
+#figure .guide {
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+#figure .lit-line {
+  stroke: var(--part);
+  stroke-width: 4;
+}
+#figure .dim {
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+#figure .dot {
+  fill: var(--text);
+}
+#figure text {
+  fill: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+@media (max-width: 760px) {
+  #figure {
+    width: 170px;
+    margin: 6px;
+  }
+  #figure text {
+    font-size: 19px;
+  }
+}
+#figure.floating {
+  position: fixed;
+  inset-inline-start: 0;
+  z-index: 3;
+  margin-block: 0;
+}
 .missing {
   fill: var(--panel);
   pointer-events: none;

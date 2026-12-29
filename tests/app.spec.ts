@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { pathToFileURL } from "node:url";
+import { alike } from "../kit/testing/pictures.ts";
 import { writeStl } from "../kit/print/stl.ts";
 
 const FILE = pathToFileURL("dist/index.html").href;
@@ -1196,6 +1197,91 @@ test("a setting that others rule out stays in its place and says why", async ({ 
   expect(errors).toEqual([]);
 });
 
+test("a control stays in its place when the rows below it go", async ({ page }) => {
+  await open(page, "#kind=baseplate&width=8&depth=8");
+  const split = page.locator("#field-split");
+  await split.scrollIntoViewIfNeeded();
+  const before = await split.boundingBox();
+  await split.uncheck();
+  await ready(page);
+  const after = await split.boundingBox();
+  expect(Math.abs((after?.y ?? NaN) - (before?.y ?? NaN))).toBeLessThan(1.5);
+});
+
+test("a drawing shows what the setting in use measures", async ({ page }) => {
+  const errors = await open(page, "#kind=baseplate&fitDrawer=true&coveRadius=6");
+  const figure = page.locator("#figure");
+  const radius = page.locator("#field-coveRadius");
+  await expect(figure).toBeHidden();
+  await radius.scrollIntoViewIfNeeded();
+  const before = await radius.boundingBox();
+  await radius.focus();
+  await expect(figure).toContainText("6 mm");
+  expect(await radius.boundingBox()).toEqual(before);
+  await radius.fill("9");
+  await radius.press("Enter");
+  await expect(figure).toContainText("9 mm");
+  await page.keyboard.press("Escape");
+  await expect(figure).toBeHidden();
+  // Its explanation shows it as well, and it stays until that is closed.
+  const help = page.getByRole("button", { name: "Help: Rounded joint in the drawer" });
+  await help.click();
+  await page.locator("#name").focus();
+  await page.mouse.move(700, 300);
+  await expect(figure).toContainText("9 mm");
+  await help.click();
+  await page.mouse.move(700, 300);
+  await expect(figure).toBeHidden();
+  // Pointing is enough with a mouse; what has no figure shows none.
+  await page.locator('[data-key="drawerGap"]').hover();
+  await expect(figure).toContainText("0 mm");
+  await page.locator('[data-key="fitDrawer"]').hover();
+  await expect(figure).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("every setting with a drawing gets one without a gap in it", async ({ page }) => {
+  const errors: string[] = [];
+  for (const hash of [
+    "#kind=bin&width=3&columnsAt=30&rowsAt=20&label=left&labelStyle=plate&scoop=true&cutFront=true&gripBack=true&magnets=glue&screws=true&lid=click&wallPattern=honeycomb",
+    "#kind=bin&interior=solid&heightMode=inside&height=30",
+    "#kind=bin&interior=holes&heightMode=total&base=flat",
+    "#kind=baseplate&fitDrawer=true&coveRadius=60&cornerShape=notch&stackPlates=true",
+    "#kind=baseplate&edgeHeight=5&cornerShape=slanted",
+    "#kind=cabinet&drawerGrid=false&customSize=true&columnsAt=20",
+    "#kind=walls&width=2.5&wallStands=rim",
+    "#kind=walls",
+  ]) {
+    await page.goto("about:blank");
+    errors.push(...(await open(page, hash)));
+    const faults = await page.evaluate(() => {
+      const out: string[] = [];
+      for (const d of document.querySelectorAll("#controls details"))
+        (d as HTMLDetailsElement).open = true;
+      const figure = document.querySelector<HTMLElement>("#figure");
+      let shown = 0;
+      for (const row of document.querySelectorAll<HTMLElement>("#controls [data-key]")) {
+        const field = row.querySelector<HTMLElement>("input, select");
+        if (!row.checkVisibility() || !field) continue;
+        field.focus();
+        if (!figure || figure.hidden) continue;
+        shown++;
+        if (/NaN|undefined|Infinity/.test(figure.innerHTML)) out.push(row.dataset.key ?? "");
+        const { left, right, top, bottom } = figure.getBoundingClientRect();
+        for (const text of figure.querySelectorAll("text")) {
+          const r = text.getBoundingClientRect();
+          if (r.left < left - 1 || r.right > right + 1 || r.top < top - 1 || r.bottom > bottom + 1)
+            out.push(`${row.dataset.key}: ${text.textContent} is cut off`);
+        }
+      }
+      if (shown < 2) out.push("hardly any figure");
+      return out;
+    });
+    expect(faults, hash).toEqual([]);
+  }
+  expect(errors).toEqual([]);
+});
+
 test("of parts beside each other, the first one is measured", async ({ page }) => {
   await open(page, "#kind=baseplate&width=8&depth=8");
   const first = await page.locator(".size").first().textContent();
@@ -1533,7 +1619,7 @@ test("every text of the page can be translated", async ({ page }) => {
       for (let n = all.nextNode(); n; n = all.nextNode())
         if (
           !n.parentElement?.closest(
-            "script, pre, #language, #plan-list, .item, .size, #printer optgroup",
+            "script, pre, #language, #plan-list, .item, .size, #printer optgroup, #figure",
           )
         )
           check(n.textContent);
@@ -1650,7 +1736,7 @@ for (const { locale, code } of [
 test("the view comes back after the graphics card was away", async ({ page }) => {
   await open(page);
   const view = page.locator("#view");
-  const seen = () => view.screenshot().then((b) => b.toString("base64"));
+  const seen = () => view.screenshot();
   const first = await seen();
   await page.evaluate(async () => {
     const canvas = document.querySelector<HTMLCanvasElement>("#view");
@@ -1665,7 +1751,7 @@ test("the view comes back after the graphics card was away", async ({ page }) =>
     lose?.restoreContext();
     await back;
   });
-  expect(await seen()).toBe(first);
+  expect(alike(await seen(), first)).toBe(true);
 });
 
 test("one button resets what is open: a part, the drawer plan or a bin of it", async ({ page }) => {

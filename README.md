@@ -187,6 +187,8 @@ their own. `Bolts;Nuts;Lost` puts one word on each.
   work a name; its files are called like it
 - **Fit tests**: a small print with five values of a clearance, so that lids,
   joints, magnets and plates fit on your printer at the first try
+- **Drawings that say what a setting measures**, from where to where, while you
+  use it: on a phone, too
 - **Weight, time and cost** before you slice, roughly. The price of your filament
   goes into the “…” menu
 
