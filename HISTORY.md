@@ -1,6 +1,17 @@
 # KrimsKramsBoxMaker Release History
 DISCLAIMER: These release notes are AI generated and might contain incorrect statements.
 
+## v1.1.0 — 2026-12-29
+
+- **New: Click the pieces of a split baseplate together.** Under Joined by, choose Tabs that click in. The tabs are part of the plate, so there are no keys to print. Loose bow-tie keys are still there.
+- **New: Pick your Printer from a list,** and Print bed width and Print bed depth are filled in for you. Your print bed is remembered for new baseplates and drawer plans.
+- **New: Set up how the baseplate splits right in Drawer plan.** Choose your Printer, the print bed size and how the pieces are joined.
+- **New: Leave out the drawer's rounded joint on any side.** Use Sides with the joint for a drawer that is not curved all around, in a baseplate or in Drawer plan.
+- **New: Use the app right in your browser from its website,** with nothing to download. Once you have opened it there, it also works without a network.
+- **Improved: Custom edges, formerly Each side by itself,** now starts every side with the Extra width you had already set. The switch stays in place when you turn it on.
+
+🎬 "You complete me." — Jerry Maguire (1996)
+
 ## v1.0.0 — 2026-12-29
 
 - **New: Design Gridfinity bins in any size,** half units too, with the Height in units, millimetres or inches, or use Custom size to fill a drawer to its very side. Choose a stacking lip, a slim one or a plain Top edge, a flat, stackable or sliding lid, and magnet or screw holes.
