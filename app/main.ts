@@ -407,18 +407,26 @@ const removeItem = (index: number) => {
   changePlan({ items: state.work.plan.items.filter((_, i) => i !== index) });
 };
 const FULL = `A drawer holds at most ${MOST_ITEMS} bins.`;
+/** A new bin of the plan: like the chosen one, or like the last. */
+const newBin = (width: number, depth: number): Design => {
+  const { items } = state.work.plan;
+  const like = (chosen === undefined ? undefined : items[chosen]) ?? items.at(-1);
+  return state.equipped(
+    toDesign({ ...(like?.design ?? {}), kind: "bin", customSize: false, width, depth }),
+  );
+};
 const planView = new PlanView(box("plan"), {
+  room: (width, depth) => reachOf(newBin(width, depth)),
+  refuse: () => {
+    toast("There it would overlap another bin or stick out of the drawer.");
+  },
   add: (x, y, width, depth) => {
     const { items: old } = state.work.plan;
     if (old.length >= MOST_ITEMS) {
       toast(FULL);
       return;
     }
-    // The new bin is like the chosen one, or like the last.
-    const like = (chosen === undefined ? undefined : old[chosen]) ?? old.at(-1);
-    const design = state.equipped(
-      toDesign({ ...(like?.design ?? {}), kind: "bin", customSize: false, width, depth }),
-    );
+    const design = newBin(width, depth);
     chosen = old.length;
     changePlan({ items: [...old, { x, y, design }] });
   },

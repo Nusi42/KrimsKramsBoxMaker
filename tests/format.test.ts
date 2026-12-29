@@ -146,6 +146,13 @@ test("a newer format is refused, by file and by link", () => {
   assert.equal(openHash("kind=bin&format=1&width=3")?.design.width, 3);
 });
 
+test("a format that is none is refused, by file and by link", () => {
+  for (const format of ["abc", "", "0", "-1", "1.5"]) {
+    assert.throws(() => openHash(`kind=bin&format=${format}`), /holds no design/, format);
+    assert.equal(fromFile({ program: PROGRAM, format, design: {} }), undefined);
+  }
+});
+
 test("what is no design file is none", () => {
   const good = { program: PROGRAM, format: 1 };
   for (const raw of [

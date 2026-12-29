@@ -2,10 +2,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  drawerParts,
   emptyPlan,
   freePlace,
   isFree,
-  roomFor,
   misplaced,
   planGrid,
   plateOf,
@@ -23,6 +23,8 @@ const bin = (x: number, y: number, width: number, depth: number, more = {}): Pla
   design: toDesign({ kind: "bin", width, depth, ...more }),
 });
 const plan = { ...emptyPlan, width: 170, depth: 100 };
+const roomFor = (width: number, depth: number, more = {}) =>
+  reachOf(bin(0, 0, width, depth, more).design);
 
 test("the grid is what fits into the drawer", () => {
   assert.deepEqual(planGrid(plan), { cols: 4, rows: 2 });
@@ -48,6 +50,33 @@ test("bins get only free places", () => {
     ),
     [0, 2, 3],
   );
+});
+
+test("a bin of another grid unit is refused only where it would overlap", () => {
+  // Two units of 50 are 100 wide, which is more than two cells and less than three.
+  const other = { pitch: 50 };
+  const wide = { ...emptyPlan, width: 210, depth: 126 };
+  const p = { ...wide, items: [bin(0, 0, 2, 2, other)] };
+  assert.equal(misplaced(p).size, 0, "nothing wrong with it alone");
+  assert.ok(!isFree(p, 2, 0, roomFor(1, 1)));
+  assert.ok(isFree(p, 3, 0, roomFor(1, 1)));
+  assert.deepEqual([...misplaced({ ...wide, items: [...p.items, bin(2, 0, 1, 1)] })], [0, 1]);
+  assert.equal(misplaced({ ...wide, items: [...p.items, bin(3, 0, 1, 1)] }).size, 0);
+  assert.ok(!isFree(wide, 3, 0, roomFor(2, 1, other)), "out of the drawer");
+  // Smaller units take fewer cells.
+  assert.ok(isFree({ ...wide, items: [bin(2, 0, 1, 1)] }, 0, 0, roomFor(4, 1, { pitch: 21 })));
+  // A free size is as large as it says, whatever its unit.
+  const free = { ...other, customSize: true, outsideWidth: 83.5, outsideDepth: 41.5 };
+  assert.ok(
+    isFree(
+      { ...wide, items: [bin(2, 0, 1, 1)] },
+      0,
+      0,
+      roomFor(1, 1, { ...free, alignment: "left" }),
+    ),
+  );
+  // In 3D it stands where the plan has it: from the left edge of its first cell.
+  assert.equal(drawerParts(p)[1]?.x, 50 - 105);
 });
 
 test("equal bins are listed once, different ones of a size get letters", () => {

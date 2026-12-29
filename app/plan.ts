@@ -2,9 +2,13 @@
 import { PITCH, PLATE_RADIUS } from "../engine/spec.ts";
 import { arrowWay, follow, h, placeIn, svg } from "./dom.ts";
 import { reachOf } from "../engine/base.ts";
-import { isFree, misplaced, planGrid, roomFor, type Plan } from "./plan-model.ts";
+import { isFree, misplaced, planGrid, type Plan, type Room } from "./plan-model.ts";
 
 export interface PlanActions {
+  /** What a new bin of this many units would take up. */
+  room: (width: number, depth: number) => Room;
+  /** Something was let go where it cannot be. */
+  refuse: () => void;
   add: (x: number, y: number, width: number, depth: number) => void;
   move: (index: number, x: number, y: number) => void;
   choose: (index: number | undefined) => void;
@@ -90,7 +94,7 @@ export class PlanView {
       let last = area(start);
       let pulled = false;
       const paint = () => {
-        const free = isFree(plan, last.x, last.y, roomFor(last.w, last.d));
+        const free = isFree(plan, last.x, last.y, this.act.room(last.w, last.d));
         ghost.classList.toggle("wrong", !free);
         for (const [k, v] of Object.entries({
           x: last.x * PITCH,
@@ -111,8 +115,9 @@ export class PlanView {
         ghost.remove();
         // A mere click lets go of the chosen bin first.
         if (letGo && !pulled && chosen !== undefined) this.act.choose(undefined);
-        else if (letGo && isFree(plan, last.x, last.y, roomFor(last.w, last.d)))
+        else if (letGo && isFree(plan, last.x, last.y, this.act.room(last.w, last.d)))
           this.act.add(last.x, last.y, last.w, last.d);
+        else if (letGo) this.act.refuse();
       });
     });
 
@@ -123,7 +128,7 @@ export class PlanView {
         `translate(${(x + room.x.from) * PITCH} ${top(y + room.y.from, d)})`;
       const size = item.design.customSize
         ? `${Math.round(item.design.outsideWidth)}×${Math.round(item.design.outsideDepth)} mm`
-        : `${w}×${d}`;
+        : `${item.design.width}×${item.design.depth}`;
       const high =
         item.design.heightMode === "units"
           ? `${item.design.heightUnits}`
@@ -172,9 +177,12 @@ export class PlanView {
           if (!letGo) {
             to = { x: item.x, y: item.y };
             paint();
-          } else if ((to.x !== item.x || to.y !== item.y) && isFree(plan, to.x, to.y, room, i))
-            this.act.move(i, to.x, to.y);
-          else this.click(i);
+          } else if (to.x === item.x && to.y === item.y) this.click(i);
+          else if (isFree(plan, to.x, to.y, room, i)) this.act.move(i, to.x, to.y);
+          else {
+            this.act.choose(i);
+            this.act.refuse();
+          }
         });
       });
       g.addEventListener("keydown", (e) => {
@@ -182,6 +190,7 @@ export class PlanView {
         if (way) {
           const [x, y] = [item.x + way[0], item.y + way[1]];
           if (isFree(plan, x, y, room, i)) this.act.move(i, x, y);
+          else this.act.refuse();
         } else if (e.key === "Delete" || e.key === "Backspace") this.act.remove(i);
         else if (e.key === "Enter") this.act.open(i);
         else if (e.key === " ") this.act.choose(i);

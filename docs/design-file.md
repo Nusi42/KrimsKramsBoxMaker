@@ -22,7 +22,8 @@ A drawer plan has `plan` in place of `design`: the drawer's `width`, `depth`,
 - Only what differs from the defaults is written. A setting that is missing has
   the default of its format.
 
-A link holds the same settings after its `#`. Without `format` it is of format 1. The browser keeps the work under one key for each format, so an older page
+A link holds the same settings after its `#`. Without `format` it is of format 1;
+one whose `format` is no whole number from 1 on is refused, like a file. The browser keeps the work under one key for each format, so an older page
 cannot write over newer work.
 
 A file does not hold the model that is cut out of a block, only its place. It

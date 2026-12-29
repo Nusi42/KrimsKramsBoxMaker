@@ -88,9 +88,6 @@ export const plateOf = (p: Plan): Design => ({
 export const planGrid = (p: Plan): { cols: number; rows: number } => drawerUnits(plateOf(p));
 
 export type Room = ReturnType<typeof reachOf>;
-/** What a bin of whole or half units takes up. */
-export const roomFor = (width: number, depth: number): Room =>
-  reachOf({ ...defaults, width, depth });
 
 /** Less than this in units is no overlap. */
 const TOUCH = 1e-4;

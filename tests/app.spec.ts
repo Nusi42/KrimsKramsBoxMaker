@@ -463,6 +463,29 @@ test("bins that overlap are told", async ({ page }) => {
   await expect(page.locator("#notes")).toContainText("1 bin sticks out of the drawer");
 });
 
+test("a bin of another grid unit is refused where it would overlap, with a message", async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  const sockets = page.locator(".plan .socket");
+  await sockets.nth(0).click();
+  await page.keyboard.press("Escape");
+  await sockets.nth(1).click();
+  await page.locator(".plan .item").first().click();
+  await expect(page.locator(".plan .item")).toHaveCount(2);
+  await expect(page.locator("#notes")).not.toContainText("overlap");
+  await page.locator("details:has(#field-pitch) > summary").click();
+  await page.locator("#field-pitch").fill("50");
+  await page.locator("#field-pitch").press("Enter");
+  await expect(page.locator("#notes")).toContainText("2 bins overlap or stick out");
+  await page.locator("#undo").click();
+  await expect(page.locator("#notes")).not.toContainText("overlap");
+  await page.locator(".plan .item").first().focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("alert")).toContainText("would overlap another bin");
+});
+
 test("walls and cabinets are shown put together or laid out", async ({ page }) => {
   await open(page, "#kind=walls&width=4&depth=3&wallStands=feet&floorStyle=tiles");
   await expect(page.locator(".pieces")).toContainText("4 × L cap, 1 × floor");

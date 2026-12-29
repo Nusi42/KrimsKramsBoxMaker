@@ -130,7 +130,9 @@ quarter feet also go below the rest where a whole one of them fits. **Cut feet
 below the rest** adds narrower ones, from 8 wide on.
 
 In the drawer plan the feet need cells, and the rest may lie on the border up to
-the side of the drawer.
+the side of the drawer. A bin whose grid unit is not 42 takes up its real size from
+the corner of its first cell. Its feet fit no cell, so only an overlap with
+another bin or the side of the drawer is refused.
 
 ## Elements
 

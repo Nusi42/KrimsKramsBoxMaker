@@ -20,6 +20,9 @@ export type { Design } from "./fields.ts";
  * setting alone does not raise it. See docs/design-file.md.
  */
 export const FORMAT: number = 1;
+/** Whether this can be the number of a format, of this version or a newer one. */
+export const isFormat = (n: unknown): n is number =>
+  typeof n === "number" && Number.isInteger(n) && n >= 1;
 
 export const defaults: Design = Object.freeze({
   kind: "bin",
@@ -203,13 +206,16 @@ function rawHash(hash: string): Record<string, unknown> | undefined {
 /**
  * The design of a link with what is lost, see `lostIn`; undefined when the link
  * holds none. A link without a `format` is of the first one; later ones have to
- * name theirs. Throws, in words for the user, when a newer format wrote it.
+ * name theirs. Throws, in words for the user, when a newer format wrote it or
+ * the format is none.
  */
 export function openHash(hash: string): { design: Design; lost: string[] } | undefined {
   const raw = rawHash(hash);
   if (!raw) return undefined;
-  const { format = "1", ...rest } = raw;
-  if (Number(format) > FORMAT) throw new Error("This link needs a newer version of this program.");
+  const { format: named = "1", ...rest } = raw;
+  const format = Number(named);
+  if (!isFormat(format)) throw new Error("This link holds no design of this program.");
+  if (format > FORMAT) throw new Error("This link needs a newer version of this program.");
   return { design: toDesign(rest), lost: lostIn(rest) };
 }
 

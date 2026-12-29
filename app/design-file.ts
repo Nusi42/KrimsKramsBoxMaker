@@ -1,6 +1,14 @@
 // The design file, and the same envelope for the browser's storage: who wrote
 // it, in which format. See docs/design-file.md for when the format changes.
-import { changes, FORMAT, lostIn, record, toDesign, type Design } from "../engine/design.ts";
+import {
+  changes,
+  FORMAT,
+  isFormat,
+  lostIn,
+  record,
+  toDesign,
+  type Design,
+} from "../engine/design.ts";
 import { lostInPlan, planChanges, toPlan, type Plan } from "./plan-model.ts";
 
 export const PROGRAM = "KrimsKramsBoxMaker";
@@ -32,7 +40,7 @@ export function fromFile(raw: unknown): Opened | undefined {
   const from = record(raw);
   const { format, version } = from;
   if (from.program !== PROGRAM) return undefined;
-  if (typeof format !== "number" || !Number.isInteger(format) || format < 1) return undefined;
+  if (!isFormat(format)) return undefined;
   if (format > FORMAT)
     throw new Error(
       `This file needs a newer version of this program, ${typeof version === "string" ? version.slice(0, 30) : "?"} or later.`,

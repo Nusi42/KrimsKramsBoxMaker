@@ -19,6 +19,7 @@ import {
   HOLE_FROM_EDGE,
   KEPT,
   LAYER,
+  PITCH,
   type Ring,
 } from "./spec.ts";
 
@@ -122,30 +123,36 @@ export function unitsOf(d: Design): BinUnits {
   };
 }
 
-/** What a bin takes up along one axis, in grid units from the cell its first whole unit is in. */
+/** What a bin takes up along one axis, in cells of a plate from the one its first whole unit is in. */
 export interface Reach {
   /** All of it. */
   from: number;
   to: number;
-  /** Its feet, which need cells below them. */
+  /** Its feet, which need cells below them; those of another grid unit fit none, so they count for nothing. */
   low: number;
   high: number;
 }
 
 export function reachOf(d: Design): { x: Reach; y: Reach } {
-  const plain = (n: number): Reach => ({ from: 0, to: n, low: 0, high: n });
+  const own = d.pitch === PITCH;
+  const plain = (n: number): Reach => ({
+    from: 0,
+    to: (n * d.pitch) / PITCH,
+    low: 0,
+    high: own ? n : 0,
+  });
   if (!d.customSize) return { x: plain(d.width), y: plain(d.depth) };
   const side = sideOfAnchor(d.alignment);
   const reach = (outside: number, at: -1 | 0 | 1): Reach => {
     const { units, start } = unitsIn(d, outside, at);
     const half = (outside + GAP) / 2;
     const last = units.at(-1);
-    const inCells = (mm: number) => Math.round(((mm - start) / d.pitch) * 1e6) / 1e6;
+    const inCells = (mm: number) => Math.round(((mm - start) / PITCH) * 1e6) / 1e6;
     return {
       from: inCells(-half),
       to: inCells(half),
-      low: inCells(units[0]?.from ?? start),
-      high: inCells(last ? last.from + last.size : start),
+      low: own ? inCells(units[0]?.from ?? start) : 0,
+      high: own ? inCells(last ? last.from + last.size : start) : 0,
     };
   };
   return { x: reach(d.outsideWidth, side.x), y: reach(d.outsideDepth, side.y) };
