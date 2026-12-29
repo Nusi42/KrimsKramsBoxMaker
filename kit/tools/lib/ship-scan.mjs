@@ -35,11 +35,11 @@ export const ALLOWED = Object.freeze([COMMIT_IDENTITY.email, COMMIT_IDENTITY.nam
 
 /** The hashes of the public files that need no scan. */
 const PINNED = new Set(
-  CONFIG.pinned === undefined
+  CONFIG.release?.pinned === undefined
     ? []
-    : Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, CONFIG.pinned), "utf8"))).map(
-        (m) => m.sha256,
-      ),
+    : Object.values(
+        JSON.parse(fs.readFileSync(path.join(ROOT, CONFIG.release.pinned), "utf8")),
+      ).map((m) => m.sha256),
 );
 
 /** ASCII lower case of every byte; other bytes stay. */

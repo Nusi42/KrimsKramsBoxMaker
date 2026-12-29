@@ -9,17 +9,20 @@ export { LANGUAGES } from "../kit/ui/lang.ts";
 
 const KEY = "KrimsKramsBoxMaker.language";
 
-const files = import.meta.glob<Record<string, string>>("./lang/*.json", {
-  eager: true,
-  import: "default",
-});
+type Words = Record<string, string>;
+const own = import.meta.glob<Words>("./lang/*.json", { eager: true, import: "default" });
+/** The words that every page has. */
+const common = import.meta.glob<Words>("../kit/words/*.json", { eager: true, import: "default" });
 
 export const language = languageOf(KEY);
 
 const words = new Map(
   language === PSEUDO
     ? allTexts().map((text) => [text, `⟦${text}⟧`])
-    : Object.entries(files[`./lang/${language}.json`] ?? {}),
+    : Object.entries({
+        ...common[`../kit/words/${language}.json`],
+        ...own[`./lang/${language}.json`],
+      }),
 );
 
 /** Texts with values, those with the most words of their own first. */

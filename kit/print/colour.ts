@@ -3,7 +3,7 @@
 /** Red, green and blue from 0 to 255. */
 export type Rgb = readonly [number, number, number];
 
-const hex = (c: Rgb) =>
+export const hex = (c: Rgb): string =>
   `#${c
     .map((v) =>
       Math.round(Math.min(255, Math.max(0, v)))
@@ -11,10 +11,6 @@ const hex = (c: Rgb) =>
         .padStart(2, "0"),
     )
     .join("")}`;
-
-/** The colours of a part and of what is set off on it, where a design names none. */
-export const BODY_COLOUR = "#e8743b";
-export const SECOND_COLOUR = "#ffffff";
 
 const NUMBERS = /\d+(\.\d+)?/g;
 

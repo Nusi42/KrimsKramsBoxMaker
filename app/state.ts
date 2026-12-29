@@ -1,4 +1,6 @@
 // What the page works on, kept in the browser between visits, with undo.
+import type { Theme } from "../kit/ui/page.ts";
+import { History } from "../kit/work/history.ts";
 import { changes, defaults, record, toDesign, type Design } from "../engine/design.ts";
 import { beyondUnits } from "../engine/base.ts";
 import type { Kind } from "../engine/fields.ts";
@@ -44,7 +46,7 @@ export interface Work {
 
 export interface Preferences {
   unit: LengthUnit;
-  theme: "auto" | "light" | "dark";
+  theme: Theme;
   /** Walls and cabinets are shown put together, not laid out for printing. */
   assembled: boolean;
   /** The filaments entered last: a new design starts with them. */
@@ -62,7 +64,6 @@ export interface Preferences {
  */
 const WORK = "KrimsKramsBoxMaker.work";
 const PREFERENCES = "KrimsKramsBoxMaker.preferences";
-const MOST_STEPS = 200;
 
 function read(key: string): Record<string, unknown> {
   try {
@@ -116,10 +117,8 @@ export class State {
   readonly preferences: Preferences;
   /** The last change is kept for the next visit. */
   stored = true;
-  private readonly past: Work[] = [];
-  private future: Work[] = [];
-  /** What the last step changed, to join typing into one step. */
-  private lastStep = "";
+  /** Changes of one thing are one step, however long they take. */
+  private readonly history = new History<Work>({ steps: 200, together: Infinity });
   private readonly changed: () => void;
 
   constructor(changed: () => void) {
@@ -177,12 +176,7 @@ export class State {
 
   /** One step that undo takes back; steps with the same `name` in a row are one. */
   change(next: Partial<Work>, name = ""): void {
-    if (name === "" || name !== this.lastStep) {
-      this.past.push(this.work);
-      if (this.past.length > MOST_STEPS) this.past.shift();
-    }
-    this.lastStep = name;
-    this.future = [];
+    this.history.push(this.work, name);
     this.show({ ...this.work, ...next });
   }
 
@@ -290,27 +284,21 @@ export class State {
   }
 
   get canUndo(): boolean {
-    return this.past.length > 0;
+    return this.history.canUndo;
   }
 
   get canRedo(): boolean {
-    return this.future.length > 0;
+    return this.history.canRedo;
   }
 
   undo(): void {
-    const before = this.past.pop();
-    if (!before) return;
-    this.future.push(this.work);
-    this.lastStep = "";
-    this.show(before);
+    const before = this.history.undo(this.work);
+    if (before) this.show(before);
   }
 
   redo(): void {
-    const next = this.future.pop();
-    if (!next) return;
-    this.past.push(this.work);
-    this.lastStep = "";
-    this.show(next);
+    const next = this.history.redo(this.work);
+    if (next) this.show(next);
   }
 
   prefer(p: Partial<Preferences>): void {

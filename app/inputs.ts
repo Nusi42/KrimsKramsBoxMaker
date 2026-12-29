@@ -1,5 +1,6 @@
 // One control for each type of setting: how it is typed, checked and shown.
-import { BODY_COLOUR, parseColour, SECOND_COLOUR } from "../engine/colour.ts";
+import { BODY_COLOUR, SECOND_COLOUR } from "../engine/spec.ts";
+import { parseColour } from "../kit/print/colour.ts";
 import { MAX_FILAMENTS } from "../engine/design.ts";
 import { ANCHORS, type Field } from "../engine/fields.ts";
 import { formatLength, MM_PER_INCH, parseLength, type LengthUnit } from "../engine/units.ts";

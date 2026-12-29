@@ -55,7 +55,6 @@ $OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 . (Join-Path $PSScriptRoot 'release-common.ps1')
 $RepoRoot = $root
 $Docs = Join-Path (Split-Path $Tools -Parent) 'docs'
-if (-not $KitConfig.PSObject.Properties['notes']) { throw 'kit.config.json has no "notes": say who the release notes are for.' }
 $HistoryPath = Join-Path $RepoRoot 'HISTORY.md'
 $PromptMain = Join-Path $Docs 'CREATE-RELEASE-NOTES.md'
 $PromptQuote = Join-Path $Docs 'RELEASE-NOTES-QUOTE.md'
@@ -76,7 +75,7 @@ function Test-HasEntry([string]$Version) {
 # prompt is past any command-line length limit). $EnvVars are set for the
 # child only.
 function Invoke-Claude([string]$PromptPath, [string]$Context, [hashtable]$EnvVars) {
-  $prompt = (Get-Content $PromptPath -Raw -Encoding UTF8).Replace('{{reader}}', $KitConfig.notes.reader).Replace('{{words}}', $KitConfig.notes.words)
+  $prompt = (Get-Content $PromptPath -Raw -Encoding UTF8).Replace('{{reader}}', $ReleaseConfig.notes.reader).Replace('{{words}}', $ReleaseConfig.notes.words)
   $parts = @($prompt, '', '---', 'Context for this run:', $Context)
   if ($Note) { $parts += @('', '---', 'Additional instruction from the maintainer for this run:', $Note) }
   $claudeArgs = @('-p')

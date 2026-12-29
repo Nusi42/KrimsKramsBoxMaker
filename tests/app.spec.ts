@@ -1510,3 +1510,24 @@ for (const { locale, code } of [
       await expect(page.locator("html")).toHaveAttribute("lang", code);
     });
   });
+
+test("the view comes back after the graphics card was away", async ({ page }) => {
+  await open(page);
+  const view = page.locator("#view");
+  const seen = () => view.screenshot().then((b) => b.toString("base64"));
+  const first = await seen();
+  await page.evaluate(async () => {
+    const canvas = document.querySelector<HTMLCanvasElement>("#view");
+    const lose = canvas?.getContext("webgl2")?.getExtension("WEBGL_lose_context");
+    const back = new Promise((done) => {
+      canvas?.addEventListener("webglcontextrestored", done);
+    });
+    lose?.loseContext();
+    await new Promise((done) => {
+      setTimeout(done, 50);
+    });
+    lose?.restoreContext();
+    await back;
+  });
+  expect(await seen()).toBe(first);
+});

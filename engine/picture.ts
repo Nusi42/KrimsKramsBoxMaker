@@ -1,5 +1,14 @@
 // From a picture to outlines: grey values first, then shapes that can be printed.
-import { bestOf, nearest, oklab, paletteOf, rgbOf, squared, type Lab, type Rgb } from "./colour.ts";
+import {
+  bestOf,
+  nearest,
+  oklab,
+  paletteOf,
+  rgbOf,
+  squared,
+  type Lab,
+  type Rgb,
+} from "../kit/print/colour.ts";
 import type { Mark } from "./marks.ts";
 import { signedArea, type Vec2 } from "./shapes.ts";
 

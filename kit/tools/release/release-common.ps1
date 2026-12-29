@@ -22,7 +22,9 @@ $Tools = Split-Path $PSScriptRoot -Parent
 $KitConfig = & node (Join-Path $Tools "print-config.mjs")
 if ($LASTEXITCODE -ne 0) { throw "kit.config.json cannot be used" }
 $KitConfig = $KitConfig | ConvertFrom-Json
+if (-not $KitConfig.PSObject.Properties["release"]) { throw "kit.config.json has no 'release': say how this program is released (kit/tools/lib/config.mjs)" }
 $AppName = $KitConfig.name
+$ReleaseConfig = $KitConfig.release
 
 # git is native: a failure is an exit code, never an exception.
 function Invoke-GitChecked {

@@ -1,6 +1,8 @@
 // Shows the parts: WebGL 2, drawn only when something changed.
-import { rgbOf } from "../engine/colour.ts";
 import { regionAt, type Region } from "../engine/regions.ts";
+import { rgbOf } from "../kit/print/colour.ts";
+import { gestures, usualDrag, type Place } from "../kit/view/gestures.ts";
+import { program, survivesLoss } from "../kit/view/program.ts";
 import { h } from "./dom.ts";
 import { firstHit } from "./pick.ts";
 import type { Preview } from "./worker.ts";
@@ -71,8 +73,6 @@ export interface Aim {
   region?: Region;
   title: string;
 }
-/** Further than this in pixels the pointer turns the view and clicks nothing. */
-const STILL = 5;
 
 export class Viewer {
   /** What the pointer would choose at a place, and what happens when it does. */
@@ -83,7 +83,7 @@ export class Viewer {
   /** Parts that are chosen already. */
   private chosen: readonly number[] = [];
   private aim: Aim | undefined;
-  private pointer: { x: number; y: number } | undefined;
+  private pointer: Place | undefined;
   private parts: Preview["parts"] = [];
   private low: V3 = [0, 0, 0];
   private high: V3 = [0, 0, 0];
@@ -94,7 +94,9 @@ export class Viewer {
   );
   private readonly canvas: HTMLCanvasElement;
   private readonly gl: WebGL2RenderingContext;
-  private readonly program: WebGLProgram;
+  private program: WebGLProgram;
+  /** What is shown, to make it again when the graphics card was away. */
+  private shown: { preview: Preview; pitch: number } | undefined;
   private drawn: Drawn[] = [];
   private floor: Batch | undefined;
   private turn = HOME.turn;
@@ -113,23 +115,14 @@ export class Viewer {
         "This browser cannot show 3D (WebGL 2 is missing). Saving files still works.",
       );
     this.gl = gl;
-    const program = gl.createProgram();
-    for (const [type, source] of [
-      [gl.VERTEX_SHADER, VERTEX],
-      [gl.FRAGMENT_SHADER, FRAGMENT],
-    ] as const) {
-      const shader = gl.createShader(type);
-      if (!shader) throw new Error("no shader");
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      gl.attachShader(program, shader);
-    }
-    gl.bindAttribLocation(program, 0, "at");
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      throw new Error(gl.getProgramInfoLog(program) ?? "the shaders do not link");
-    }
-    this.program = program;
+    const make = () => program(gl, VERTEX, FRAGMENT, ["at"]);
+    this.program = make();
+    survivesLoss(canvas, () => {
+      this.program = make();
+      this.drawn = [];
+      this.floor = this.sizes = undefined;
+      if (this.shown) this.show(this.shown.preview, this.shown.pitch);
+    });
     canvas.after(...this.labels);
     this.listen();
     new ResizeObserver(() => {
@@ -161,7 +154,9 @@ export class Viewer {
     for (const buffer of b.buffers) this.gl.deleteBuffer(buffer);
   }
 
-  show({ parts, edges }: Preview, pitch: number): void {
+  show(preview: Preview, pitch: number): void {
+    const { parts, edges } = preview;
+    this.shown = { preview, pitch };
     for (const d of this.drawn) {
       this.drop(d.faces);
       this.drop(d.lines);
@@ -194,7 +189,7 @@ export class Viewer {
   }
 
   /** What lies under a point of the screen. */
-  private under(p: { x: number; y: number }): Hit | undefined {
+  private under(p: Place): Hit | undefined {
     const { canvas } = this;
     const { left, top, width, height } = canvas.getBoundingClientRect();
     const reach = Math.tan(FIELD_OF_VIEW / 2);
@@ -435,9 +430,6 @@ export class Viewer {
 
   private listen(): void {
     const { canvas } = this;
-    const held = new Map<number, { x: number; y: number }>();
-    /** Where the pointer went down, for as long as it may still be a click. */
-    let down: { x: number; y: number } | undefined;
     const move = (dx: number, dy: number) => {
       const step = (2 * this.distance * Math.tan(FIELD_OF_VIEW / 2)) / canvas.clientHeight;
       const [right, up] = this.axes();
@@ -445,107 +437,45 @@ export class Viewer {
         (p, i) => p - (right[i] ?? 0) * dx * step + (up[i] ?? 0) * dy * step,
       ) as V3;
     };
-    /** What is `at` this place of the page stays there; without one, the middle does. */
-    const closer = (by: number, at?: { x: number; y: number }) => {
-      const zoom = Math.min(20, Math.max(0.2, this.zoom * by));
-      if (at) {
-        const { left, top, width, height } = canvas.getBoundingClientRect();
-        const share = this.zoom / zoom - 1;
-        move((at.x - left - width / 2) * share, (at.y - top - height / 2) * share);
-      }
-      this.zoom = zoom;
-    };
-    canvas.addEventListener("pointerdown", (e) => {
-      canvas.setPointerCapture(e.pointerId);
-      held.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      down = held.size === 1 && e.button === 0 ? { x: e.clientX, y: e.clientY } : undefined;
-    });
-    canvas.addEventListener("pointerup", (e) => {
-      const hit = down && this.under(down);
-      down = undefined;
-      if (hit) this.choose(hit, { touch: e.pointerType === "touch" });
-    });
-    canvas.addEventListener("pointerleave", () => {
-      this.pointer = this.aim = undefined;
-      canvas.title = "";
-      this.draw();
-    });
-    for (const end of ["pointerup", "pointercancel"] as const) {
-      canvas.addEventListener(end, (e) => held.delete(e.pointerId));
-    }
-    canvas.addEventListener("pointermove", (e) => {
-      const before = held.get(e.pointerId);
-      if (!before) {
-        if (e.pointerType === "touch") return;
-        this.pointer = { x: e.clientX, y: e.clientY };
-        this.draw();
-        return;
-      }
-      if (down) {
-        if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < STILL) return;
-        down = undefined;
-      }
-      this.aim = undefined;
-      const now = { x: e.clientX, y: e.clientY };
-      const dx = now.x - before.x;
-      const dy = now.y - before.y;
-      const other = [...held].find(([id]) => id !== e.pointerId)?.[1];
-      if (other) {
-        // Two fingers: closer and further, and move.
-        const gap = (p: { x: number; y: number }) => Math.hypot(p.x - other.x, p.y - other.y);
-        closer(gap(now) / Math.max(1, gap(before)), {
-          x: (now.x + other.x) / 2,
-          y: (now.y + other.y) / 2,
-        });
-        move(dx / 2, dy / 2);
-      } else if (e.shiftKey || (e.buttons & 6) !== 0) {
-        move(dx, dy);
-      } else {
+    gestures(canvas, {
+      turn: (dx, dy) => {
+        this.aim = undefined;
         this.turn -= dx * 0.008;
         this.tilt = Math.min(Math.PI / 2, Math.max(-Math.PI / 2, this.tilt + dy * 0.008));
-      }
-      held.set(e.pointerId, now);
-      this.draw();
-    });
-    canvas.addEventListener(
-      "wheel",
-      (e) => {
-        e.preventDefault();
-        // Some wheels and touchpads send very large steps.
-        const turned = e.deltaY * (e.deltaMode === 1 ? 33 : 1);
-        closer(Math.exp(-Math.min(200, Math.max(-200, turned)) * 0.0012), {
-          x: e.clientX,
-          y: e.clientY,
-        });
         this.draw();
       },
-      { passive: false },
-    );
-    canvas.addEventListener("dblclick", () => {
-      this.look("home");
-    });
-    canvas.addEventListener("contextmenu", (e) => {
-      e.preventDefault();
-    });
-    canvas.addEventListener("keydown", (e) => {
-      const step = 0.12;
-      const keys: Record<string, () => void> = {
-        ArrowLeft: () => (this.turn += step),
-        ArrowRight: () => (this.turn -= step),
-        ArrowUp: () => (this.tilt = Math.min(Math.PI / 2, this.tilt + step)),
-        ArrowDown: () => (this.tilt = Math.max(-Math.PI / 2, this.tilt - step)),
-        "+": () => {
-          closer(1.15);
-        },
-        "-": () => {
-          closer(1 / 1.15);
-        },
-      };
-      const act = keys[e.key];
-      if (!act) return;
-      e.preventDefault();
-      act();
-      this.draw();
+      move: (dx, dy) => {
+        this.aim = undefined;
+        move(dx, dy);
+        this.draw();
+      },
+      closer: (times, at) => {
+        const zoom = Math.min(20, Math.max(0.2, this.zoom * times));
+        if (at) {
+          const { left, top, width, height } = canvas.getBoundingClientRect();
+          const share = this.zoom / zoom - 1;
+          move((at.x - left - width / 2) * share, (at.y - top - height / 2) * share);
+        }
+        this.zoom = zoom;
+        this.draw();
+      },
+      take: () => undefined,
+      drag: usualDrag,
+      click: (at, touch) => {
+        const hit = this.under(at);
+        if (hit) this.choose(hit, { touch });
+      },
+      hover: (e) => {
+        this.pointer = e && { x: e.clientX, y: e.clientY };
+        if (!e) {
+          this.aim = undefined;
+          canvas.title = "";
+        }
+        this.draw();
+      },
+      twice: () => {
+        this.look("home");
+      },
     });
   }
 }

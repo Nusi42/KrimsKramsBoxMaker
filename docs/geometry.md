@@ -64,7 +64,7 @@ Otsu's unless set by hand. A relief has one outline for each step
 (`engine/picture.ts`).
 
 Split into colours, every point gets the filament that looks closest, by the
-distance in Oklab (`engine/colour.ts`); of more filaments than wanted, those
+distance in Oklab (`kit/print/colour.ts`); of more filaments than wanted, those
 are taken that come closest to the whole picture. Points on a soft edge between
 two colours go to one of the two, so no third colour runs along it. The areas
 lie side by side without a gap or an overlap. What gets the bin's own filament,

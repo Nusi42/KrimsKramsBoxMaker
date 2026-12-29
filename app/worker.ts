@@ -10,6 +10,7 @@ import type { Pixels } from "../engine/picture.ts";
 import { grouped } from "../engine/parts.ts";
 import type { Triangles } from "../kit/print/stl.ts";
 import type { ZipEntry } from "../kit/print/zip.ts";
+import type { Reply } from "../kit/work/desk.ts";
 import { messageOf } from "./message.ts";
 
 export type { Estimate };
@@ -39,12 +40,19 @@ export interface DrawerPart {
 }
 
 export type Request =
-  | { id: number; do: "drawer"; all: DrawerPart[]; cutter?: Triangles; model: number }
-  | { id: number; do: "show"; design: Design; assembled: boolean; cutter?: Triangles }
-  | { id: number; do: "save"; jobs: Job[]; format: Format; name: string }
-  | { id: number; do: "weigh"; jobs: Job[]; copies: number[] }
-  | { id: number; do: "fit"; design: Design; key: FitKey; format: Format };
-export type Answer = { id: number } & ({ ok: Preview | ZipEntry | Estimate } | { error: string });
+  | { do: "drawer"; all: DrawerPart[]; cutter?: Triangles; model: number }
+  | { do: "show"; design: Design; assembled: boolean; cutter?: Triangles }
+  | { do: "save"; jobs: Job[]; format: Format; name: string }
+  | { do: "weigh"; jobs: Job[]; copies: number[] }
+  | { do: "fit"; design: Design; key: FitKey; format: Format };
+/** What is answered to each. */
+export interface Answers {
+  drawer: Preview;
+  show: Preview;
+  save: ZipEntry;
+  weigh: Estimate;
+  fit: ZipEntry;
+}
 
 const wasm = fetch(wasmUrl)
   .then((r) => r.arrayBuffer())
@@ -160,7 +168,7 @@ async function weigh(jobs: Job[], copies: number[]): Promise<Estimate> {
   return estimate(printed, jobs.length);
 }
 
-async function answer(r: Request): Promise<Answer> {
+async function answer(r: Request): Promise<Reply> {
   try {
     const ok =
       r.do === "show"
@@ -172,9 +180,9 @@ async function answer(r: Request): Promise<Answer> {
             : r.do === "fit"
               ? await writeFile(await buildTest(await wasm, r.design, r.key), r.format, "fit-test")
               : await save(r.jobs, r.format, r.name);
-    return { id: r.id, ok };
+    return { ok };
   } catch (e) {
-    return { id: r.id, error: messageOf(e) };
+    return { error: messageOf(e) };
   }
 }
 

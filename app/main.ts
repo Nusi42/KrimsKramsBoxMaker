@@ -19,7 +19,7 @@ import { PITCH } from "../engine/spec.ts";
 import { readStl, type Triangles } from "../kit/print/stl.ts";
 import { formatLength, parseLength, roughLength } from "../engine/units.ts";
 import { Controls } from "./controls.ts";
-import { typing } from "../kit/ui/dom.ts";
+import * as page from "../kit/ui/page.ts";
 import { byId, h } from "./dom.ts";
 import { Inputs } from "./inputs.ts";
 import { does, icon, type IconName } from "./icons.ts";
@@ -90,16 +90,10 @@ try {
   viewerProblem = messageOf(e);
 }
 
-let toastTimer: ReturnType<typeof setTimeout> | undefined;
-function toast(text: string): void {
-  const line = box("toast");
-  line.textContent = t(text);
-  line.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    line.hidden = true;
-  }, 5000);
-}
+const announce = page.announcer(box("toast"), 5000);
+const toast = (text: string) => {
+  announce(t(text));
+};
 
 /** Whether what is saved has a model cut out that no file or link holds. */
 const cutsModel = () =>
@@ -108,31 +102,16 @@ const cutsModel = () =>
     (d) => applies("cutterX", d),
   );
 
+const busy = page.busyLine(box("working"), { after: 1000 });
 /** Says that something is being built once that takes a moment, and for how long already. */
-let building = 0;
-let since = 0;
-let clock: ReturnType<typeof setInterval> | undefined;
 async function working<T>(work: () => Promise<T>): Promise<T> {
-  const line = box("working");
-  if (building++ === 0) {
-    since = performance.now();
-    clock = setInterval(() => {
-      const seconds = Math.floor((performance.now() - since) / 1000);
-      if (seconds < 1) return;
-      line.hidden = false;
-      line.textContent = t(
-        seconds < 3 ? "Building the parts…" : `Building the parts… ${seconds} s`,
-      );
-    }, 500);
-  }
+  const done = busy((seconds) =>
+    t(seconds < 3 ? "Building the parts…" : `Building the parts… ${seconds} s`),
+  );
   try {
     return await work();
   } finally {
-    if (--building === 0) {
-      clearInterval(clock);
-      line.hidden = true;
-      line.textContent = "";
-    }
+    done();
   }
 }
 
@@ -309,28 +288,22 @@ button("undo").addEventListener("click", () => {
 button("redo").addEventListener("click", () => {
   state.redo();
 });
-const isTyping = typing();
-document.addEventListener("keydown", (e) => {
-  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-  const key = e.key.toLowerCase();
-  if (key === "s" || key === "o") {
-    // The browser would save or open a page.
-    e.preventDefault();
-    if (!about.open) button(key === "s" ? "store" : "open").click();
-    return;
-  }
-  if (about.open) return;
-  // A text box has its own undo while it is being typed in.
-  if (isTyping(e.target)) return;
-  if (key === "z" && !e.shiftKey) state.undo();
-  else if (key === "y" || (key === "z" && e.shiftKey)) state.redo();
-  else return;
-  e.preventDefault();
+page.shortcuts({
+  save: () => {
+    button("store").click();
+  },
+  open: () => {
+    button("open").click();
+  },
+  undo: () => {
+    state.undo();
+  },
+  redo: () => {
+    state.redo();
+  },
 });
 const languages = select("language");
-languages.append(
-  ...LANGUAGES.map(([code, name]) => h("option", { value: code, lang: code }, name)),
-);
+languages.append(...page.languageEntries(LANGUAGES));
 languages.value = language;
 languages.before(icon("language"));
 languages.addEventListener("change", () => {
@@ -345,11 +318,10 @@ price.addEventListener("change", () => {
   const n = Number(price.value.replace(",", "."));
   state.prefer({ price: Number.isFinite(n) && n > 0 && n < 1e6 ? n : 0 });
 });
-/** What one click after the other goes through. */
 const THEMES = { auto: "like the system", light: "light", dark: "dark" } as const;
 button("theme").addEventListener("click", () => {
-  const next = { auto: "light", light: "dark", dark: "auto" } as const;
-  state.prefer({ theme: next[state.preferences.theme] });
+  state.prefer({ theme: page.nextTheme(state.preferences.theme) });
+  showTheme(state.preferences.theme);
 });
 // The rarer buttons lie in a menu, on a phone the preferences too.
 const phone = matchMedia("(max-width: 760px)");
@@ -376,9 +348,8 @@ document.addEventListener("keydown", (e) => {
   openMenu(false);
   button("menu").focus();
 });
-const systemDark = matchMedia("(prefers-color-scheme: dark)");
-systemDark.addEventListener("change", () => {
-  render();
+const showTheme = page.theming(state.preferences.theme, () => {
+  viewer?.draw();
 });
 
 button("open").prepend(icon("open"));
@@ -434,40 +405,16 @@ async function take(file: File): Promise<void> {
   // Only a solid block has something to cut it out of.
   if (!applies("cutterX", design)) set({ interior: "solid" });
 }
-/** Pictures of the page itself can be dragged, too; those are no files for it. */
-let ownDrag = false;
-const bringsFiles = (e: DragEvent) =>
-  !ownDrag && !about.open && e.dataTransfer?.types.includes("Files") === true;
-document.addEventListener("dragstart", () => (ownDrag = true));
-document.addEventListener("dragend", () => (ownDrag = false));
-document.addEventListener("dragover", (e) => {
-  if (!bringsFiles(e)) return;
-  e.preventDefault();
-  document.body.classList.add("over");
-});
-document.addEventListener("dragleave", (e) => {
-  if (!e.relatedTarget) document.body.classList.remove("over");
-});
-document.addEventListener("drop", (e) => {
-  document.body.classList.remove("over");
-  if (!bringsFiles(e)) return;
-  e.preventDefault();
-  const file = e.dataTransfer?.files[0];
-  if (file) act(() => take(file));
-});
-document.addEventListener("paste", (e) => {
-  const file = e.clipboardData?.files[0];
-  if (!file || about.open) return;
-  e.preventDefault();
+page.acceptFiles((file) => {
   act(() => take(file));
 });
 // A page opened from disk has no address for others, only the folder it lies in.
 button("share").hidden = !location.protocol.startsWith("http");
 button("share").addEventListener("click", () => {
   act(async () => {
-    const page = location.origin + location.pathname;
+    const address = location.origin + location.pathname;
     try {
-      await navigator.clipboard.writeText(`${page}#${toHash(state.work.design)}`);
+      await navigator.clipboard.writeText(`${address}#${toHash(state.work.design)}`);
       const pictures = state.work.design.marks.some((m) => m.kind === "picture");
       toast(
         cutsModel()
@@ -1144,8 +1091,6 @@ function tickOff(design: Design | undefined, printed: boolean): void {
 let toldUnstored = false;
 function render(): void {
   const { work, preferences } = state;
-  const dark = preferences.theme === "auto" ? systemDark.matches : preferences.theme === "dark";
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
   const colours = t(`Colours: ${THEMES[preferences.theme]}`);
   button("theme").replaceChildren(icon(preferences.theme), colours);
   for (const u of units) u.checked = u.value === preferences.unit;
@@ -1232,12 +1177,4 @@ function render(): void {
 takeHash();
 render();
 
-if (
-  "serviceWorker" in navigator &&
-  import.meta.env.PROD &&
-  isSecureContext &&
-  location.protocol.startsWith("http")
-) {
-  // Keeps the page for visits without a network; it works without it too.
-  navigator.serviceWorker.register("./sw.js").catch(() => undefined);
-}
+if (import.meta.env.PROD) page.keepOffline();

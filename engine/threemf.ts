@@ -1,6 +1,6 @@
 // 3MF files: millimetres, one object per part, each with its filament.
 import type { PartMesh } from "./build.ts";
-import { BODY_COLOUR, SECOND_COLOUR } from "./colour.ts";
+import { BODY_COLOUR, SECOND_COLOUR } from "./spec.ts";
 import { grouped } from "./parts.ts";
 import { zip } from "../kit/print/zip.ts";
 

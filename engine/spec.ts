@@ -64,3 +64,7 @@ export const KEPT = 0.4;
 
 /** Density of PLA in g/cm³, for the weight shown. */
 export const PLA_DENSITY = 1.24;
+
+/** The colours of a part and of what is set off on it, where a design names none. */
+export const BODY_COLOUR = "#e8743b";
+export const SECOND_COLOUR = "#ffffff";

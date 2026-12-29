@@ -142,7 +142,7 @@ try {
         Invoke-Gate "npm ci" { & npm ci }
     }
     # What this program needs before it is built (`before` in kit.config.json).
-    foreach ($script in $KitConfig.before) { Invoke-Gate "npm run $script" { & npm run $script } }
+    foreach ($script in $ReleaseConfig.before) { Invoke-Gate "npm run $script" { & npm run $script } }
 
     # Phase 2: gates. Static first: a typo fails in seconds.
     Invoke-Gate "Version guard (one version, from package.json)" { & node (Join-Path $Tools "check-version.mjs") }
@@ -155,7 +155,7 @@ try {
     Invoke-Gate "Building the page" { & npm run build }
     $page = Join-Path $root "dist\index.html"
     if (-not (Test-Path $page)) { throw "the built page is not at $page" }
-    $site = Join-Path $root $KitConfig.site
+    $site = Join-Path $root $ReleaseConfig.site
     if (-not (Test-Path (Join-Path $site "index.html"))) { throw "the built website is not at $site" }
 
     # Phase 4: the privacy scan of what ships. A finding stops the release.

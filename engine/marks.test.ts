@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildBin } from "./bin.ts";
 import { build } from "./build.ts";
-import { bestOf, paletteOf, parseColour } from "./colour.ts";
+import { bestOf, paletteOf, parseColour } from "../kit/print/colour.ts";
 import { changes, defaults, openHash, toDesign, toHash, toMark, type Design } from "./design.ts";
 import { newMark, type Mark } from "./marks.ts";
 import { contours, simplified, trace, type Pixels } from "./picture.ts";
