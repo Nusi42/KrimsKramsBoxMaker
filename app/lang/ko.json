@@ -734,5 +734,8 @@
   "Set by the distances below.": "아래 거리로 정해집니다.",
   "The thumbscrew thread is in the same place.": "나비나사 나사산이 같은 자리에 있습니다.",
   "A flat base has no feet.": "평평한 바닥에는 발이 없습니다.",
-  "Stacked plates have no rim.": "겹쳐 인쇄하는 판에는 테두리가 없습니다."
+  "Stacked plates have no rim.": "겹쳐 인쇄하는 판에는 테두리가 없습니다.",
+  "The inside is filled down to the feet.": "안쪽이 발까지 채워져 있습니다.",
+  "With half feet it is the same on either side.": "반 칸 발에서는 어느 쪽이든 같습니다.",
+  "The plate is one piece: it fits on the bed of the printer.": "판이 한 조각입니다. 프린터 베드에 들어갑니다."
 }

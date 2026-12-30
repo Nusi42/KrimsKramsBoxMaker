@@ -734,5 +734,8 @@
   "Set by the distances below.": "下の距離で決まります。",
   "The thumbscrew thread is in the same place.": "つまみねじのねじ穴が同じ場所にあります。",
   "A flat base has no feet.": "平らな底には足がありません。",
-  "Stacked plates have no rim.": "重ねて印刷するプレートにはリムが付きません。"
+  "Stacked plates have no rim.": "重ねて印刷するプレートにはリムが付きません。",
+  "The inside is filled down to the feet.": "内側は足まで埋まっています。",
+  "With half feet it is the same on either side.": "ハーフの足ではどちら側でも同じです。",
+  "The plate is one piece: it fits on the bed of the printer.": "プレートは1枚です。プリンターのベッドに収まります。"
 }

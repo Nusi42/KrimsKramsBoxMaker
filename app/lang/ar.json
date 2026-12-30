@@ -734,5 +734,8 @@
   "Set by the distances below.": "تحدده المسافات أدناه.",
   "The thumbscrew thread is in the same place.": "سن البرغي اليدوي في الموضع نفسه.",
   "A flat base has no feet.": "القاعدة المسطحة ليس لها أقدام.",
-  "Stacked plates have no rim.": "الألواح المكدسة ليس لها حافة بارزة."
+  "Stacked plates have no rim.": "الألواح المكدسة ليس لها حافة بارزة.",
+  "The inside is filled down to the feet.": "الداخل ممتلئ حتى الأقدام.",
+  "With half feet it is the same on either side.": "مع أنصاف الأقدام لا فرق بين الجانبين.",
+  "The plate is one piece: it fits on the bed of the printer.": "اللوحة قطعة واحدة: تتسع لها منصة الطابعة."
 }

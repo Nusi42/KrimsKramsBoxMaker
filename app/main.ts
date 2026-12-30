@@ -12,8 +12,9 @@ import { outsideSize, TOO_LARGE } from "../engine/build.ts";
 import { fitsBed } from "../engine/parts.ts";
 import { openHash, toDesign, toHash, type Design } from "../engine/design.ts";
 import { reachOf } from "../engine/base.ts";
-import { applies, fieldOf, KINDS, type Kind } from "../engine/fields.ts";
+import { applies, fieldOf, KINDS, type FieldKey, type Kind } from "../engine/fields.ts";
 import { FIT_KEYS, type FitKey } from "../engine/fittest.ts";
+import type { MarkKey } from "../engine/marks.ts";
 import { FORMATS, nameOf, type Format } from "../engine/files.ts";
 import { estimate, type Estimate } from "../engine/estimate.ts";
 import { PITCH } from "../engine/spec.ts";
@@ -50,7 +51,8 @@ import { openFile, saveFile } from "../kit/ui/files.ts";
 import { ITEMS, STARTS } from "./presets.ts";
 import { fromFile, PROGRAM, toFile } from "./design-file.ts";
 import { isOwn, OWN } from "./layout.ts";
-import { Explain } from "./explain.ts";
+import { figureOf } from "./figures.ts";
+import { Inset } from "../kit/ui/inset.ts";
 import { targetOf, type Target } from "./pick.ts";
 import { State, type Preferences } from "./state.ts";
 import { Viewer, type DIRECTIONS, type Hit } from "./viewer.ts";
@@ -277,11 +279,19 @@ const controls = new Controls(box("controls"), set, {
   >),
 });
 /** What the setting in use measures, over the view. */
-const explain = new Explain(box("controls"), box("stage"), () => {
-  const design = shown();
-  return design && { design, unit: state.preferences.unit };
+const inset = new Inset({
+  panel: box("controls"),
+  view: box("stage"),
+  content: (row, first) => {
+    const design = shown();
+    const key = row.dataset.key ?? "";
+    if (!design) return undefined;
+    return key.startsWith("mark-")
+      ? controls.compared(key.slice(5) as MarkKey, first)
+      : figureOf(key as FieldKey, design, state.preferences.unit);
+  },
 });
-box("stage").append(explain.element);
+box("stage").append(inset.element);
 
 // ---- The header ---------------------------------------------------------------
 
@@ -970,6 +980,7 @@ async function refresh(design: Design): Promise<void> {
       result = shown;
       view();
       controls.placed(shown.marks);
+      inset.show();
     } catch (e) {
       result = { failed: messageOf(e) };
     }
@@ -1198,7 +1209,7 @@ function render(): void {
     o.hidden = bound && o.dataset.kind !== "bin";
   if (design) {
     controls.show({ design, unit: preferences.unit });
-    explain.show();
+    inset.show();
     printer.show();
     if (work.planning) binName.textContent = binTitle(design);
     for (const i of together) i.checked = (i.value === "yes") === preferences.assembled;

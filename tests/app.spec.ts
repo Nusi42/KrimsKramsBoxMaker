@@ -1210,7 +1210,7 @@ test("a control stays in its place when the rows below it go", async ({ page }) 
 
 test("a drawing shows what the setting in use measures", async ({ page }) => {
   const errors = await open(page, "#kind=baseplate&fitDrawer=true&coveRadius=6");
-  const figure = page.locator("#figure");
+  const figure = page.locator("#inset");
   const radius = page.locator("#field-coveRadius");
   await expect(figure).toBeHidden();
   await radius.scrollIntoViewIfNeeded();
@@ -1258,7 +1258,7 @@ test("every setting with a drawing gets one without a gap in it", async ({ page 
       const out: string[] = [];
       for (const d of document.querySelectorAll("#controls details"))
         (d as HTMLDetailsElement).open = true;
-      const figure = document.querySelector<HTMLElement>("#figure");
+      const figure = document.querySelector<HTMLElement>("#inset");
       let shown = 0;
       for (const row of document.querySelectorAll<HTMLElement>("#controls [data-key]")) {
         const field = row.querySelector<HTMLElement>("input, select");
@@ -1280,6 +1280,85 @@ test("every setting with a drawing gets one without a gap in it", async ({ page 
     expect(faults, hash).toEqual([]);
   }
   expect(errors).toEqual([]);
+});
+
+test("a number that is cut off says what is used", async ({ page }) => {
+  await open(page, "#kind=bin&interior=holes&width=2&depth=2");
+  const row = page.locator('[data-key="holeDepth"]');
+  const used = row.locator(".used");
+  const field = page.locator("#field-holeDepth");
+  await field.fill("20");
+  await field.press("Enter");
+  await expect(used).toHaveText("");
+  const high = (await row.boundingBox())?.height;
+  await field.fill("300");
+  await field.press("Enter");
+  await expect(used).toHaveText(/^\d+(\.\d+)? mm$/);
+  expect((await row.boundingBox())?.height).toBe(high);
+  // The drawing says the same.
+  await field.focus();
+  await expect(page.locator("#inset")).toContainText((await used.textContent()) ?? "?");
+});
+
+test("how pieces are joined can be set once there are pieces", async ({ page }) => {
+  await open(page, "#kind=baseplate&width=3&depth=3");
+  const joined = ["#field-joints", "#field-joining", "#field-jointClearance"];
+  for (const id of joined) await expect(page.locator(id)).toBeDisabled();
+  await page.getByRole("button", { name: "Help: Joined by" }).click();
+  await expect(page.locator("#field-joining-help")).toContainText("The plate is one piece");
+  await expect(page.locator("#field-joining-help")).toBeVisible();
+  await page.locator("#field-width").fill("12");
+  await page.locator("#field-width").press("Enter");
+  for (const id of joined) await expect(page.locator(id)).toBeEnabled();
+});
+
+test("a setting of a picture shows how it was, and how it is", async ({ page }) => {
+  await open(page, "#kind=bin&width=2&depth=2");
+  await page.locator("summary", { hasText: "Texts and pictures" }).click();
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.getByRole("button", { name: "Add a picture…" }).click(),
+  ]);
+  const ring =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3" fill="none" stroke="#000"/></svg>';
+  await chooser.setFiles({ name: "a.svg", mimeType: "image/svg+xml", buffer: Buffer.from(ring) });
+  await expect(page.locator(".mark-list button")).toHaveCount(1);
+  await ready(page);
+  const inset = page.locator("#inset");
+  const fill = page.locator("#mark-fillHoles");
+  await unfold(page, "Conversion");
+  await fill.focus();
+  await expect(inset.locator("g")).toHaveCount(1);
+  const [was] = await inset
+    .locator("path")
+    .evaluateAll((all) => all.map((p) => p.getAttribute("d")));
+  await fill.check();
+  await ready(page);
+  await expect(inset.locator("g")).toHaveCount(2);
+  const both = await inset
+    .locator("g path")
+    .evaluateAll((all) => all.map((p) => p.getAttribute("d")));
+  expect(both[0]).toBe(was);
+  expect(both[1]).not.toBe(was);
+  await page.keyboard.press("Escape");
+  await expect(inset).toBeHidden();
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test("a finger on a slider shows its drawing", async ({ page }) => {
+    await open(page, "#kind=bin");
+    await page.locator("details:has(#field-floor)").evaluate((e: HTMLDetailsElement) => {
+      e.open = true;
+    });
+    const slider = page.locator('[data-key="floor"] input[type="range"]');
+    await slider.scrollIntoViewIfNeeded();
+    await expect(page.locator("#inset")).toBeHidden();
+    await slider.tap();
+    await expect(page.locator("#inset")).toBeVisible();
+    await page.locator("#inset").tap();
+    await expect(page.locator("#inset")).toBeHidden();
+  });
 });
 
 test("of parts beside each other, the first one is measured", async ({ page }) => {
@@ -1619,7 +1698,7 @@ test("every text of the page can be translated", async ({ page }) => {
       for (let n = all.nextNode(); n; n = all.nextNode())
         if (
           !n.parentElement?.closest(
-            "script, pre, #language, #plan-list, .item, .size, #printer optgroup, #figure",
+            "script, pre, #language, #plan-list, .item, .size, #printer optgroup, #inset, .used",
           )
         )
           check(n.textContent);

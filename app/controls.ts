@@ -1,5 +1,6 @@
 // The settings on the left, made from the table in engine/fields.ts.
 import { changes, type Design } from "../engine/design.ts";
+import type { MarkKey } from "../engine/marks.ts";
 import { fieldOf, type Field, type FieldKey, type Kind } from "../engine/fields.ts";
 import type { PlacedMark } from "../engine/decor.ts";
 import type { LengthUnit } from "../engine/units.ts";
@@ -119,6 +120,11 @@ export class Controls {
     const before = this.kind;
     await this.marks.addPicture(file);
     if (this.kind === before) this.reveal({ key: "marks" }, false);
+  }
+
+  /** What a setting of a picture does to it. */
+  compared(key: MarkKey, first: boolean): SVGSVGElement | undefined {
+    return this.marks.compared(key, first);
   }
 
   /** Where the texts and pictures of the built design lie. */

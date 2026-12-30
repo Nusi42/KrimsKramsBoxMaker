@@ -5,8 +5,9 @@ import { FOOT_HEIGHT } from "../engine/spec.ts";
 import { cabinetSize } from "../engine/cabinet.ts";
 import { dividers } from "../engine/compartments.ts";
 import type { Design } from "../engine/design.ts";
-import { byThemselves, type FieldKey } from "../engine/fields.ts";
+import { byThemselves, isStacked, type FieldKey } from "../engine/fields.ts";
 import { MM_PER_INCH, type LengthUnit } from "../engine/units.ts";
+import { usedInstead } from "../engine/used.ts";
 import { wallPlan } from "../engine/walls.ts";
 import { svg } from "./dom.ts";
 import { insideOf } from "./editors.ts";
@@ -469,6 +470,137 @@ const tower =
     ];
   };
 
+/** The feet of a bin and what is between them and its inside, cut through. */
+const feet: Draw = (d) => {
+  const [x0, x1, low, floor] = [30, 230, 132, 82];
+  const walls = [rect("body", x0, 24, 9, floor - 24), rect("body", x1 - 9, 24, 9, floor - 24)];
+  if (d.base === "flat")
+    return [
+      rect("body", x0, 24, 9, 108),
+      rect("body", x1 - 9, 24, 9, 108),
+      rect("lit", x0, low - 13, x1 - x0, 13),
+    ];
+  const foot = {
+    standard: (a: number, b: number) => `M${a} ${floor}L${a + 9} ${low}H${b - 9}L${b} ${floor}Z`,
+    lite: (a: number, b: number) =>
+      `M${a} ${floor}L${a + 9} ${low}H${b - 9}L${b} ${floor}h-9L${b - 16} ${low - 8}H${a + 16}L${a + 9} ${floor}Z`,
+    riser: (a: number, b: number) =>
+      `M${a} ${floor}L${a + 9} ${low}h8L${a + 9} ${floor}ZM${b} ${floor}L${b - 9} ${low}h-8L${b - 9} ${floor}Z`,
+  }[d.base];
+  return [
+    ...walls,
+    ...(d.base === "standard" ? [rect("lit", x0, floor - 9, x1 - x0, 9)] : []),
+    path("lit", foot(x0, 129) + foot(131, x1)),
+  ];
+};
+
+/** How a lid holds on the bin, both cut through. */
+const lids: Draw = (d) => {
+  const lip = (x: number, way: 1 | -1) =>
+    path("body", `M${x} 140V34l${way * 5} 0 ${way * 7} 14v12l${way * -2} 6V140Z`);
+  const straight = (x: number) => rect("body", x, 34, 10, 106);
+  const bin = (sides: Shape[]) => [...sides, rect("body", 40, 128, 180, 12)];
+  const lipped = bin([lip(40, 1), lip(220, -1)]);
+  switch (d.lid) {
+    case "flat":
+      return [...lipped, rect("lit", 52, 38, 156, 10)];
+    case "stackable":
+      return [...lipped, path("lit", "M47 48V34H52L60 40H124L130 32L136 40H200L208 34H213V48Z")];
+    case "sliding":
+      return [
+        ...bin([
+          path("body", "M40 140V34H56V46H46V56H56V62L50 68V140Z"),
+          path("body", "M220 140V34H204V46H214V56H204V62L210 68V140Z"),
+        ]),
+        rect("lit", 47, 47, 166, 8),
+      ];
+    case "click":
+      return [
+        ...lipped,
+        rect("lit", 40, 23, 180, 10),
+        path("lit", "M55 33V64L50 68L55 74H61V33ZM205 33V64L210 68L205 74H199V33Z"),
+      ];
+    case "magnetic":
+      return [
+        ...bin([straight(40), straight(210)]),
+        rect("body", 50, 34, 14, 20),
+        rect("body", 196, 34, 14, 20),
+        rect("lit", 40, 20, 180, 13),
+        ...[48, 196].flatMap((x) => [rect("thing", x, 25, 16, 8), rect("thing", x, 34, 16, 8)]),
+      ];
+    case "hinged":
+      return [
+        ...bin([straight(40), straight(210)]),
+        rect("lit", 40, 23, 176, 10),
+        svg("circle", { class: "lit", cx: 222, cy: 34, r: 11 }),
+        svg("circle", { class: "opening", cx: 222, cy: 34, r: 4 }),
+      ];
+    default:
+      return [];
+  }
+};
+
+/** Two cells of a plate, cut through: what is below their sockets. */
+const plates: Draw = (d) => {
+  const rib = (x: number) => `M${x - 5} 40h10L${x + 12} 92H${x - 12}Z`;
+  const below = {
+    frame: [],
+    solid: [rect("lit", 28, 92, 204, 18)],
+    skeleton: [28, 98, 130, 200].map((x) => rect("lit", x, 92, 32, 18)),
+    weighted: [
+      rect("lit", 28, 92, 204, 30),
+      ...[56, 158].map((x) => rect("opening", x, 100, 46, 22)),
+    ],
+  }[d.plateStyle];
+  return [path(d.plateStyle === "frame" ? "lit" : "body", rib(40) + rib(130) + rib(220)), ...below];
+};
+
+/** A seam from above: the key or the tab in its pocket, with the play around it. */
+const seam =
+  (which: "how" | "play"): Draw =>
+  (d, say) => {
+    const click = d.joining === "click" && !isStacked(d);
+    const more = which === "play" ? between(0, d.jointClearance * 30, 9) : 2;
+    const shape = (by: number) =>
+      click
+        ? `M128 ${73 - by - 8}H152V${73 - by - 18}H${190 + by}V${73 + by + 18}H152V${73 + by + 8}H128Z`
+        : `M${80 - by} ${73 - by - 22}L130 ${73 - by - 9}L${180 + by} ${73 - by - 22}V${73 + by + 22}L130 ${73 + by + 9}L${80 - by} ${73 + by + 22}Z`;
+    return [
+      rect("body", 24, 24, 105, 98),
+      rect("other", 131, 24, 105, 98),
+      path("opening", shape(more)),
+      path("lit", shape(0)),
+      ...(which === "play" ? [word(130, 142, say(d.jointClearance))] : []),
+    ];
+  };
+
+/** A bin from above whose size is no whole number of units: where the rest lies. */
+const rest: Draw = (d) => {
+  const size = Math.min(200 / d.width, 116 / d.depth);
+  const [x, y] = [(WIDE - d.width * size) / 2, (HIGH - d.depth * size) / 2];
+  const along = (units: number, end: boolean) => {
+    const [whole, left] = [Math.floor(units), units % 1];
+    const sizes = Array.from({ length: whole }, () => 1);
+    if (left > 0) sizes.splice(end ? whole : 0, 0, left);
+    let at = 0;
+    return sizes.map((s) => ({ from: (at += s) - s, size: s }));
+  };
+  const cols = along(d.width, d.halfAt === "end");
+  // The front is at the bottom.
+  const rows = along(d.depth, d.halfAt !== "end");
+  return cols.flatMap((c) =>
+    rows.map((r) =>
+      rect(
+        c.size < 1 || r.size < 1 ? "lit" : "body",
+        x + c.from * size + 1,
+        y + r.from * size + 1,
+        c.size * size - 2,
+        r.size * size - 2,
+      ),
+    ),
+  );
+};
+
 const FIGURES: Partial<Record<FieldKey, Draw>> = {
   heightMode: height,
   heightUnits: height,
@@ -489,6 +621,19 @@ const FIGURES: Partial<Record<FieldKey, Draw>> = {
       rect("lit", x0 + wall, y(top), x1 - x0 - 2 * wall, y(m.floor) - y(top)),
       path("guide", `M${x0} ${y(m.roof)}H${x1 + 20}M${x1 - wall} ${y(top)}H${x1 + 20}`),
       ...upright(y(m.roof), y(top), x1 + 14, say(m.roof - top)),
+    ];
+  }),
+  holeDepth: cut(({ d, m, x0, x1, y, wall }, say) => {
+    const top = Math.max(m.floor, m.roof - d.fillDrop);
+    const deep = usedInstead("holeDepth", d) ?? d.holeDepth;
+    const [a, long] = [x0 + wall + 8, (x1 - x0 - 2 * wall - 16) / 5];
+    return [
+      rect("body", x0 + wall, y(top), x1 - x0 - 2 * wall, y(m.floor) - y(top)),
+      ...[0, 2, 4].map((i) =>
+        path("opening", `M${a + i * long} ${y(top)}V${y(top - deep)}h${long}V${y(top)}Z`),
+      ),
+      path("guide", `M${a} ${y(top)}H${x1 + 20}M${a} ${y(top - deep)}H${x1 + 20}`),
+      ...upright(y(top), y(top - deep), x1 + 14, say(deep)),
     ];
   }),
   cutterSink: cut(({ d, m, x0, x1, y, wall }, say) => {
@@ -570,6 +715,12 @@ const FIGURES: Partial<Record<FieldKey, Draw>> = {
   lidClearance: gap("lidClearance"),
   stackGap: tower("gap"),
   stackHeight: tower("high"),
+  base: feet,
+  lid: lids,
+  plateStyle: plates,
+  joining: seam("how"),
+  jointClearance: seam("play"),
+  halfAt: rest,
 };
 /** Those that mean something else for one kind of part, or only there need a figure. */
 const OWN: Partial<Record<Design["kind"], Partial<Record<FieldKey, Draw>>>> = {
@@ -590,12 +741,10 @@ const drawOf = (key: FieldKey, d: Design): Draw | undefined => OWN[d.kind]?.[key
 export function figureOf(key: FieldKey, d: Design, unit: LengthUnit): SVGSVGElement | undefined {
   const draw = drawOf(key, d);
   if (!draw) return undefined;
-  return svg(
-    "svg",
-    { viewBox: `0 0 ${WIDE} ${HIGH}`, "aria-hidden": "true" },
-    // Play is told to the hundredth.
-    ...draw(d, (mm) =>
-      unit === "mm" ? `${Number(mm.toFixed(2))} mm` : `${Number((mm / MM_PER_INCH).toFixed(3))} in`,
-    ),
+  // Play is told to the hundredth.
+  const shapes = draw(d, (mm) =>
+    unit === "mm" ? `${Number(mm.toFixed(2))} mm` : `${Number((mm / MM_PER_INCH).toFixed(3))} in`,
   );
+  if (shapes.length === 0) return undefined;
+  return svg("svg", { viewBox: `0 0 ${WIDE} ${HIGH}`, "aria-hidden": "true" }, ...shapes);
 }

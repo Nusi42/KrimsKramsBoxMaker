@@ -23,7 +23,7 @@ import {
   type Run,
 } from "./compartments.ts";
 import { elementRegion, elementSolid, LEDGE } from "./elements.ts";
-import { applies, anyCut, hasFloor, type Design } from "./fields.ts";
+import { applies, anyCut, hasFloor, type Design, type FieldKey } from "./fields.ts";
 import {
   decorate,
   decorateAll,
@@ -528,6 +528,9 @@ function slots(s: Shapes, d: Design, m: BinSize): { posts: Manifold[]; grooves: 
   };
 }
 
+/** A pattern that does not go through leaves some of the wall. */
+const patternDepth = (d: Design) => Math.min(d.patternDepth, d.wall - 0.2);
+
 /** The openings of the outer walls and the dividers. */
 function wallOpenings(
   s: Shapes,
@@ -553,7 +556,7 @@ function wallOpenings(
     for (const side of SIDES) {
       // Above a scoop the front wall is as thick as its upper edge.
       const through = (side === "front" && scoop > 0 ? m.rim : d.wall) + OVER;
-      const deep = d.patternDepth > 0 ? Math.min(d.patternDepth, d.wall - 0.2) : through;
+      const deep = d.patternDepth > 0 ? patternDepth(d) : through;
       if (!on[side] || deep <= 0) continue;
       const w = wallOf(m.outer, side);
       const area: Box2 = {
@@ -739,8 +742,11 @@ export function holeSection(s: Shapes, d: Design): CrossSection {
     : s.k.CrossSection.circle(across / 2, d.holeShape === "circle" ? roundness(across / 2) : 6);
 }
 
-/** The holes of an item holder. */
-function itemHoles(s: Shapes, d: Design, m: BinSize, top: number, notes: string[]): Manifold[] {
+/** Where a filled inside ends. */
+const fillTop = (d: Design, m: BinSize) => Math.max(m.floor, m.roof - d.fillDrop);
+
+/** How many holes there are each way, how deep they go and how wide their bevel is. */
+function holeRoom(d: Design, m: BinSize) {
   const b = inset(m.outer, m.rim);
   const { across, long } = holeMeasures(d);
   const fit = (room: number, size: number, wanted: number) => {
@@ -749,7 +755,19 @@ function itemHoles(s: Shapes, d: Design, m: BinSize, top: number, notes: string[
   };
   const nx = fit(b.x1 - b.x0, across, d.holeColumns);
   const ny = fit(b.y1 - b.y0, long, d.holeRows);
-  const deep = Math.min(d.holeDepth, top - (d.base === "flat" ? 0 : FOOT_HEIGHT) - HOLE_FLOOR);
+  const deep = Math.min(
+    d.holeDepth,
+    fillTop(d, m) - (d.base === "flat" ? 0 : FOOT_HEIGHT) - HOLE_FLOOR,
+  );
+  // Bevels stay apart at the top, where the cuts are widest: `copies` must not touch.
+  const c = Math.max(0, Math.min(d.holeChamfer, deep, d.holeSpacing / 2 - 2 * OVER));
+  return { nx, ny, deep, c };
+}
+
+/** The holes of an item holder. */
+function itemHoles(s: Shapes, d: Design, m: BinSize, top: number, notes: string[]): Manifold[] {
+  const { across, long } = holeMeasures(d);
+  const { nx, ny, deep, c } = holeRoom(d, m);
   if (nx * ny === 0 || deep <= 0) {
     notes.push("Not one hole fits. Make the holes smaller or the bin larger.");
     return [];
@@ -761,8 +779,6 @@ function itemHoles(s: Shapes, d: Design, m: BinSize, top: number, notes: string[
     return [];
   }
   const section = holeSection(s, d);
-  // Bevels stay apart at the top, where the cuts are widest: `copies` must not touch.
-  const c = Math.min(d.holeChamfer, deep, d.holeSpacing / 2 - 2 * OVER);
   const one = [section.extrude(deep + OVER).translate([0, 0, top - deep])];
   if (c > 0) {
     // Wider towards the top: the lower end is the hole itself.
@@ -947,7 +963,7 @@ export function buildBin(
     }
     if (applies("insertSlots", d) && d.insertSlots > 0) extra.push(...looseDividers(s, d, m));
   } else {
-    const top = Math.max(m.floor, m.roof - d.fillDrop);
+    const top = fillTop(d, m);
     const block: Surface = {
       area: inset(m.outer, m.rim + MARK_MARGIN),
       deepest: top - (d.base === "flat" ? 0 : FOOT_HEIGHT) - HOLE_FLOOR,
@@ -1003,4 +1019,35 @@ export function buildBin(
   parts.push(...extra);
   if (d.lid === "flat" || d.lid === "stackable") parts.push(dropInLid(s, d));
   return { parts, decor };
+}
+
+/**
+ * What is really used of the numbers that a bin may have no room for, by their settings. A
+ * number is missing where it is not the same everywhere, or where it is not used at all.
+ */
+export function usedInBin(d: Design): Partial<Record<FieldKey, number>> {
+  const m = binSize(d);
+  const same = (all: number[]) =>
+    all.every((v) => Math.abs(v - (all[0] ?? 0)) < 1e-6) ? all[0] : undefined;
+  const used: Partial<Record<FieldKey, number | undefined>> = {};
+  const holes = d.interior === "holes" ? holeRoom(d, m) : undefined;
+  if (holes && holes.nx * holes.ny > 0 && holes.deep > 0) {
+    used.holeColumns = holes.nx;
+    used.holeRows = holes.ny;
+    used.holeDepth = holes.deep;
+    used.holeChamfer = holes.c;
+  }
+  if (d.interior !== "compartments") used.fillDrop = m.roof - fillTop(d, m);
+  else {
+    used.dividerDrop = Math.min(d.dividerDrop, m.roof - m.floor);
+    if (applies("insertSlots", d)) used.insertSlots = slotPlaces(d, m).length;
+    const g = gridOf(d);
+    const places = runs(g, "front").map((run) => runPlace(g, "front", run));
+    used.scoopRadius = same(places.map((p) => scoopSize(d, m, p.outer, p.depth).r));
+  }
+  if (d.patternDepth > 0 && d.wall > 0.2) used.patternDepth = patternDepth(d);
+  const grips = SIDES.map((side) => gripBox(d, m, side)).filter((b) => b !== undefined);
+  used.gripWidth = same(grips.map((b) => b.x1 - b.x0));
+  used.gripHeight = same(grips.map((b) => b.y1 - b.y0));
+  return Object.fromEntries(Object.entries(used).filter(([, v]) => v !== undefined));
 }

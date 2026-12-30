@@ -13,12 +13,16 @@ const CORNERS = [
 /** The short lines of a quarter circle. */
 const STEPS = 32;
 
+/** Corners that meet leave at least a little of the side between them. */
+export const cornerSize = (d: Design, outline: Box2) => ({
+  wide: Math.min(d.cornerWidth, (outline.x1 - outline.x0) / 2 - 1),
+  deep: Math.min(d.cornerDepth, (outline.y1 - outline.y0) / 2 - 1),
+});
+
 /** What is missing at the corners of a drawer with this outline. */
 export function cornerCuts(d: Design, outline: Box2): Vec2[][] {
   if (d.cornerShape === "none") return [];
-  // Corners that meet leave at least a little of the side between them.
-  const wide = Math.min(d.cornerWidth, (outline.x1 - outline.x0) / 2 - 1);
-  const deep = Math.min(d.cornerDepth, (outline.y1 - outline.y0) / 2 - 1);
+  const { wide, deep } = cornerSize(d, outline);
   // Seen from the corner: how far in, along both sides. It begins well outside.
   const inner: Vec2[] =
     d.cornerShape === "notch"

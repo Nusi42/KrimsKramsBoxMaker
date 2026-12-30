@@ -734,5 +734,8 @@
   "Set by the distances below.": "由下面的距离决定。",
   "The thumbscrew thread is in the same place.": "手拧螺丝的螺纹在同一位置。",
   "A flat base has no feet.": "平底没有底脚。",
-  "Stacked plates have no rim.": "叠放打印的底板没有凸边。"
+  "Stacked plates have no rim.": "叠放打印的底板没有凸边。",
+  "The inside is filled down to the feet.": "内部一直填充到底脚。",
+  "With half feet it is the same on either side.": "使用半格底脚时，两侧都一样。",
+  "The plate is one piece: it fits on the bed of the printer.": "底板是一整块：打印机热床放得下。"
 }

@@ -734,5 +734,8 @@
   "Set by the distances below.": "Задано расстояниями ниже.",
   "The thumbscrew thread is in the same place.": "Резьба для винта с накаткой находится в том же месте.",
   "A flat base has no feet.": "У плоского основания нет ножек.",
-  "Stacked plates have no rim.": "У пластин в стопке нет бортика."
+  "Stacked plates have no rim.": "У пластин в стопке нет бортика.",
+  "The inside is filled down to the feet.": "Внутри всё заполнено до самых ножек.",
+  "With half feet it is the same on either side.": "С половинными ножками с обеих сторон одинаково.",
+  "The plate is one piece: it fits on the bed of the printer.": "Плита цельная: она помещается на стол принтера."
 }

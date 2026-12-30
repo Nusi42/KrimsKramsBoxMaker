@@ -734,5 +734,8 @@
   "Set by the distances below.": "नीचे की दूरियों से तय होता है।",
   "The thumbscrew thread is in the same place.": "हाथ वाले पेंच की चूड़ी इसी जगह है।",
   "A flat base has no feet.": "सपाट तले में पैर नहीं होते।",
-  "Stacked plates have no rim.": "एक के ऊपर एक छपी प्लेटों में उभरा किनारा नहीं होता।"
+  "Stacked plates have no rim.": "एक के ऊपर एक छपी प्लेटों में उभरा किनारा नहीं होता।",
+  "The inside is filled down to the feet.": "अंदर का हिस्सा पैरों तक भरा है।",
+  "With half feet it is the same on either side.": "आधे पैरों के साथ दोनों ओर एक जैसा है।",
+  "The plate is one piece: it fits on the bed of the printer.": "प्लेट एक ही टुकड़ा है: यह प्रिंटर के बेड पर आ जाती है।"
 }

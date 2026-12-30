@@ -9,6 +9,8 @@ import { t } from "./lang.ts";
 import type { Control, Values } from "./inputs.ts";
 import { HELD, heldBy } from "./layout.ts";
 import type { Design } from "../engine/design.ts";
+import { formatLength } from "../engine/units.ts";
+import { isLimited, usedInstead } from "../engine/used.ts";
 
 type AnyKey = FieldKey | MarkKey | ElementKey;
 type Place =
@@ -94,6 +96,9 @@ function single<K extends AnyKey>(key: K, field: Field, id: string, c: Control):
   const label = MANY.has(field.type)
     ? h("span", {}, field.label)
     : h("label", { for: id }, field.label);
+  /** What is used of a number that is cut off; its line is always there. */
+  const limited = id === `field-${key}` && isLimited(key) ? key : undefined;
+  const really = limited && h("output", { class: "used", for: id });
   const element = h(
     "div",
     {
@@ -102,6 +107,7 @@ function single<K extends AnyKey>(key: K, field: Field, id: string, c: Control):
     },
     h("div", { class: "name" }, label, ...(!explains || shown ? [] : [button])),
     c.control,
+    ...(really ? [really] : []),
     ...(explains ? [more] : []),
   );
   /** Disables the control and says why, or takes that back. */
@@ -109,10 +115,8 @@ function single<K extends AnyKey>(key: K, field: Field, id: string, c: Control):
     const design = v.of as unknown as Design;
     const held = heldBy(setting, design);
     const off = held !== undefined;
-    const all = c.control.matches("input")
-      ? [c.control]
-      : c.control.querySelectorAll("input,button");
-    for (const e of all) (e as HTMLInputElement | HTMLButtonElement).disabled = off;
+    for (const e of [c.control, ...c.control.querySelectorAll("*")])
+      if ("disabled" in e) (e as HTMLInputElement).disabled = off;
     element.classList.toggle("held", off);
     const text = held?.why ?? help ?? "";
     button.hidden = text === "";
@@ -124,7 +128,17 @@ function single<K extends AnyKey>(key: K, field: Field, id: string, c: Control):
     element,
     show: (v, applies) => {
       element.hidden = !applies(key);
-      if (!element.hidden) c.fill(mine ? hold(mine, v) : v);
+      if (element.hidden) return;
+      c.fill(mine ? hold(mine, v) : v);
+      if (!limited || !really) return;
+      const used = usedInstead(limited, v.of as unknown as Design);
+      const length = field.type === "number" && field.unit === "length";
+      really.textContent =
+        used === undefined
+          ? ""
+          : length
+            ? `${formatLength(used, v.unit)} ${v.unit}`
+            : String(Number(used.toFixed(2)));
     },
   };
 }
@@ -147,7 +161,10 @@ function around<K extends AnyKey>(
   const lengths = all.some((a) => a.field.type === "number" && a.field.unit === "length");
   const element = h(
     "div",
-    { class: "row sides", ...(all[0]?.id.startsWith("field-") && { "data-key": all[0].key }) },
+    {
+      class: "row sides",
+      "data-key": all[0]?.id.startsWith("field-") ? all[0].key : (all[0]?.id ?? ""),
+    },
     h("div", { class: "name" }, h("span", {}, name), ...(help === undefined ? [] : [button])),
     h(
       "div",

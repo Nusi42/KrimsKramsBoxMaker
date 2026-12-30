@@ -239,18 +239,36 @@ export function ownParts(s: Shapes, { parts }: Decor): Part[] {
   });
 }
 
-function pathsOf(art: Art, scale: number, mirror: boolean): PlacedMark["paths"] {
+/** The outlines as they are cut: grown, or only their edge, as in `solidsOf`. */
+function pathsOf(
+  s: Shapes,
+  art: Art,
+  scale: number,
+  o: Pick<Mark, "mirror" | "grow" | "outline">,
+): PlacedMark["paths"] {
   const [mx, my] = [(art.x0 + art.x1) / 2, (art.y0 + art.y1) / 2];
-  const n = (v: number) => String(Math.round(v * scale * 100) / 100);
-  return art.layers.map(({ polygons, colour }) => ({
-    d: polygons
-      .map(
-        (loop) =>
-          `M${loop.map(([x, y]) => `${n(mirror ? mx - x : x - mx)} ${n(my - y)}`).join("L")}Z`,
-      )
-      .join(""),
-    ...(colour !== undefined && { colour }),
-  }));
+  const n = (v: number) => String(Math.round(v * 100) / 100);
+  return art.layers.map(({ polygons, colour }) => {
+    const loops = polygons.map((loop) => {
+      const moved = loop.map(([x, y]): Vec2 => [
+        (o.mirror ? mx - x : x - mx) * scale,
+        (y - my) * scale,
+      ]);
+      return o.mirror ? moved.reverse() : moved;
+    });
+    const edge = o.outline > 0 && colour === undefined;
+    let shown: readonly Vec2[][] = loops;
+    if (edge || o.grow !== 0) {
+      let flat = new s.k.CrossSection(loops);
+      if (edge) flat = flat.subtract(flat.offset(-o.outline, "Round", 2, 16));
+      if (o.grow !== 0) flat = flat.offset(o.grow, "Round", 2, 16);
+      shown = flat.toPolygons();
+    }
+    return {
+      d: shown.map((loop) => `M${loop.map(([x, y]) => `${n(x)} ${n(-y)}`).join("L")}Z`).join(""),
+      ...(colour !== undefined && { colour }),
+    };
+  });
 }
 
 const PLACES: Record<Mark["on"], string> = {
@@ -357,7 +375,7 @@ export function decorateAll(
         height: at.height,
         turn,
         word,
-        paths: pathsOf(art, at.width / (art.x1 - art.x0), m.mirror),
+        paths: pathsOf(s, art, at.width / (art.x1 - art.x0), m),
       });
     });
     if (shown > 0) return;

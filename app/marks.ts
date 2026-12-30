@@ -62,6 +62,8 @@ export class MarksEditor {
   private unit: LengthUnit = "mm";
   private chosen = 0;
   private lying: readonly PlacedMark[] = [];
+  /** How the chosen one was when a setting came into use. */
+  private before: PlacedMark | undefined;
 
   constructor(change: Change) {
     this.change = change;
@@ -223,6 +225,41 @@ export class MarksEditor {
     if (this.marks.length > 0) this.draw();
   }
 
+  /**
+   * The chosen picture as it is cut, beside how it was when the setting came into use: the
+   * 3D view shows little of it, and what it does depends on the picture.
+   */
+  compared(key: MarkKey, first: boolean): SVGSVGElement | undefined {
+    const known = markField(key).group === "Conversion" || key === "grow" || key === "outline";
+    if (!known || this.marks[this.chosen]?.kind !== "picture") return undefined;
+    const now = this.lying.find((p) => p.mark === this.chosen);
+    if (first || this.before?.mark !== this.chosen) this.before = now;
+    const was = this.before;
+    if (!was) return undefined;
+    const drawn = (p: PlacedMark | undefined) => JSON.stringify(p && [p.paths, p.width]);
+    const both = drawn(was) !== drawn(now);
+    const most = (side: "width" | "height") => Math.max(was[side], now?.[side] ?? 0);
+    const fit = (wide: number, high: number) =>
+      Math.min(wide / most("width"), high / most("height"));
+    // Beside each other or, where that is larger, below each other.
+    const beside = fit(110, 136) >= fit(244, 60);
+    const scale = !both ? fit(244, 136) : beside ? fit(110, 136) : fit(244, 60);
+    const picture = (p: PlacedMark | undefined, x: number, y: number) =>
+      svg("g", { transform: `translate(${x} ${y}) scale(${scale})` }, ...(p ? outlines(p) : []));
+    const arrow = beside ? "M123 75h14m-5 -5 5 5 -5 5" : "M130 68v14m-5 -5 5 5 5 -5";
+    return svg(
+      "svg",
+      { viewBox: "0 0 260 150", "aria-hidden": "true" },
+      ...(!both
+        ? [picture(was, 130, 75)]
+        : [
+            beside ? picture(was, 62, 75) : picture(was, 130, 35),
+            svg("path", { class: "dim", d: arrow }),
+            beside ? picture(now, 198, 75) : picture(now, 130, 115),
+          ]),
+    );
+  }
+
   private replace(marks: readonly Mark[], choose = this.chosen): void {
     if (choose !== this.chosen) this.closeMeasure();
     this.chosen = choose;
@@ -307,14 +344,7 @@ export class MarksEditor {
       },
       svg("rect", { x: -w / 2, y: -high / 2, width: w, height: high }),
       svg("title", {}, p.word || labelOf(m, p.mark)),
-      ...p.paths.map(({ d, colour }) =>
-        svg("path", {
-          d,
-          ...(colour === undefined
-            ? { "fill-opacity": Math.max(0.3, 1 / p.paths.length) }
-            : { style: `fill: ${colour}` }),
-        }),
-      ),
+      ...outlines(p),
       ...(handle ? [handle.line, handle.knob] : []),
     );
     const middle = { x: (p.area.x0 + p.area.x1) / 2, y: (p.area.y0 + p.area.y1) / 2 };
@@ -352,6 +382,16 @@ export class MarksEditor {
     return piece;
   }
 }
+
+const outlines = (p: PlacedMark) =>
+  p.paths.map(({ d, colour }) =>
+    svg("path", {
+      d,
+      ...(colour === undefined
+        ? { "fill-opacity": Math.max(0.3, 1 / p.paths.length) }
+        : { style: `fill: ${colour}` }),
+    }),
+  );
 
 /** A wall from outside, or the bin from above with its dividers. */
 function surfaceOf(of: Design, on: Mark["on"]): SVGSVGElement {

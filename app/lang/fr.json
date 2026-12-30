@@ -734,5 +734,8 @@
   "Set by the distances below.": "Fixé par les distances ci-dessous.",
   "The thumbscrew thread is in the same place.": "Le filetage de la vis moletée est au même endroit.",
   "A flat base has no feet.": "Une base plate n'a pas de pieds.",
-  "Stacked plates have no rim.": "Les plaques empilées n'ont pas de rebord."
+  "Stacked plates have no rim.": "Les plaques empilées n'ont pas de rebord.",
+  "The inside is filled down to the feet.": "L'intérieur est plein jusqu'aux pieds.",
+  "With half feet it is the same on either side.": "Avec des demi-pieds, c'est pareil des deux côtés.",
+  "The plate is one piece: it fits on the bed of the printer.": "La plaque est d'une seule pièce : elle tient sur le plateau de l'imprimante."
 }

@@ -2,6 +2,7 @@
 @import "../kit/ui/base.css";
 @import "../kit/ui/frame.css";
 @import "../kit/ui/layout.css";
+@import "../kit/ui/inset.css";
 #starts {
   max-width: 190px;
 }
@@ -483,70 +484,62 @@ nav .short {
   stroke-width: 0.35em;
 }
 /* What the setting in use measures. It covers a corner of the view and takes no clicks. */
-#figure {
-  grid-area: 2 / 1;
-  align-self: start;
-  justify-self: start;
-  z-index: 1;
-  width: 260px;
-  margin: 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-  pointer-events: none;
-}
 /* Below the switch that lies there for some kinds. */
-#stage:has(#together:not([hidden])) #figure,
-#stage:has(#solid:not([hidden])) #figure {
+#stage:has(#together:not([hidden])) #inset,
+#stage:has(#solid:not([hidden])) #inset {
   margin-top: 56px;
 }
-#figure svg {
+#inset svg {
   display: block;
   width: 100%;
 }
-#figure .body {
+/* A picture as it is cut; colours of filaments say their own. */
+#inset g path {
+  fill: var(--part);
+}
+#inset .body {
   fill: color-mix(in srgb, var(--part) 45%, var(--panel));
 }
-#figure .other,
-#figure .thing {
+#inset .other,
+#inset .thing {
   fill: var(--field);
   stroke: var(--soft);
 }
-#figure .room {
+#inset .room {
   fill: var(--field);
 }
-#figure .opening {
+#inset .opening {
   fill: var(--panel);
   stroke: var(--soft);
   stroke-dasharray: 3 2;
 }
-#figure .lit {
+#inset .lit {
   fill: var(--part);
 }
-#figure .line,
-#figure .guide,
-#figure .dim,
-#figure .lit-line {
+#inset .line,
+#inset .guide,
+#inset .dim,
+#inset .lit-line {
   fill: none;
   stroke: var(--soft);
   stroke-width: 2;
 }
-#figure .guide {
+#inset .guide {
   stroke-width: 1;
   stroke-dasharray: 3 3;
 }
-#figure .lit-line {
+#inset .lit-line {
   stroke: var(--part);
   stroke-width: 4;
 }
-#figure .dim {
+#inset .dim {
   stroke: var(--text);
   stroke-width: 1.5;
 }
-#figure .dot {
+#inset .dot {
   fill: var(--text);
 }
-#figure text {
+#inset text {
   fill: var(--text);
   font-size: 15px;
   font-weight: 600;
@@ -556,15 +549,15 @@ nav .short {
   stroke-linejoin: round;
 }
 @media (max-width: 760px) {
-  #figure {
+  #inset {
     width: 170px;
     margin: 6px;
   }
-  #figure text {
+  #inset text {
     font-size: 19px;
   }
 }
-#figure.floating {
+#inset.floating {
   position: fixed;
   inset-inline-start: 0;
   z-index: 3;

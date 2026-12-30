@@ -2,8 +2,16 @@
 // for every kind, from the size to what only the printer needs to know. A
 // control changes only what lies below it; what it rules out above is `HELD`.
 import type { Design } from "../engine/design.ts";
-import { applies, fieldOf, isStacked, type FieldKey, type Kind } from "../engine/fields.ts";
+import {
+  applies,
+  fieldOf,
+  hasFloor,
+  isStacked,
+  type FieldKey,
+  type Kind,
+} from "../engine/fields.ts";
 import { canTest, FIT_KEYS, type FitKey } from "../engine/fittest.ts";
+import { isOnePiece } from "../engine/used.ts";
 import { MARK_KEYS, markField, type MarkKey } from "../engine/marks.ts";
 
 /** Rows that are no setting: things that fit into holes, the model to cut out, and the way to the printer. */
@@ -305,6 +313,9 @@ interface Hold {
 }
 const threaded = (d: Design) => d.thumbscrew && applies("thumbscrew", d) && applies("floorEdge", d);
 const THREAD = "The thumbscrew thread is in the same place.";
+const whole = (d: Design) => d.split && isOnePiece(d);
+const ONE_PIECE = "The plate is one piece: it fits on the bed of the printer.";
+const hasFeet = (d: Design) => d.base !== "flat";
 const DISTANCES = "Set by the distances below.";
 /**
  * Settings that a control below them rules out. They stay in their places, disabled and
@@ -327,6 +338,28 @@ export const HELD: Partial<Record<FieldKey, Hold>> = {
     when: (d) => d.customSize && d.base === "flat",
     why: "A flat base has no feet.",
     value: () => false,
+  },
+  floor: {
+    // Given inside, the height begins at the floor.
+    when: (d) => d.interior !== "compartments" && d.heightMode !== "inside" && hasFloor(d),
+    why: "The inside is filled down to the feet.",
+    value: (d) => d.floor,
+  },
+  halfAt: {
+    when: (d) => applies("halfAt", d) && d.feet !== "1" && hasFeet(d),
+    why: "With half feet it is the same on either side.",
+    value: (d) => d.halfAt,
+  },
+  joints: { when: whole, why: ONE_PIECE, value: (d) => d.joints },
+  joining: {
+    when: (d) => applies("joining", d) && whole(d),
+    why: ONE_PIECE,
+    value: (d) => d.joining,
+  },
+  jointClearance: {
+    when: (d) => applies("jointClearance", d) && whole(d),
+    why: ONE_PIECE,
+    value: (d) => d.jointClearance,
   },
   edgeHeight: { when: isStacked, why: "Stacked plates have no rim.", value: () => 0 },
 };

@@ -1,19 +1,14 @@
 // The order of the settings on the page: none is forgotten and none is there twice.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { heldBy, isExtra, LAYOUT, MARK_LAYOUT, OWN, there } from "../app/layout.ts";
+import { HELD, heldBy, isExtra, LAYOUT, MARK_LAYOUT, OWN, there } from "../app/layout.ts";
 import { edited } from "../app/state.ts";
 import { binSize } from "../engine/bin.ts";
+import { build } from "../engine/build.ts";
 import { toDesign } from "../engine/design.ts";
 import { ELEMENT_KEYS, elementApplies, elementField, type Element } from "../engine/elements.ts";
-import {
-  applies,
-  FIELD_KEYS,
-  fieldOf,
-  KINDS,
-  type Field,
-  type FieldKey,
-} from "../engine/fields.ts";
+import { FIELD_KEYS, fieldOf, KINDS, type Field, type FieldKey } from "../engine/fields.ts";
+import { wasm } from "../engine/testing.ts";
 import { MARK_KEYS, markApplies, markField, type Mark } from "../engine/marks.ts";
 
 for (const { value: kind } of KINDS)
@@ -111,18 +106,38 @@ test("a control of a text, picture or element changes nothing above it", () => {
   assert.deepEqual([...found], []);
 });
 
-test("what is held is there, and has no effect of its own", () => {
-  for (const [key, design] of Object.entries({
-    columns: { kind: "bin", columnsAt: [30] },
-    rows: { kind: "bin", rowsAt: [30] },
-    drain: { kind: "bin", thumbscrew: true },
-    drainSize: { kind: "bin", thumbscrew: true, drain: true },
-    restFeet: { kind: "bin", customSize: true, base: "flat" },
-    edgeHeight: { kind: "baseplate", stackPlates: true },
-  }) as [FieldKey, object][]) {
+const HELD_BY = {
+  columns: { kind: "bin", columnsAt: [30] },
+  rows: { kind: "bin", rowsAt: [30] },
+  drain: { kind: "bin", thumbscrew: true },
+  drainSize: { kind: "bin", thumbscrew: true, drain: true },
+  restFeet: { kind: "bin", customSize: true, base: "flat" },
+  floor: { kind: "bin", interior: "solid" },
+  halfAt: { kind: "bin", width: 1.5, feet: "2" },
+  joints: { kind: "baseplate" },
+  joining: { kind: "baseplate" },
+  jointClearance: { kind: "baseplate" },
+  edgeHeight: { kind: "baseplate", stackPlates: true },
+} as unknown as Record<FieldKey, object>;
+/** With it the plate is cut, and with the feet of a whole unit the half counts. */
+const FREE = { baseplate: { width: 9 }, bin: { width: 1.5 } };
+
+test("what is held is there, and changes nothing in the parts", async () => {
+  assert.deepEqual(Object.keys(HELD).toSorted(), Object.keys(HELD_BY).toSorted());
+  for (const [key, design] of Object.entries(HELD_BY) as [FieldKey, object][]) {
     const d = toDesign(design);
-    assert.ok(heldBy(key, d) && there(key, d) && !applies(key, d), key);
-    assert.equal(heldBy(key, toDesign({ kind: d.kind })), undefined, key);
+    assert.ok(heldBy(key, d) && there(key, d), key);
+    const free = d.kind === "baseplate" ? FREE.baseplate : FREE.bin;
+    assert.equal(heldBy(key, toDesign({ kind: d.kind, ...free })), undefined, key);
+    const { parts } = await build(wasm, d);
+    for (const value of values(fieldOf(key))) {
+      const other = await build(wasm, toDesign({ ...design, [key]: value }));
+      assert.deepEqual(
+        other.parts.map((p) => p.positions),
+        parts.map((p) => p.positions),
+        key,
+      );
+    }
   }
 });
 
