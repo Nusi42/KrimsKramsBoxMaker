@@ -46,7 +46,14 @@ const SHORT_KEY = { half: 1.6, neck: 2.4, end: 4 };
 const TAB = { reach: 5, neck: 1.6, from: 2, end: 2.8, corner: 0.4 };
 /** The short tab for a seam that crosses no other bar. */
 const SHORT_TAB = { reach: 1.4, neck: 2.4, end: 3.6 };
-/** How far from the end of a seam the short tabs are that keep it from twisting. */
+/**
+ * The tabs near the ends of a seam only keep it from opening there. They do not snap and
+ * have more play, or it would take three tabs in their exact places to go in at once.
+ * Steeper sides make up for that play.
+ */
+const GUIDE = { reach: 1.4, neck: 2.4, end: 4.4 };
+const GUIDE_PLAY = 0.1;
+/** How far from the end of a seam those are. */
 const FROM_END = 9;
 const BUMP = { size: 0.2, at: 1.2, half: 0.3 };
 /** Room for a first layer that is pressed wide, and to find the way in. */
@@ -335,24 +342,36 @@ const TAB_NECK: Outline = (grow) => {
     [-0.5, y],
   ];
 };
-/** Its end has the bump: the bar's other side is all that can give way there. */
-const SHORT: Outline = (grow, bump) => {
-  const [n, e] = [SHORT_TAB.neck / 2 + grow, SHORT_TAB.end / 2 + grow];
-  const x = SHORT_TAB.reach + grow + bump;
-  return [
-    [-0.5, -n],
-    [0, -n],
-    [x, -e],
-    [x, e],
-    [0, n],
-    [-0.5, n],
-  ];
+/**
+ * Its end has the bump: the bar's other side is all that can give way there. As the
+ * pocket is longer too, its sides are nearer than `grow`, unless they go on at the same `slope`.
+ */
+const wedge =
+  (tab: typeof SHORT_TAB, slope = 0): Outline =>
+  (grow, bump) => {
+    const [n, e] = [tab.neck / 2 + grow, tab.end / 2 + grow * (1 + slope)];
+    const x = tab.reach + grow + bump;
+    return [
+      [-0.5, -n],
+      [0, -n],
+      [x, -e],
+      [x, e],
+      [0, n],
+      [-0.5, n],
+    ];
+  };
+type TabKind = "long" | "short" | "guide";
+const OUTLINES: Record<TabKind, Outline[]> = {
+  long: [TAB_NECK, TAB_HEAD],
+  short: [wedge(SHORT_TAB)],
+  guide: [wedge(GUIDE, (GUIDE.end - GUIDE.neck) / 2 / GUIDE.reach)],
 };
 
 /** A tab, or with `play` around it the pocket that takes one up from below. */
-function clicking(s: Shapes, short: boolean, play?: number): Manifold {
-  const { size, at, half } = BUMP;
-  const g = play ?? 0;
+function clicking(s: Shapes, kind: TabKind, play?: number): Manifold {
+  const { at, half } = BUMP;
+  const size = kind === "guide" ? 0 : BUMP.size;
+  const g = play === undefined ? 0 : play + (kind === "guide" ? GUIDE_PLAY : 0);
   const top = KEY.height;
   const rings: [z: number, grow: number, bump: number][] = [
     ...(play === undefined
@@ -373,7 +392,7 @@ function clicking(s: Shapes, short: boolean, play?: number): Manifold {
       : [[top + KEY.roof, g, 0] as [number, number, number]]),
   ];
   return s.union(
-    (short ? [SHORT] : [TAB_NECK, TAB_HEAD]).map((outline) =>
+    OUTLINES[kind].map((outline) =>
       s.stack(rings.map(([z, grow, bump]) => ({ z, outline: outline(grow, bump) }))),
     ),
   );
@@ -579,15 +598,15 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
     /** Whether a short tab across a seam has plate all around it. */
     const holds = (seam: number, along: number, turn: boolean) => {
       const [x, y] = turn ? [along, seam] : [seam, along];
-      const [w, h] = turn ? [3, 2.5] : [2.5, 3];
+      const [w, h] = turn ? [3.2, 2.5] : [2.5, 3.2];
       const around = s.rect({ x0: x - w, x1: x + w, y0: y - h, y1: y + h });
       return around.subtract(down).area() < 1e-6;
     };
-    const pocket = (k: typeof SHORT_KEY) =>
+    const pocket = (kind: TabKind) =>
       click
-        ? clicking(s, k === SHORT_KEY, d.jointClearance).trimByPlane([1, 0, 0], 0)
+        ? clicking(s, kind, d.jointClearance).trimByPlane([1, 0, 0], 0)
         : s
-            .section([bowTie(k, d.jointClearance)])
+            .section([bowTie(kind === "long" ? KEY : SHORT_KEY, d.jointClearance)])
             .extrude(KEY.height + KEY.roof + OVER)
             .translate([0, 0, -OVER]);
     const place = (
@@ -597,25 +616,25 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
       at: (seam: number, i: number) => boolean,
     ) => {
       for (const [seam, where] of seams) {
-        const put = (k: typeof SHORT_KEY, along: number) => {
+        const put = (kind: TabKind, along: number) => {
           const there = (solid: Manifold) =>
             turn
               ? solid.rotate([0, 0, 90]).translate([along, where, 0])
               : solid.translate([where, along, 0]);
-          pockets.push(there(pocket(k)));
+          pockets.push(there(pocket(kind)));
           if (!click) return;
           const [x, y] = turn ? [along, where - 0.1] : [where - 0.1, along];
-          tabs.push({ x, y, solid: there(clicking(s, k === SHORT_KEY)) });
+          tabs.push({ x, y, solid: there(clicking(s, kind)) });
         };
         let any = false;
         for (let i = 1; i < units.length; i++) {
           if (!at(seam, i - 1) || !at(seam, i)) continue;
-          put(KEY, units[i]?.from ?? 0);
+          put("long", units[i]?.from ?? 0);
           any = true;
           long++;
         }
         if (click) {
-          // One tab alone lets the pieces twist around it, so there is one near both ends, too.
+          // One tab alone lets the pieces twist around it, so there is a guide near both ends.
           const inner = Math.min(FROM_END, d.pitch / parts / 2);
           units.forEach((u, i) => {
             if (!at(seam, i)) return;
@@ -625,6 +644,10 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
               u.from + u.size / 2,
               u.from + u.size - inner,
             ];
+            // A cell without neighbours has no bar with a long tab: this one holds it.
+            const snap =
+              first && last ? [middle, low, high].find((n) => holds(where, n, turn)) : undefined;
+            if (snap !== undefined) put("short", snap);
             // Too close together, one in the middle does for both.
             const places =
               u.size < 2 * inner + 6
@@ -633,14 +656,14 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
                   : []
                 : [...(first ? [[low, middle]] : []), ...(last ? [[high, middle]] : [])];
             const found = places.flatMap((all) => all.find((n) => holds(where, n, turn)) ?? []);
-            for (const along of new Set(found)) put(SHORT_KEY, along);
+            for (const along of new Set(found)) if (along !== snap) put("guide", along);
           });
           continue;
         }
         if (any) continue;
         units.forEach((u, i) => {
           if (!at(seam, i)) return;
-          put(SHORT_KEY, u.from + u.size / 2);
+          put("short", u.from + u.size / 2);
           short++;
         });
       }

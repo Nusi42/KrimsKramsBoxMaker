@@ -259,6 +259,26 @@ test("tabs near both ends keep a seam from twisting, wherever there is plate for
   }
 });
 
+test("only one tab per bar or lone cell has to snap, the ones at the ends go in freely", async () => {
+  const s = await freshShapes();
+  for (const depth of [1, 2, 4]) {
+    const over = { kind: "baseplate", joining: "click", splitAt: ["x1"], width: 2, depth } as const;
+    const [a, b] = make(s, over).map((p) => p.solid);
+    assert.ok(a && b);
+    const { min, max } = a.boundingBox();
+    const near9 = (y0: number, y1: number) =>
+      a.intersect(s.box({ x0: -500, x1: 500, y0, y1 }, -1, 20));
+    for (const end of [near9(min[1], min[1] + 14), near9(max[1] - 14, max[1])]) {
+      // All the way down there is room on every side, a bit out of place as well.
+      for (let z = 0; z <= 2.4; z += 0.2)
+        for (const y of [-0.15, 0, 0.15]) near(shared(end, b.translate([0, y, z])), 0);
+      // But the seam cannot open there by more than a third of a millimetre.
+      assert.ok(shared(end, b.translate([0.35, 0, 0])) > 0.01);
+    }
+    assert.ok(shared(a, b.translate([0, 0, 0.5])) > 0.01);
+  }
+});
+
 test("a baseplate fills its drawer to the millimetre", async () => {
   const s = await freshShapes();
   for (const borderX of ["start", "center", "end"] as const) {
