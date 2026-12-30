@@ -2,7 +2,7 @@
 import wasmUrl from "manifold-3d/manifold.wasm?url";
 import { build, buildTest, type Built, type PartMesh } from "../engine/build.ts";
 import type { Design } from "../engine/design.ts";
-import { sharpEdges } from "../engine/edges.ts";
+import { sharpEdges } from "../kit/view/edges.ts";
 import { estimate, type Estimate } from "../engine/estimate.ts";
 import type { FitKey } from "../engine/fittest.ts";
 import { writeAll, writeFile, type Format } from "../engine/files.ts";

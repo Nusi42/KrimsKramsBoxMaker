@@ -2,10 +2,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LAYOUT } from "../app/layout.ts";
-import { firstHit, targetOf } from "../app/pick.ts";
+import { targetOf } from "../app/pick.ts";
 import { build } from "../engine/build.ts";
 import type { Design } from "../engine/design.ts";
-import { regionAt } from "../engine/regions.ts";
+import { firstHit, regionAt } from "../kit/view/pick.ts";
 import { design, wasm } from "../engine/testing.ts";
 
 test("a ray meets the nearest face, and nothing beside the part", async () => {

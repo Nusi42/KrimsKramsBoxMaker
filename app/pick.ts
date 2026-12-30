@@ -1,8 +1,5 @@
-// What a click into the 3D view means: the place of a ray on the parts, and
-// the setting that makes what lies there.
+// The setting that makes what lies under a click into the 3D view.
 import type { FieldKey, Kind } from "../engine/fields.ts";
-import type { PartMesh } from "../engine/build.ts";
-import type { Vec3 } from "../engine/regions.ts";
 
 export interface Target {
   key: FieldKey;
@@ -60,62 +57,4 @@ export function targetOf(kind: Kind, part: string, region: string | undefined): 
     default:
       return { key: byPart(kind, part) };
   }
-}
-
-/** How far along the ray it meets a box; Infinity when it does not. */
-function meetsBox(from: Vec3, way: Vec3, min: Vec3, max: Vec3): number {
-  let [near, far] = [0, Infinity];
-  for (const a of [0, 1, 2] as const) {
-    const [p, q] = [(min[a] - from[a]) / way[a], (max[a] - from[a]) / way[a]];
-    // A ray along a side of the box divides by nothing: then only where it starts counts.
-    if (Number.isNaN(p) || Number.isNaN(q)) continue;
-    near = Math.max(near, Math.min(p, q));
-    far = Math.min(far, Math.max(p, q));
-  }
-  return near <= far ? near : Infinity;
-}
-
-type Solid = Pick<PartMesh, "positions" | "triangles" | "min" | "max">;
-
-/** The first face a ray meets: its part and the place on it. */
-export function firstHit(
-  parts: readonly Solid[],
-  from: Vec3,
-  way: Vec3,
-): { part: number; place: Vec3 } | undefined {
-  let best = Infinity;
-  let part = -1;
-  const [dx, dy, dz] = way;
-  parts.forEach(({ positions, triangles, min, max }, index) => {
-    if (meetsBox(from, way, min, max) >= best) return;
-    for (let i = 0; i < triangles.length; i += 3) {
-      const a = (triangles[i] ?? 0) * 3;
-      const b = (triangles[i + 1] ?? 0) * 3;
-      const c = (triangles[i + 2] ?? 0) * 3;
-      const [ax, ay, az] = [positions[a] ?? 0, positions[a + 1] ?? 0, positions[a + 2] ?? 0];
-      const ux = (positions[b] ?? 0) - ax;
-      const uy = (positions[b + 1] ?? 0) - ay;
-      const uz = (positions[b + 2] ?? 0) - az;
-      const vx = (positions[c] ?? 0) - ax;
-      const vy = (positions[c + 1] ?? 0) - ay;
-      const vz = (positions[c + 2] ?? 0) - az;
-      const px = dy * vz - dz * vy;
-      const py = dz * vx - dx * vz;
-      const pz = dx * vy - dy * vx;
-      const det = ux * px + uy * py + uz * pz;
-      if (Math.abs(det) < 1e-12) continue;
-      const [sx, sy, sz] = [from[0] - ax, from[1] - ay, from[2] - az];
-      const u = (sx * px + sy * py + sz * pz) / det;
-      if (u < 0 || u > 1) continue;
-      const qx = sy * uz - sz * uy;
-      const qy = sz * ux - sx * uz;
-      const qz = sx * uy - sy * ux;
-      const v = (dx * qx + dy * qy + dz * qz) / det;
-      if (v < 0 || u + v > 1) continue;
-      const t = (vx * qx + vy * qy + vz * qz) / det;
-      if (t > 0 && t < best) [best, part] = [t, index];
-    }
-  });
-  if (part < 0) return undefined;
-  return { part, place: [from[0] + dx * best, from[1] + dy * best, from[2] + dz * best] };
 }

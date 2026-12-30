@@ -3,6 +3,7 @@
 @import "../kit/ui/frame.css";
 @import "../kit/ui/layout.css";
 @import "../kit/ui/inset.css";
+@import "../kit/ui/view.css";
 #starts {
   max-width: 190px;
 }
@@ -87,34 +88,6 @@ svg :focus:not(:focus-visible),
   position: relative;
   min-height: 0;
 }
-#view {
-  position: absolute;
-  inset: 0;
-}
-#view.aimed {
-  cursor: pointer;
-}
-/* How large the parts are, beside their lines. */
-.size,
-#scale {
-  position: absolute;
-  margin: 0;
-  padding: 0 5px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--back) 80%, transparent);
-  color: var(--soft);
-  font-size: 12px;
-  white-space: nowrap;
-  pointer-events: none;
-}
-.size {
-  direction: ltr;
-  translate: -50% -50%;
-}
-#scale {
-  bottom: 8px;
-  inset-inline-start: 10px;
-}
 /* The setting a click into the view leads to. */
 @keyframes shown {
   from {
@@ -134,13 +107,6 @@ svg :focus:not(:focus-visible),
 .shown {
   border-radius: 6px;
   animation: shown 1.6s ease-out;
-}
-#looks {
-  position: absolute;
-  top: 10px;
-  inset-inline-end: 10px;
-  display: flex;
-  gap: 6px;
 }
 #plan {
   /* The switch to the 3D view lies above it. */

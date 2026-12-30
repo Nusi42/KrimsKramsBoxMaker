@@ -24,7 +24,7 @@ import { save, saveTest, show, showDrawer, weigh } from "./maker.ts";
 import { browserStore } from "../kit/work/database.ts";
 import { messageOf } from "../kit/work/message.ts";
 import { aboutBox, linkOut } from "../kit/ui/about.ts";
-import { headTools, printerList } from "../kit/ui/tools.ts";
+import { headTools, lookButtons, printerList } from "../kit/ui/tools.ts";
 import { CREATOR } from "../kit/ui/creator.ts";
 import {
   drawerParts,
@@ -54,7 +54,8 @@ import { figureOf } from "./figures.ts";
 import { Inset } from "../kit/ui/inset.ts";
 import { targetOf, type Target } from "./pick.ts";
 import { State, THEME, type Preferences } from "./state.ts";
-import { Viewer, type DIRECTIONS, type Hit } from "./viewer.ts";
+import { SolidsView, type Hit } from "../kit/view/solids.ts";
+import { HOME, shownIn } from "./on-view.ts";
 import type { Preview } from "./worker.ts";
 
 const SOURCE = "https://github.com/Nusi42/KrimsKramsBoxMaker";
@@ -100,10 +101,10 @@ function setCutter(next: typeof cutter): void {
   models++;
 }
 
-let viewer: Viewer | undefined;
+let viewer: SolidsView | undefined;
 let viewerProblem = "";
 try {
-  viewer = new Viewer(byId("view", HTMLCanvasElement));
+  viewer = new SolidsView(byId("view", HTMLCanvasElement), HOME);
 } catch (e) {
   viewerProblem = messageOf(e);
 }
@@ -756,36 +757,7 @@ box("plan-settings").append(
 
 // ---- The preview ------------------------------------------------------------------
 
-/** In the order of their keys, from 1 on. */
-const looks: Record<keyof typeof DIRECTIONS, string> = {
-  home: "Corner",
-  front: "Front",
-  top: "Top",
-  below: "Below",
-};
-const lookNames = Object.keys(looks) as (keyof typeof DIRECTIONS)[];
-lookNames.forEach((name, i) => {
-  const b = h(
-    "button",
-    {
-      type: "button",
-      class: "square",
-      "aria-label": looks[name],
-      "aria-keyshortcuts": String(i + 1),
-      title: `${t(`Look from: ${looks[name].toLowerCase()}`)} (${i + 1})`,
-    },
-    icon(name),
-  );
-  b.addEventListener("click", () => viewer?.look(name));
-  box("looks").append(b);
-});
-document.addEventListener("keydown", (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || box("model").hidden || about.open) return;
-  if (e.target instanceof HTMLSelectElement) return;
-  if (e.target instanceof HTMLInputElement && e.target.type === "text") return;
-  const name = lookNames[Number(e.key) - 1];
-  if (name) viewer?.look(name);
-});
+box("model").append(lookButtons({ icons, t }, box("view"), (from) => viewer?.look(from)));
 
 const together = [...box("together").querySelectorAll("input")];
 box("together").addEventListener("change", () => {
@@ -873,7 +845,12 @@ function view(): void {
   viewer?.mark(planning && chosen !== undefined ? partsOf(chosen) : []);
   if (!next || next === viewed) return;
   viewed = next;
-  viewer?.show(next, planning ? PITCH : (shown()?.pitch ?? PITCH));
+  viewer?.show(shownIn(next), {
+    square: planning ? PITCH : (shown()?.pitch ?? PITCH),
+    bed: undefined,
+    // Of parts beside each other, the first one is measured.
+    measured: next.loose ? "first" : "all",
+  });
 }
 
 let refreshing = false;

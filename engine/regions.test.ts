@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { build, type PartMesh } from "./build.ts";
 import { toElement, toMark, type Design } from "./design.ts";
-import { regionAt } from "./regions.ts";
+import { regionAt } from "../kit/view/pick.ts";
 import { design, wasm } from "./testing.ts";
 
 /** The names of what the middles of all faces belong to. */

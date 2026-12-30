@@ -5,7 +5,7 @@ import { holePlaces, subdivide, unitsAlong } from "./base.ts";
 import { chunks } from "./baseplate.ts";
 import { blocks, compartmentBlocks, makeGrid, runs } from "./compartments.ts";
 import { changes, defaults, openHash, toDesign, toHash } from "./design.ts";
-import { sharpEdges } from "./edges.ts";
+import { sharpEdges } from "../kit/view/edges.ts";
 import { applies, FIELD_KEYS, FIELDS, fieldOf } from "./fields.ts";
 import { openings, shrink } from "./patterns.ts";
 import { centred, clipRings, signedArea } from "./shapes.ts";

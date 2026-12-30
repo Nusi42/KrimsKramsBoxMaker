@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "vite";
 import { build, type PartMesh } from "../../engine/build.ts";
 import { toDesign } from "../../engine/design.ts";
-import { sharpEdges } from "../../engine/edges.ts";
+import { sharpEdges } from "../../kit/view/edges.ts";
 import { PITCH } from "../../engine/spec.ts";
 
 const wasm = new Uint8Array(readFileSync("node_modules/manifold-3d/manifold.wasm"));
