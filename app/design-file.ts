@@ -10,7 +10,7 @@ import {
   type Design,
 } from "../engine/design.ts";
 import { lostInPlan, planChanges, toPlan, type Plan } from "./plan-model.ts";
-import { PROGRAM } from "../engine/threemf.ts";
+import { PROGRAM } from "../engine/program.ts";
 
 export { PROGRAM };
 

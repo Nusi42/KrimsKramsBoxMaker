@@ -1,9 +1,13 @@
 // The files a design is saved as.
 import type { PartMesh } from "./build.ts";
 import { applies, type Design } from "./fields.ts";
+import { grouped } from "./parts.ts";
+import { PROGRAM } from "./program.ts";
+import { BODY_COLOUR, SECOND_COLOUR } from "./spec.ts";
 import { writeStep } from "./step.ts";
+import { writeObj } from "../kit/print/obj.ts";
 import { writeStl } from "../kit/print/stl.ts";
-import { PROGRAM, write3mf } from "./threemf.ts";
+import { write3mf } from "../kit/print/threemf.ts";
 import { zip, type ZipEntry } from "../kit/print/zip.ts";
 
 export const FORMATS = [
@@ -34,20 +38,27 @@ export function nameOf(d: Design): string {
   }
 }
 
-function writeObj(parts: readonly PartMesh[]): Uint8Array<ArrayBuffer> {
-  const out = ["# KrimsKramsBoxMaker, millimetres"];
-  let before = 1;
-  for (const part of parts) {
-    out.push(`o ${part.name}`);
-    const p = part.positions;
-    for (let i = 0; i < p.length; i += 3) out.push(`v ${p[i]} ${p[i + 1]} ${p[i + 2]}`);
-    const t = part.triangles;
-    for (let i = 0; i < t.length; i += 3) {
-      out.push(`f ${[0, 1, 2].map((c) => (t[i + c] ?? 0) + before).join(" ")}`);
-    }
-    before += p.length / 3;
-  }
-  return new TextEncoder().encode(`${out.join("\n")}\n`);
+/** The parts on one plate; those in place on another are one thing with it. */
+function threemf(parts: readonly PartMesh[], title: string): Promise<Uint8Array<ArrayBuffer>> {
+  // The build plate starts at 0, 0.
+  const x = -Math.min(...parts.map((p) => p.min[0]));
+  const y = -Math.min(...parts.map((p) => p.min[1]));
+  const slots = [...new Set(parts.map((p) => p.filament))].sort((a, b) => a - b);
+  const things = grouped(parts).map((bodies) => ({ name: bodies[0]?.name ?? "", bodies }));
+  return write3mf({
+    program: PROGRAM,
+    title,
+    filaments: slots.map((number) => ({
+      number,
+      name: `Filament ${number}`,
+      colour:
+        parts.find((p) => p.filament === number)?.colour ??
+        (number === 1 ? BODY_COLOUR : SECOND_COLOUR),
+    })),
+    things,
+    items: things.map((_, thing) => ({ thing, turned: false, x, y })),
+    changes: [],
+  });
 }
 
 /** Every part as an STL file of its own. */
@@ -76,11 +87,11 @@ export async function writeFile(
 ): Promise<ZipEntry> {
   switch (format) {
     case "3mf":
-      return { name: `${name}.3mf`, bytes: await write3mf(parts, name) };
+      return { name: `${name}.3mf`, bytes: await threemf(parts, name) };
     case "step":
       return { name: `${name}.step`, bytes: writeStep(parts, name) };
     case "obj":
-      return { name: `${name}.obj`, bytes: writeObj(parts) };
+      return { name: `${name}.obj`, bytes: writeObj(PROGRAM, parts) };
     case "stl":
       if (parts.length <= 1) return { name: `${name}.stl`, bytes: writeStl(PROGRAM, parts) };
       return { name: `${name}.zip`, bytes: await zip(stlFiles(parts)) };

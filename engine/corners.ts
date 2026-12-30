@@ -3,6 +3,7 @@
 import type { Design } from "./fields.ts";
 import type { Box2, Vec2 } from "./shapes.ts";
 import { BIN_RADIUS, GAP } from "./spec.ts";
+import { inside } from "../kit/print/outline.ts";
 
 const CORNERS = [
   { key: "cornerFrontLeft", x: -1, y: -1 },
@@ -51,15 +52,6 @@ export function cornerCuts(d: Design, outline: Box2): Vec2[][] {
   );
 }
 
-function within(loop: readonly Vec2[], [x, y]: Vec2): boolean {
-  let inside = false;
-  loop.forEach(([ax, ay], i) => {
-    const [bx, by] = loop[(i + 1) % loop.length] ?? [0, 0];
-    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
-  });
-  return inside;
-}
-
 /** Whether a bin in this cell would reach into a corner that is missing. */
 export function hitsCorner(cuts: readonly Vec2[][], cell: Box2): boolean {
   if (cuts.length === 0) return false;
@@ -75,5 +67,5 @@ export function hitsCorner(cuts: readonly Vec2[][], cell: Box2): boolean {
       });
     }),
   );
-  return cuts.some((loop) => points.some((p) => within(loop, p)));
+  return cuts.some((loop) => points.some(([x, y]) => inside([loop], x, y)));
 }
