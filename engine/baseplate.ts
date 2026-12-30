@@ -49,6 +49,11 @@ const SHORT_TAB = { reach: 1.4, neck: 2.4, end: 3.6 };
 const BUMP = { size: 0.2, at: 1.2, half: 0.3 };
 /** Room for a first layer that is pressed wide, and to find the way in. */
 const LEAD_IN = 0.3;
+/**
+ * What each piece leaves free at a seam with tabs. They go down along each other there, and
+ * sides that touch jam over the whole length of a plate. The tabs hold the distance.
+ */
+const SEAM = 0.1;
 
 /** The sockets of all cells, standing on `floor`. */
 export function sockets(
@@ -644,8 +649,13 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
     );
   });
   const one = boxes.length === 1;
+  /** Room for one piece between the others, with more of it for the first layer. */
+  const apart = (box: Box2) =>
+    s
+      .box(inset(box, SEAM), LEAD_IN, high + 1)
+      .add(s.box(inset(box, SEAM + LEAD_IN), -1, LEAD_IN + OVER));
   const pieces = boxes.flatMap(({ name, box }): Part[] => {
-    let solid = one ? plate : plate.intersect(s.box(box, -1, high + 1));
+    let solid = one ? plate : plate.intersect(click ? apart(box) : s.box(box, -1, high + 1));
     if (solid.isEmpty()) return [];
     const mounts = mountHoles(
       s,
@@ -723,7 +733,11 @@ function mountHoles(s: Shapes, d: Design, floor: number, corners: readonly Vec2[
   const r = d.mountDiameter / 2;
   // A magnet in the same place lies above the screw's head.
   const head = floor - (d.plateMagnets ? d.magnetDepth : 0);
-  const cuts = [s.cylinder(0, 0, -OVER, floor + OVER, r)];
+  const cuts = [
+    s.cylinder(0, 0, -OVER, floor + OVER, r),
+    // The first layer is pressed wide, which would make the hole too narrow there.
+    s.cylinder(0, 0, -OVER, LEAD_IN, r + LEAD_IN + OVER, r),
+  ];
   if (d.mountHoles === "countersunk")
     cuts.push(s.cylinder(0, 0, head - r, head + OVER, r, 2 * r + OVER));
   if (d.mountHoles === "counterbore")

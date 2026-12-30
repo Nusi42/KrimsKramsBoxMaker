@@ -19,6 +19,8 @@ import { ARMS, movedLayout, movedWalls, pieceCount, wallPlan, wallTop } from "./
 
 const footed = (over: Partial<Design> = {}) =>
   design({ kind: "walls", wallStands: "feet", floorStyle: "tiles", ...over });
+/** What the ribs of a slot may press into one wall. */
+const pressed = (d: Design) => 0.1 * wallTop(d);
 const shared = (a: Manifold, b: Manifold) => a.intersect(b).volume();
 /** Whether their boxes come within 2 mm of each other. */
 const close = (a: Manifold, b: Manifold) => {
@@ -42,8 +44,8 @@ const cases: [string, Partial<Design>, Partial<Design>][] = [
 const modes: [string, Partial<Design>][] = [
   ["middle", { wallsAt: "middle" }],
   ["lines", { wallsAt: "lines" }],
-  ["rim", { wallStands: "rim" }],
-  ["rim, inside only", { wallStands: "rim", rimAround: false }],
+  ["rim", { wallStands: "rim", rimPlay: 0 }],
+  ["rim, inside only", { wallStands: "rim", rimPlay: 0, rimAround: false }],
 ];
 for (const [mode, how] of modes) {
   const rim = how.wallStands === "rim";
@@ -100,7 +102,7 @@ for (const [mode, how] of modes) {
         const turns = [0, 90, 180, 270].map((q) =>
           capSolid(s, d, c.kind).rotate([0, 0, q]).translate([c.x, c.y, 0]),
         );
-        const best = turns.find((cap) => walls.every((w) => shared(cap, w) < 1e-3));
+        const best = turns.find((cap) => walls.every((w) => shared(cap, w) < pressed(d)));
         assert.ok(best, `no turn of a ${c.kind} cap takes its walls`);
         const touched = walls.filter((w) =>
           [
@@ -186,7 +188,7 @@ test("walls on the rims stand on the lines, and floors end at them", async () =>
     [["floor-2x3", 2]],
   );
   // The jaws outside make it larger than the plate, unless they are left out.
-  assert.deepEqual(outsideSize(d), [170.5, 128.5, 28]);
+  assert.deepEqual(outsideSize(d), [170.3, 128.3, 28]);
   assert.deepEqual(outsideSize({ ...d, rimAround: false }), [168, 126, 28]);
   const { parts } = await build(wasm, { ...d, spareWalls: 1 });
   assert.equal(parts.length, pieceCount(d) + 1);
@@ -210,7 +212,11 @@ test("caps and floors fit low walls too, and a hidden setting changes nothing", 
     for (const c of plan.caps) {
       const cap = put(capSolid(s, d, c.kind), c);
       for (const other of [...walls, ...floors])
-        if (close(cap, other)) assert.ok(shared(cap, other) < 1e-3, JSON.stringify(over));
+        if (close(cap, other))
+          assert.ok(
+            shared(cap, other) < (floors.includes(other) ? 1e-3 : pressed(d)),
+            JSON.stringify(over),
+          );
     }
   }
   const low = footed({ wallStands: "rim", heightUnits: 1, floorStyle: "none" });
@@ -236,14 +242,19 @@ test("caps close together and floors at the corners of clamped walls keep apart"
   ] as const) {
     const d = footed(over);
     const plan = footedPlan(d);
+    const caps = plan.caps.map((c) => put(capSolid(s, d, c.kind), c));
     const pieces = [
       ...plan.walls.map((w) => put(standingWall(s, d, w.shape), w)),
       ...plan.floors.map((f) => put(floorSolid(s, d, f.shape), f)),
-      ...plan.caps.map((c) => put(capSolid(s, d, c.kind), c)),
+      ...caps,
     ];
     pieces.forEach((a, i) => {
       for (const b of pieces.slice(i + 1))
-        if (close(a, b)) assert.ok(shared(a, b) < 1e-3, JSON.stringify(over));
+        if (close(a, b))
+          assert.ok(
+            shared(a, b) < (caps.includes(a) !== caps.includes(b) ? pressed(d) : 1e-3),
+            JSON.stringify(over),
+          );
     });
   }
 });
@@ -278,6 +289,51 @@ test("a click on the outside of a clamp means its wall, however thick that is", 
   const outside = -outsideSize(d)[1] / 2;
   const region = parts[0]?.regions.find((r) => r.name === "stretch:f0.0");
   assert.ok(region && region.middle[1] - region.half[1][1] <= outside);
+});
+
+test("a flat floor lies on the clamps on every side, so it does not rock", async () => {
+  const s = await freshShapes();
+  for (const over of [
+    { width: 2, depth: 1 },
+    { width: 1, depth: 1 },
+    { panel: 4 },
+    { panel: 0.8 },
+  ]) {
+    const d = footed({ width: 2, depth: 2, wallStands: "rim", floorStyle: "flat", ...over });
+    const plan = footedPlan(d);
+    const floors = plan.floors.map((f) => put(floorSolid(s, d, f.shape), f));
+    assert.equal(floors.length, 1);
+    for (const w of plan.walls) {
+      const wall = put(standingWall(s, d, w.shape), w);
+      for (const f of floors) {
+        assert.ok(shared(f, wall) < 1e-3);
+        const ledge = shared(f.translate([0, 0, -0.15]), wall) / 0.1;
+        assert.ok(ledge > 20, `${ledge}`);
+      }
+    }
+  }
+});
+
+test("caps and joints hold a wall by their ribs, also a thick one", async () => {
+  const s = await freshShapes();
+  for (const over of [{}, { panel: 4 }, { wallPlay: 0 }, { wallPlay: 0.15 }]) {
+    const d = footed({ width: 3, depth: 3, ...over });
+    const plan = footedPlan(d);
+    const [cap] = plan.caps;
+    assert.ok(cap);
+    const solid = put(capSolid(s, d, cap.kind), cap);
+    assert.equal(solid.decompose().length, 1);
+    const press = plan.walls.map((w) => shared(solid, put(standingWall(s, d, w.shape), w)));
+    assert.equal(press.filter((v) => v > 0.05).length, ARMS[cap.kind].length, press.join());
+  }
+  // With more play than the ribs stand out, nothing presses.
+  const loose = footed({ width: 3, depth: 3, wallPlay: 0.3 });
+  const plan = footedPlan(loose);
+  for (const c of plan.caps)
+    for (const w of plan.walls)
+      assert.ok(
+        shared(put(capSolid(s, loose, c.kind), c), put(standingWall(s, loose, w.shape), w)) < 1e-3,
+      );
 });
 
 test("less play makes a clamp tighter", async () => {

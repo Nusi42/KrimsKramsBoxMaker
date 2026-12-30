@@ -22,6 +22,7 @@ import {
   ARMS,
   beside,
   kindsOf,
+  slotRibs,
   spareSteps,
   stepOf,
   stepsIn,
@@ -475,10 +476,12 @@ export function capSolid(s: Shapes, d: Design, kind: Joint): Manifold {
   const low = roof - slotOf(d);
   const arms = (b: Box2, z0: number, z1: number) =>
     ARMS[kind].map((q) => s.box(b, z0, z1).rotate([0, 0, q * 90]));
-  return s.cut(
+  const cap = s.cut(
     s.union(arms({ x0: -wide, x1: reach, y0: -wide, y1: wide }, low, top)),
     arms({ x0: -slot, x1: reach + 1, y0: -slot, y1: slot }, low - 1, roof),
   );
+  const ribs = slotRibs(s, d, [slot, reach], [low, roof + OVER], "bottom");
+  return s.union([cap, ...ARMS[kind].map((q) => ribs.rotate([0, 0, q * 90]))]);
 }
 
 /** A floor around 0, 0, on feet or as a plate that lies on the baseplate. */

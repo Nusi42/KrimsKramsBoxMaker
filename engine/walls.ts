@@ -17,12 +17,17 @@ import type { Part } from "./parts.ts";
 import { openings, optionsOf } from "./patterns.ts";
 import { standingOn, type Region } from "./regions.ts";
 import { clampReach, clampTop } from "./rim.ts";
-import { centred, type Box2, type Manifold, type Shapes } from "./shapes.ts";
+import { centred, type Box2, type Manifold, type Shapes, type Vec2 } from "./shapes.ts";
 import { BIN_RADIUS, FOOT, FOOT_HEIGHT, GAP } from "./spec.ts";
 
 /** How far a joint holds a wall, and how thick it is around it. */
 const GRIP = 5;
 const CHEEK = 1.6;
+/**
+ * Ribs up and down the sides of a slot press on the wall, which otherwise falls out: this far
+ * out from the side, but never further into the wall than `press`.
+ */
+const RIB = { out: 0.2, press: 0.1, r: 0.6 };
 /** Feet of two joints side by side leave this much between their arms. */
 const APART = 1;
 /** On the lines between cells: a wall beside the edge of its cells, with room for a cap outside. */
@@ -353,6 +358,29 @@ export const ARMS: Record<Joint, readonly number[]> = {
   cross: [0, 1, 2, 3],
 };
 
+/**
+ * The ribs of a slot along x from `x0` to `x1`; at `open`, one of the ends of its height,
+ * the wall comes in, so they begin there with a slope.
+ */
+export function slotRibs(
+  s: Shapes,
+  d: Design,
+  [x0, x1]: Vec2,
+  [z0, z1]: Vec2,
+  open: "top" | "bottom",
+): Manifold {
+  const { slot } = armOf(d);
+  const out = Math.min(RIB.out, d.wallPlay + RIB.press);
+  const slope = Math.min(1.5, (z1 - z0) / 3);
+  const thin = RIB.r - out;
+  const [x, y] = [(x0 + x1) / 2, slot - out + RIB.r];
+  const one =
+    open === "top"
+      ? s.cylinder(x, y, z0, z1 - slope, RIB.r).add(s.cylinder(x, y, z1 - slope, z1, RIB.r, thin))
+      : s.cylinder(x, y, z0 + slope, z1, RIB.r).add(s.cylinder(x, y, z0, z0 + slope, thin, RIB.r));
+  return one.add(one.mirror([0, 1, 0]));
+}
+
 /** A joint around 0, 0, standing like in the plate. */
 export function jointSolid(s: Shapes, d: Design, kind: Joint): Manifold {
   const { slot, half, reach } = armOf(d);
@@ -366,12 +394,14 @@ export function jointSolid(s: Shapes, d: Design, kind: Joint): Manifold {
       turnedTo({ x0: -half, x1: reach, y0: -half, y1: half }, q, FOOT_HEIGHT, top),
     ),
   ]);
-  return s.cut(
+  const cut = s.cut(
     solid,
     ARMS[kind].map((q) =>
       turnedTo({ x0: half, x1: reach + 1, y0: -slot, y1: slot }, q, FOOT_HEIGHT, top + 1),
     ),
   );
+  const ribs = slotRibs(s, d, [half, reach], [FOOT_HEIGHT - 0.1, top], "top");
+  return s.union([cut, ...ARMS[kind].map((q) => ribs.rotate([0, 0, q * 90]))]);
 }
 
 /** A wall lying flat: its length along x from the middle, its height along y from 0. */

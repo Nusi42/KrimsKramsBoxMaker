@@ -1,7 +1,7 @@
 // Walls clamped onto the raised rims between the cells of a baseplate: they
 // stand right on the lines of the grid, and hold the rim from both sides. Caps
 // hold their tops together like those of walls with feet.
-import type { Design } from "./fields.ts";
+import { hasFloors, type Design } from "./fields.ts";
 import {
   besideWalls,
   capsOf,
@@ -18,7 +18,7 @@ import {
   type Way,
 } from "./footed.ts";
 import { centred, insetAt, OVER, type Manifold, type Shapes, type Vec2 } from "./shapes.ts";
-import { GAP, PLATE_RADIUS, SOCKET, SOCKET_HEIGHT } from "./spec.ts";
+import { FOOT_HEIGHT, GAP, PLATE_RADIUS, SOCKET, SOCKET_HEIGHT } from "./spec.ts";
 import { onEdge, stepOf, wallPlan, wallTop } from "./walls.ts";
 
 /** The jaws: how thick they are, and from where to where they go straight. */
@@ -38,6 +38,14 @@ export interface RimShape {
   ends: [Way[], Way[]];
   caps: [boolean, boolean];
 }
+
+/**
+ * A flat floor lies on the clamps all around: on a ledge this wide beside the wall, so little
+ * above the bars that it does not rock on one of them.
+ */
+const LEDGE = 1.2;
+const LEDGE_TO = FOOT_HEIGHT - 0.05;
+const hasLedge = (d: Design) => hasFloors(d) && d.floorStyle === "flat";
 
 const WAYS = [0, 1, 2, 3] as const;
 
@@ -136,6 +144,20 @@ export function rimPlan(d: Design): FootedPlan {
 /** The section of a wall across its line: y is 0 in the middle of the wall, z goes up. */
 function profile(d: Design, outer: boolean, top: number): Vec2[] {
   const t = d.panel / 2;
+  const ledge = hasLedge(d);
+  if (!outer && ledge) {
+    const wide = Math.max(jaw(d), t + LEDGE);
+    return [
+      [-wide, JAW_FROM],
+      [wide, JAW_FROM],
+      [wide, LEDGE_TO],
+      [t, LEDGE_TO],
+      [t, top],
+      [-t, top],
+      [-t, LEDGE_TO],
+      [-wide, LEDGE_TO],
+    ];
+  }
   if (!outer) {
     const wide = Math.max(jaw(d), t);
     const slope = JAW_TO + wide - t;
@@ -151,13 +173,20 @@ function profile(d: Design, outer: boolean, top: number): Vec2[] {
     ];
   }
   const edge = -onEdge(d);
-  const inside = Math.max(jaw(d) + edge, t);
+  const inside = Math.max(jaw(d) + edge, ledge ? t + LEDGE : t);
   const outside = edge - clampOutside(d);
   return [
     [outside, JAW_FROM],
     [inside, JAW_FROM],
-    [inside, JAW_TO],
-    [t, JAW_TO + inside - t],
+    ...((ledge
+      ? [
+          [inside, LEDGE_TO],
+          [t, LEDGE_TO],
+        ]
+      : [
+          [inside, JAW_TO],
+          [t, JAW_TO + inside - t],
+        ]) as Vec2[]),
     [t, top],
     [-t, top],
     [-t, OUTER_TO - t - outside],
@@ -170,7 +199,7 @@ export const clampOutside = (d: Design): number => (d.rimAround ? d.rimPlay + JA
 
 /** How far a clamp reaches from the middle of its wall. */
 export const clampReach = (d: Design): number =>
-  Math.max(jaw(d), onEdge(d) + clampOutside(d), d.panel / 2);
+  Math.max(jaw(d), onEdge(d) + clampOutside(d), d.panel / 2 + (hasLedge(d) ? LEDGE : 0));
 
 /** Where the wall itself begins above its clamp. */
 export const clampTop = (d: Design): number =>
@@ -233,6 +262,18 @@ function freeAround(d: Design, outer: boolean): { section: Vec2[]; wide: number 
   const t = d.panel / 2;
   const gap = GAP / 2;
   const above = (outer ? onEdge(d) + t : t) + gap;
+  if (hasLedge(d)) {
+    const up = floorLevel(d) + 1;
+    return {
+      section: [
+        [-above, -1],
+        [above, -1],
+        [above, up],
+        [-above, up],
+      ],
+      wide: above,
+    };
+  }
   const wide = Math.max(jaw(d) + gap, above);
   const section: Vec2[] = [
     [-wide, -1],

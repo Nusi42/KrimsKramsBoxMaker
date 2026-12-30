@@ -127,7 +127,9 @@ towards the bed. Behind a neck of 1.6 its head is 2.8 wide: that holds the piece
 together sideways. Half way up a bump of 0.2 snaps into a groove, past the
 0.55 or so of the bar beside the pocket. With a clearance of 0.2 or more there is
 nothing to snap past. The pocket opens by 0.3 at the bottom, for a first layer
-that was pressed wide.
+that was pressed wide. For the same reason each piece keeps 0.1 away from a seam
+with tabs, and 0.4 in the lowest 0.3: sides that touch jam over the length of a
+plate.
 
 The list of printers (`kit/print/printers.ts`) sets the size of the bed. It has the
 area for one part of one material: with two nozzles, what one of them
@@ -257,13 +259,16 @@ joints take on the baseplate.
 | What                                    | Size                               |
 | --------------------------------------- | ---------------------------------- |
 | Wall                                    | 1.6 thick, from 4.75 up to the top |
-| Play on each side of it and at its ends | 0.15                               |
+| Play on each side of it and at its ends | 0.1                                |
 | Joint around the wall                   | 1.6 on each side                   |
 | Depth of a slot                         | 5, less where joints stand close   |
 
 The top is at `n × 7`, like the body of a bin; there is no stacking lip. The
 slots are open at the top only, and the foot is their floor. The baseplate holds
-the joints apart, so nothing else has to lock a wall. Arms of joints side by
+the joints apart, so nothing else has to lock a wall. Two ribs in each slot
+stand 0.2 out from its sides, but never press more than 0.1 into the wall: without
+them a wall falls out when the joint is turned over. From a play of 0.2 on they do
+not touch it. Arms of joints side by
 side keep 1 between them; where less than 2 of a slot is left, there is an error
 in place of parts.
 
@@ -278,18 +283,21 @@ reach down on both sides of the rim between two cells. What is below the top of
 the rim is cut to the sockets, so a clamp follows the round corners where rims
 cross. Walls that meet are cut to a point towards each other.
 
-| What                               | Size                              |
-| ---------------------------------- | --------------------------------- |
-| Rim, where it is upright           | 4.3 wide, from 0.7 to 2.5 up      |
-| Jaws                               | 1.2 thick, from 0.8 up            |
-| Play at the rim                    | 0.05 on each side, can be below 0 |
-| Clamp, inside                      | 6.8 wide up to 3.2, then sloped   |
-| Clamp around the edge of the plate | 1.25 outside the plate            |
-| Outer wall, from the plate's edge  | 2 to its outside                  |
+| What                               | Size                                            |
+| ---------------------------------- | ----------------------------------------------- |
+| Rim, where it is upright           | 4.3 wide, from 0.7 to 2.5 up                    |
+| Jaws                               | 1.2 thick, from 0.8 up                          |
+| Play at the rim                    | −0.05 on each side: they press                  |
+| Clamp, inside                      | 6.6 wide up to 3.2, then sloped                 |
+| Clamp under a flat floor           | straight up to 4.7, 1.2 or more beside the wall |
+| Clamp around the edge of the plate | 1.15 outside the plate                          |
+| Outer wall, from the plate's edge  | 2 to its outside                                |
 
 The jaws take the room of a bin's foot, so no bin fits into a cell beside a
-wall. Floors do: they leave out 0.25 more than the clamp takes, also at the
-corner of a cell that two walls go around.
+wall. Floors with feet do: they leave out 0.25 more than the clamp takes, also at
+the corner of a cell that two walls go around. A flat floor, from 4.75 up, lies on
+the clamps instead, on a ledge along each wall; on the bars of the plate alone it
+would rock.
 
 ### Walls with feet, caps and floors
 
@@ -299,14 +307,14 @@ a foot. Where walls meet in one cell they share it: each gets the part of the
 foot nearest to it, with 0.2 between them, so each piece goes in and out by
 itself. On the lines an outer wall goes through and the others end at it.
 
-| What                                     | Size                                 |
-| ---------------------------------------- | ------------------------------------ |
-| Floor on the feet, tiles and flat plates | 1.2 thick, from 4.75 up              |
-| Outer wall on a line                     | 2 from the edge of the cell          |
-| Inner wall on a line                     | 0.25 from the edge of the cell       |
-| Cap                                      | 8 high, 1.2 of it above the walls    |
-| Cap around the wall                      | 1.6 on each side, with 0.15 play     |
-| Reach of a cap                           | 5 beyond the crossing, less if close |
+| What                                     | Size                                     |
+| ---------------------------------------- | ---------------------------------------- |
+| Floor on the feet, tiles and flat plates | 1.2 thick, from 4.75 up                  |
+| Outer wall on a line                     | 2 from the edge of the cell              |
+| Inner wall on a line                     | 0.25 from the edge of the cell           |
+| Cap                                      | 8 high, 1.2 of it above the walls        |
+| Cap around the wall                      | 1.6 on each side, with 0.1 play and ribs |
+| Reach of a cap                           | 5 beyond the crossing, less if close     |
 
 The walls are lower by 1.2 where a cap sits, so its top is level with theirs,
 and it stays within the outside size. Caps are printed upside down. An outer

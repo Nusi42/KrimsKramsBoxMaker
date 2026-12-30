@@ -185,7 +185,14 @@ test("pieces with tabs click together, hold and need no other part", async () =>
     const [a, b, c, d] = parts.map((p) => p.solid);
     assert.ok(a && b && c && d);
     near(sizeOf(a)[0] ?? 0, 4 * 42 + 5);
-    near(sizeOf(b)[0] ?? 0, 4 * 42);
+    // They leave a gap between them, a wider one in the first layer.
+    near(sizeOf(b)[0] ?? 0, 4 * 42 - 0.1);
+    const wide = (z: number) => {
+      const { min, max } = b.slice(z).bounds();
+      return max[0] - min[0];
+    };
+    near(wide(1), 4 * 42 - 0.1);
+    near(wide(0.1), 4 * 42 - 0.4);
     for (const [one, other] of [
       [a, b],
       [a, c],

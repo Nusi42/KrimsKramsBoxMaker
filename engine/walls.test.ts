@@ -109,7 +109,7 @@ for (const [name, over, plate] of [
       const fits = [0, 90, 180, 270].map((turn) =>
         j.wants.rotate([0, 0, turn]).translate([j.x, j.y, 0]),
       );
-      const best = fits.find((f) => standing.every((w) => shared(f, w) < 1e-3));
+      const best = fits.find((f) => standing.every((w) => shared(f, w) < 0.1 * wallTop(d)));
       assert.ok(best, `no turn of a ${j.kind} joint takes its walls`);
       return best;
     });
@@ -124,7 +124,9 @@ for (const [name, over, plate] of [
         placed.reduce((sum, j) => sum + shared(w.translate(by), j), 0);
       assert.ok(touches([1, 0, 0]) > 1);
       assert.ok(touches([0, 1, 0]) > 1);
-      near(touches([0, 0, 5]), 0);
+      // Upwards only the ribs of the slots press on it.
+      assert.ok(touches([0, 0, 5]) <= touches([0, 0, 0]) + 1e-3);
+      assert.ok(touches([0, 0, 0]) < 0.2 * wallTop(d));
       near(w.boundingBox().max[2], wallTop(d));
     }
     placed.forEach((a, i) => {

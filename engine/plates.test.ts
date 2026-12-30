@@ -79,7 +79,8 @@ for (const joining of ["keys", "click"] as const)
     const grid = parts.find((p) => p.name === "baseplate-1-1");
     assert.ok(grid);
     assert.ok(
-      Math.abs((size(grid.solid.boundingBox())[0] ?? 0) - (joining === "click" ? 215 : 210)) < 0.01,
+      Math.abs((size(grid.solid.boundingBox())[0] ?? 0) - (joining === "click" ? 214.9 : 210)) <
+        0.01,
     );
   });
 
