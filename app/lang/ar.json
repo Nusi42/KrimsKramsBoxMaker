@@ -23,7 +23,6 @@
   "The link is copied. It holds the whole design.": "تم نسخ الرابط، وهو يحوي التصميم كاملًا.",
   "The link is copied. It holds everything but the pictures: use “Save” for those.": "تم نسخ الرابط، وهو يحوي كل شيء ما عدا الصور: استخدم «حفظ» لحفظها.",
   "The browser does not allow copying. The link is in the address bar.": "لا يسمح المتصفح بالنسخ. ستجد الرابط في شريط العنوان.",
-  "This file holds no design of this program.": "لا يحتوي هذا الملف على تصميم من هذا البرنامج.",
   "This file needs a newer version of this program, {0} or later.": "يتطلب هذا الملف إصدارًا أحدث من هذا البرنامج: {0} أو ما بعده.",
   "This link needs a newer version of this program.": "يتطلب هذا الرابط إصدارًا أحدث من هذا البرنامج.",
   "This link holds no design of this program.": "لا يحتوي هذا الرابط على تصميم من هذا البرنامج.",

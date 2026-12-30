@@ -43,7 +43,7 @@ import { FONT_LICENSES } from "../kit/print/font-licenses.ts";
 import { bedOf, PRINTERS } from "../kit/print/printers.ts";
 import { explained, rowsOf } from "./rows.ts";
 import { PlanView } from "./plan.ts";
-import { openFile, saveFile } from "../kit/ui/files.ts";
+import { openFile, openJson, saveFile, saveJson } from "../kit/ui/files.ts";
 import { ITEMS, STARTS } from "./presets.ts";
 import { fromFile, PROGRAM, toFile } from "./design-file.ts";
 import { isOwn, OWN } from "./layout.ts";
@@ -378,25 +378,14 @@ button("open").prepend(icon("open"));
 button("store").prepend(icon("store"));
 button("store").addEventListener("click", () => {
   const { work } = state;
-  const bytes = new TextEncoder().encode(
-    JSON.stringify(
-      toFile(work.planning ? { plan: work.plan } : { design: work.design }, VERSION, state.name),
-      null,
-      2,
-    ),
+  saveJson(
+    `${fileName()}.json`,
+    toFile(work.planning ? { plan: work.plan } : { design: work.design }, VERSION, state.name),
   );
-  const name = fileName();
-  saveFile({ name: `${name}.json`, bytes });
   if (cutsModel()) toast("The model that is cut out is not in the file. Keep its STL file, too.");
 });
 async function openDesign(file: File): Promise<void> {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(await file.text());
-  } catch {
-    raw = undefined;
-  }
-  const opened = fromFile(raw);
+  const opened = fromFile(await openJson(file));
   if (!opened) throw new Error("This file holds no design of this program.");
   chosen = undefined;
   setCutter(undefined);

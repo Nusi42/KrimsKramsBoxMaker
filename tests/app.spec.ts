@@ -1854,7 +1854,7 @@ test("the view comes back after the graphics card was away", async ({ page }) =>
   const view = page.locator("#view");
   const seen = () => view.screenshot();
   const first = await seen();
-  await loseGraphics(page);
+  await loseGraphics(view);
   expect(alike(await seen(), first)).toBe(true);
 });
 

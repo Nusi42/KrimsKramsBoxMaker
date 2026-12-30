@@ -23,7 +23,6 @@
   "The link is copied. It holds the whole design.": "リンクをコピーしました。デザイン全体が含まれています。",
   "The link is copied. It holds everything but the pictures: use “Save” for those.": "リンクをコピーしました。画像以外のすべてが含まれています。画像も残すには「保存」を使ってください。",
   "The browser does not allow copying. The link is in the address bar.": "ブラウザーがコピーを許可していません。リンクはアドレスバーにあります。",
-  "This file holds no design of this program.": "このファイルには、このアプリのデザインが含まれていません。",
   "This file needs a newer version of this program, {0} or later.": "このファイルを開くには、このプログラムのバージョン {0} 以降が必要です。",
   "This link needs a newer version of this program.": "このリンクを開くには、このプログラムの新しいバージョンが必要です。",
   "This link holds no design of this program.": "このリンクには、このアプリのデザインが含まれていません。",

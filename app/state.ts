@@ -1,6 +1,7 @@
 // What the page works on, kept in the browser between visits, with undo.
 import type { Theme } from "../kit/ui/page.ts";
 import { History } from "../kit/work/history.ts";
+import { keep, keptJson } from "../kit/work/store.ts";
 import { changes, defaults, record, toDesign, type Design } from "../engine/design.ts";
 import { beyondUnits } from "../engine/base.ts";
 import { binSize } from "../engine/bin.ts";
@@ -110,24 +111,9 @@ export interface Preferences {
 const WORK = "KrimsKramsBoxMaker.work";
 const PREFERENCES = "KrimsKramsBoxMaker.preferences";
 
-function read(key: string): Record<string, unknown> {
-  try {
-    return record(JSON.parse(localStorage.getItem(key) ?? "{}"));
-  } catch {
-    // Storage may be switched off or hold something else.
-    return {};
-  }
-}
-
+const read = (key: string): Record<string, unknown> => record(keptJson(key));
 /** Whether it could be kept: storage may be full or switched off. */
-function write(key: string, value: unknown): boolean {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch {
-    return false;
-  }
-}
+const write = (key: string, value: unknown): boolean => keep(key, JSON.stringify(value));
 
 const bedOnly = ({ bedWidth, bedDepth }: Bed): Bed => ({ bedWidth, bedDepth });
 
