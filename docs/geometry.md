@@ -124,9 +124,10 @@ Bow-tie keys go into pockets under the seams. **Tabs that click in** are part of
 left or front piece; the next one is pressed onto them from above. A tab is 2.2 high
 and reaches 5 into the other piece (the short one 1.3), which counts towards the bed.
 Behind a neck of 1.4 its head is 2.6 wide: that holds the pieces together sideways.
-Tabs have 0.1 more play than keys, as something this small prints large. Half way up a
+Tabs have 0.075 more play than keys, as something this small prints large; the ones without
+a bump have 0.1 more. Half way up a
 bump of 0.25 snaps into a groove, past the 0.55 or so of the bar beside the pocket.
-With a clearance of 0.15 or more there is nothing to snap past. A guide sits 9 from
+With a clearance of 0.2 or more there is nothing to snap past. A guide sits 9 from
 both ends of every seam, or further in where a rounded joint or a cut corner takes the
 plate away: around a single tab the pieces would twist. It is a short tab, 2.4 wide at
 the seam and 4.2 at its end, but without a bump, so that only one tab has to snap. The

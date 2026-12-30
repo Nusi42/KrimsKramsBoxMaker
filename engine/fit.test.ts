@@ -279,6 +279,27 @@ test("only one tab per bar or lone cell has to snap, the ones at the ends go in 
   }
 });
 
+test("tabs click below a clearance of 0.2, as the setting says", async () => {
+  const s = await freshShapes();
+  const over = {
+    kind: "baseplate",
+    joining: "click",
+    splitAt: ["x1"],
+    width: 2,
+    depth: 2,
+  } as const;
+  for (const [jointClearance, clicks] of [
+    [0.1, true],
+    [0.15, true],
+    [0.2, false],
+  ] as const) {
+    const [a, b] = make(s, { ...over, jointClearance }).map((p) => p.solid);
+    assert.ok(a && b);
+    near(shared(a, b), 0);
+    assert.equal(shared(a, b.translate([0, 0, 0.3])) > 1e-4, clicks, `${jointClearance}`);
+  }
+});
+
 test("a baseplate fills its drawer to the millimetre", async () => {
   const s = await freshShapes();
   for (const borderX of ["start", "center", "end"] as const) {
