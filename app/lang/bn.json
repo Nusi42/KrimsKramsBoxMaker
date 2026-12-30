@@ -25,7 +25,6 @@
   "Not known to this version, so left out or changed: {0}": "এই সংস্করণের অজানা, তাই বাদ দেওয়া বা বদলানো হয়েছে: {0}",
   "The model that is cut out is not in the file. Keep its STL file, too.": "যে মডেলটি কেটে নেওয়া হয় সেটি ফাইলে নেই। তার STL ফাইলও রেখে দিন।",
   "The link is copied. It does not hold the model that is cut out: send its STL file, too.": "লিংক কপি হয়েছে। যে মডেলটি কেটে নেওয়া হয় সেটি এতে নেই: তার STL ফাইলও পাঠান।",
-  "The browser cannot keep your work for the next visit. Use “Save”.": "ব্রাউজার পরের বারের জন্য আপনার কাজ রাখতে পারছে না। “সংরক্ষণ” ব্যবহার করুন।",
   "A drawer holds at most {0} bins.": "একটি ড্রয়ারে সর্বোচ্চ {0}টি বিন ধরে।",
   "1 square = {0}": "1 ঘর = {0}",
   "Colourful bins on a baseplate, made with this program": "বেসপ্লেটের ওপর রঙিন বিন, এই প্রোগ্রাম দিয়েই বানানো",

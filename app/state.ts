@@ -1,5 +1,6 @@
 // What the page works on, kept in the browser between visits, with undo.
-import { History } from "../kit/work/history.ts";
+import type { Store } from "../kit/work/database.ts";
+import { OpenWork } from "../kit/work/open.ts";
 import { keep, kept, keptJson } from "../kit/work/store.ts";
 import { changes, defaults, record, toDesign, type Design } from "../engine/design.ts";
 import { beyondUnits } from "../engine/base.ts";
@@ -106,13 +107,14 @@ export interface Preferences {
  * The work of format 1. A later format gets a key of its own and reads this one
  * when it has none yet: so an older page never writes over newer work.
  */
-const WORK = "KrimsKramsBoxMaker.work";
+const WORK = "work-1";
+/** Where version 1.1 and older kept it. */
+const EARLIER = "KrimsKramsBoxMaker.work";
 const PREFERENCES = "KrimsKramsBoxMaker.preferences";
 /** Where the choice of colours is kept. */
 export const THEME = "KrimsKramsBoxMaker.theme";
 
 const read = (key: string): Record<string, unknown> => record(keptJson(key));
-/** Whether it could be kept: storage may be full or switched off. */
 const write = (key: string, value: unknown): boolean => keep(key, JSON.stringify(value));
 
 const bedOnly = ({ bedWidth, bedDepth }: Bed): Bed => ({ bedWidth, bedDepth });
@@ -145,44 +147,87 @@ function fromStore(from: Record<string, unknown>): Work {
   };
 }
 
+function storedPreferences(): Preferences {
+  const p = read(PREFERENCES);
+  // Up to version 1.1 the colours were among the preferences.
+  if (typeof p.theme === "string" && kept(THEME) === null) keep(THEME, p.theme);
+  const preferences: Preferences = {
+    // Without a choice yet, the country's usual one.
+    unit:
+      p.unit === "in" || p.unit === "mm"
+        ? p.unit
+        : /^en-(US|LR)$/.test(navigator.language)
+          ? "in"
+          : "mm",
+    assembled: p.assembled !== false,
+    filaments: toDesign({ filaments: p.filaments }).filaments,
+    price: typeof p.price === "number" && p.price > 0 && p.price < 1e6 ? p.price : 0,
+    printer: typeof p.printer === "string" ? p.printer : "",
+  };
+  // The standard size without a printer is what an older version kept when nobody chose.
+  const bed = bedOnly(toDesign(record(p.bed)));
+  if (preferences.printer !== "" || !sameBed(bed, defaults)) preferences.bed = bed;
+  return preferences;
+}
+
+/** The design with the user's filaments when it names none. */
+const withFilaments = (design: Design, { filaments }: Preferences): Design =>
+  design.filaments.length > 0 ? design : { ...design, filaments };
+
+/** The work with every plate split for the user's print bed. */
+function onBed(work: Work, { bed }: Preferences): Work {
+  if (!bed) return work;
+  const plate = (d: Design) => (d.kind === "baseplate" && !sameBed(d, bed) ? { ...d, ...bed } : d);
+  const { others, plan } = work;
+  return {
+    ...work,
+    design: plate(work.design),
+    others: { ...others, ...(others.baseplate && { baseplate: plate(others.baseplate) }) },
+    // In other pieces, the plate has to be printed again.
+    plan: sameBed(plan, bed) ? plan : { ...plan, ...bed, platePrinted: false },
+  };
+}
+
 export class State {
-  work: Work;
   readonly preferences: Preferences;
-  /** The last change is kept for the next visit. */
-  stored = true;
-  /** Changes of one thing are one step, however long they take. */
-  private readonly history = new History<Work>({ steps: 200, together: Infinity });
+  private readonly current: OpenWork<Work>;
   private readonly changed: () => void;
 
-  constructor(changed: () => void) {
+  private constructor(open: OpenWork<Work>, preferences: Preferences, changed: () => void) {
+    this.current = open;
+    this.preferences = preferences;
     this.changed = changed;
-    const work = fromStore(read(WORK));
-    const p = read(PREFERENCES);
-    // Up to version 1.1 the colours were among the preferences.
-    if (typeof p.theme === "string" && kept(THEME) === undefined) keep(THEME, p.theme);
-    this.preferences = {
-      // Without a choice yet, the country's usual one.
-      unit:
-        p.unit === "in" || p.unit === "mm"
-          ? p.unit
-          : /^en-(US|LR)$/.test(navigator.language)
-            ? "in"
-            : "mm",
-      assembled: p.assembled !== false,
-      filaments: toDesign({ filaments: p.filaments }).filaments,
-      price: typeof p.price === "number" && p.price > 0 && p.price < 1e6 ? p.price : 0,
-      printer: typeof p.printer === "string" ? p.printer : "",
-    };
-    // The standard size without a printer is what an older version kept when nobody chose.
-    const bed = bedOnly(toDesign(record(p.bed)));
-    if (this.preferences.printer !== "" || !sameBed(bed, defaults)) this.preferences.bed = bed;
-    this.work = this.onBed({ ...work, design: this.equipped(work.design) });
   }
 
-  /** The design with the user's filaments when it names none. */
+  /** Goes on with the last visit. `lost` runs once, when the browser does not keep the work. */
+  static async start(o: { store: Store; changed: () => void; lost: () => void }): Promise<State> {
+    const preferences = storedPreferences();
+    const begin = (raw: unknown): Work => {
+      const work = fromStore(record(raw));
+      return { ...work, design: withFilaments(work.design, preferences) };
+    };
+    const open = await OpenWork.start<Work>({
+      ...o,
+      key: WORK,
+      earlier: EARLIER,
+      first: () => begin({}),
+      pack: toStore,
+      unpack: begin,
+      fit: (work) => onBed(work, preferences),
+      steps: 200,
+      // Changes of one thing are one step, however long they take.
+      together: Infinity,
+      quiet: 0,
+    });
+    return new State(open, preferences, o.changed);
+  }
+
+  get work(): Work {
+    return this.current.now;
+  }
+
   equipped(design: Design): Design {
-    const { filaments } = this.preferences;
-    return design.filaments.length > 0 ? design : { ...design, filaments };
+    return withFilaments(design, this.preferences);
   }
 
   /** A design to start from, for this user. */
@@ -208,7 +253,7 @@ export class State {
     this.preferences.bed = bedOnly(bed);
     this.preferences.printer = printer;
     write(PREFERENCES, this.preferences);
-    this.show(this.work);
+    this.current.amend({});
   }
 
   /** The printer of the list that was chosen, as long as the bed is still its own. */
@@ -218,26 +263,9 @@ export class State {
     return its && sameBed(its, this.bed) ? printer : "";
   }
 
-  /** The work with every plate split for the user's print bed. */
-  private onBed(work: Work): Work {
-    const { bed } = this.preferences;
-    if (!bed) return work;
-    const plate = (d: Design) =>
-      d.kind === "baseplate" && !sameBed(d, bed) ? { ...d, ...bed } : d;
-    const { others, plan } = work;
-    return {
-      ...work,
-      design: plate(work.design),
-      others: { ...others, ...(others.baseplate && { baseplate: plate(others.baseplate) }) },
-      // In other pieces, the plate has to be printed again.
-      plan: sameBed(plan, bed) ? plan : { ...plan, ...bed, platePrinted: false },
-    };
-  }
-
   /** One step that undo takes back; steps with the same `name` in a row are one. */
   change(next: Partial<Work>, name = ""): void {
-    this.history.push(this.work, name);
-    this.show({ ...this.work, ...next });
+    this.current.change(next, name);
   }
 
   /** The design whose settings are shown: the chosen bin while planning, if there is one. */
@@ -360,32 +388,28 @@ export class State {
   }
 
   get canUndo(): boolean {
-    return this.history.canUndo;
+    return this.current.canUndo;
   }
 
   get canRedo(): boolean {
-    return this.history.canRedo;
+    return this.current.canRedo;
   }
 
   undo(): void {
-    const before = this.history.undo(this.work);
-    if (before) this.show(before);
+    this.current.undo();
   }
 
   redo(): void {
-    const next = this.history.redo(this.work);
-    if (next) this.show(next);
+    this.current.redo();
+  }
+
+  settled(): Promise<void> {
+    return this.current.settled();
   }
 
   prefer(p: Partial<Preferences>): void {
     Object.assign(this.preferences, p);
     write(PREFERENCES, this.preferences);
-    this.changed();
-  }
-
-  private show(work: Work): void {
-    this.work = this.onBed(work);
-    this.stored = write(WORK, toStore(this.work));
     this.changed();
   }
 }

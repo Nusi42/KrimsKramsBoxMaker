@@ -1585,6 +1585,46 @@ test("a drag in the plan that the browser takes away changes nothing", async ({ 
   await expect(page.locator(".plan .item")).not.toHaveClass(/wrong/);
 });
 
+test("work of version 1.1 is found, and large pictures and models are kept", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "KrimsKramsBoxMaker.work",
+      JSON.stringify({ design: { kind: "bin", width: 5, depth: 3 } }),
+    );
+  });
+  await page.reload();
+  await expect(facts(page)).toContainText("Outside 209.5 × 125.5");
+  // More than the 5 MB the browser has for texts.
+  const picture = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><rect width='9' height='9'/><!--${"x".repeat(6e6)}--></svg>`;
+  await page.evaluate(
+    ([picture]) => {
+      const data = new DataTransfer();
+      const design = { kind: "bin", width: 4, marks: [{ kind: "picture", picture }] };
+      const file = JSON.stringify({ program: "KrimsKramsBoxMaker", format: 1, design });
+      data.items.add(new File([file], "a.json"));
+      document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true }));
+    },
+    [picture],
+  );
+  await expect(facts(page)).toContainText("Outside 167.5");
+  await page.reload();
+  await expect(facts(page)).toContainText("Outside 167.5");
+  await expect(page.locator("#toast")).toBeHidden();
+  // A model to cut out is there again, until something else is opened.
+  await page.goto("about:blank");
+  await open(page, "#kind=bin&width=2&depth=2&heightUnits=5&interior=solid");
+  await unfold(page, "Inside");
+  await chooseModel(page);
+  await expect(page.getByText("pyramid.stl")).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByText("pyramid.stl")).toHaveCount(1);
+  await page.evaluate(() => {
+    location.hash = "#kind=bin&width=3";
+  });
+  await expect(page.getByText("pyramid.stl")).toHaveCount(0);
+});
+
 test("the colours follow the choice", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Menu" }).click();
@@ -1598,10 +1638,10 @@ test("the colours follow the choice", async ({ page }) => {
   // Version 1.1 kept the choice elsewhere.
   await page.evaluate(() => {
     localStorage.removeItem("KrimsKramsBoxMaker.theme");
-    localStorage.setItem("KrimsKramsBoxMaker.preferences", '{ "theme": "light" }');
+    localStorage.setItem("KrimsKramsBoxMaker.preferences", '{ "theme": "dark" }');
   });
   await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 
 test("the version and the licences of what is inside are in the page", async ({ page }) => {

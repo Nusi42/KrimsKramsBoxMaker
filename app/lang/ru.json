@@ -25,7 +25,6 @@
   "Not known to this version, so left out or changed: {0}": "Неизвестно этой версии, поэтому пропущено или изменено: {0}",
   "The model that is cut out is not in the file. Keep its STL file, too.": "Вырезаемой модели в файле нет. Сохраните и её файл STL.",
   "The link is copied. It does not hold the model that is cut out: send its STL file, too.": "Ссылка скопирована. Вырезаемой модели в ней нет: отправьте и её файл STL.",
-  "The browser cannot keep your work for the next visit. Use “Save”.": "Браузер не может сохранить вашу работу до следующего визита. Нажмите «Сохранить».",
   "A drawer holds at most {0} bins.": "В ящик помещается не больше стольких контейнеров: {0}.",
   "1 square = {0}": "1 клетка = {0}",
   "Colourful bins on a baseplate, made with this program": "Разноцветные контейнеры на базовой плите, сделанные в этой программе",

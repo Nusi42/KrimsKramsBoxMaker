@@ -25,7 +25,6 @@
   "Not known to this version, so left out or changed: {0}": "Tidak dikenal versi ini, jadi dilewati atau diubah: {0}",
   "The model that is cut out is not in the file. Keep its STL file, too.": "Model yang dipotongkan tidak ada di file. Simpan juga file STL-nya.",
   "The link is copied. It does not hold the model that is cut out: send its STL file, too.": "Tautan disalin. Model yang dipotongkan tidak ikut: kirim juga file STL-nya.",
-  "The browser cannot keep your work for the next visit. Use “Save”.": "Peramban tidak bisa menyimpan pekerjaan Anda untuk kunjungan berikutnya. Gunakan “Simpan”.",
   "A drawer holds at most {0} bins.": "Satu laci memuat paling banyak {0} wadah.",
   "1 square = {0}": "1 kotak = {0}",
   "Colourful bins on a baseplate, made with this program": "Wadah warna-warni di atas pelat dasar, dibuat dengan program ini",

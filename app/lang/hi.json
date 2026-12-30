@@ -25,7 +25,6 @@
   "Not known to this version, so left out or changed: {0}": "इस वर्शन को पता नहीं, इसलिए छोड़ा या बदला गया: {0}",
   "The model that is cut out is not in the file. Keep its STL file, too.": "काटा जाने वाला मॉडल फ़ाइल में नहीं है। उसकी STL फ़ाइल भी सँभालकर रखें।",
   "The link is copied. It does not hold the model that is cut out: send its STL file, too.": "लिंक कॉपी हो गया। इसमें काटा जाने वाला मॉडल नहीं है: उसकी STL फ़ाइल भी भेजें।",
-  "The browser cannot keep your work for the next visit. Use “Save”.": "ब्राउज़र आपका काम अगली बार के लिए नहीं रख सकता। “सहेजें” इस्तेमाल करें।",
   "A drawer holds at most {0} bins.": "एक दराज़ में ज़्यादा से ज़्यादा {0} बिन आते हैं।",
   "1 square = {0}": "1 खाना = {0}",
   "Colourful bins on a baseplate, made with this program": "बेसप्लेट पर रंग-बिरंगे बिन, इसी प्रोग्राम से बने",

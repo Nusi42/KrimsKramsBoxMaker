@@ -25,7 +25,6 @@
   "Not known to this version, so left out or changed: {0}": "このバージョンにはないため、省略または変更した項目：{0}",
   "The model that is cut out is not in the file. Keep its STL file, too.": "くり抜くモデルはファイルに含まれていません。そのSTLファイルも保管してください。",
   "The link is copied. It does not hold the model that is cut out: send its STL file, too.": "リンクをコピーしました。くり抜くモデルは含まれていません。そのSTLファイルも送ってください。",
-  "The browser cannot keep your work for the next visit. Use “Save”.": "このブラウザーは作業内容を次回まで保持できません。「保存」を使ってください。",
   "A drawer holds at most {0} bins.": "引き出しに入るビンは最大{0}個です。",
   "1 square = {0}": "1マス = {0}",
   "Colourful bins on a baseplate, made with this program": "このプログラムで作った、ベースプレート上のカラフルなビン",

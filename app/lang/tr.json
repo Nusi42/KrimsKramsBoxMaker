@@ -25,7 +25,6 @@
   "Not known to this version, so left out or changed: {0}": "Bu sürümün tanımadığı, bu yüzden atlanan veya değiştirilen: {0}",
   "The model that is cut out is not in the file. Keep its STL file, too.": "Oyulan model dosyada yok. STL dosyasını da saklayın.",
   "The link is copied. It does not hold the model that is cut out: send its STL file, too.": "Bağlantı kopyalandı. Oyulan modeli içermez: STL dosyasını da gönderin.",
-  "The browser cannot keep your work for the next visit. Use “Save”.": "Tarayıcı çalışmanızı sonraki ziyaret için tutamıyor. “Kaydet” seçeneğini kullanın.",
   "A drawer holds at most {0} bins.": "Bir çekmece en fazla {0} kutu alır.",
   "1 square = {0}": "1 kare = {0}",
   "Colourful bins on a baseplate, made with this program": "Bu programla yapılmış, taban plakası üzerinde renkli kutular",

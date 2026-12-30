@@ -25,7 +25,6 @@
   "Not known to this version, so left out or changed: {0}": "Okänt för den här versionen, därför utelämnat eller ändrat: {0}",
   "The model that is cut out is not in the file. Keep its STL file, too.": "Modellen som skärs ut finns inte i filen. Spara även dess STL-fil.",
   "The link is copied. It does not hold the model that is cut out: send its STL file, too.": "Länken är kopierad. Den innehåller inte modellen som skärs ut: skicka även dess STL-fil.",
-  "The browser cannot keep your work for the next visit. Use “Save”.": "Webbläsaren kan inte behålla ditt arbete till nästa besök. Använd ”Spara”.",
   "A drawer holds at most {0} bins.": "En låda rymmer högst {0} boxar.",
   "1 square = {0}": "1 ruta = {0}",
   "Colourful bins on a baseplate, made with this program": "Färgglada boxar på en bottenplatta, gjorda med det här programmet",

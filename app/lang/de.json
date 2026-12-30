@@ -25,7 +25,6 @@
   "Not known to this version, so left out or changed: {0}": "Dieser Version unbekannt, daher weggelassen oder geändert: {0}",
   "The model that is cut out is not in the file. Keep its STL file, too.": "Das ausgeschnittene Modell ist nicht in der Datei. Auch seine STL-Datei aufbewahren.",
   "The link is copied. It does not hold the model that is cut out: send its STL file, too.": "Der Link ist kopiert. Er enthält das ausgeschnittene Modell nicht: die STL-Datei mitschicken.",
-  "The browser cannot keep your work for the next visit. Use “Save”.": "Der Browser kann die Arbeit nicht bis zum nächsten Besuch behalten. „Speichern“ verwenden.",
   "A drawer holds at most {0} bins.": "Eine Schublade fasst höchstens {0} Boxen.",
   "1 square = {0}": "1 Feld = {0}",
   "Colourful bins on a baseplate, made with this program": "Bunte Boxen auf einer Grundplatte, mit diesem Programm erstellt",

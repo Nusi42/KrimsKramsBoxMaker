@@ -25,7 +25,6 @@
   "Not known to this version, so left out or changed: {0}": "이 버전에 없어서 빠지거나 바뀐 항목: {0}",
   "The model that is cut out is not in the file. Keep its STL file, too.": "파낼 모델은 파일에 들어 있지 않습니다. 해당 STL 파일도 보관하세요.",
   "The link is copied. It does not hold the model that is cut out: send its STL file, too.": "링크를 복사했습니다. 파낼 모델은 들어 있지 않으니 해당 STL 파일도 보내세요.",
-  "The browser cannot keep your work for the next visit. Use “Save”.": "이 브라우저는 작업 내용을 다음 방문까지 보관할 수 없습니다. “저장”을 사용하세요.",
   "A drawer holds at most {0} bins.": "서랍 하나에는 수납함을 최대 {0}개까지 넣을 수 있습니다.",
   "1 square = {0}": "1칸 = {0}",
   "Colourful bins on a baseplate, made with this program": "이 프로그램으로 만든, 베이스플레이트 위의 알록달록한 수납함",

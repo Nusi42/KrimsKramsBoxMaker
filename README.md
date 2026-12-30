@@ -183,6 +183,8 @@ their own. `Bolts;Nuts;Lost` puts one word on each.
   are laid out on it, and what does not fit is told
 - **Undo** for everything, and one button that resets what is open: the part, or
   the whole drawer plan
+- **Close the page** whenever you like: your work is there on the next visit, with its
+  pictures and the model you cut out. It stays in your browser.
 - **Drop or paste** a design, an STL file or a picture onto the page, and give your
   work a name; its files are called like it
 - **Fit tests**: a small print with five values of a clearance, so that lids,

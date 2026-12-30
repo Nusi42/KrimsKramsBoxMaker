@@ -21,6 +21,7 @@ import { Inputs } from "./inputs.ts";
 import { does, icon, icons, type IconName } from "./icons.ts";
 import { changeLanguage, language, t, translatePage } from "./lang.ts";
 import { save, saveTest, show, showDrawer, weigh } from "./maker.ts";
+import { browserStore } from "../kit/work/database.ts";
 import { messageOf } from "../kit/work/message.ts";
 import { aboutBox, linkOut } from "../kit/ui/about.ts";
 import { headTools, printerList } from "../kit/ui/tools.ts";
@@ -65,14 +66,36 @@ const box = (id: string) => byId(id, HTMLElement);
 translatePage();
 
 const still = page.steady(box("settings"));
-const state = new State(() => {
-  still(render);
+const store = browserStore(PROGRAM);
+const lost = () => {
+  toast("The browser cannot keep your work for the next visit. Use “Save”.");
+};
+const state = await State.start({
+  store,
+  changed: () => {
+    still(render);
+  },
+  lost,
 });
-/** The model to cut out of a solid bin; it is not kept between visits. */
-let cutter: { mesh: Triangles; name: string } | undefined;
+interface Cutter {
+  mesh: Triangles;
+  name: string;
+}
+const isCutter = (x: unknown): x is Cutter => {
+  const { name, mesh } = (x ?? {}) as Partial<Cutter>;
+  return (
+    typeof name === "string" &&
+    mesh?.positions instanceof Float32Array &&
+    mesh.triangles instanceof Uint32Array
+  );
+};
+/** The model to cut out of a solid bin. It is kept beside the work, being too large to go with every change. */
+const keptCutter = await store.kept("model");
+let cutter = isCutter(keptCutter) ? keptCutter : undefined;
 /** Goes up with every change of the model, so that nothing built with another one is kept. */
 let models = 0;
 function setCutter(next: typeof cutter): void {
+  if (next !== cutter) store.keep("model", next).catch(lost);
   cutter = next;
   models++;
 }
@@ -438,6 +461,7 @@ const tools = headTools(
     settings: [box("unit"), box("printing"), box("price-row")],
     more: [button("share")],
     about,
+    say: announce,
   },
 );
 
@@ -1048,7 +1072,6 @@ function tickOff(design: Design | undefined, printed: boolean): void {
 
 // ---- Everything at once -------------------------------------------------------------
 
-let toldUnstored = false;
 function render(): void {
   const { work, preferences } = state;
   for (const u of units) u.checked = u.value === preferences.unit;
@@ -1129,10 +1152,6 @@ function render(): void {
   );
   viewer?.draw();
   facts();
-  if (!state.stored && !toldUnstored) {
-    toldUnstored = true;
-    toast("The browser cannot keep your work for the next visit. Use “Save”.");
-  }
 }
 
 takeHash();

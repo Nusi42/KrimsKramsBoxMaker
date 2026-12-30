@@ -25,7 +25,6 @@
   "Not known to this version, so left out or changed: {0}": "Onbekend in deze versie, dus weggelaten of gewijzigd: {0}",
   "The model that is cut out is not in the file. Keep its STL file, too.": "Het uitgesneden model zit niet in het bestand. Bewaar ook het STL-bestand ervan.",
   "The link is copied. It does not hold the model that is cut out: send its STL file, too.": "De link is gekopieerd. Het uitgesneden model zit er niet in: stuur ook het STL-bestand ervan mee.",
-  "The browser cannot keep your work for the next visit. Use “Save”.": "De browser kan je werk niet bewaren tot een volgend bezoek. Gebruik “Opslaan”.",
   "A drawer holds at most {0} bins.": "In een lade passen hooguit {0} bakken.",
   "1 square = {0}": "1 vakje = {0}",
   "Colourful bins on a baseplate, made with this program": "Kleurrijke bakken op een grondplaat, gemaakt met dit programma",

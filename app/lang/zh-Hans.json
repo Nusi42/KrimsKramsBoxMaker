@@ -25,7 +25,6 @@
   "Not known to this version, so left out or changed: {0}": "此版本不认识以下设置，已略去或更改：{0}",
   "The model that is cut out is not in the file. Keep its STL file, too.": "要挖出的模型不在文件中。请同时保留它的 STL 文件。",
   "The link is copied. It does not hold the model that is cut out: send its STL file, too.": "链接已复制。其中不包含要挖出的模型：请同时发送它的 STL 文件。",
-  "The browser cannot keep your work for the next visit. Use “Save”.": "浏览器无法把你的工作保留到下次访问。请使用“保存”。",
   "A drawer holds at most {0} bins.": "一个抽屉最多放 {0} 个收纳盒。",
   "1 square = {0}": "1 格 = {0}",
   "Colourful bins on a baseplate, made with this program": "用本程序制作的、底板上的彩色收纳盒",

@@ -25,7 +25,6 @@
   "Not known to this version, so left out or changed: {0}": "Phiên bản này không biết, nên đã bỏ qua hoặc thay đổi: {0}",
   "The model that is cut out is not in the file. Keep its STL file, too.": "Mô hình dùng để khoét không có trong tệp. Hãy giữ cả tệp STL của nó.",
   "The link is copied. It does not hold the model that is cut out: send its STL file, too.": "Đã chép liên kết. Nó không chứa mô hình dùng để khoét: hãy gửi cả tệp STL của mô hình.",
-  "The browser cannot keep your work for the next visit. Use “Save”.": "Trình duyệt không thể giữ công việc của bạn cho lần truy cập sau. Hãy dùng “Lưu”.",
   "A drawer holds at most {0} bins.": "Một ngăn kéo chứa tối đa {0} khay.",
   "1 square = {0}": "1 ô = {0}",
   "Colourful bins on a baseplate, made with this program": "Các khay nhiều màu trên tấm đế, làm bằng chương trình này",
