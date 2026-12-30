@@ -43,19 +43,17 @@ const SHORT_KEY = { half: 1.6, neck: 2.4, end: 4 };
  * have a bump on their sides, half way up, that snaps into a groove. `reach` is
  * how far they stick out.
  */
-const TAB = { reach: 5, neck: 1.6, from: 2, end: 2.8, corner: 0.4 };
-/** The short tab for a seam that crosses no other bar. */
-const SHORT_TAB = { reach: 1.4, neck: 2.4, end: 3.6 };
+const TAB = { reach: 5, neck: 1.4, from: 2, end: 2.6, corner: 0.4 };
+/** Tabs are small and print large for their size, so they have this much more play than keys. */
+const TAB_PLAY = 0.1;
+/** The short tab for a seam that crosses no other bar. Steep sides make up for its play. */
+const SHORT_TAB = { reach: 1.3, neck: 2.4, end: 4.2 };
 /**
- * The tabs near the ends of a seam only keep it from opening there. They do not snap and
- * have more play, or it would take three tabs in their exact places to go in at once.
- * Steeper sides make up for that play.
+ * How far from the end of a seam there is a guide, a short tab without a bump. It only keeps
+ * the seam from opening there: three tabs that snap would all have to be in their places at once.
  */
-const GUIDE = { reach: 1.4, neck: 2.4, end: 4.4 };
-const GUIDE_PLAY = 0.1;
-/** How far from the end of a seam those are. */
 const FROM_END = 9;
-const BUMP = { size: 0.2, at: 1.2, half: 0.3 };
+const BUMP = { size: 0.25, at: 1.2, half: 0.3 };
 /** Room for a first layer that is pressed wide, and to find the way in. */
 const LEAD_IN = 0.3;
 /**
@@ -344,34 +342,34 @@ const TAB_NECK: Outline = (grow) => {
 };
 /**
  * Its end has the bump: the bar's other side is all that can give way there. As the
- * pocket is longer too, its sides are nearer than `grow`, unless they go on at the same `slope`.
+ * pocket is longer too, its sides go on at the same slope there.
  */
-const wedge =
-  (tab: typeof SHORT_TAB, slope = 0): Outline =>
-  (grow, bump) => {
-    const [n, e] = [tab.neck / 2 + grow, tab.end / 2 + grow * (1 + slope)];
-    const x = tab.reach + grow + bump;
-    return [
-      [-0.5, -n],
-      [0, -n],
-      [x, -e],
-      [x, e],
-      [0, n],
-      [-0.5, n],
-    ];
-  };
+const SHORT: Outline = (grow, bump) => {
+  const { reach, neck, end } = SHORT_TAB;
+  const n = neck / 2 + grow;
+  const e = end / 2 + grow * (1 + (end - neck) / 2 / reach);
+  const x = reach + grow + bump;
+  return [
+    [-0.5, -n],
+    [0, -n],
+    [x, -e],
+    [x, e],
+    [0, n],
+    [-0.5, n],
+  ];
+};
 type TabKind = "long" | "short" | "guide";
 const OUTLINES: Record<TabKind, Outline[]> = {
   long: [TAB_NECK, TAB_HEAD],
-  short: [wedge(SHORT_TAB)],
-  guide: [wedge(GUIDE, (GUIDE.end - GUIDE.neck) / 2 / GUIDE.reach)],
+  short: [SHORT],
+  guide: [SHORT],
 };
 
 /** A tab, or with `play` around it the pocket that takes one up from below. */
 function clicking(s: Shapes, kind: TabKind, play?: number): Manifold {
   const { at, half } = BUMP;
   const size = kind === "guide" ? 0 : BUMP.size;
-  const g = play === undefined ? 0 : play + (kind === "guide" ? GUIDE_PLAY : 0);
+  const g = play === undefined ? 0 : play + TAB_PLAY;
   const top = KEY.height;
   const rings: [z: number, grow: number, bump: number][] = [
     ...(play === undefined

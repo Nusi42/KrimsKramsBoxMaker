@@ -306,7 +306,9 @@ test("a flat floor lies on the clamps on every side, so it does not rock", async
     for (const w of plan.walls) {
       const wall = put(standingWall(s, d, w.shape), w);
       for (const f of floors) {
-        assert.ok(shared(f, wall) < 1e-3);
+        // Only its ribs touch the wall, and press a little.
+        const press = shared(f, wall);
+        assert.ok(press > 0.01 && press < 0.5, `${press}`);
         // Nor does it slide about.
         const pushed = ([x, y]: [number, number]) => shared(f.translate([x, y, 0]), wall) > 0.2;
         assert.ok(

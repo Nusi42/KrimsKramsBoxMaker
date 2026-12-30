@@ -4,7 +4,7 @@
 import { hasFloors, onRim, type Design } from "./fields.ts";
 import { counted, distinctNames } from "./parts.ts";
 import { openings, optionsOf } from "./patterns.ts";
-import { besideClamp, cornerClamp, rimPlan, rimWall, type RimShape } from "./rim.ts";
+import { besideClamp, floorRib, cornerClamp, rimPlan, rimWall, type RimShape } from "./rim.ts";
 import {
   centred,
   inset,
@@ -508,16 +508,22 @@ export function floorSolid(
         plate,
         ...boxes.map((b) => s.loft(inset(b, GAP / 2), BIN_RADIUS, FOOT)),
       ]);
-  const solid = s.cut(
+  const cut = s.cut(
     whole,
     boxes.flatMap((b, i) => {
       const { sides, corners } = clamps[i] ?? NO_CLAMPS;
       return [
         ...sides.map(({ way, outer }) => besideClamp(s, d, way, outer)),
         ...corners.map((way) => cornerClamp(s, d, way)),
-      ].map((cut) => cut.translate([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 0]));
+      ].map((free) => free.translate([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 0]));
     }),
   );
+  const ribs = boxes.flatMap((b, i) =>
+    (clamps[i] ?? NO_CLAMPS).sides
+      .flatMap(({ way, outer }) => floorRib(s, d, way, outer))
+      .map((rib) => rib.translate([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 0])),
+  );
+  const solid = ribs.length > 0 ? s.union([cut, ...ribs]) : cut;
   if (d.floorPattern === "none") return solid;
   const o = optionsOf(d);
   const holes = boxes.flatMap((b) => {

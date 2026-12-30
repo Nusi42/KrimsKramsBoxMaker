@@ -211,7 +211,7 @@ test("pieces with tabs click together, hold and need no other part", async () =>
       assert.ok(shared(a, b.translate(way)) > 0.5, way.join());
     // From above the bump has to give way, by a little, and then nothing is in the way.
     const lifted = (z: number) => shared(a, b.translate([0, 0, z]));
-    assert.ok(lifted(0.5) > 0.05 && lifted(0.5) < 5, `${lifted(0.5)}`);
+    assert.ok(lifted(0.5) > 0.02 && lifted(0.5) < 5, `${lifted(0.5)}`);
     near(lifted(2.3), 0);
   }
   // With more room than the bump has, they only lie in each other.

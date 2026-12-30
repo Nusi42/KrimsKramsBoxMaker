@@ -49,6 +49,8 @@ const LEDGE = 1.2;
  * which is pressed wide, stays further away.
  */
 const BESIDE = { gap: 0.05, first: 0.3, up: 0.3 };
+/** The rib on a flat floor beside each wall of a cell: it takes up the play that is left. */
+const FLOOR_RIB = { press: 0.2, r: 0.6 };
 const LEDGE_TO = FOOT_HEIGHT - 0.05;
 const hasLedge = (d: Design) => hasFloors(d) && d.floorStyle === "flat";
 
@@ -311,6 +313,19 @@ export function besideClamp(s: Shapes, d: Design, way: Way, outer: boolean): Man
   return along(s, freeAround(d, outer).section, -past, past)
     .translate([0, h, 0])
     .rotate([0, 0, (way - 1) * 90]);
+}
+
+/** What presses a flat floor against the wall on this side of a cell around 0, 0. */
+export function floorRib(s: Shapes, d: Design, way: Way, outer: boolean): Manifold[] {
+  if (!hasLedge(d)) return [];
+  const { press, r } = FLOOR_RIB;
+  const y = stepOf(d) / 2 - (outer ? onEdge(d) : 0) - d.panel / 2 + press - r;
+  const [low, high] = [FOOT_HEIGHT, floorLevel(d)];
+  // It is thinner at the bottom, to find its way in from above.
+  const middle = Math.min(low + r, (low + high) / 2);
+  const thin = r - press - BESIDE.first;
+  const rib = s.cylinder(0, y, low, middle, thin, r).add(s.cylinder(0, y, middle, high, r));
+  return [rib.rotate([0, 0, (way - 1) * 90])];
 }
 
 /** What a floor leaves free at the corner of a cell that two walls go around, see `Clamps`. */
