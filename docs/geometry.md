@@ -124,7 +124,7 @@ Bow-tie keys go into pockets under the seams. **Tabs that click in** are part of
 left or front piece; the next one is pressed onto them from above. A tab is 2.2 high
 and reaches 5 into the other piece (the short one 1.3), which counts towards the bed.
 Behind a neck of 1.4 its head is 2.6 wide: that holds the pieces together sideways.
-Tabs have 0.075 more play than keys, as something this small prints large; the ones without
+Tabs have 0.05 more play than keys, as something this small prints large; the ones without
 a bump have 0.1 more. Half way up a
 bump of 0.25 snaps into a groove, past the 0.55 or so of the bar beside the pocket.
 With a clearance of 0.2 or more there is nothing to snap past. A guide sits 9 from
@@ -302,8 +302,9 @@ The jaws take the room of a bin's foot, so no bin fits into a cell beside a
 wall. Floors with feet do: they leave out 0.25 more than the clamp takes, also at
 the corner of a cell that two walls go around. A flat floor, from 4.75 up, lies on
 the clamps instead, on a ledge along each wall and 0.05 from it, 0.3 at its lower edge for a first layer
-that was pressed wide. Beside each wall of a cell a rib presses 0.2 into the wall and
-takes up the play that is left; on the bars of the plate alone it would rock.
+that was pressed wide. Beside each wall of a cell a rib presses 0.3 into the wall and
+takes up the play that is left; on the bars of the plate alone it would rock. Nothing
+holds it down: it lifts out by hand, and falls out when the plate is turned over.
 
 ### Walls with feet, caps and floors
 

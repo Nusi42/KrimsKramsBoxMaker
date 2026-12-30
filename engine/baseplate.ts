@@ -46,9 +46,9 @@ const SHORT_KEY = { half: 1.6, neck: 2.4, end: 4 };
 const TAB = { reach: 5, neck: 1.4, from: 2, end: 2.6, corner: 0.4 };
 /**
  * Tabs are small and print large for their size, so they have this much more play than keys.
- * Printed, 0.05 was too tight for a tab that snaps and 0.1 a little loose; guides need the 0.1.
+ * Printed, 0.05 holds a tab that snaps firmly and 0.1 a little loosely; guides need the 0.1.
  */
-const TAB_PLAY = { long: 0.075, short: 0.075, guide: 0.1 };
+const TAB_PLAY = { long: 0.05, short: 0.05, guide: 0.1 };
 /** The short tab for a seam that crosses no other bar. Steep sides make up for its play. */
 const SHORT_TAB = { reach: 1.3, neck: 2.4, end: 4.2 };
 /**

@@ -49,8 +49,9 @@ const LEDGE = 1.2;
  * which is pressed wide, stays further away.
  */
 const BESIDE = { gap: 0.05, first: 0.3, up: 0.3 };
-/** The rib on a flat floor beside each wall of a cell: it takes up the play that is left. */
-const FLOOR_RIB = { press: 0.2, r: 0.6 };
+/** The rib on a flat floor beside each wall of a cell: it takes up the play that
+ * is left. Printed, floors with a press of 0.1 and 0.2 still moved, with 0.3 no more. */
+const FLOOR_RIB = { press: 0.3, r: 0.6 };
 const LEDGE_TO = FOOT_HEIGHT - 0.05;
 const hasLedge = (d: Design) => hasFloors(d) && d.floorStyle === "flat";
 
