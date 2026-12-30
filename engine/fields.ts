@@ -384,7 +384,7 @@ export const FIELDS = table({
     unit: "length",
     label: "Play in joints and caps",
     kinds: WALLS,
-    default: 0.1,
+    default: 0.15,
     min: 0,
     max: 0.5,
     step: 0.05,

@@ -259,14 +259,15 @@ joints take on the baseplate.
 | What                                    | Size                               |
 | --------------------------------------- | ---------------------------------- |
 | Wall                                    | 1.6 thick, from 4.75 up to the top |
-| Play on each side of it and at its ends | 0.1                                |
+| Play on each side of it and at its ends | 0.15                               |
 | Joint around the wall                   | 1.6 on each side                   |
 | Depth of a slot                         | 5, less where joints stand close   |
 
 The top is at `n × 7`, like the body of a bin; there is no stacking lip. The
 slots are open at the top only, and the foot is their floor. The baseplate holds
 the joints apart, so nothing else has to lock a wall. Two ribs in each slot
-stand 0.2 out from its sides, but never press more than 0.1 into the wall: without
+stand 0.2 out from its sides, so they press 0.05 into the wall, and never more than
+0.1 with less play, which was too tight in print: without
 them a wall falls out when the joint is turned over. From a play of 0.2 on they do
 not touch it. Arms of joints side by
 side keep 1 between them; where less than 2 of a slot is left, there is an error
@@ -307,14 +308,14 @@ a foot. Where walls meet in one cell they share it: each gets the part of the
 foot nearest to it, with 0.2 between them, so each piece goes in and out by
 itself. On the lines an outer wall goes through and the others end at it.
 
-| What                                     | Size                                     |
-| ---------------------------------------- | ---------------------------------------- |
-| Floor on the feet, tiles and flat plates | 1.2 thick, from 4.75 up                  |
-| Outer wall on a line                     | 2 from the edge of the cell              |
-| Inner wall on a line                     | 0.25 from the edge of the cell           |
-| Cap                                      | 8 high, 1.2 of it above the walls        |
-| Cap around the wall                      | 1.6 on each side, with 0.1 play and ribs |
-| Reach of a cap                           | 5 beyond the crossing, less if close     |
+| What                                     | Size                                      |
+| ---------------------------------------- | ----------------------------------------- |
+| Floor on the feet, tiles and flat plates | 1.2 thick, from 4.75 up                   |
+| Outer wall on a line                     | 2 from the edge of the cell               |
+| Inner wall on a line                     | 0.25 from the edge of the cell            |
+| Cap                                      | 8 high, 1.2 of it above the walls         |
+| Cap around the wall                      | 1.6 on each side, with 0.15 play and ribs |
+| Reach of a cap                           | 5 beyond the crossing, less if close      |
 
 The walls are lower by 1.2 where a cap sits, so its top is level with theirs,
 and it stays within the outside size. Caps are printed upside down. An outer

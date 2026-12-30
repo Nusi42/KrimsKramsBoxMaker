@@ -51,7 +51,7 @@ another way to count dividers, compartments, walls or cells.
 A new setting does not raise it, as long as its default changes nothing. An
 older app then opens the file and names what it does not know.
 
-One exception was made for 1.2.0: the defaults of `rimPlay`, `wallPlay` and
+One exception was made for 1.2.0: the defaults of `rimPlay` and
 `mountDiameter` changed within format 1, because parts printed with the old ones
 did not hold or fit. Older files that leave them out get the new ones.
 
