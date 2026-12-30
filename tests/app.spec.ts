@@ -1607,8 +1607,13 @@ test("the version and the licences of what is inside are in the page", async ({ 
   await expect(page.getByText("Apache License", { exact: false }).first()).toBeVisible();
 });
 
-/** Serves the built page, each file through `change`; `stop` ends it. */
-async function serve(change = (_name: string, content: string) => content) {
+/**
+ * Serves the built page, each file through `change`; `stop` ends it. Without a content the
+ * connection stalls after the first half of the file.
+ */
+async function serve(
+  change: (name: string, content: string) => string | undefined = (_, content) => content,
+) {
   const types: Record<string, string> = {
     html: "text/html",
     js: "text/javascript",
@@ -1622,10 +1627,13 @@ async function serve(change = (_name: string, content: string) => content) {
       .slice(1);
     const type = types[name.split(".").at(-1) ?? ""];
     if (!type || !/^[\w.]+$/.test(name)) response.writeHead(404).end();
-    else
-      response
-        .writeHead(200, { "Content-Type": type })
-        .end(change(name, readFileSync(`dist/${name}`, "utf8")));
+    else {
+      const content = readFileSync(`dist/${name}`, "utf8");
+      const changed = change(name, content);
+      response.writeHead(200, { "Content-Type": type });
+      if (changed === undefined) response.write(content.slice(0, content.length / 2));
+      else response.end(changed);
+    }
   });
   await new Promise<void>((done) => {
     server.listen(0, "127.0.0.1", done);
@@ -1655,7 +1663,33 @@ test("the website works again without a network once it was open", async ({ page
   await expect(facts(page)).toContainText("Outside");
 });
 
-test("the website is the newest one even where no copy can be kept", async ({ page }) => {
+test("the website opens from its copy when the connection stalls, and is newer one visit later", async ({
+  page,
+}) => {
+  let version: string | undefined = "first";
+  const { url, stop } = await serve((name, content) =>
+    name !== "index.html" ? content : version && content.replace("<title>", `<title>${version} `),
+  );
+  try {
+    await page.goto(url);
+    await kept(page);
+    version = undefined;
+    await page.goto(url, { timeout: 10_000 });
+    await expect(page).toHaveTitle(/^first/);
+    await ready(page);
+    version = "second";
+    await page.goto(url);
+    await expect(page).toHaveTitle(/^first/);
+    await expect(async () => {
+      await page.goto(url);
+      await expect(page).toHaveTitle(/^second/, { timeout: 200 });
+    }).toPass();
+  } finally {
+    stop();
+  }
+});
+
+test("the website does not stay an old one where no copy can be kept", async ({ page }) => {
   let version = "first";
   const { url, stop } = await serve((name, content) => {
     if (name === "sw.js")
@@ -1666,8 +1700,10 @@ test("the website is the newest one even where no copy can be kept", async ({ pa
     await page.goto(url);
     await kept(page);
     version = "second";
-    await page.goto(url);
-    await expect(page).toHaveTitle(/^second/);
+    await expect(async () => {
+      await page.goto(url);
+      await expect(page).toHaveTitle(/^second/, { timeout: 200 });
+    }).toPass();
   } finally {
     stop();
   }
