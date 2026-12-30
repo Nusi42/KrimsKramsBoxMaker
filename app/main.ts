@@ -22,6 +22,7 @@ import { does, icon, type IconName } from "./icons.ts";
 import { changeLanguage, language, LANGUAGES, t, translatePage } from "./lang.ts";
 import { save, saveTest, show, showDrawer, weigh } from "./maker.ts";
 import { messageOf } from "../kit/work/message.ts";
+import { aboutBox, linkOut } from "../kit/ui/about.ts";
 import { CREATOR } from "../kit/ui/creator.ts";
 import {
   drawerParts,
@@ -458,42 +459,31 @@ function takeHash(): void {
 addEventListener("hashchange", takeHash);
 
 const about = byId("about-box", HTMLDialogElement);
-const picture = h("img", {
-  src: aboutPicture,
-  class: "about-picture",
-  alt: "Colourful bins on a baseplate, made with this program",
+aboutBox(about, {
+  name: PROGRAM,
+  picture: {
+    src: aboutPicture,
+    alt: t("Colourful bins on a baseplate, made with this program"),
+  },
+  lines: [t(`Version ${VERSION}`), t(`Made by ${CREATOR}`)],
+  text: [
+    [
+      t(
+        "Designs Gridfinity bins, baseplates and drawer cabinets. Everything is computed on this device; nothing is sent anywhere.",
+      ),
+      " ",
+      linkOut(SOURCE, t("Source code and help")),
+      ".",
+    ],
+    [t("Gridfinity was invented by Zack Freedman. This program is independent of him.")],
+  ],
+  licences: [
+    { name: t("Licence (MIT)"), text: ownLicense },
+    { name: t("Manifold, the geometry library (Apache 2.0)"), text: manifoldLicense },
+    ...FONT_LICENSES.map(({ name, text }) => ({ name: t(`${name}, a font for labels`), text })),
+  ],
+  close: t("Close"),
 });
-const closeAbout = h("button", { type: "button", class: "main" }, "Close");
-closeAbout.addEventListener("click", () => {
-  about.close();
-});
-const link = (href: string, text: string) =>
-  h("a", { href, target: "_blank", rel: "noopener" }, text);
-about.append(
-  h("h2", { id: "about-title" }, "KrimsKramsBoxMaker"),
-  picture,
-  h("p", {}, `Version ${VERSION}`, h("br"), `Made by ${CREATOR}`),
-  h(
-    "p",
-    {},
-    "Designs Gridfinity bins, baseplates and drawer cabinets. Everything is computed on this device; nothing is sent anywhere.",
-    " ",
-    link(SOURCE, "Source code and help"),
-    ".",
-  ),
-  h("p", {}, "Gridfinity was invented by Zack Freedman. This program is independent of him."),
-  h("details", {}, h("summary", {}, "Licence (MIT)"), h("pre", {}, ownLicense)),
-  h(
-    "details",
-    {},
-    h("summary", {}, "Manifold, the geometry library (Apache 2.0)"),
-    h("pre", {}, manifoldLicense),
-  ),
-  ...FONT_LICENSES.map(({ name, text }) =>
-    h("details", {}, h("summary", {}, `${name}, a font for labels`), h("pre", {}, text)),
-  ),
-  closeAbout,
-);
 button("about").addEventListener("click", () => {
   about.showModal();
 });

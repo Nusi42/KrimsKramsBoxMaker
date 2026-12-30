@@ -9,19 +9,10 @@ import type { Pixels } from "../kit/print/picture.ts";
 import type { Manifold } from "./shapes.ts";
 import { design, freshShapes, make, wasm } from "./testing.ts";
 import { FONTS, textArt } from "../kit/print/text.ts";
+import { pixels } from "../kit/testing/pixels.ts";
 
 const PICTURE = "data:image/png;base64,AAAA";
 
-/** A picture from a drawing: `#` is black, `+` grey, a point white, a space see-through. */
-function pixels(rows: string[], zoom = 1): Pixels {
-  const [height, width] = [rows.length * zoom, (rows[0] ?? "").length * zoom];
-  const data = Array.from({ length: width * height }, (_, i) => {
-    const c = rows[Math.floor(Math.floor(i / width) / zoom)]?.[Math.floor((i % width) / zoom)];
-    const v = c === "#" ? 0 : c === "+" ? 128 : 255;
-    return [v, v, v, c === " " ? 0 : 255];
-  }).flat();
-  return { width, height, data };
-}
 const picture = (over: Partial<Mark> = {}) =>
   toMark({ kind: "picture", picture: PICTURE, blur: 0, speck: 0, ...over });
 
@@ -168,16 +159,7 @@ test("marks go into files, and all but the pictures into links", () => {
   assert.deepEqual(odd, { ...newMark, size: 1, x: 7 });
 });
 
-/** A picture whose letters are colours. */
-function painted(rows: string[], colours: Record<string, number[]>, zoom = 10): Pixels {
-  const p = pixels(rows, zoom);
-  const data = Array.from({ length: p.width * p.height }, (_, i) => {
-    const row = rows[Math.floor(Math.floor(i / p.width) / zoom)] ?? "";
-    return colours[row[Math.floor((i % p.width) / zoom)] ?? ""] ?? [255, 255, 255, 0];
-  }).flat();
-  return { ...p, data };
-}
-const FLAG = painted([".....", ".rrr.", ".rbr.", ".gyg.", "....."], {
+const FLAG = pixels([".....", ".rrr.", ".rbr.", ".gyg.", "....."], 10, {
   ".": [250, 250, 250, 255],
   r: [200, 30, 40, 255],
   b: [30, 40, 180, 255],

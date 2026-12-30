@@ -1,7 +1,7 @@
 {
   "kit": "Schichtarbeit",
-  "version": "0.14.0",
-  "commit": "a6a587f",
+  "version": "0.15.0",
+  "commit": "a9484f8",
   "files": {
     "build/one-file.ts": "b63b610af88c370ca34e13d92004e60b198050a9f66e1e8b584805475302b096",
     "build/sw.js": "8acabf590f60dc0b46407a9a0a8c5cb9dc3861f2d4cad8fe8cc3406ea912cd4b",
@@ -43,6 +43,7 @@
     "sums.mjs": "9a12eec749e74a9ff0388f27a3ecc0ac1c6102e178d6a262d351e033570f5c8d",
     "testing/graphics.ts": "bc0429b4433bd1a63537deeee9908bc88172d35730f9a40b62743b106e3c013d",
     "testing/pictures.ts": "22795cd5d0343bd654a77a343e444a91d3e168fb55f15aab2ea6a41dbb2115e0",
+    "testing/pixels.ts": "bb4a95c33e6051231177dcdadefcf324e4d390aba08b2980673581ab502b56c1",
     "testing/words.ts": "e2cfa4fa34c77e2b0393479c253cf9ab7a5f381cbeb6de10917788e1692a25e9",
     "tools/check-clean.mjs": "351350a9e49af6d5cfa7e8c577fc64b3e07dc6cc6e0ea79b06aac8b75be822d7",
     "tools/check-commit-msg.mjs": "64f7dec657b1b112ad20c48db64342968a5ec517eb622a21dc1ef55008ca53b0",
@@ -69,7 +70,8 @@
     "tools/release/run-release-notes-catchup.ps1": "4c91f91718798944d9b24dad1ceffc49022e50d9914a34bfcfd50154316cee50",
     "tools/release/version.ps1": "aa54ec8622b371bf4a6f049cf5ed9abd8449fe6fef6c44a4aa1a8ec38c4178e1",
     "tools/run-check.mjs": "44ab2510ce164e4b376adc087c3761f8963506d5809a6eb95172ba4660cef0c1",
-    "ui/base.css": "9ea92dc574149835e61a90270df7153e2235d7b1a1410e4c3c6626e28221adba",
+    "ui/about.ts": "dceff212d807a3caee0000e3c20cc15fceec20efedeae726669bfae53afe5e65",
+    "ui/base.css": "84c85c463d7c606c2668b8af0fa69fe4a91fcec20c841db6e39b210753efeecb",
     "ui/controls.ts": "620d41ef029fd23c30238ad0c3048fc799e3a2375e6369653969ab4f7ba372a2",
     "ui/creator.ts": "bf30d947159d708ba7710230c51d45376668e33e2438d742368409886af037c0",
     "ui/dom.ts": "d72074a0021f50e64cc5326ad4a3ea3686f3a221a4091bc39d8f544ef8fdfdee",
