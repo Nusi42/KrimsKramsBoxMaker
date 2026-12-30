@@ -44,6 +44,8 @@ export interface RimShape {
  * above the bars that it does not rock on one of them.
  */
 const LEDGE = 1.2;
+/** What a flat floor leaves free beside a wall: more lets it slide about. */
+const BESIDE = 0.15;
 const LEDGE_TO = FOOT_HEIGHT - 0.05;
 const hasLedge = (d: Design) => hasFloors(d) && d.floorStyle === "flat";
 
@@ -260,7 +262,7 @@ export function rimWall(s: Shapes, d: Design, shape: RimShape): Manifold {
 /** The section of what a floor leaves free around a clamp, and how far it reaches at its widest. */
 function freeAround(d: Design, outer: boolean): { section: Vec2[]; wide: number } {
   const t = d.panel / 2;
-  const gap = GAP / 2;
+  const gap = hasLedge(d) ? BESIDE : GAP / 2;
   const above = (outer ? onEdge(d) + t : t) + gap;
   if (hasLedge(d)) {
     const up = floorLevel(d) + 1;

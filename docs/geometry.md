@@ -290,16 +290,16 @@ cross. Walls that meet are cut to a point towards each other.
 | ---------------------------------- | ----------------------------------------------- |
 | Rim, where it is upright           | 4.3 wide, from 0.7 to 2.5 up                    |
 | Jaws                               | 1.2 thick, from 0.8 up                          |
-| Play at the rim                    | −0.05 on each side: they press                  |
-| Clamp, inside                      | 6.6 wide up to 3.2, then sloped                 |
+| Play at the rim                    | 0 on each side: they just touch                 |
+| Clamp, inside                      | 6.7 wide up to 3.2, then sloped                 |
 | Clamp under a flat floor           | straight up to 4.7, 1.2 or more beside the wall |
-| Clamp around the edge of the plate | 1.15 outside the plate                          |
+| Clamp around the edge of the plate | 1.2 outside the plate                           |
 | Outer wall, from the plate's edge  | 2 to its outside                                |
 
 The jaws take the room of a bin's foot, so no bin fits into a cell beside a
 wall. Floors with feet do: they leave out 0.25 more than the clamp takes, also at
 the corner of a cell that two walls go around. A flat floor, from 4.75 up, lies on
-the clamps instead, on a ledge along each wall; on the bars of the plate alone it
+the clamps instead, on a ledge along each wall and 0.15 from it; on the bars of the plate alone it
 would rock.
 
 ### Walls with feet, caps and floors

@@ -291,7 +291,7 @@ export const FIELDS = table({
     unit: "length",
     label: "Play at the rim",
     kinds: WALLS,
-    default: -0.05,
+    default: 0,
     min: -0.3,
     max: 0.5,
     step: 0.05,

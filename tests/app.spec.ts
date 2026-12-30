@@ -441,7 +441,7 @@ test("walls can be clamped onto the rims of the baseplate", async ({ page }) => 
   await expect(
     page.getByRole("checkbox", { name: "Wall right of column 2, piece 1" }),
   ).toBeChecked();
-  await expect(facts(page)).toContainText("Outside 170.3 × 128.3");
+  await expect(facts(page)).toContainText("Outside 170.4 × 128.4");
   // On the half grid the same wall is on another line, counted from the left.
   await page.locator("#field-wallFeet").selectOption("2");
   await expect(

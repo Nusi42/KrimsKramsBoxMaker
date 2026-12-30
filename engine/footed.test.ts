@@ -188,7 +188,7 @@ test("walls on the rims stand on the lines, and floors end at them", async () =>
     [["floor-2x3", 2]],
   );
   // The jaws outside make it larger than the plate, unless they are left out.
-  assert.deepEqual(outsideSize(d), [170.3, 128.3, 28]);
+  assert.deepEqual(outsideSize(d), [170.4, 128.4, 28]);
   assert.deepEqual(outsideSize({ ...d, rimAround: false }), [168, 126, 28]);
   const { parts } = await build(wasm, { ...d, spareWalls: 1 });
   assert.equal(parts.length, pieceCount(d) + 1);
@@ -307,6 +307,18 @@ test("a flat floor lies on the clamps on every side, so it does not rock", async
       const wall = put(standingWall(s, d, w.shape), w);
       for (const f of floors) {
         assert.ok(shared(f, wall) < 1e-3);
+        // Nor does it slide about.
+        const pushed = ([x, y]: [number, number]) => shared(f.translate([x, y, 0]), wall) > 0.5;
+        assert.ok(
+          (
+            [
+              [0.2, 0],
+              [-0.2, 0],
+              [0, 0.2],
+              [0, -0.2],
+            ] as [number, number][]
+          ).some(pushed),
+        );
         const ledge = shared(f.translate([0, 0, -0.15]), wall) / 0.1;
         assert.ok(ledge > 20, `${ledge}`);
       }
