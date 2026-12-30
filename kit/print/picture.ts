@@ -1,16 +1,6 @@
 // From a picture to outlines: grey values first, then shapes that can be printed.
-import {
-  bestOf,
-  nearest,
-  oklab,
-  paletteOf,
-  rgbOf,
-  squared,
-  type Lab,
-  type Rgb,
-} from "../kit/print/colour.ts";
-import type { Mark } from "./marks.ts";
-import { signedArea, type Vec2 } from "./shapes.ts";
+import { bestOf, nearest, oklab, paletteOf, rgbOf, squared, type Lab, type Rgb } from "./colour.ts";
+import { boundsOf, signedArea, type Art, type Layer, type Vec2 } from "./outline.ts";
 
 /** A decoded picture: red, green, blue and opacity for each pixel, from the top left. */
 export interface Pixels {
@@ -19,53 +9,45 @@ export interface Pixels {
   data: ArrayLike<number>;
 }
 
-/** Outlines of one depth. Anticlockwise ones are filled, clockwise ones are holes. */
-export interface Layer {
-  polygons: Vec2[][];
-  /** The share of the full depth, up to 1. */
-  depth: number;
-  /** Of a coloured picture. Its layers lie on each other: the later ones cover the earlier. */
-  colour?: string;
+/** How a picture is read. Which of them count depends on `convert`. */
+export interface PictureOptions {
+  /** The dark parts, the lines where it changes, dots, steps of depth, or a layer for each colour. */
+  convert: "shape" | "edges" | "dots" | "steps" | "colours";
+  /** Where the colours come from: the filaments handed in, or the picture itself. */
+  colourFrom: "filaments" | "picture";
+  /** At most so many colours. */
+  colours: number;
+  /** Whether what is around the shapes of a coloured picture is left out. */
+  background: boolean;
+  /** What counts as dark. */
+  channel: "brightness" | "red" | "green" | "blue" | "colour" | "opacity";
+  invert: boolean;
+  /** From -100 to 100. */
+  brightness: number;
+  contrast: number;
+  /** Finds the limit between dark and light itself; otherwise it is `threshold`, in per cent. */
+  autoThreshold: boolean;
+  threshold: number;
+  /** So many depths of a relief. */
+  steps: number;
+  /** So many dots across. */
+  dots: number;
+  dotShape: "round" | "square" | "lines";
+  /** The longer side of the picture is read at so many points. */
+  detail: number;
+  /** All in those points: how far it is softened, how far a line may be off, the smallest patch. */
+  blur: number;
+  simplify: number;
+  speck: number;
+  fillHoles: boolean;
+  /** Whether the outlines alone say how large it is, not the picture's edge. */
+  trim: boolean;
+  /** Cut off, in per cent of the width or height. */
+  cropLeft: number;
+  cropRight: number;
+  cropTop: number;
+  cropBottom: number;
 }
-
-/** What is drawn on a surface, in units of its own, y up. */
-export interface Art {
-  layers: Layer[];
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-  /** How many of these units one pixel of the picture is. */
-  perPixel?: number;
-}
-
-/** The settings of a mark that say how its picture is read (engine/marks.ts). */
-export type PictureOptions = Pick<
-  Mark,
-  | "convert"
-  | "colourFrom"
-  | "colours"
-  | "background"
-  | "channel"
-  | "invert"
-  | "brightness"
-  | "contrast"
-  | "autoThreshold"
-  | "threshold"
-  | "steps"
-  | "dots"
-  | "dotShape"
-  | "detail"
-  | "blur"
-  | "simplify"
-  | "speck"
-  | "fillHoles"
-  | "trim"
-  | "cropLeft"
-  | "cropRight"
-  | "cropTop"
-  | "cropBottom"
->;
 
 /** How dark every point is, from 0 to 1, row by row from the bottom. */
 interface Ink {
@@ -576,16 +558,4 @@ function outlined(p: Pixels, o: PictureOptions, filaments: readonly string[]): A
   if (layers.length === 0) return undefined;
   if (!o.trim) return { layers, x0: 0, y0: 0, x1: ink.width, y1: ink.height };
   return { layers, ...boundsOf(layers) };
-}
-
-export function boundsOf(layers: readonly Layer[]): Omit<Art, "layers" | "perPixel"> {
-  const b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
-  for (const { polygons } of layers)
-    for (const [x, y] of polygons.flat()) {
-      b.x0 = Math.min(b.x0, x);
-      b.x1 = Math.max(b.x1, x);
-      b.y0 = Math.min(b.y0, y);
-      b.y1 = Math.max(b.y1, y);
-    }
-  return b;
 }

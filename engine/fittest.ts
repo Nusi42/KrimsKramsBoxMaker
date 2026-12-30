@@ -9,7 +9,7 @@ import { standingWall } from "./footed.ts";
 import { labelPlate, PLATE, plateSocket, SOCKET_LEDGE } from "./labelplate.ts";
 import type { Part } from "./parts.ts";
 import { centred, OVER, type CrossSection, type Manifold, type Shapes } from "./shapes.ts";
-import { textArt } from "./text.ts";
+import { textArt } from "../kit/print/text.ts";
 import { jointSolid, wallSolid } from "./walls.ts";
 
 /** The settings a test can be printed for. */

@@ -3,13 +3,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildBin } from "./bin.ts";
 import { build } from "./build.ts";
-import { bestOf, paletteOf, parseColour } from "../kit/print/colour.ts";
 import { changes, defaults, openHash, toDesign, toHash, toMark, type Design } from "./design.ts";
 import { newMark, type Mark } from "./marks.ts";
-import { contours, simplified, trace, type Pixels } from "./picture.ts";
-import { signedArea, type Manifold } from "./shapes.ts";
+import type { Pixels } from "../kit/print/picture.ts";
+import type { Manifold } from "./shapes.ts";
 import { design, freshShapes, make, wasm } from "./testing.ts";
-import { FONTS, textArt } from "./text.ts";
+import { FONTS, textArt } from "../kit/print/text.ts";
 
 const PICTURE = "data:image/png;base64,AAAA";
 
@@ -25,12 +24,7 @@ function pixels(rows: string[], zoom = 1): Pixels {
 }
 const picture = (over: Partial<Mark> = {}) =>
   toMark({ kind: "picture", picture: PICTURE, blur: 0, speck: 0, ...over });
-const RING = ["......", ".####.", ".#..#.", ".#..#.", ".####.", "......"];
 
-const areaOf = (p: Pixels, m: Mark) =>
-  (trace(p, m)?.layers ?? []).map((l) =>
-    l.polygons.reduce((sum, loop) => sum + signedArea(loop) / 2, 0),
-  );
 const near = (a: number | undefined, b: number, by = 0.01) => {
   assert.ok(a !== undefined && Math.abs(a - b) < by, `${a} is not ${b}`);
 };
@@ -154,65 +148,6 @@ test("a text grown thicker keeps the floor closed around it", async () => {
   near(under.intersect(bin.solid).volume(), under.volume());
 });
 
-test("a picture becomes shapes with holes", () => {
-  const ring = pixels(RING, 10);
-  const all = trace(ring, picture());
-  assert.equal(all?.layers[0]?.polygons.length, 2);
-  near(areaOf(ring, picture())[0], 1200, 15);
-  near(areaOf(ring, picture({ fillHoles: true }))[0], 1600, 15);
-  near(areaOf(ring, picture({ invert: true, trim: false }))[0], 3600 - 1200, 60);
-  // Trimmed to the ink; cut off by hand; nothing left.
-  near((all?.x1 ?? 0) - (all?.x0 ?? 0), 40, 0.1);
-  near(areaOf(ring, picture({ cropLeft: 50 }))[0], 600, 15);
-  assert.equal(trace(pixels(["...", "..."], 9), picture()), undefined);
-});
-
-test("see-through counts as white, or is what is drawn", () => {
-  const p = pixels(["    ", " .. ", " .. ", "    "], 10);
-  assert.equal(trace(p, picture({ autoThreshold: false })), undefined);
-  near(areaOf(p, picture({ channel: "opacity" }))[0], 400, 10);
-});
-
-test("specks go, and the limit can be set by hand", () => {
-  const p = pixels(["########", "########", "........", "......+.", "........"], 4);
-  const one = (over: Partial<Mark>) => trace(p, picture(over))?.layers[0]?.polygons.length;
-  const low = { autoThreshold: false, threshold: 70 };
-  assert.equal(one(low), 2);
-  assert.equal(one({ ...low, speck: 6 }), 1);
-  assert.equal(one({ autoThreshold: false, threshold: 30 }), 1);
-});
-
-test("lines, dots and steps", () => {
-  const p = pixels(["++++####", "++++####", "++++####", "++++####"], 10);
-  // One upright line in the middle.
-  const lines = trace(p, picture({ convert: "edges" }));
-  assert.ok(lines && lines.x0 > 30 && lines.x1 < 50);
-  const dots = trace(p, picture({ convert: "dots", dots: 8 }));
-  assert.equal(dots?.layers[0]?.polygons.length, 32);
-  const size = (i: number) => signedArea(dots?.layers[0]?.polygons[i] ?? []);
-  assert.ok(size(7) > size(0) * 1.5);
-  const steps = trace(p, picture({ convert: "steps", steps: 4 }));
-  assert.deepEqual(
-    steps?.layers.map((l) => l.depth),
-    [0.25, 0.5, 0.75, 1],
-  );
-  const [first = 0, , , last = 0] = areaOf(p, picture({ convert: "steps", steps: 4 }));
-  near(first, 3200, 60);
-  near(last, 1600, 60);
-});
-
-test("contours are closed and keep the ink on their left", () => {
-  // Two corners that touch: once apart, once joined.
-  const ink = { width: 2, height: 2, at: new Float64Array([1, 0, 0, 1]) };
-  assert.equal(contours(ink, 0.6).length, 2);
-  assert.equal(contours(ink, 0.4).length, 1);
-  for (const loop of contours(ink, 0.6)) assert.ok(signedArea(loop) > 0);
-  const long = Array.from({ length: 40 }, (_, i): [number, number] =>
-    i < 20 ? [i, 0] : [39 - i, 10],
-  );
-  assert.equal(simplified(long, 0.1).length, 4);
-});
-
 test("a picture is cut in as deep as it is dark", async () => {
   const p = pixels(["++++####", "++++####"], 10);
   const { cut } = await changed(
@@ -233,30 +168,6 @@ test("marks go into files, and all but the pictures into links", () => {
   assert.deepEqual(odd, { ...newMark, size: 1, x: 7 });
 });
 
-test("a long line that is no colour is refused at once", () => {
-  const before = performance.now();
-  assert.equal(parseColour(`${"1".repeat(200)}x`), undefined);
-  assert.equal(parseColour(`${"1 ".repeat(200)}x`), undefined);
-  assert.ok(performance.now() - before < 200);
-});
-
-test("colours are read as hex, RGB and CMYK", () => {
-  const cases: [string, string | undefined][] = [
-    ["#E8743B", "#e8743b"],
-    ["fff", "#ffffff"],
-    ["232 116 59", "#e8743b"],
-    ["rgb(232, 116, 59)", "#e8743b"],
-    ["cmyk(0, 50, 75, 9)", "#e8743a"],
-    ["C0 M50 Y75 K9", "#e8743a"],
-    ["0% 0% 0% 100%", "#000000"],
-    ["300 0 0", undefined],
-    ["0 0 0 101", undefined],
-    ["orange", undefined],
-    ["1 2", undefined],
-  ];
-  for (const [text, colour] of cases) assert.equal(parseColour(text), colour, text);
-});
-
 /** A picture whose letters are colours. */
 function painted(rows: string[], colours: Record<string, number[]>, zoom = 10): Pixels {
   const p = pixels(rows, zoom);
@@ -274,41 +185,6 @@ const FLAG = painted([".....", ".rrr.", ".rbr.", ".gyg.", "....."], {
   y: [240, 220, 40, 255],
 });
 const split = (over: Partial<Mark> = {}) => picture({ convert: "colours", ...over });
-const coloursOf = (m: Mark, filaments: string[] = []) =>
-  (trace(FLAG, m, filaments)?.layers ?? []).map((l) => l.colour);
-
-test("a picture is split into the filaments that look closest", () => {
-  const mine = ["#111111", "#ffffff", "#d01020", "#2030b0", "#108040", "#ffe020"];
-  assert.deepEqual(
-    new Set(coloursOf(split({ colours: 8 }), mine)),
-    new Set(["#d01020", "#2030b0", "#108040", "#ffe020"]),
-  );
-  // The white around it stays when asked for; fewer colours are the best ones.
-  assert.ok(coloursOf(split({ colours: 8, background: false }), mine).includes("#ffffff"));
-  assert.equal(coloursOf(split({ colours: 2, background: false }), mine).length, 2);
-  assert.deepEqual(
-    bestOf(
-      [
-        [250, 0, 0],
-        [240, 0, 0],
-        [0, 0, 0],
-      ],
-      ["#00ff00", "#ff0000", "#000000"],
-      2,
-    ),
-    ["#ff0000", "#000000"],
-  );
-});
-
-test("without filaments the picture's own colours are found", () => {
-  assert.equal(coloursOf(split({ colours: 5 })).length, 4);
-  const [a, b] = paletteOf(
-    [...Array<[number, number, number]>(9).fill([200, 0, 0]), [0, 0, 200]],
-    2,
-  );
-  assert.deepEqual([a, b], ["#c80000", "#0000c8"]);
-  assert.equal(paletteOf([[1, 2, 3]], 4).length, 1);
-});
 
 test("coloured parts lie side by side without a gap or an overlap", async () => {
   const s = await freshShapes();
@@ -348,20 +224,6 @@ test("the bin's own colour is no part, and every part knows its filament", async
   assert.deepEqual(slots["colour-2030b0"], [3, "#2030b0"]);
   assert.deepEqual(slots["colour-00ff00"], [4, "#00ff00"]);
   assert.equal(slots["colour-d01020"], undefined);
-});
-
-test("soft edges between two colours make no rim in a third", () => {
-  // From red to white over four points: the mixtures look like the pink filament.
-  const row = [200, 200, 200, 200, 200, 200, 211, 222, 233, 244, 255, 255, 255, 255, 255, 255];
-  const data = Array.from({ length: 12 }, () =>
-    row.flatMap((r) => [r, ((r - 200) * 255) / 55, ((r - 200) * 255) / 55, 255]),
-  ).flat();
-  const colours = trace({ width: 16, height: 12, data }, split({ colours: 3, background: false }), [
-    "#c80000",
-    "#e48080",
-    "#ffffff",
-  ])?.layers.map((l) => l.colour);
-  assert.deepEqual(new Set(colours), new Set(["#c80000", "#ffffff"]));
 });
 
 test("a picture becomes a pocket as large as the thing in it", async () => {

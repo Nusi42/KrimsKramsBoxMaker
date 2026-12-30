@@ -1,11 +1,5 @@
 // The page: ties the settings, the 3D view, the drawer plan and the files together.
 import manifoldLicense from "../node_modules/manifold-3d/LICENSE?raw";
-import caveat from "../node_modules/@fontsource/caveat/LICENSE?raw";
-import inter from "../node_modules/@fontsource/inter/LICENSE?raw";
-import nunito from "../node_modules/@fontsource/nunito/LICENSE?raw";
-import oswald from "../node_modules/@fontsource/oswald/LICENSE?raw";
-import robotoSlab from "../node_modules/@fontsource/roboto-slab/LICENSE?raw";
-import saira from "../node_modules/@fontsource/saira-stencil-one/LICENSE?raw";
 import ownLicense from "../LICENSE?raw";
 import aboutPicture from "../docs/media/about.png?inline";
 import { outsideSize, TOO_LARGE } from "../engine/build.ts";
@@ -44,6 +38,7 @@ import {
   toPlan,
   type Plan,
 } from "./plan-model.ts";
+import { FONT_LICENSES } from "../kit/print/font-licenses.ts";
 import { bedOf, PRINTERS } from "../kit/print/printers.ts";
 import { explained, rowsOf } from "./rows.ts";
 import { PlanView } from "./plan.ts";
@@ -59,15 +54,6 @@ import { Viewer, type DIRECTIONS, type Hit } from "./viewer.ts";
 import type { Preview } from "./worker.ts";
 
 const SOURCE = "https://github.com/Nusi42/KrimsKramsBoxMaker";
-
-const FONT_LICENSES = [
-  ["Nunito (OFL 1.1)", nunito],
-  ["Inter (OFL 1.1)", inter],
-  ["Oswald (OFL 1.1)", oswald],
-  ["Roboto Slab (Apache 2.0)", robotoSlab],
-  ["Caveat (OFL 1.1)", caveat],
-  ["Saira Stencil One (OFL 1.1)", saira],
-] as const;
 
 const button = (id: string) => byId(id, HTMLButtonElement);
 const select = (id: string) => byId(id, HTMLSelectElement);
@@ -515,7 +501,7 @@ about.append(
     h("summary", {}, "Manifold, the geometry library (Apache 2.0)"),
     h("pre", {}, manifoldLicense),
   ),
-  ...FONT_LICENSES.map(([name, text]) =>
+  ...FONT_LICENSES.map(({ name, text }) =>
     h("details", {}, h("summary", {}, `${name}, a font for labels`), h("pre", {}, text)),
   ),
   closeAbout,

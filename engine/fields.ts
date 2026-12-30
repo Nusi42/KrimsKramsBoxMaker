@@ -5,7 +5,7 @@
 import type { Element } from "./elements.ts";
 import type { Mark } from "./marks.ts";
 import { PITCH, UNIT_HEIGHT } from "./spec.ts";
-import { FONTS } from "./text.ts";
+import { FONTS } from "../kit/print/text.ts";
 
 export const KINDS = [
   { value: "bin", label: "Bin" },

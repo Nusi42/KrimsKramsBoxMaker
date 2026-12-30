@@ -2,7 +2,9 @@
 import type { Design } from "./fields.ts";
 import { inCells, type Mark } from "./marks.ts";
 import type { Part } from "./parts.ts";
-import { trace, type Art, type Pixels } from "./picture.ts";
+import type { Art } from "../kit/print/outline.ts";
+import { trace, type Pixels } from "../kit/print/picture.ts";
+import { textArt } from "../kit/print/text.ts";
 import { boxAround, type Region } from "./regions.ts";
 import {
   centred,
@@ -13,7 +15,7 @@ import {
   type Shapes,
   type Vec2,
 } from "./shapes.ts";
-import { labelWords, textArt } from "./text.ts";
+import { labelWords } from "./text.ts";
 
 /** The decoded pictures, by their `data:` address. */
 export type Pictures = ReadonlyMap<string, Pixels>;

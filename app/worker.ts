@@ -6,7 +6,7 @@ import { sharpEdges } from "../engine/edges.ts";
 import { estimate, type Estimate } from "../engine/estimate.ts";
 import type { FitKey } from "../engine/fittest.ts";
 import { writeAll, writeFile, type Format } from "../engine/files.ts";
-import type { Pixels } from "../engine/picture.ts";
+import type { Pixels } from "../kit/print/picture.ts";
 import { grouped } from "../engine/parts.ts";
 import type { Bed } from "../kit/print/printers.ts";
 import type { Triangles } from "../kit/print/stl.ts";

@@ -1,4 +1,4 @@
-// Written by scripts/fonts.mjs; do not edit.
+// Written by fonts/make.mjs; do not edit.
 
 /** The height of a capital. */
 export const CAPITAL = 600;

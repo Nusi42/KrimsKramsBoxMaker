@@ -4,7 +4,7 @@ import type { Part } from "./parts.ts";
 import { place } from "./decor.ts";
 import { inset, OVER, type Box2, type Manifold, type Shapes } from "./shapes.ts";
 import { KEPT } from "./spec.ts";
-import { textArt } from "./text.ts";
+import { textArt } from "../kit/print/text.ts";
 
 /** The usual size of such plates: 36, 78, 120 … mm, a grid unit apart. */
 export const PLATE = { first: 36, step: 42, deep: 11, high: 1.2 };

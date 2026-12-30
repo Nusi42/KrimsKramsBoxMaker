@@ -61,7 +61,7 @@ Patterns leave the place of a mark closed.
 A picture is read as grey values at up to 800 pixels. Its outlines run between
 the pixels, where the value crosses the limit (marching squares); the limit is
 Otsu's unless set by hand. A relief has one outline for each step
-(`engine/picture.ts`).
+(`kit/print/picture.ts`).
 
 Split into colours, every point gets the filament that looks closest, by the
 distance in Oklab (`kit/print/colour.ts`); of more filaments than wanted, those
@@ -70,8 +70,8 @@ two colours go to one of the two, so no third colour runs along it. The areas
 lie side by side without a gap or an overlap. What gets the bin's own filament,
 the first of the list, is no part of its own.
 
-`npm run fonts` writes the fonts' outlines from their
-packages into `engine/fonts.ts`.
+The fonts are outlines, too (`kit/print/fonts.ts`), from which `kit/print/text.ts` sets
+a line of text.
 
 ### Pockets in the shape of a picture
 

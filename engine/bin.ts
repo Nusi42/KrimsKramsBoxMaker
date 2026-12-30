@@ -66,7 +66,8 @@ import {
   LIP_SUPPORT,
   type Ring,
 } from "./spec.ts";
-import { labelWords, textArt } from "./text.ts";
+import { textArt } from "../kit/print/text.ts";
+import { labelWords } from "./text.ts";
 
 /** Raised letters stand this high, engraved ones go this deep. */
 const TEXT_HEIGHT = 0.4;

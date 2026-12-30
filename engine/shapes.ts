@@ -1,7 +1,9 @@
 // The few solids everything is made of, on top of the Manifold kernel.
 import type { CrossSection, Manifold, ManifoldToplevel, Mat4, Vec2 } from "manifold-3d";
+import { signedArea } from "../kit/print/outline.ts";
 import type { Ring } from "./spec.ts";
 
+export { signedArea };
 export type { CrossSection, Manifold, Vec2 } from "manifold-3d";
 export type Kernel = ManifoldToplevel;
 
@@ -269,14 +271,6 @@ export class Shapes {
   rect(b: Box2): CrossSection {
     return this.section([boxPolygon(b)]);
   }
-}
-
-/** Twice the signed area: positive for counter-clockwise. */
-export function signedArea(p: readonly Vec2[]): number {
-  return p.reduce((sum, [x, y], i) => {
-    const [nx, ny] = p[(i + 1) % p.length] ?? [0, 0];
-    return sum + x * ny - nx * y;
-  }, 0);
 }
 
 export function ccw(p: Vec2[]): Vec2[] {

@@ -1,7 +1,7 @@
 // Texts and pictures on a bin: what each can be set to, in one table like the
 // design's own (engine/fields.ts).
 import { chosenOf, defaultsOf, table, type Field, type ValueOf } from "./fields.ts";
-import { FONTS } from "./text.ts";
+import { FONTS } from "../kit/print/text.ts";
 
 const base = (group: string) => ({ group, kinds: ["bin"] as const });
 const PLACE = base("Place");

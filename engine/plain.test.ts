@@ -10,7 +10,7 @@ import { applies, FIELD_KEYS, FIELDS, fieldOf } from "./fields.ts";
 import { openings, shrink } from "./patterns.ts";
 import { centred, clipRings, signedArea } from "./shapes.ts";
 import { design } from "./testing.ts";
-import { labelWords, strokes } from "./text.ts";
+import { labelWords } from "./text.ts";
 import { formatLength, parseLength } from "./units.ts";
 
 test("lengths are read the way people type them", () => {
@@ -222,19 +222,6 @@ test("a profile is cut at any height", () => {
     { z: 2, inset: 0 },
     { z: 3, inset: 0 },
   ]);
-});
-
-test("the font draws every letter a label needs", () => {
-  const unknown = JSON.stringify(strokes("\u4e00"));
-  const letters =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:;-_+=/()#%&'\"!?*<>°Ø×½¼ÄÖÜäöüß";
-  for (const c of letters) {
-    const lines = strokes(c);
-    assert.notEqual(JSON.stringify(lines), unknown, c);
-    for (const [x, y] of lines.flat())
-      assert.ok(x >= 0 && x <= 4 && y >= -2 && y <= 6, `${c}: ${x}, ${y}`);
-  }
-  assert.deepEqual(strokes(" "), []);
 });
 
 test("label texts are separated by semicolons, and \\; is one", () => {
