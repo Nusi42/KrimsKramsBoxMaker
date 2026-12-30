@@ -126,7 +126,9 @@ the left or front piece; the next one is pressed onto them from above. A tab is
 towards the bed. Behind a neck of 1.6 its head is 2.8 wide: that holds the pieces
 together sideways. Half way up a bump of 0.2 snaps into a groove, past the
 0.55 or so of the bar beside the pocket. With a clearance of 0.2 or more there is
-nothing to snap past. The pocket opens by 0.3 at the bottom, for a first layer
+nothing to snap past. A short tab sits 9 from both ends of every seam, or further in
+where a rounded joint or a cut corner takes the plate away: around a single tab the
+pieces would twist. The pocket opens by 0.3 at the bottom, for a first layer
 that was pressed wide. For the same reason each piece keeps 0.1 away from a seam
 with tabs, and 0.4 in the lowest 0.3: sides that touch jam over the length of a
 plate.

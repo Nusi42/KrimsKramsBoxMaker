@@ -46,6 +46,8 @@ const SHORT_KEY = { half: 1.6, neck: 2.4, end: 4 };
 const TAB = { reach: 5, neck: 1.6, from: 2, end: 2.8, corner: 0.4 };
 /** The short tab for a seam that crosses no other bar. */
 const SHORT_TAB = { reach: 1.4, neck: 2.4, end: 3.6 };
+/** How far from the end of a seam the short tabs are that keep it from twisting. */
+const FROM_END = 9;
 const BUMP = { size: 0.2, at: 1.2, half: 0.3 };
 /** Room for a first layer that is pressed wide, and to find the way in. */
 const LEAD_IN = 0.3;
@@ -565,6 +567,22 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
     /** Both sides of a seam are there; beside the grid that is its border. */
     const both = (i: number, count: number, cell: (i: number) => boolean) =>
       (i === 0 || cell(i - 1)) && (i === count || cell(i));
+    /** Where there is plate all the way down to its lower edge. */
+    const down = s
+      .rect({
+        x0: outline.x0 + (d.coveLeft ? d.coveRadius : 0),
+        x1: outline.x1 - (d.coveRight ? d.coveRadius : 0),
+        y0: outline.y0 + (d.coveFront ? d.coveRadius : 0),
+        y1: outline.y1 - (d.coveBack ? d.coveRadius : 0),
+      })
+      .intersect(shape);
+    /** Whether a short tab across a seam has plate all around it. */
+    const holds = (seam: number, along: number, turn: boolean) => {
+      const [x, y] = turn ? [along, seam] : [seam, along];
+      const [w, h] = turn ? [3, 2.5] : [2.5, 3];
+      const around = s.rect({ x0: x - w, x1: x + w, y0: y - h, y1: y + h });
+      return around.subtract(down).area() < 1e-6;
+    };
     const pocket = (k: typeof SHORT_KEY) =>
       click
         ? clicking(s, k === SHORT_KEY, d.jointClearance).trimByPlane([1, 0, 0], 0)
@@ -595,6 +613,29 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
           put(KEY, units[i]?.from ?? 0);
           any = true;
           long++;
+        }
+        if (click) {
+          // One tab alone lets the pieces twist around it, so there is one near both ends, too.
+          const inner = Math.min(FROM_END, d.pitch / parts / 2);
+          units.forEach((u, i) => {
+            if (!at(seam, i)) return;
+            const [first, last] = [i === 0 || !at(seam, i - 1), !at(seam, i + 1)];
+            const [low, middle, high] = [
+              u.from + inner,
+              u.from + u.size / 2,
+              u.from + u.size - inner,
+            ];
+            // Too close together, one in the middle does for both.
+            const places =
+              u.size < 2 * inner + 6
+                ? first || last
+                  ? [[middle]]
+                  : []
+                : [...(first ? [[low, middle]] : []), ...(last ? [[high, middle]] : [])];
+            const found = places.flatMap((all) => all.find((n) => holds(where, n, turn)) ?? []);
+            for (const along of new Set(found)) put(SHORT_KEY, along);
+          });
+          continue;
         }
         if (any) continue;
         units.forEach((u, i) => {

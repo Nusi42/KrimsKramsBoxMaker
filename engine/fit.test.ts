@@ -225,6 +225,40 @@ test("pieces with tabs click together, hold and need no other part", async () =>
   assert.ok(shared(row[0], row[1].translate([0.6, 0, 0])) > 0.05);
 });
 
+test("tabs near both ends keep a seam from twisting, wherever there is plate for them", async () => {
+  const s = await freshShapes();
+  const base = { kind: "baseplate", joining: "click", splitAt: ["x1"] } as const;
+  for (const [over, ends] of [
+    [{ width: 2, depth: 1 }, true],
+    [{ width: 2, depth: 2 }, true],
+    [{ width: 2, depth: 4 }, true],
+    [{ width: 2, depth: 2, plateGrid: "2" }, true],
+    [{ width: 2, depth: 2, coveFront: true, coveBack: true, coveRadius: 6 }, true],
+    // Here the joint of the drawer takes the lower edge away as far as the first bar.
+    [{ width: 2, depth: 2, coveFront: true, coveBack: true, coveRadius: 40 }, false],
+    [{ width: 3, depth: 3, plateCells: ["0.0"] }, true],
+  ] satisfies [Partial<Design>, boolean][]) {
+    const name = JSON.stringify(over);
+    const parts = make(s, { ...base, ...over }).map((p) => p.solid);
+    const [a, b] = parts;
+    assert.ok(a && b);
+    for (const p of parts) assert.equal(p.decompose().length, 1, name);
+    parts.forEach((p, i) => {
+      for (const q of parts.slice(i + 1)) near(shared(p, q), 0);
+    });
+    const { min, max } = a.boundingBox();
+    // Within half a cell of both ends the pieces hold each other.
+    for (const [y0, y1] of [
+      [min[1], min[1] + 20],
+      [max[1] - 20, max[1]],
+    ] as const) {
+      const end = s.box({ x0: -500, x1: 500, y0, y1 }, -1, 20);
+      const held: boolean = shared(a.intersect(end), b.translate([0.6, 0, 0])) > 0.05;
+      assert.equal(held, ends, `${name} at ${y0}`);
+    }
+  }
+});
+
 test("a baseplate fills its drawer to the millimetre", async () => {
   const s = await freshShapes();
   for (const borderX of ["start", "center", "end"] as const) {
