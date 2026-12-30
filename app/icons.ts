@@ -6,7 +6,7 @@ import { t } from "./lang.ts";
 const LEDGE = "M3 5h18v14H3Z";
 const PLATE = "M3 4h18v16H3Z";
 
-const set = iconSet({
+export const icons = iconSet({
   // Where the 3D view looks from at first.
   home: COMMON.cube,
   about: {
@@ -45,12 +45,12 @@ const set = iconSet({
   "dotShape-lines": { fill: "M4 6h16v3H4ZM4 11h16v2H4ZM4 15h16v4H4Z" },
 });
 
-export const { icon, has: hasIcon } = set;
+export const { icon, has: hasIcon } = icons;
 export type IconName = Parameters<typeof icon>[0];
 
 /** A button that does something, with its words or with an icon that means them. */
 export function does(text: string, run: () => void, as?: IconName): HTMLButtonElement {
-  if (as) return set.does(as, t(text), run);
+  if (as) return icons.does(as, t(text), run);
   const b = h("button", { type: "button" }, text);
   b.addEventListener("click", run);
   return b;

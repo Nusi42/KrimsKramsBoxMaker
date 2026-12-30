@@ -601,41 +601,8 @@ nav .short {
 .marks .group summary {
   padding: 6px 0;
 }
-#files {
-  display: none;
-}
-#files.open {
-  position: absolute;
-  top: 100%;
-  inset-inline-end: 10px;
-  z-index: 2;
-  display: grid;
-  gap: 6px;
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 20%);
-}
-#prefs {
-  display: grid;
-  gap: 6px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--line);
-}
-#prefs #unit {
+#menu-box #unit {
   justify-self: start;
-}
-#theme,
-.file {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-:is(#theme, .file, .language) .icon {
-  flex: none;
-  width: 18px;
-  height: 18px;
 }
 /* What only counts for a custom size belongs to it. */
 [data-key="alignment"],
@@ -712,9 +679,6 @@ nav .short {
   cursor: move;
   touch-action: none;
 }
-#files button {
-  text-align: start;
-}
 /* Short names, so that the header stays one line. */
 @media (max-width: 1240px) {
   nav .long {
@@ -745,13 +709,6 @@ nav .short {
   }
   .file .icon {
     display: block;
-  }
-  .file span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
   #starts {
     max-width: 110px;
@@ -791,14 +748,6 @@ nav .short {
   }
   .file .icon {
     display: block;
-  }
-  /* Only the icon is seen; the name stays for those who hear it. */
-  .file span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
   header {
     gap: 6px;
@@ -906,15 +855,6 @@ nav .short {
 .element .high {
   stroke: var(--text);
   stroke-width: 1.2;
-}
-.language {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding-inline-start: 9px;
-}
-.language select {
-  flex: 1;
 }
 [dir="rtl"] :is(#together, #solid) {
   /* Itself it reads from the left, like all of these switches. */

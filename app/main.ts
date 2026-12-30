@@ -18,11 +18,12 @@ import { Controls } from "./controls.ts";
 import * as page from "../kit/ui/page.ts";
 import { byId, h } from "./dom.ts";
 import { Inputs } from "./inputs.ts";
-import { does, icon, type IconName } from "./icons.ts";
-import { changeLanguage, language, LANGUAGES, t, translatePage } from "./lang.ts";
+import { does, icon, icons, type IconName } from "./icons.ts";
+import { changeLanguage, language, t, translatePage } from "./lang.ts";
 import { save, saveTest, show, showDrawer, weigh } from "./maker.ts";
 import { messageOf } from "../kit/work/message.ts";
 import { aboutBox, linkOut } from "../kit/ui/about.ts";
+import { headTools, printerList } from "../kit/ui/tools.ts";
 import { CREATOR } from "../kit/ui/creator.ts";
 import {
   drawerParts,
@@ -41,7 +42,7 @@ import {
   type Plan,
 } from "./plan-model.ts";
 import { FONT_LICENSES } from "../kit/print/font-licenses.ts";
-import { bedOf, PRINTERS } from "../kit/print/printers.ts";
+import { bedOf } from "../kit/print/printers.ts";
 import { explained, rowsOf } from "./rows.ts";
 import { PlanView } from "./plan.ts";
 import { openFile, openJson, saveFile, saveJson } from "../kit/ui/files.ts";
@@ -51,7 +52,7 @@ import { isOwn, OWN } from "./layout.ts";
 import { figureOf } from "./figures.ts";
 import { Inset } from "../kit/ui/inset.ts";
 import { targetOf, type Target } from "./pick.ts";
-import { State, type Preferences } from "./state.ts";
+import { State, THEME, type Preferences } from "./state.ts";
 import { Viewer, type DIRECTIONS, type Hit } from "./viewer.ts";
 import type { Preview } from "./worker.ts";
 
@@ -181,20 +182,8 @@ const modelRow = h(
 );
 
 // The printer and its bed belong to the user like the unit does, so they lie in the menu.
-const printers = h(
-  "select",
-  { id: "printer" },
-  h("option", { value: "" }, "Not in the list"),
-  ...Object.entries(PRINTERS).map(([maker, all]) =>
-    h(
-      "optgroup",
-      { label: maker },
-      ...all.map((p) => h("option", { value: `${maker} ${p.name}` }, p.name)),
-    ),
-  ),
-);
-printers.addEventListener("change", () => {
-  state.chooseBed(bedOf(printers.value) ?? state.bed, printers.value);
+const printers = printerList(t, (name) => {
+  state.chooseBed(bedOf(name) ?? state.bed, name);
 });
 const bedInputs = new Inputs((key, value) => {
   state.chooseBed({ ...state.bed, [key]: value });
@@ -212,7 +201,7 @@ box("printing").append(
 function printerRow(id: string) {
   const b = h("button", { type: "button", id, class: "to-printer", "aria-haspopup": "true" });
   b.addEventListener("click", () => {
-    openMenu(true);
+    tools.openMenu(true);
     printers.focus();
   });
   return {
@@ -309,34 +298,6 @@ const viewButtons = views.map(({ value, label }) => {
 });
 byId("kinds", HTMLElement).append(...viewButtons.map((v) => v.b));
 
-for (const name of ["undo", "redo", "reset", "menu"] as const) button(name).append(icon(name));
-button("undo").addEventListener("click", () => {
-  state.undo();
-});
-button("redo").addEventListener("click", () => {
-  state.redo();
-});
-page.shortcuts({
-  save: () => {
-    button("store").click();
-  },
-  open: () => {
-    button("open").click();
-  },
-  undo: () => {
-    state.undo();
-  },
-  redo: () => {
-    state.redo();
-  },
-});
-const languages = select("language");
-languages.append(...page.languageEntries(LANGUAGES));
-languages.value = language;
-languages.before(icon("language"));
-languages.addEventListener("change", () => {
-  changeLanguage(languages.value);
-});
 const units = [...box("unit").querySelectorAll("input")];
 box("unit").addEventListener("change", () => {
   state.prefer({ unit: units.find((u) => u.checked)?.value === "in" ? "in" : "mm" });
@@ -346,45 +307,14 @@ price.addEventListener("change", () => {
   const n = Number(price.value.replace(",", "."));
   state.prefer({ price: Number.isFinite(n) && n > 0 && n < 1e6 ? n : 0 });
 });
-const THEMES = { auto: "like the system", light: "light", dark: "dark" } as const;
-button("theme").addEventListener("click", () => {
-  state.prefer({ theme: page.nextTheme(state.preferences.theme) });
-  showTheme(state.preferences.theme);
-});
-// The rarer buttons and the preferences lie in a menu.
-const openMenu = (open: boolean) => {
-  button("menu").setAttribute("aria-expanded", String(open));
-  box("files").classList.toggle("open", open);
-};
-button("menu").addEventListener("click", () => {
-  openMenu(!box("files").classList.contains("open"));
-});
-document.addEventListener("click", (e) => {
-  // The way of the click, as it was: a button may have new contents by now.
-  const way = e.composedPath();
-  if (way.includes(button("menu")) || way.includes(box("prefs"))) return;
-  if (way.some((e) => e instanceof Element && e.matches(".to-printer"))) return;
-  openMenu(false);
-});
-document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || !box("files").classList.contains("open")) return;
-  openMenu(false);
-  button("menu").focus();
-});
-const showTheme = page.theming(state.preferences.theme, () => {
-  viewer?.draw();
-});
-
-button("open").prepend(icon("open"));
-button("store").prepend(icon("store"));
-button("store").addEventListener("click", () => {
+const saveDesign = () => {
   const { work } = state;
   saveJson(
     `${fileName()}.json`,
     toFile(work.planning ? { plan: work.plan } : { design: work.design }, VERSION, state.name),
   );
   if (cutsModel()) toast("The model that is cut out is not in the file. Keep its STL file, too.");
-});
+};
 async function openDesign(file: File): Promise<void> {
   const opened = fromFile(await openJson(file));
   if (!opened) throw new Error("This file holds no design of this program.");
@@ -394,12 +324,12 @@ async function openDesign(file: File): Promise<void> {
   else state.open(opened.design, opened.name);
   tellLost(opened.lost);
 }
-button("open").addEventListener("click", () => {
+const pickDesign = () => {
   act(async () => {
     const file = await openFile(".json");
     if (file) await openDesign(file);
   });
-});
+};
 
 document.body.dataset.drop = t("Drop a design, an STL file or a picture");
 /** A file that was dropped or pasted: a design, or something for the open part. */
@@ -458,7 +388,7 @@ function takeHash(): void {
 }
 addEventListener("hashchange", takeHash);
 
-const about = byId("about-box", HTMLDialogElement);
+const about = byId("about", HTMLDialogElement);
 aboutBox(about, {
   name: PROGRAM,
   picture: {
@@ -484,9 +414,32 @@ aboutBox(about, {
   ],
   close: t("Close"),
 });
-button("about").addEventListener("click", () => {
-  about.showModal();
-});
+const TAKEN = "Done. Undo brings your design back.";
+const tools = headTools(
+  box("tools"),
+  { icons, t },
+  {
+    work: state,
+    reset: () => {
+      chosen = undefined;
+      layer = 0;
+      state.reset();
+      toast(TAKEN);
+    },
+    open: { tip: t("Open design file…"), run: pickDesign },
+    save: { tip: t("Keep the design as a file to open again"), run: saveDesign },
+    language: { now: language, change: changeLanguage },
+    theme: {
+      storedAs: THEME,
+      shown: () => {
+        viewer?.draw();
+      },
+    },
+    settings: [box("unit"), box("printing"), box("price-row")],
+    more: [button("share")],
+    about,
+  },
+);
 
 // ---- The settings of a part -----------------------------------------------------
 
@@ -503,7 +456,6 @@ starts.append(
     ),
   ),
 );
-const TAKEN = "Done. Undo brings your design back.";
 starts.addEventListener("change", () => {
   const start = STARTS[Number(starts.value)];
   if (starts.value !== "" && start) {
@@ -512,13 +464,6 @@ starts.addEventListener("change", () => {
   }
   starts.value = "";
 });
-button("reset").addEventListener("click", () => {
-  chosen = undefined;
-  layer = 0;
-  state.reset();
-  toast(TAKEN);
-});
-
 // ---- The plan -------------------------------------------------------------------
 
 const changePlan = (plan: Partial<Plan>, name = "") => {
@@ -645,7 +590,7 @@ const choose = (index: number | undefined) => {
 };
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || !state.work.planning || chosen === undefined) return;
-  if (box("files").classList.contains("open") || about.open) return;
+  if (tools.isMenuOpen() || about.open) return;
   choose(undefined);
 });
 const backToDrawer = h(
@@ -1106,8 +1051,6 @@ function tickOff(design: Design | undefined, printed: boolean): void {
 let toldUnstored = false;
 function render(): void {
   const { work, preferences } = state;
-  const colours = t(`Colours: ${THEMES[preferences.theme]}`);
-  button("theme").replaceChildren(icon(preferences.theme), colours);
   for (const u of units) u.checked = u.value === preferences.unit;
   printers.value = state.printer;
   bedInputs.shown = { of: { ...state.bed }, unit: preferences.unit };
@@ -1117,8 +1060,7 @@ function render(): void {
   workName.placeholder = ownName();
   workName.hidden = work.editing !== undefined;
   document.title = state.name.trim() ? `${state.name.trim()} – ${PROGRAM}` : ownTitle;
-  button("undo").disabled = !state.canUndo;
-  button("redo").disabled = !state.canRedo;
+  tools.sync();
   button("share").disabled = work.planning;
   const view = work.planning || work.editing !== undefined ? "plan" : work.design.kind;
   for (const { value, b } of viewButtons) b.setAttribute("aria-pressed", String(value === view));

@@ -1,7 +1,6 @@
 // What the page works on, kept in the browser between visits, with undo.
-import type { Theme } from "../kit/ui/page.ts";
 import { History } from "../kit/work/history.ts";
-import { keep, keptJson } from "../kit/work/store.ts";
+import { keep, kept, keptJson } from "../kit/work/store.ts";
 import { changes, defaults, record, toDesign, type Design } from "../engine/design.ts";
 import { beyondUnits } from "../engine/base.ts";
 import { binSize } from "../engine/bin.ts";
@@ -89,7 +88,6 @@ export interface Work {
 
 export interface Preferences {
   unit: LengthUnit;
-  theme: Theme;
   /** Walls and cabinets are shown put together, not laid out for printing. */
   assembled: boolean;
   /** The filaments entered last: a new design starts with them. */
@@ -110,6 +108,8 @@ export interface Preferences {
  */
 const WORK = "KrimsKramsBoxMaker.work";
 const PREFERENCES = "KrimsKramsBoxMaker.preferences";
+/** Where the choice of colours is kept. */
+export const THEME = "KrimsKramsBoxMaker.theme";
 
 const read = (key: string): Record<string, unknown> => record(keptJson(key));
 /** Whether it could be kept: storage may be full or switched off. */
@@ -158,6 +158,8 @@ export class State {
     this.changed = changed;
     const work = fromStore(read(WORK));
     const p = read(PREFERENCES);
+    // Up to version 1.1 the colours were among the preferences.
+    if (typeof p.theme === "string" && kept(THEME) === undefined) keep(THEME, p.theme);
     this.preferences = {
       // Without a choice yet, the country's usual one.
       unit:
@@ -167,7 +169,6 @@ export class State {
             ? "in"
             : "mm",
       assembled: p.assembled !== false,
-      theme: p.theme === "light" || p.theme === "dark" ? p.theme : "auto",
       filaments: toDesign({ filaments: p.filaments }).filaments,
       price: typeof p.price === "number" && p.price > 0 && p.price < 1e6 ? p.price : 0,
       printer: typeof p.printer === "string" ? p.printer : "",

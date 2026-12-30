@@ -16,69 +16,21 @@
       <h1>KrimsKramsBoxMaker</h1>
       <nav id="kinds" aria-label="What to make"></nav>
       <select id="starts" aria-label="Templates" title="Start from a finished design"></select>
-      <div class="tools">
-        <button
-          type="button"
-          id="undo"
-          class="square"
-          aria-label="Undo"
-          title="Undo (Ctrl+Z)"
-        ></button>
-        <button
-          type="button"
-          id="redo"
-          class="square"
-          aria-label="Redo"
-          title="Redo (Ctrl+Y)"
-        ></button>
-        <button
-          type="button"
-          id="reset"
-          class="square"
-          aria-label="Reset to standard settings"
-          title="Reset to standard settings"
-        ></button>
-        <button type="button" id="open" class="file" title="Open design file… (Ctrl+O)">
-          <span>Open</span>
-        </button>
-        <button
-          type="button"
-          id="store"
-          class="file"
-          title="Keep the design as a file to open again (Ctrl+S)"
-        >
-          <span>Save</span>
-        </button>
-        <button
-          type="button"
-          id="menu"
-          class="square"
-          aria-label="Menu"
-          title="Menu"
-          aria-expanded="false"
-          aria-controls="files"
-        ></button>
-        <div id="files">
-          <div id="prefs">
-            <span class="language"><select id="language" aria-label="Language"></select></span>
-            <button type="button" id="theme"></button>
-            <div id="unit" class="segments" role="radiogroup" aria-label="Unit of length">
-              <label title="Millimetres"
-                ><input type="radio" name="unit" value="mm" aria-label="Millimetres" />mm</label
-              >
-              <label title="Inches"
-                ><input type="radio" name="unit" value="in" aria-label="Inches" />in</label
-              >
-            </div>
-            <div id="printing"></div>
-            <label class="price"
-              ><span>Filament: price per kg</span
-              ><input id="price" type="text" inputmode="decimal" autocomplete="off"
-            /></label>
-          </div>
-          <button type="button" id="share">Copy link</button>
-          <button type="button" id="about">About</button>
+      <div id="tools" class="tools">
+        <div id="unit" class="segments" role="radiogroup" aria-label="Unit of length">
+          <label title="Millimetres"
+            ><input type="radio" name="unit" value="mm" aria-label="Millimetres" />mm</label
+          >
+          <label title="Inches"
+            ><input type="radio" name="unit" value="in" aria-label="Inches" />in</label
+          >
         </div>
+        <div id="printing"></div>
+        <label class="price" id="price-row"
+          ><span>Filament: price per kg</span
+          ><input id="price" type="text" inputmode="decimal" autocomplete="off"
+        /></label>
+        <button type="button" id="share">Copy link</button>
       </div>
     </header>
     <main>
@@ -139,7 +91,7 @@
         </footer>
       </section>
     </main>
-    <dialog id="about-box"></dialog>
+    <dialog id="about"></dialog>
     <div id="toast" role="alert" hidden></div>
     <script type="module" src="./main.ts"></script>
   </body>

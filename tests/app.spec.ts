@@ -768,7 +768,7 @@ test("undo leaves the design alone while the about box is open", async ({ page }
   await open(page);
   await page.locator("#field-width").fill("5");
   await page.locator("#field-width").press("Enter");
-  await page.locator("#about-box").evaluate((box: HTMLDialogElement) => box.showModal());
+  await page.locator("#about").evaluate((box: HTMLDialogElement) => box.showModal());
   await page.keyboard.press("Control+z");
   await expect(page.locator("#field-width")).toHaveValue("5");
 });
@@ -1595,6 +1595,13 @@ test("the colours follow the choice", async ({ page }) => {
   await theme.click();
   await expect(theme).toHaveAccessibleName("Colours: dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  // Version 1.1 kept the choice elsewhere.
+  await page.evaluate(() => {
+    localStorage.removeItem("KrimsKramsBoxMaker.theme");
+    localStorage.setItem("KrimsKramsBoxMaker.preferences", '{ "theme": "light" }');
+  });
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
 
 test("the version and the licences of what is inside are in the page", async ({ page }) => {

@@ -5,8 +5,6 @@ import { PSEUDO, setDirection } from "../kit/ui/lang.ts";
 import { pageLanguage, type Words } from "../kit/ui/words.ts";
 import { allTexts } from "./texts.ts";
 
-export { LANGUAGES } from "../kit/ui/lang.ts";
-
 const page = pageLanguage(
   "KrimsKramsBoxMaker.language",
   import.meta.glob<Words>("./lang/*.json", { eager: true, import: "default" }),
