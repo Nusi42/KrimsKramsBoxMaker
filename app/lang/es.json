@@ -183,8 +183,6 @@
   "File format": "Formato de archivo",
   "Export": "Exportar",
   "Export drawer": "Exportar cajón",
-  "This browser cannot show 3D (WebGL 2 is missing). Saving files still works.": "Este navegador no puede mostrar 3D (falta WebGL 2). Aun así, se pueden exportar archivos.",
-  "This file is no picture the browser can read.": "Este archivo no es una imagen que el navegador pueda leer.",
   "The text “{0}”": "El texto “{0}”",
   "Picture {0}": "Imagen {0}",
   "Half units need the half grid; this size is rounded down.": "Las medias unidades requieren la media cuadrícula; este tamaño se redondea hacia abajo.",

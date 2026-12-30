@@ -183,8 +183,6 @@
   "File format": "Format pliku",
   "Export": "Eksportuj",
   "Export drawer": "Eksportuj szufladę",
-  "This browser cannot show 3D (WebGL 2 is missing). Saving files still works.": "Ta przeglądarka nie wyświetla 3D (brak WebGL 2). Eksport plików mimo to działa.",
-  "This file is no picture the browser can read.": "Przeglądarka nie potrafi odczytać tego pliku jako obrazu.",
   "The text “{0}”": "Tekst „{0}”",
   "Picture {0}": "Obraz {0}",
   "Half units need the half grid; this size is rounded down.": "Połówki jednostek wymagają siatki połówkowej; ten rozmiar zaokrąglono w dół.",

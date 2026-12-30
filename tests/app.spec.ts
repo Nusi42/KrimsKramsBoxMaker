@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { pathToFileURL } from "node:url";
+import { loseGraphics } from "../kit/testing/graphics.ts";
 import { alike } from "../kit/testing/pictures.ts";
 import { writeStl } from "../kit/print/stl.ts";
 
@@ -1853,19 +1854,7 @@ test("the view comes back after the graphics card was away", async ({ page }) =>
   const view = page.locator("#view");
   const seen = () => view.screenshot();
   const first = await seen();
-  await page.evaluate(async () => {
-    const canvas = document.querySelector<HTMLCanvasElement>("#view");
-    const lose = canvas?.getContext("webgl2")?.getExtension("WEBGL_lose_context");
-    const back = new Promise((done) => {
-      canvas?.addEventListener("webglcontextrestored", done);
-    });
-    lose?.loseContext();
-    await new Promise((done) => {
-      setTimeout(done, 50);
-    });
-    lose?.restoreContext();
-    await back;
-  });
+  await loseGraphics(page);
   expect(alike(await seen(), first)).toBe(true);
 });
 

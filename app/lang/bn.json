@@ -183,8 +183,6 @@
   "File format": "ফাইল ফরম্যাট",
   "Export": "এক্সপোর্ট করুন",
   "Export drawer": "ড্রয়ার এক্সপোর্ট করুন",
-  "This browser cannot show 3D (WebGL 2 is missing). Saving files still works.": "এই ব্রাউজার 3D দেখাতে পারে না (WebGL 2 নেই)। ফাইল এক্সপোর্ট করা তবু যাবে।",
-  "This file is no picture the browser can read.": "এটি ব্রাউজারের পড়ার মতো কোনো ছবির ফাইল নয়।",
   "The text “{0}”": "লেখা “{0}”",
   "Picture {0}": "ছবি {0}",
   "Half units need the half grid; this size is rounded down.": "অর্ধেক ইউনিটের জন্য অর্ধেক গ্রিড দরকার; এই মাপ কমিয়ে পূর্ণ ইউনিট করা হয়েছে।",

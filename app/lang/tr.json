@@ -183,8 +183,6 @@
   "File format": "Dosya biçimi",
   "Export": "Dışa aktar",
   "Export drawer": "Çekmeceyi dışa aktar",
-  "This browser cannot show 3D (WebGL 2 is missing). Saving files still works.": "Bu tarayıcı 3B gösteremiyor (WebGL 2 yok). Dosyalar yine de dışa aktarılabilir.",
-  "This file is no picture the browser can read.": "Bu dosya, tarayıcının okuyabildiği bir resim değil.",
   "The text “{0}”": "Metin “{0}”",
   "Picture {0}": "Resim {0}",
   "Half units need the half grid; this size is rounded down.": "Yarım birimler yarım ızgara gerektirir; bu ölçü aşağı yuvarlanır.",

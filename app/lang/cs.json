@@ -183,8 +183,6 @@
   "File format": "Formát souboru",
   "Export": "Exportovat",
   "Export drawer": "Exportovat zásuvku",
-  "This browser cannot show 3D (WebGL 2 is missing). Saving files still works.": "Tento prohlížeč neumí zobrazit 3D (chybí WebGL 2). Export souborů přesto funguje.",
-  "This file is no picture the browser can read.": "Tento soubor prohlížeč neumí přečíst jako obrázek.",
   "The text “{0}”": "Text „{0}“",
   "Picture {0}": "Obrázek {0}",
   "Half units need the half grid; this size is rounded down.": "Poloviční jednotky vyžadují poloviční mřížku; tento rozměr je zaokrouhlen dolů.",

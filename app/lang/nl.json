@@ -183,8 +183,6 @@
   "File format": "Bestandsformaat",
   "Export": "Exporteren",
   "Export drawer": "Lade exporteren",
-  "This browser cannot show 3D (WebGL 2 is missing). Saving files still works.": "Deze browser kan geen 3D tonen (WebGL 2 ontbreekt). Bestanden exporteren werkt wel.",
-  "This file is no picture the browser can read.": "Dit bestand is geen afbeelding die de browser kan lezen.",
   "The text “{0}”": "De tekst “{0}”",
   "Picture {0}": "Afbeelding {0}",
   "Half units need the half grid; this size is rounded down.": "Halve eenheden vragen om het halve raster; deze maat wordt naar beneden afgerond.",

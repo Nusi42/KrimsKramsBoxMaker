@@ -12,7 +12,8 @@ import type { Bed } from "../kit/print/printers.ts";
 import type { Triangles } from "../kit/print/stl.ts";
 import type { ZipEntry } from "../kit/print/zip.ts";
 import type { Reply } from "../kit/work/desk.ts";
-import { messageOf } from "./message.ts";
+import { pixelsOf } from "../kit/ui/pictures.ts";
+import { messageOf } from "../kit/work/message.ts";
 
 export type { Estimate };
 export interface Preview extends Built {
@@ -64,12 +65,7 @@ let decoded = new Map<string, Pixels>();
 
 async function decode(address: string): Promise<Pixels | undefined> {
   try {
-    const picture = await createImageBitmap(await (await fetch(address)).blob());
-    const { width, height } = picture;
-    const canvas = new OffscreenCanvas(width, height).getContext("2d");
-    if (!canvas) return undefined;
-    canvas.drawImage(picture, 0, 0);
-    return { width, height, data: canvas.getImageData(0, 0, width, height).data };
+    return await pixelsOf(address);
   } catch {
     // The engine says which one it misses.
     return undefined;

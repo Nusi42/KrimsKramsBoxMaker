@@ -1,28 +1,20 @@
 // The page's language. Everything is written in English in the code; `t` puts
 // another language's words in its place where the elements are made (dom.ts).
 // A text with values in it is found by its pattern: `{0} parts`.
-import * as kit from "../kit/ui/lang.ts";
-import { languageOf, PSEUDO, setDirection } from "../kit/ui/lang.ts";
+import { PSEUDO, setDirection } from "../kit/ui/lang.ts";
+import { pageLanguage, type Words } from "../kit/ui/words.ts";
 import { allTexts } from "./texts.ts";
 
 export { LANGUAGES } from "../kit/ui/lang.ts";
 
-const KEY = "KrimsKramsBoxMaker.language";
-
-type Words = Record<string, string>;
-const own = import.meta.glob<Words>("./lang/*.json", { eager: true, import: "default" });
-/** The words that every page has. */
-const common = import.meta.glob<Words>("../kit/words/*.json", { eager: true, import: "default" });
-
-export const language = languageOf(KEY);
+const page = pageLanguage(
+  "KrimsKramsBoxMaker.language",
+  import.meta.glob<Words>("./lang/*.json", { eager: true, import: "default" }),
+);
+export const { language, changeLanguage } = page;
 
 const words = new Map(
-  language === PSEUDO
-    ? allTexts().map((text) => [text, `⟦${text}⟧`])
-    : Object.entries({
-        ...common[`../kit/words/${language}.json`],
-        ...own[`./lang/${language}.json`],
-      }),
+  language === PSEUDO ? allTexts().map((text) => [text, `⟦${text}⟧`]) : Object.entries(page.words),
 );
 
 /** Texts with values, those with the most words of their own first. */
@@ -74,8 +66,3 @@ export function translatePage(): void {
       if (text !== null) e.setAttribute(name, t(text));
     }
 }
-
-/** Keeps the choice and starts the page again in it; the work is kept anyway. */
-export const changeLanguage = (to: string): void => {
-  kit.changeLanguage(KEY, to);
-};

@@ -183,8 +183,6 @@
   "File format": "ファイル形式",
   "Export": "書き出し",
   "Export drawer": "引き出しを書き出し",
-  "This browser cannot show 3D (WebGL 2 is missing). Saving files still works.": "このブラウザーでは3D表示ができません（WebGL 2がありません）。ファイルの書き出しは可能です。",
-  "This file is no picture the browser can read.": "このファイルは、ブラウザーで読み込める画像ではありません。",
   "The text “{0}”": "文字「{0}」",
   "Picture {0}": "画像 {0}",
   "Half units need the half grid; this size is rounded down.": "ハーフユニットにはハーフグリッドが必要です。このサイズは切り捨てられます。",

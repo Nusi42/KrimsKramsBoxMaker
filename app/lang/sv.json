@@ -183,8 +183,6 @@
   "File format": "Filformat",
   "Export": "Exportera",
   "Export drawer": "Exportera lådan",
-  "This browser cannot show 3D (WebGL 2 is missing). Saving files still works.": "Den här webbläsaren kan inte visa 3D (WebGL 2 saknas). Det går ändå att exportera filer.",
-  "This file is no picture the browser can read.": "Filen är ingen bild som webbläsaren kan läsa.",
   "The text “{0}”": "Texten ”{0}”",
   "Picture {0}": "Bild {0}",
   "Half units need the half grid; this size is rounded down.": "Halva enheter kräver det halva rutnätet; måttet avrundas nedåt.",

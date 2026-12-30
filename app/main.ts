@@ -21,7 +21,8 @@ import { Inputs } from "./inputs.ts";
 import { does, icon, type IconName } from "./icons.ts";
 import { changeLanguage, language, LANGUAGES, t, translatePage } from "./lang.ts";
 import { save, saveTest, show, showDrawer, weigh } from "./maker.ts";
-import { messageOf } from "./message.ts";
+import { messageOf } from "../kit/work/message.ts";
+import { CREATOR } from "../kit/ui/creator.ts";
 import {
   drawerParts,
   fillings,
@@ -477,8 +478,6 @@ const closeAbout = h("button", { type: "button", class: "main" }, "Close");
 closeAbout.addEventListener("click", () => {
   about.close();
 });
-/** The guards let this spelling pass (kit/tools/lib/identity.mjs); a test compares the two. */
-const CREATOR = "Nusi㊷";
 const link = (href: string, text: string) =>
   h("a", { href, target: "_blank", rel: "noopener" }, text);
 about.append(

@@ -183,8 +183,6 @@
   "File format": "Формат файла",
   "Export": "Экспорт",
   "Export drawer": "Экспорт ящика",
-  "This browser cannot show 3D (WebGL 2 is missing). Saving files still works.": "Этот браузер не показывает 3D (нет WebGL 2). Экспорт файлов всё равно работает.",
-  "This file is no picture the browser can read.": "Браузер не может прочитать этот файл как картинку.",
   "The text “{0}”": "Текст «{0}»",
   "Picture {0}": "Картинка {0}",
   "Half units need the half grid; this size is rounded down.": "Для половинных модулей нужна половинная сетка; этот размер округлён вниз.",

@@ -19,7 +19,7 @@ import { cabinetDrawing, drawing, floorDrawing, insideOf } from "./editors.ts";
 import { does } from "./icons.ts";
 import { t } from "./lang.ts";
 import { Inputs, type Values } from "./inputs.ts";
-import { messageOf } from "./message.ts";
+import { messageOf } from "../kit/work/message.ts";
 import { at, handleOf, movable, upTo180 } from "./movable.ts";
 import { MARK_LAYOUT } from "./layout.ts";
 import { choices, copyAndRemove, toTenth, within } from "./pieces.ts";

@@ -90,13 +90,6 @@ svg :focus:not(:focus-visible),
 #view {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  touch-action: none;
-  cursor: grab;
-}
-#view:active {
-  cursor: grabbing;
 }
 #view.aimed {
   cursor: pointer;

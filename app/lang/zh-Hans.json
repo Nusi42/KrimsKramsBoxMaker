@@ -183,8 +183,6 @@
   "File format": "文件格式",
   "Export": "导出",
   "Export drawer": "导出抽屉",
-  "This browser cannot show 3D (WebGL 2 is missing). Saving files still works.": "此浏览器无法显示 3D（缺少 WebGL 2），但仍可导出文件。",
-  "This file is no picture the browser can read.": "此文件不是浏览器能读取的图片。",
   "The text “{0}”": "文字“{0}”",
   "Picture {0}": "图片 {0}",
   "Half units need the half grid; this size is rounded down.": "半单位需要半网格；此尺寸已向下取整。",

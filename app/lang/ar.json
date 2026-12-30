@@ -183,8 +183,6 @@
   "File format": "صيغة الملف",
   "Export": "تصدير",
   "Export drawer": "تصدير الدرج",
-  "This browser cannot show 3D (WebGL 2 is missing). Saving files still works.": "لا يستطيع هذا المتصفح العرض ثلاثي الأبعاد (WebGL 2 غير متوفر). لكن تصدير الملفات يعمل.",
-  "This file is no picture the browser can read.": "هذا الملف ليس صورة يستطيع المتصفح قراءتها.",
   "The text “{0}”": "النص «{0}»",
   "Picture {0}": "الصورة {0}",
   "Half units need the half grid; this size is rounded down.": "أنصاف الوحدات تتطلب نصف الشبكة؛ تم تقريب هذا المقاس إلى الأدنى.",

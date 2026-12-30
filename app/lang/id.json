@@ -183,8 +183,6 @@
   "File format": "Format file",
   "Export": "Ekspor",
   "Export drawer": "Ekspor laci",
-  "This browser cannot show 3D (WebGL 2 is missing). Saving files still works.": "Browser ini tidak dapat menampilkan 3D (WebGL 2 tidak ada). File tetap bisa diekspor.",
-  "This file is no picture the browser can read.": "File ini bukan gambar yang dapat dibaca browser.",
   "The text “{0}”": "Teks “{0}”",
   "Picture {0}": "Gambar {0}",
   "Half units need the half grid; this size is rounded down.": "Setengah unit memerlukan setengah grid; ukuran ini dibulatkan ke bawah.",

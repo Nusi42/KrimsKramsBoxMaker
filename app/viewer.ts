@@ -2,7 +2,9 @@
 import { regionAt, type Region } from "../engine/regions.ts";
 import { rgbOf } from "../kit/print/colour.ts";
 import { gestures, usualDrag, type Place } from "../kit/view/gestures.ts";
-import { program, survivesLoss } from "../kit/view/program.ts";
+import { cleared, discard, upload, type Mesh } from "../kit/view/meshes.ts";
+import { program, survivesLoss, webgl } from "../kit/view/program.ts";
+import { lens, multiply, onCanvas, type Matrix } from "../kit/view/space.ts";
 import { h } from "./dom.ts";
 import { firstHit } from "./pick.ts";
 import type { Preview } from "./worker.ts";
@@ -30,15 +32,7 @@ void main() {
   pixel = vec4(own * (0.34 + 0.46 * key + 0.28 * head), 1.0);
 }`;
 
-type Mat = number[];
 type V3 = [number, number, number];
-
-const multiply = (a: Mat, b: Mat): Mat =>
-  Array.from({ length: 16 }, (_, i) => {
-    const row = i % 4;
-    const col = i - row;
-    return [0, 1, 2, 3].reduce((sum, k) => sum + (a[row + k * 4] ?? 0) * (b[col + k] ?? 0), 0);
-  });
 
 const FIELD_OF_VIEW = 32 * (Math.PI / 180);
 /** Looking from the front right, from above. */
@@ -50,14 +44,9 @@ export const DIRECTIONS = {
   below: { turn: 0, tilt: -Math.PI / 2 },
 } as const;
 
-interface Batch {
-  array: WebGLVertexArrayObject;
-  buffers: WebGLBuffer[];
-  count: number;
-}
 interface Drawn {
-  faces: Batch;
-  lines: Batch;
+  faces: Mesh;
+  lines: Mesh;
   /** Its filament's colour, or the name of the page's own for it. */
   colour: string;
 }
@@ -87,7 +76,7 @@ export class Viewer {
   private parts: Preview["parts"] = [];
   private low: V3 = [0, 0, 0];
   private high: V3 = [0, 0, 0];
-  private sizes: Batch | undefined;
+  private sizes: Mesh | undefined;
   /** Width, depth and height, written beside their lines. */
   private readonly labels = [0, 1, 2].map(() =>
     h("span", { class: "size", "aria-hidden": "true" }),
@@ -98,7 +87,7 @@ export class Viewer {
   /** What is shown, to make it again when the graphics card was away. */
   private shown: { preview: Preview; pitch: number } | undefined;
   private drawn: Drawn[] = [];
-  private floor: Batch | undefined;
+  private floor: Mesh | undefined;
   private turn = HOME.turn;
   private tilt = HOME.tilt;
   private zoom = 1;
@@ -109,11 +98,7 @@ export class Viewer {
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
-    const gl = canvas.getContext("webgl2", { antialias: true, alpha: true });
-    if (!gl)
-      throw new Error(
-        "This browser cannot show 3D (WebGL 2 is missing). Saving files still works.",
-      );
+    const gl = webgl(canvas);
     this.gl = gl;
     const make = () => program(gl, VERTEX, FRAGMENT, ["at"]);
     this.program = make();
@@ -130,40 +115,17 @@ export class Viewer {
     }).observe(canvas);
   }
 
-  private batch(points: Float32Array, index?: Uint32Array): Batch {
-    const { gl } = this;
-    const array = gl.createVertexArray();
-    gl.bindVertexArray(array);
-    const buffers = [gl.createBuffer()];
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffers[0] ?? null);
-    gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-    if (index) {
-      const buffer = gl.createBuffer();
-      buffers.push(buffer);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffer);
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
-    }
-    gl.bindVertexArray(null);
-    return { array, buffers, count: index ? index.length : points.length / 3 };
-  }
-
-  private drop(b: Batch): void {
-    this.gl.deleteVertexArray(b.array);
-    for (const buffer of b.buffers) this.gl.deleteBuffer(buffer);
-  }
-
   show(preview: Preview, pitch: number): void {
+    const { gl } = this;
     const { parts, edges } = preview;
     this.shown = { preview, pitch };
     for (const d of this.drawn) {
-      this.drop(d.faces);
-      this.drop(d.lines);
+      discard(gl, d.faces);
+      discard(gl, d.lines);
     }
     this.drawn = parts.map((p, i) => ({
-      faces: this.batch(p.positions, p.triangles),
-      lines: this.batch(edges[i] ?? new Float32Array()),
+      faces: upload(gl, p.positions, p.triangles),
+      lines: upload(gl, edges[i] ?? new Float32Array()),
       colour: p.colour ?? (p.inPlace ? "--part-second" : "--part"),
     }));
     this.parts = parts;
@@ -178,8 +140,8 @@ export class Viewer {
     this.high = preview.loose && first ? first.max : ([0, 1, 2].map(most) as V3);
     this.middle = [0, 1, 2].map((a) => (most(a) + least(a)) / 2) as V3;
     this.radius = Math.max(20, Math.hypot(...size) / 2);
-    if (this.floor) this.drop(this.floor);
-    this.floor = this.batch(grid(Math.max(size[0] ?? 0, size[1] ?? 0) / 2, pitch));
+    if (this.floor) discard(gl, this.floor);
+    this.floor = upload(gl, grid(Math.max(size[0] ?? 0, size[1] ?? 0) / 2, pitch));
     this.draw();
   }
 
@@ -278,7 +240,7 @@ export class Viewer {
   }
 
   /** Draws them, each with a stroke at its ends, and puts their labels beside them. */
-  private paintSizes(eye: V3, seen: Mat, measure: (mm: number) => string): void {
+  private paintSizes(eye: V3, seen: Matrix, measure: (mm: number) => string): void {
     const { gl, canvas } = this;
     const tick = this.radius * 0.025;
     const lines = this.rulers(eye);
@@ -289,23 +251,14 @@ export class Viewer {
       );
       return [...from, ...to, ...ends];
     });
-    if (this.sizes) this.drop(this.sizes);
-    this.sizes = this.batch(new Float32Array(points));
+    if (this.sizes) discard(gl, this.sizes);
+    this.sizes = upload(gl, new Float32Array(points));
     gl.bindVertexArray(this.sizes.array);
     gl.drawArrays(gl.LINES, 0, this.sizes.count);
-    const onScreen = (p: V3): [number, number] => {
-      const at = (row: number) =>
-        [...p, 1].reduce((sum, n, i) => sum + n * (seen[row + i * 4] ?? 0), 0);
-      const w = at(3);
-      return [
-        ((at(0) / w + 1) / 2) * canvas.clientWidth,
-        ((1 - at(1) / w) / 2) * canvas.clientHeight,
-      ];
-    };
     lines.forEach(([from, to], i) => {
       const label = this.labels[i];
       if (!label) return;
-      const [a, b] = [onScreen(from), onScreen(to)];
+      const [a, b] = [onCanvas(seen, from, canvas), onCanvas(seen, to, canvas)];
       // Seen from its end a line has no room for what it says.
       label.hidden = this.parts.length === 0 || Math.hypot(a[0] - b[0], a[1] - b[1]) < 26;
       label.textContent = measure((this.high[i] ?? 0) - (this.low[i] ?? 0));
@@ -327,51 +280,20 @@ export class Viewer {
 
   private paint(): void {
     const { gl, canvas } = this;
-    const ratio = Math.min(devicePixelRatio, 2);
-    const width = Math.round(canvas.clientWidth * ratio);
-    const height = Math.round(canvas.clientHeight * ratio);
-    if (width === 0 || height === 0) return;
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
-    }
-    gl.viewport(0, 0, width, height);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);
+    if (!cleared(gl, canvas)) return;
 
     const [right, up, back] = this.axes();
     const far = this.distance;
     const eye = this.eye();
     const away = (axis: V3) => -axis.reduce((sum, a, i) => sum + a * (eye[i] ?? 0), 0);
     const camera = [right, up, back];
-    const view: Mat = [0, 1, 2].flatMap((c) => [...camera.map((a) => a[c] ?? 0), 0]);
+    const view: number[] = [0, 1, 2].flatMap((c) => [...camera.map((a) => a[c] ?? 0), 0]);
     view.push(...camera.map(away), 1);
     const near = Math.max(1, far - this.radius * 4);
     const end = far + this.radius * 6;
-    const f = 1 / Math.tan(FIELD_OF_VIEW / 2);
-    const lens = [
-      (f * height) / width,
-      0,
-      0,
-      0,
-      0,
-      f,
-      0,
-      0,
-      0,
-      0,
-      (end + near) / (near - end),
-      -1,
-      0,
-      0,
-      (2 * end * near) / (near - end),
-      0,
-    ];
-
     gl.useProgram(this.program);
     const at = (name: string) => gl.getUniformLocation(this.program, name);
-    const seen = multiply(lens, view);
+    const seen = multiply(lens(FIELD_OF_VIEW, canvas.width / canvas.height, near, end), view);
     gl.uniformMatrix4fv(at("view"), false, seen);
     gl.uniform3fv(at("eye"), eye);
     const style = getComputedStyle(canvas);
