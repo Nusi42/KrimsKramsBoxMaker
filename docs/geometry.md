@@ -300,8 +300,8 @@ cross. Walls that meet are cut to a point towards each other.
 The jaws take the room of a bin's foot, so no bin fits into a cell beside a
 wall. Floors with feet do: they leave out 0.25 more than the clamp takes, also at
 the corner of a cell that two walls go around. A flat floor, from 4.75 up, lies on
-the clamps instead, on a ledge along each wall and 0.15 from it; on the bars of the plate alone it
-would rock.
+the clamps instead, on a ledge along each wall and 0.05 from it, 0.3 at its lower edge for a first layer
+that was pressed wide; on the bars of the plate alone it would rock.
 
 ### Walls with feet, caps and floors
 

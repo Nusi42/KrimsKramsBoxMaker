@@ -44,8 +44,11 @@ export interface RimShape {
  * above the bars that it does not rock on one of them.
  */
 const LEDGE = 1.2;
-/** What a flat floor leaves free beside a wall: more lets it slide about. */
-const BESIDE = 0.15;
+/**
+ * What a flat floor leaves free beside a wall: more lets it slide about. The first layer,
+ * which is pressed wide, stays further away.
+ */
+const BESIDE = { gap: 0.05, first: 0.3, up: 0.3 };
 const LEDGE_TO = FOOT_HEIGHT - 0.05;
 const hasLedge = (d: Design) => hasFloors(d) && d.floorStyle === "flat";
 
@@ -262,18 +265,24 @@ export function rimWall(s: Shapes, d: Design, shape: RimShape): Manifold {
 /** The section of what a floor leaves free around a clamp, and how far it reaches at its widest. */
 function freeAround(d: Design, outer: boolean): { section: Vec2[]; wide: number } {
   const t = d.panel / 2;
-  const gap = hasLedge(d) ? BESIDE : GAP / 2;
+  const gap = hasLedge(d) ? BESIDE.gap : GAP / 2;
   const above = (outer ? onEdge(d) + t : t) + gap;
   if (hasLedge(d)) {
     const up = floorLevel(d) + 1;
+    const wide = above - BESIDE.gap + BESIDE.first;
+    const from = FOOT_HEIGHT + BESIDE.up;
     return {
       section: [
-        [-above, -1],
-        [above, -1],
+        [-wide, -1],
+        [wide, -1],
+        [wide, FOOT_HEIGHT],
+        [above, from],
         [above, up],
         [-above, up],
+        [-above, from],
+        [-wide, FOOT_HEIGHT],
       ],
-      wide: above,
+      wide,
     };
   }
   const wide = Math.max(jaw(d) + gap, above);

@@ -308,19 +308,26 @@ test("a flat floor lies on the clamps on every side, so it does not rock", async
       for (const f of floors) {
         assert.ok(shared(f, wall) < 1e-3);
         // Nor does it slide about.
-        const pushed = ([x, y]: [number, number]) => shared(f.translate([x, y, 0]), wall) > 0.5;
+        const pushed = ([x, y]: [number, number]) => shared(f.translate([x, y, 0]), wall) > 0.2;
         assert.ok(
           (
             [
-              [0.2, 0],
-              [-0.2, 0],
-              [0, 0.2],
-              [0, -0.2],
+              [0.1, 0],
+              [-0.1, 0],
+              [0, 0.1],
+              [0, -0.1],
             ] as [number, number][]
           ).some(pushed),
         );
         const ledge = shared(f.translate([0, 0, -0.15]), wall) / 0.1;
         assert.ok(ledge > 20, `${ledge}`);
+        // The first layer is pressed wide, and has room for that.
+        const first = f.trimByPlane([0, 0, -1], -(f.boundingBox().min[2] + 0.02));
+        const wider = [0.2, -0.2].flatMap((n) => [
+          first.translate([n, 0, 0]),
+          first.translate([0, n, 0]),
+        ]);
+        for (const one of wider) assert.ok(shared(one, wall) < 1e-3);
       }
     }
   }
