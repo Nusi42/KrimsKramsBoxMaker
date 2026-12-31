@@ -860,6 +860,46 @@ test("sizes that turn out of the view do not make the page larger", async ({ pag
   expect(outside).toBeGreaterThan(0);
 });
 
+test("view and settings are where they were in each part of the program", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 600 });
+  await open(page);
+  const view = page.locator("#view");
+  const settings = page.locator("#settings");
+  const go = (name: string) => page.locator("header").getByRole("button", { name }).click();
+  /** Where the size in width is written: it moves with the view. */
+  const at = async () => {
+    await expect(view).toHaveAttribute("data-drawn", "true");
+    return page
+      .locator(".size")
+      .first()
+      .evaluate((e) => [parseFloat(e.style.left), parseFloat(e.style.top)]);
+  };
+  const scrolled = () => settings.evaluate((e) => e.scrollTop);
+  await go("Bin walls");
+  await expect(page.locator("#facts")).toContainText("8 parts");
+  const walls = await at();
+  await go("Drawer plan");
+  await page.locator("#solid").getByText("In 3D").click();
+  // The drawer is there, no longer the walls.
+  await expect(page.locator(".size").first()).toContainText("336");
+  await expect(view).toHaveAttribute("data-drawn", "true");
+  const box = await view.boundingBox();
+  if (!box) throw new Error("no view");
+  await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.9);
+  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -300);
+  await page.waitForTimeout(100);
+  const near = await at();
+  await settings.evaluate((e) => {
+    e.scrollTop = 200;
+  });
+  await go("Bin walls");
+  await expect.poll(at).toEqual(walls);
+  expect(await scrolled()).toBe(0);
+  await go("Drawer plan");
+  await expect.poll(at).toEqual(near);
+  expect(await scrolled()).toBe(200);
+});
+
 test("an area of walls is pulled open in the drawer plan, beside a bin", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Drawer plan" }).click();

@@ -82,7 +82,7 @@ const lost = () => {
 const state = await State.start({
   store,
   changed: () => {
-    still(render);
+    render();
   },
   lost,
 });
@@ -992,13 +992,17 @@ function view(): void {
   viewer?.mark(planning && chosen !== undefined ? partsOf(chosen) : []);
   if (!next || next === viewed) return;
   viewed = next;
-  viewer?.show(shownIn(next), {
-    square: squares(),
-    layer: LAYER,
-    beds: next.beds,
-    // Of parts beside each other, the first one is measured.
-    measured: next.loose ? "first" : "all",
-  });
+  viewer?.show(
+    shownIn(next),
+    {
+      square: squares(),
+      layer: LAYER,
+      beds: next.beds,
+      // Of parts beside each other, the first one is measured.
+      measured: next.loose ? "first" : "all",
+    },
+    planning ? "plan" : `${resultOf ?? ""}${next.beds.length > 0 ? " on the bed" : ""}`,
+  );
   looks.sync();
   placeCut();
 }
@@ -1015,6 +1019,8 @@ let wanted:
   | undefined;
 let stale = false;
 let result: Preview | { failed: string } | undefined;
+/** The kind of design that `result` is of. */
+let resultOf: Design["kind"] | undefined;
 
 /** Builds the design; of the changes made meanwhile only the last one counts. */
 async function refresh(design: Design): Promise<void> {
@@ -1038,6 +1044,7 @@ async function refresh(design: Design): Promise<void> {
     try {
       const shown = await working(() => show(design, assembled, mesh, bed));
       result = shown;
+      resultOf = design.kind;
       view();
       controls.placed(shown.marks);
       inset.show();
@@ -1184,7 +1191,17 @@ function tickOff(design: Design | undefined, printed: boolean): void {
 
 // ---- Everything at once -------------------------------------------------------------
 
+/** What is open: the view and the settings are where they were in it the last time. */
+const openNow = () =>
+  !state.work.planning
+    ? state.work.design.kind
+    : state.work.plan.items[chosen ?? -1]
+      ? "bin of the plan"
+      : "plan";
 function render(): void {
+  still(renderAll, openNow());
+}
+function renderAll(): void {
   const { work, preferences } = state;
   for (const u of units) u.checked = u.value === preferences.unit;
   printers.value = state.bed.printer;

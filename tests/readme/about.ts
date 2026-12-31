@@ -10,12 +10,11 @@ if (canvas) {
   viewer.plain = true;
   Object.assign(globalThis, {
     showScene: (preview: Pick<Preview, "parts" | "seen">) => {
-      viewer.show(shownIn(preview), {
-        square: PITCH,
-        layer: LAYER,
-        beds: [],
-        measured: "all",
-      });
+      viewer.show(
+        shownIn(preview),
+        { square: PITCH, layer: LAYER, beds: [], measured: "all" },
+        "about",
+      );
       // Only the parts, without lines on the bed, and as large as they fit.
       viewer["floor"] = undefined;
       viewer["zoom"] = 1.28;
