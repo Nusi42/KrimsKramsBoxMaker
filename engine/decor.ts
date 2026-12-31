@@ -61,6 +61,8 @@ export interface PlacedMark {
   word: string;
   /** Its outlines as SVG paths around its middle, y down, before turning; one for each layer. */
   paths: { d: string; colour?: string }[];
+  /** How many times larger than `paths` it is drawn, after it was pulled. */
+  scale?: number;
 }
 
 export interface PlacedArt {
@@ -95,6 +97,14 @@ export function movedTo(p: PlacedMark, m: { x: number; y: number }): PlacedMark 
   const [x, y] = middleOf(p.area, turned(p.width, p.height, p.turn), m);
   return { ...p, x, y };
 }
+
+/** The same so many times as large; its outlines are cut anew only when it is built. */
+export const scaledTo = (p: PlacedMark, times: number): PlacedMark => ({
+  ...p,
+  width: p.width * times,
+  height: p.height * times,
+  scale: (p.scale ?? 1) * times,
+});
 
 /**
  * As large as wanted and as fits, turned, with its middle moved from the

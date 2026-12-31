@@ -540,7 +540,6 @@
   "Cabinet, right side": "キャビネット、右側面",
   "Cabinet, top": "キャビネット、天面",
   "Compartment": "区画",
-  "0 for every one. Counted from the back left, row by row.": "0ですべての区画。左奥から1行ずつ数えます。",
   "True width of the whole picture": "画像全体の実際の幅",
   "Then everything in it comes out as large as it is, which a pocket for a tool needs. 0 takes the size below. “Measure” finds it from something in the picture whose length you know.": "指定すると、写っているものがすべて実寸になります。工具用のくぼみにはこれが必要です。0にすると下のサイズを使います。「測る」を使うと、画像内の長さがわかるものから求められます。",
   "Size (height)": "サイズ（高さ）",
@@ -716,5 +715,6 @@
   "All": "すべて",
   "Add a bin": "ビンを追加",
   "Move the chosen bin by a cell": "選択中のビンを1マス動かす",
-  "Warns when the bins reach higher. Without a number nothing is checked.": "ビンがこれより高いと警告します。数値がなければ何も確認しません。"
+  "Warns when the bins reach higher. Without a number nothing is checked.": "ビンがこれより高いと警告します。数値がなければ何も確認しません。",
+  "Counted from the back left, row by row.": "左奥から1行ずつ数えます。"
 }

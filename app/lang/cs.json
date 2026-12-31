@@ -540,7 +540,6 @@
   "Cabinet, right side": "Skříňka, pravý bok",
   "Cabinet, top": "Skříňka, horní strana",
   "Compartment": "Přihrádka",
-  "0 for every one. Counted from the back left, row by row.": "0 znamená všechny. Počítá se od zadní levé, řadu po řadě.",
   "True width of the whole picture": "Skutečná šířka celého obrázku",
   "Then everything in it comes out as large as it is, which a pocket for a tool needs. 0 takes the size below. “Measure” finds it from something in the picture whose length you know.": "Pak vše na něm vyjde ve skutečné velikosti, což lůžko pro nástroj potřebuje. Při 0 platí velikost níže. „Změřit“ ji zjistí podle něčeho na obrázku, u čeho znáte délku.",
   "Size (height)": "Velikost (výška)",
@@ -716,5 +715,6 @@
   "All": "Vše",
   "Add a bin": "Přidat krabičku",
   "Move the chosen bin by a cell": "Posunout vybranou krabičku o buňku",
-  "Warns when the bins reach higher. Without a number nothing is checked.": "Upozorní, když krabičky sahají výš. Bez čísla se nic nekontroluje."
+  "Warns when the bins reach higher. Without a number nothing is checked.": "Upozorní, když krabičky sahají výš. Bez čísla se nic nekontroluje.",
+  "Counted from the back left, row by row.": "Počítá se od zadní levé, řadu po řadě."
 }

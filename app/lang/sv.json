@@ -540,7 +540,6 @@
   "Cabinet, right side": "Skåp, höger sida",
   "Cabinet, top": "Skåp, ovansida",
   "Compartment": "Fack",
-  "0 for every one. Counted from the back left, row by row.": "0 för alla. Räknat från bak till vänster, rad för rad.",
   "True width of the whole picture": "Hela bildens verkliga bredd",
   "Then everything in it comes out as large as it is, which a pocket for a tool needs. 0 takes the size below. “Measure” finds it from something in the picture whose length you know.": "Då blir allt i bilden så stort som det är i verkligheten, vilket ett urtag för ett verktyg kräver. 0 använder storleken nedan. ”Mät” räknar ut den från något i bilden vars längd du känner till.",
   "Size (height)": "Storlek (höjd)",
@@ -716,5 +715,6 @@
   "All": "Alla",
   "Add a bin": "Lägg till box",
   "Move the chosen bin by a cell": "Flytta den valda boxen en ruta",
-  "Warns when the bins reach higher. Without a number nothing is checked.": "Varnar när boxarna är högre. Utan ett tal kontrolleras ingenting."
+  "Warns when the bins reach higher. Without a number nothing is checked.": "Varnar när boxarna är högre. Utan ett tal kontrolleras ingenting.",
+  "Counted from the back left, row by row.": "Räknat från bak till vänster, rad för rad."
 }

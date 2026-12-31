@@ -477,12 +477,14 @@ export class PlanView {
     if (this.drawing) this.drawing.replaceWith(root);
     else this.box.prepend(root);
     this.drawing = root;
-    if (this.focusNext !== undefined) {
-      const here = shapes.filter((s) => s.isConnected);
-      const next = shapes.slice(this.focusNext).find((s) => s.isConnected) ?? here.at(-1);
+    const from = this.focusNext;
+    this.focusNext = undefined;
+    if (from !== undefined) {
+      // Those of other layers have none.
+      const here = shapes.flatMap((shape, i) => [{ shape, i }]);
+      const next = here.find((s) => s.i >= from) ?? here.at(-1);
       // An empty drawing takes it itself, so that Tab goes on from here.
-      (next ?? root).focus();
-      this.focusNext = undefined;
+      (next?.shape ?? root).focus();
     } else if (held && chosen !== undefined) shapes[chosen]?.focus();
     this.hint?.remove();
     this.hint = undefined;

@@ -38,6 +38,9 @@ export const MOST_LAYERS = 10;
 export const forPlan = (d: Design): Design =>
   d.kind === "walls" ? { ...d, rimAround: false } : d.kind === "bin" ? d : { ...d, kind: "bin" };
 const isWhole = (...numbers: number[]) => numbers.every((n) => n % 1 === 0);
+/** Walls need the half grid only where their place or size has half units. */
+const wallGrid = (x: number, y: number, width: number, depth: number): "1" | "2" =>
+  isWhole(x, y, width, depth) ? "1" : "2";
 /**
  * New walls in a drawer: clamped onto the plate, so that every compartment is of whole cells.
  * They get the half grid only where their place or size has half units.
@@ -57,7 +60,7 @@ export const newWalls = (
       floorsOut: [],
       width,
       depth,
-      wallFeet: isWhole(width, depth, x, y) ? "1" : "2",
+      wallFeet: wallGrid(x, y, width, depth),
     }),
   );
 
@@ -148,7 +151,24 @@ export function lostInPlan(raw: unknown): string[] {
   return [...new Set([...own, ...bins])];
 }
 
+/** A plan from a file or the last visit. */
 export function toPlan(raw: unknown): Plan {
+  const plan = withinLimits(raw);
+  // What has another grid than it needs, in a file of version 1.3 or older, keeps it.
+  const halved = new Set(halvedCells(plan));
+  return {
+    ...plan,
+    items: plan.items.map((i) =>
+      i.fixed || gridOf(i.design) === gridFor(i, halved) ? i : { ...i, fixed: true as const },
+    ),
+  };
+}
+
+/** How high a drawer can be, in mm. */
+export const MOST_HIGH = 2000;
+
+/** Every value of a plan as it can be, from anything. */
+export function withinLimits(raw: unknown): Plan {
   const from = record(raw);
   const length = (value: unknown, f: { min: number; max: number }, otherwise: number) =>
     typeof value === "number" && Number.isFinite(value)
@@ -156,12 +176,12 @@ export function toPlan(raw: unknown): Plan {
       : otherwise;
   const items = Array.isArray(from.items) ? from.items.slice(0, MOST_ITEMS).map(record) : [];
   const place = (value: unknown) => Math.round(length(value, { min: 0, max: 200 }, 0) * 2) / 2;
-  const plan: Plan = {
+  return {
     width: length(from.width, FIELDS.drawerWidth, emptyPlan.width),
     depth: length(from.depth, FIELDS.drawerDepth, emptyPlan.depth),
     cove: length(from.cove, FIELDS.coveRadius, 0),
     half: from.half === true,
-    height: length(from.height, { min: 0, max: 2000 }, 0),
+    height: length(from.height, { min: 0, max: MOST_HIGH }, 0),
     platePrinted: from.platePrinted === true,
     ...plateSettings(
       toDesign(Object.fromEntries(PLATE_KEYS.filter((k) => k in from).map((k) => [k, from[k]]))),
@@ -177,14 +197,6 @@ export function toPlan(raw: unknown): Plan {
         ...(i.fixed === true && { fixed: true as const }),
       };
     }),
-  };
-  // What has another grid than it needs, in a file of version 1.3 or older, keeps it.
-  const halved = new Set(halvedCells(plan));
-  return {
-    ...plan,
-    items: plan.items.map((i) =>
-      i.fixed || gridOf(i.design) === gridFor(i, halved) ? i : { ...i, fixed: true as const },
-    ),
   };
 }
 
@@ -318,7 +330,7 @@ function onGrid(d: Design, grid: "1" | "2"): Design {
 }
 /** The grid that something needs at its place: the full one wherever that fits. */
 function gridFor({ x, y, design, layer = 0 }: PlanItem, halved: ReadonlySet<string>): "1" | "2" {
-  if (design.kind === "walls") return isWhole(x, y, design.width, design.depth) ? "1" : "2";
+  if (design.kind === "walls") return wallGrid(x, y, design.width, design.depth);
   if (layer > 0) return "1";
   return hasCells(roomOf({ ...design, feet: "1" }), x, y, halved) ? "1" : "2";
 }
@@ -377,7 +389,9 @@ export function snappedWithin(
   high = 0,
 ): number {
   if (step < 1 && all > own && at > own + 0.1) return all;
-  return Math.min(all, snapped(at - high, step) + high);
+  // On the full grid the half cell at the end is none.
+  const last = step === 1 ? Math.floor(all - high + TOUCH) + high : all;
+  return Math.min(last, snapped(at - high, step) + high);
 }
 
 /** How far the sides of something are moved, in units to the right and to the back. */
@@ -389,6 +403,7 @@ export interface Pull {
 }
 /** The same with its sides moved; undefined for a size it cannot have. */
 export function resized(item: PlanItem, by: Pull): PlanItem | undefined {
+  if (!by.left && !by.right && !by.front && !by.back) return item;
   const [wider, deeper] = [by.right - by.left, by.back - by.front];
   const x = item.x + by.left;
   const y = item.y + by.front;
@@ -405,7 +420,7 @@ export function resized(item: PlanItem, by: Pull): PlanItem | undefined {
     const units = (n: number) => Math.round(((n * PITCH) / design.pitch) * 2) / 2;
     size = { width: design.width + units(wider), depth: design.depth + units(deeper) };
     if (design.kind === "walls") {
-      if (!item.fixed && !isWhole(x, y, size.width ?? 0, size.depth ?? 0))
+      if (!item.fixed && wallGrid(x, y, size.width ?? 0, size.depth ?? 0) === "2")
         design = onGrid(design, "2");
       const steps = Number(design.wallFeet);
       design = {
@@ -420,8 +435,28 @@ export function resized(item: PlanItem, by: Pull): PlanItem | undefined {
   );
   if (!got) return undefined;
   const { printed: _, ...rest } = item;
-  return { ...rest, x, y, design: next };
+  if (!next.customSize) return { ...rest, x, y, design: next };
+  // What it has beyond whole units lies where its alignment says: the one that leaves the
+  // sides that were not pulled where they are.
+  const was = roomOf(item.design);
+  const place = (r: Reach, before: Reach, at: number, low: number, high: number) => {
+    const to = Math.round((at + before.from + low - r.from) * 2) / 2;
+    const off = Math.abs(to + r.from - (at + before.from + low));
+    const end = Math.abs(to + r.to - (at + before.to + high));
+    return to >= 0 && off < CLOSE && end < CLOSE ? to : undefined;
+  };
+  for (const alignment of [next.alignment, ...ANCHOR.flat()]) {
+    const design = { ...next, alignment };
+    const room = roomOf(design);
+    const atX = place(room.x, was.x, item.x, by.left, by.right);
+    const atY = place(room.y, was.y, item.y, by.front, by.back);
+    if (atX !== undefined && atY !== undefined) return { ...rest, x: atX, y: atY, design };
+  }
+  return undefined;
 }
+
+/** Two places nearer than this, in units, are the same to the eye. */
+const CLOSE = 0.02;
 
 /** Less than this in units is no overlap. */
 const TOUCH = 1e-4;
@@ -441,16 +476,18 @@ const inside = (at: number, r: Reach, cells: number, drawer: number) => {
 };
 
 /** What is asked again and again while a bin is dragged, for the plan it was asked for. */
-const closedOf = new WeakMap<Plan, Closed[]>();
+const closedOf = new WeakMap<Plan, Map<boolean, Closed[]>>();
 interface Closed {
   x: Pick<Reach, "from" | "to">;
   y: Pick<Reach, "from" | "to">;
 }
 /** The cells that a cut corner of the drawer leaves no room for, in grid units. */
-export function closedIn(p: Plan): readonly Closed[] {
-  const known = closedOf.get(p);
+export function closedIn(p: Plan, half = halfAtEdge(p)): readonly Closed[] {
+  const all = closedOf.get(p) ?? new Map<boolean, Closed[]>();
+  closedOf.set(p, all);
+  const known = all.get(half);
   if (known) return known;
-  const plate = plateOf(p);
+  const plate = plateWith(p, half);
   const layout = plateLayout(plate);
   const along = (units: typeof layout.xs, i: number) => {
     const first = units[0]?.from ?? 0;
@@ -463,7 +500,7 @@ export function closedIn(p: Plan): readonly Closed[] {
     const [c = 0, r = 0] = name.split(".").map(Number);
     return { x: along(layout.xs, c), y: along(layout.ys, r) };
   });
-  closedOf.set(p, found);
+  all.set(half, found);
   return found;
 }
 
@@ -476,6 +513,17 @@ export function misplaced(p: Plan): Set<number> {
   );
 }
 
+/** Whether something is in the drawer and on open cells, on a plate with or without half cells. */
+function isIn(p: Plan, half: boolean, x: number, y: number, room: Room): boolean {
+  const { cols, rows } = grids(p)[half ? "most" : "whole"];
+  const flat = (r: Closed["x"]): Reach => ({ ...r, low: r.from, high: r.to });
+  return (
+    inside(x, room.x, cols, p.width) &&
+    inside(y, room.y, rows, p.depth) &&
+    !closedIn(p, half).some((c) => meet(x, room.x, 0, flat(c.x)) && meet(y, room.y, 0, flat(c.y)))
+  );
+}
+
 /** Whether what takes up this much room is free to stand at x, y in a layer. */
 export function isFree(
   p: Plan,
@@ -484,24 +532,20 @@ export function isFree(
   room: Room,
   { but, layer = 0 }: { but?: number; layer?: number } = {},
 ): boolean {
-  const { whole, most, used } = grids(p);
+  const { whole, used } = grids(p);
   const half = p.half || isBeyond(whole, x, y, room) || used.some((u, i) => u && i !== but);
-  const { cols, rows } = half ? most : whole;
-  const flat = (r: Reach): Reach => ({ ...r, low: r.from, high: r.to });
+  const now = halfAtEdge(p);
   return (
     !(room.onPlate && layer > 0) &&
-    inside(x, room.x, cols, p.width) &&
-    inside(y, room.y, rows, p.depth) &&
+    isIn(p, half, x, y, room) &&
     !p.items.some((b, i) => {
-      if (i === but || layerOf(b) !== layer) return false;
+      if (i === but) return false;
       const other = roomOf(b.design);
-      return meet(x, room.x, b.x, other.x) && meet(y, room.y, b.y, other.y);
-    }) &&
-    !closedIn(p).some(
-      (c) =>
-        meet(x, room.x, 0, flat({ ...c.x, low: 0, high: 0 })) &&
-        meet(y, room.y, 0, flat({ ...c.y, low: 0, high: 0 })),
-    )
+      // Half cells at the edge move all others in the drawer, which one of them may not bear.
+      if (half !== now && isIn(p, now, b.x, b.y, other) && !isIn(p, half, b.x, b.y, other))
+        return true;
+      return layerOf(b) === layer && meet(x, room.x, b.x, other.x) && meet(y, room.y, b.y, other.y);
+    })
   );
 }
 
@@ -748,6 +792,10 @@ export function drawerParts(p: Plan): DrawerPart[] {
   ];
 }
 
+/** A file of the export says how many of it are needed. */
+export const fileOf = ({ count, name }: { count: number; name: string }): string =>
+  `${count}x-${name}`;
+
 /** What has to be printed for the plan: equal bins once, with how many. */
 export function printList(p: Plan): (Job & { count: number; printed: boolean })[] {
   // Bins of one size can have different insides.
@@ -758,7 +806,7 @@ export function printList(p: Plan): (Job & { count: number; printed: boolean })[
     design: one.design,
     count,
     printed: !open.has(key(one)),
-    name: `${count}x-${named(nameOf(one.design))}`,
+    name: named(nameOf(one.design)),
   }));
   const halved = halvedCells(p);
   const plate = {
@@ -766,7 +814,7 @@ export function printList(p: Plan): (Job & { count: number; printed: boolean })[
     ...(halved.length > 0 && { halved }),
     count: 1,
     printed: p.platePrinted,
-    name: "1x-baseplate",
+    name: "baseplate",
   };
   return [plate, ...bins];
 }

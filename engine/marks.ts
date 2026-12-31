@@ -55,7 +55,7 @@ export const MARK_FIELDS = table({
     min: 0,
     max: 999,
     step: 1,
-    help: "0 for every one. Counted from the back left, row by row.",
+    help: "Counted from the back left, row by row.",
   },
   pictureWidth: {
     ...PLACE,

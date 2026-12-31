@@ -540,7 +540,6 @@
   "Cabinet, right side": "Cassettiera, lato destro",
   "Cabinet, top": "Cassettiera, sopra",
   "Compartment": "Scomparto",
-  "0 for every one. Counted from the back left, row by row.": "0 per tutti. Contati da dietro a sinistra, fila per fila.",
   "True width of the whole picture": "Larghezza reale dell'intera immagine",
   "Then everything in it comes out as large as it is, which a pocket for a tool needs. 0 takes the size below. “Measure” finds it from something in the picture whose length you know.": "Così tutto ciò che contiene risulta a grandezza reale, come serve a un incavo per un attrezzo. 0 usa la misura qui sotto. «Misura» la ricava da qualcosa nell'immagine di cui conosci la lunghezza.",
   "Size (height)": "Dimensione (altezza)",
@@ -716,5 +715,6 @@
   "All": "Tutti",
   "Add a bin": "Aggiungi un contenitore",
   "Move the chosen bin by a cell": "Sposta il contenitore scelto di una cella",
-  "Warns when the bins reach higher. Without a number nothing is checked.": "Avvisa quando i contenitori sono più alti. Senza numero non si controlla nulla."
+  "Warns when the bins reach higher. Without a number nothing is checked.": "Avvisa quando i contenitori sono più alti. Senza numero non si controlla nulla.",
+  "Counted from the back left, row by row.": "Contati da dietro a sinistra, fila per fila."
 }

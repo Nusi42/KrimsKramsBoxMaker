@@ -1,4 +1,5 @@
 // Reading the pictures the user brings.
+import { MM_PER_INCH } from "../kit/print/lengths.ts";
 import { isDrawing, keptPicture } from "../kit/ui/pictures.ts";
 
 /** Pictures are kept no larger than this, which is finer than a nozzle draws. */
@@ -10,11 +11,11 @@ export const readPicture = (file: File): Promise<string> => keptPicture(file, PI
 const MM: Record<string, number> = {
   mm: 1,
   cm: 10,
-  in: 25.4,
-  pt: 25.4 / 72,
-  pc: 25.4 / 6,
-  px: 25.4 / 96,
-  "": 25.4 / 96,
+  in: MM_PER_INCH,
+  pt: MM_PER_INCH / 72,
+  pc: MM_PER_INCH / 6,
+  px: MM_PER_INCH / 96,
+  "": MM_PER_INCH / 96,
 };
 /** How wide a drawing says it is, in mm; 0 for photos and drawings that do not say. */
 export async function trueWidth(file: File): Promise<number> {

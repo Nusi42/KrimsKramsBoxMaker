@@ -540,7 +540,6 @@
   "Cabinet, right side": "कैबिनेट, दाईं बाजू",
   "Cabinet, top": "कैबिनेट, ऊपरी सतह",
   "Compartment": "खाना",
-  "0 for every one. Counted from the back left, row by row.": "0 यानी सभी। गिनती पीछे बाएँ से, पंक्ति दर पंक्ति।",
   "True width of the whole picture": "पूरी तस्वीर की असली चौड़ाई",
   "Then everything in it comes out as large as it is, which a pocket for a tool needs. 0 takes the size below. “Measure” finds it from something in the picture whose length you know.": "तब तस्वीर की हर चीज़ अपने असली साइज़ में बनती है, जो औज़ार के खाँचे के लिए ज़रूरी है। 0 हो तो नीचे का साइज़ लिया जाता है। “नापें” इसे तस्वीर की किसी ऐसी चीज़ से निकालता है जिसकी लंबाई आपको पता है।",
   "Size (height)": "साइज़ (ऊँचाई)",
@@ -716,5 +715,6 @@
   "All": "सभी",
   "Add a bin": "बिन जोड़ें",
   "Move the chosen bin by a cell": "चुने हुए बिन को एक सेल खिसकाएँ",
-  "Warns when the bins reach higher. Without a number nothing is checked.": "बिन इससे ऊँचे हों तो चेतावनी देता है। संख्या के बिना कुछ नहीं जाँचा जाता।"
+  "Warns when the bins reach higher. Without a number nothing is checked.": "बिन इससे ऊँचे हों तो चेतावनी देता है। संख्या के बिना कुछ नहीं जाँचा जाता।",
+  "Counted from the back left, row by row.": "गिनती पीछे बाएँ से, पंक्ति दर पंक्ति।"
 }

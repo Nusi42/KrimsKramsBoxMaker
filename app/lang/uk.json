@@ -540,7 +540,6 @@
   "Cabinet, right side": "Комод, правий бік",
   "Cabinet, top": "Комод, верх",
   "Compartment": "Відділення",
-  "0 for every one. Counted from the back left, row by row.": "0 — в усіх. Лік іде від заднього лівого, ряд за рядом.",
   "True width of the whole picture": "Справжня ширина всього зображення",
   "Then everything in it comes out as large as it is, which a pocket for a tool needs. 0 takes the size below. “Measure” finds it from something in the picture whose length you know.": "Тоді все на ньому вийде в натуральну величину, а це й потрібно гнізду під інструмент. За 0 діє розмір нижче. «Виміряти» знаходить ширину за предметом на зображенні, довжину якого ви знаєте.",
   "Size (height)": "Розмір (висота)",
@@ -716,5 +715,6 @@
   "All": "Усі",
   "Add a bin": "Додати контейнер",
   "Move the chosen bin by a cell": "Пересунути вибраний контейнер на комірку",
-  "Warns when the bins reach higher. Without a number nothing is checked.": "Попереджає, коли контейнери вищі. Без числа нічого не перевіряється."
+  "Warns when the bins reach higher. Without a number nothing is checked.": "Попереджає, коли контейнери вищі. Без числа нічого не перевіряється.",
+  "Counted from the back left, row by row.": "Лік іде від заднього лівого, ряд за рядом."
 }

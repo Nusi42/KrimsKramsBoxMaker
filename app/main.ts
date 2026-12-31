@@ -5,7 +5,7 @@ import aboutPicture from "../docs/media/about.png?inline";
 import { FLOW, outsideSize, TOO_LARGE } from "../engine/build.ts";
 import { fitsBed } from "../kit/print/plates.ts";
 import { openHash, toDesign, toHash, type Design } from "../engine/design.ts";
-import { applies, fieldOf, KINDS, type FieldKey, type Kind } from "../engine/fields.ts";
+import { applies, fieldOf, KINDS, type FieldKey, type Kind, FIELDS } from "../engine/fields.ts";
 import { FIT_KEYS, type FitKey } from "../engine/fittest.ts";
 import type { MarkKey } from "../engine/marks.ts";
 import { FORMATS, nameOf } from "../engine/files.ts";
@@ -52,8 +52,11 @@ import {
   settled,
   roomOf,
   standings,
-  toPlan,
+  withinLimits,
+  fileOf,
+  MOST_HIGH,
   type Plan,
+  type PlanItem,
   unfooted,
 } from "./plan-model.ts";
 import { FONT_LICENSES } from "../kit/print/font-licenses.ts";
@@ -72,7 +75,7 @@ import { isOwn, OWN } from "./layout.ts";
 import { figureOf } from "./figures.ts";
 import { Inset } from "../kit/ui/inset.ts";
 import { targetOf, type Target } from "./pick.ts";
-import { State, THEME } from "./state.ts";
+import { State, THEME, type Work } from "./state.ts";
 import { SolidsView, type Hit } from "../kit/view/solids.ts";
 import { shownIn } from "./on-view.ts";
 import appIcon from "./public/icon.svg?inline";
@@ -96,14 +99,33 @@ const store = browserStore(PROGRAM);
 const lost = () => {
   toast("The browser cannot keep your work for the next visit. Use “Save”.", "lasting");
 };
+/** The model that belonged to some work, for undo; undefined for work nobody asked about. */
+const models = (() => {
+  const known = new WeakMap<object, { is: Cutter | undefined }>();
+  // Only this stays the same object when undo brings the work back.
+  const key = ({ planning, plan, design }: Work) => (planning ? plan : design);
+  return {
+    of: (work: Work) => known.get(key(work)),
+    keep: (work: Work, is: Cutter | undefined) => known.set(key(work), { is }),
+  };
+})();
+let binsBefore = 0;
 const state = await State.start({
   store,
   changed: (by) => {
     if (by !== "amend") announce.clear();
+    if (by === "undo" || by === "redo") {
+      // Another number of bins: which one was chosen cannot be told by its place.
+      if (binsBefore !== state.work.plan.items.length) chosen = undefined;
+      const model = models.of(state.work);
+      if (model) setCutter(model.is);
+    }
+    binsBefore = state.work.plan.items.length;
     render();
   },
   lost,
 });
+binsBefore = state.work.plan.items.length;
 interface Cutter {
   mesh: Triangles;
   name: string;
@@ -120,11 +142,18 @@ const isCutter = (x: unknown): x is Cutter => {
 const keptCutter = await store.kept("model");
 let cutter = isCutter(keptCutter) ? keptCutter : undefined;
 /** Goes up with every change of the model, so that nothing built with another one is kept. */
-let models = 0;
+let modelsSoFar = 0;
 function setCutter(next: typeof cutter): void {
   if (next !== cutter) store.keep("model", next).catch(lost);
   cutter = next;
-  models++;
+  modelsSoFar++;
+}
+/** Opens other work, which has no model; undo brings back that of the work before. */
+function openWithout(open: () => void): void {
+  models.keep(state.work, cutter);
+  setCutter(undefined);
+  open();
+  models.keep(state.work, undefined);
 }
 
 let viewer: SolidsView | undefined;
@@ -177,12 +206,23 @@ const set = (values: Partial<Design>, name = "") => {
   const which = state.work.planning ? chosen : undefined;
   const by = name && `${name} ${which ?? ""}`;
   const key = GRID_KEYS.find((k) => k === name);
+  const { plan, editing } = state.work;
   if (!key) state.set(values, by, which);
   // What follows from its place has no value of its own.
   else if ((values[key] as string | undefined) === AUTOMATIC.value)
     state.set({}, by, which, "automatic");
   else state.set(values, by, which, "by the user");
+  // The changed one itself is another now, which goes without saying.
+  tellUnticked(plan, state.work.plan, which ?? editing);
 };
+/** Says that something ticked off as printed is needed anew; true if there is such a thing. */
+function tellUnticked(before: Plan, after: Plan, but?: number): boolean {
+  const again =
+    (before.platePrinted && !after.platePrinted) ||
+    before.items.some((item, i) => i !== but && item.printed && !after.items[i]?.printed);
+  if (again) toast("Some printed parts need another grid now. Print them again.");
+  return again;
+}
 
 // ---- Rows that are no setting -------------------------------------------------
 
@@ -343,9 +383,10 @@ const saveDesign = () => {
 async function openDesign(file: File): Promise<void> {
   const opened = fromFile(await openJson(file));
   chosen = undefined;
-  setCutter(undefined);
-  if ("plan" in opened) state.openPlan(opened.plan, opened.name);
-  else state.open(opened.design, opened.name);
+  openWithout(() => {
+    if ("plan" in opened) state.openPlan(opened.plan, opened.name);
+    else state.open(opened.design, opened.name);
+  });
   tellLost(opened.lost);
 }
 const pickDesign = () => {
@@ -366,7 +407,11 @@ async function take(file: File): Promise<void> {
   const design = shown();
   if (!design || !applies(model ? "interior" : "marks", design))
     throw new Error(`There is no place for ${file.name} here. Open a bin first.`);
-  if (!model) return controls.addPicture(file);
+  if (!model) {
+    await controls.addPicture(file);
+    folding.open();
+    return;
+  }
   await openModel(file);
   // Only a solid block has something to cut it out of.
   if (!applies("cutterX", design)) set({ interior: "solid" });
@@ -403,8 +448,9 @@ function takeHash(): void {
   try {
     const opened = openHash(hash);
     if (!opened) return;
-    setCutter(undefined);
-    state.open(opened.design);
+    openWithout(() => {
+      state.open(opened.design);
+    });
     tellLost(opened.lost);
   } catch (e) {
     toast(messageOf(e));
@@ -517,11 +563,7 @@ const changePlan = (plan: Partial<Plan>, name = ""): boolean => {
   const wanted = { ...before, ...plan };
   const after = settled(before, wanted);
   state.change({ plan: after }, name);
-  const again =
-    (wanted.platePrinted && !after.platePrinted) ||
-    wanted.items.some((item, i) => item.printed && !after.items[i]?.printed);
-  if (again) toast("Some printed parts need another grid now. Print them again.");
-  return again;
+  return tellUnticked(wanted, after);
 };
 const shown = () => state.shown(chosen);
 const openItem = (index: number) => {
@@ -540,6 +582,22 @@ const removeItem = (index: number) => {
 const FULL = `A drawer holds at most ${MOST_ITEMS} bins.`;
 /** Where a new bin goes: nothing to say on the drawer's floor. */
 const onLayer = () => (layer > 0 ? { layer } : {});
+/** Puts more into the drawn layer, unless the drawer has as many as it can. */
+const addItems = (more: readonly Omit<PlanItem, "layer">[]): boolean => {
+  const { items } = state.work.plan;
+  if (items.length + more.length > MOST_ITEMS) {
+    toast(FULL);
+    return false;
+  }
+  changePlan({ items: [...items, ...more.map((i) => ({ ...i, ...onLayer() }))] });
+  return true;
+};
+/** Why nothing more goes in. */
+const noRoom = () => {
+  const { plan } = state.work;
+  if (plan.items.length >= MOST_ITEMS) toast(FULL);
+  else toast(hasFreeHalves(plan, layer) ? "Only half cells are free." : "No cell is free.");
+};
 /** What pulling over free cells makes. */
 let making: "bin" | "walls" = "bin";
 /** The chosen one if it is of this kind, or the last one. */
@@ -580,9 +638,7 @@ const copyItem = (index: number) => {
   }
   const { design, fixed } = item;
   chosen = plan.items.length;
-  changePlan({
-    items: [...plan.items, { ...place, design, ...onLayer(), ...(fixed && { fixed }) }],
-  });
+  addItems([{ ...place, design, ...(fixed && { fixed }) }]);
 };
 const planView = new PlanView(box("plan"), {
   room: (width, depth, x, y) => roomOf(newItem(width, depth, x, y)),
@@ -590,14 +646,10 @@ const planView = new PlanView(box("plan"), {
     toast("There it would overlap another bin or stick out of the drawer.");
   },
   add: (x, y, width, depth) => {
-    const { items: old } = state.work.plan;
-    if (old.length >= MOST_ITEMS) {
-      toast(FULL);
-      return;
-    }
     const design = newItem(width, depth, x, y);
-    chosen = old.length;
-    changePlan({ items: [...old, { x, y, design, ...onLayer() }] });
+    const before = chosen;
+    chosen = state.work.plan.items.length;
+    if (!addItems([{ x, y, design }])) chosen = before;
   },
   move: (index, x, y) => {
     chosen = index;
@@ -622,6 +674,7 @@ const planLength = (
   text: string,
   key: "width" | "depth" | "cove" | "height",
   far: number,
+  { min, max }: { min: number; max: number },
   /** It may be left empty, which is 0: this says what it is for. */
   help?: string,
 ) => {
@@ -629,8 +682,8 @@ const planLength = (
     t,
     id,
     label: t(text),
-    min: 0,
-    max: Infinity,
+    min,
+    max,
     far,
     step: 1,
     unit: () => state.preferences.unit,
@@ -638,7 +691,7 @@ const planLength = (
     put: (mm) => {
       const { platePrinted, ...plan } = state.work.plan;
       const kept = platePrinted && key === "height";
-      changePlan(toPlan({ ...plan, platePrinted: kept, [key]: mm }), key);
+      changePlan(withinLimits({ ...plan, platePrinted: kept, [key]: mm }), key);
     },
     text: (mm) => (mm === 0 && help !== undefined ? "" : formatLength(mm, state.preferences.unit)),
     read: (given) =>
@@ -655,19 +708,38 @@ const planLength = (
   );
   return { row, fill: show };
 };
-const planWidth = planLength("plan-width", "Drawer: inside width", "width", 800);
-const planDepth = planLength("plan-depth", "Drawer: inside depth", "depth", 800);
+const planWidth = planLength(
+  "plan-width",
+  "Drawer: inside width",
+  "width",
+  800,
+  FIELDS.drawerWidth,
+);
+const planDepth = planLength(
+  "plan-depth",
+  "Drawer: inside depth",
+  "depth",
+  800,
+  FIELDS.drawerDepth,
+);
 const planHeight = planLength(
   "plan-height",
   "Drawer: inside height",
   "height",
   200,
+  { min: 0, max: MOST_HIGH },
   "Warns when the bins reach higher. Without a number nothing is checked.",
 );
-const planCove = planLength("plan-cove", "Drawer: radius of a rounded joint", "cove", 30);
+const planCove = planLength(
+  "plan-cove",
+  "Drawer: radius of a rounded joint",
+  "cove",
+  30,
+  FIELDS.coveRadius,
+);
 /** The settings of the drawer's baseplate, as a baseplate by itself has them. */
 const plateInputs = new Inputs((key, value) => {
-  const plan = toPlan({ ...state.work.plan, platePrinted: false, [key]: value });
+  const plan = withinLimits({ ...state.work.plan, platePrinted: false, [key]: value });
   changePlan(plan, key);
 });
 const plateRows = rowsOf(
@@ -715,15 +787,15 @@ const written = (e: EventTarget | null) =>
   (e instanceof HTMLInputElement && !["radio", "checkbox"].includes(e.type));
 document.addEventListener("keydown", (e) => {
   if ((e.key !== "Delete" && e.key !== "Backspace") || e.defaultPrevented) return;
-  if (!state.work.planning || chosen === undefined || document.querySelector("dialog[open]"))
-    return;
+  if (!state.work.planning || chosen === undefined || page.covered()) return;
   if (written(e.target)) return;
   e.preventDefault();
   removeItem(chosen);
 });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || !state.work.planning || chosen === undefined) return;
-  if (tools.isMenuOpen() || about.open) return;
+  // It closed something else.
+  if (e.defaultPrevented || page.covered()) return;
   choose(undefined);
 });
 const backToDrawer = h(
@@ -768,19 +840,15 @@ const fill = does("Fill free cells with bins", () => {
     x,
     y,
     design: newBin(width, depth),
-    ...onLayer(),
   }));
-  if (added.length === 0)
-    toast(hasFreeHalves(plan, layer) ? "Only half cells are free." : "No cell is free.");
-  else changePlan({ items: [...plan.items, ...added] });
+  if (added.length === 0) noRoom();
+  else addItems(added);
 });
 const addOne = does("Add a bin", () => {
-  const { plan } = state.work;
   const design = newBin(1, 1);
-  const place = freePlace(plan, { x: 0, y: 0, design }, layer);
-  if (plan.items.length >= MOST_ITEMS) toast(FULL);
-  else if (!place) toast("No cell is free.");
-  else changePlan({ items: [...plan.items, { ...place, design, ...onLayer() }] });
+  const place = freePlace(state.work.plan, { x: 0, y: 0, design }, layer);
+  if (place) addItems([{ ...place, design }]);
+  else noRoom();
 });
 const grow = does("Extend edge bins to the drawer's sides", () => {
   const { plan } = state.work;
@@ -816,14 +884,31 @@ makesRow.addEventListener("change", () => {
 });
 const planList = h("ul", { class: "list", id: "plan-list" });
 const weighed = h("p", { class: "help", id: "weighed", role: "status" });
-/** The list that was weighed: with another one the numbers are old. */
-let weighedFor = "";
-const jobsOf = (list: ReturnType<typeof printList>) =>
-  list.map(({ count: _, printed: __, ...job }) => ({ ...job, cutter: cutter?.mesh }));
+/** What was weighed, and all it depends on: with anything else the numbers are old. */
+let weighedAll: { of: string; all: Awaited<ReturnType<typeof weigh>> } | undefined;
+const weighedOf = (list: ReturnType<typeof printList>) =>
+  JSON.stringify([list.map((l) => [l.count, l.design, l.halved]), state.bed, modelsSoFar]);
+function showWeighed(list: ReturnType<typeof printList>): void {
+  const known = weighedAll?.of === weighedOf(list) ? weighedAll.all : undefined;
+  weighed.hidden = !known;
+  weighed.textContent = known
+    ? [takenText(known, state.preferences.price, t), changesText(known.changes, t)]
+        .filter(Boolean)
+        .join(". ")
+    : "";
+}
+/** What is built for it; the model is cut out of the solid bins of a plan, too. */
+const jobsOf = (list: ReturnType<typeof printList>): Job[] =>
+  list.map(({ design, halved, ...one }) => ({
+    design,
+    name: fileOf(one),
+    halved,
+    cutter: cutter?.mesh,
+  }));
 const weighing = does("Weight, time and cost", () => {
   act(async () => {
     const list = printList(state.work.plan);
-    const asked = JSON.stringify(list.map((l) => [l.count, l.design, l.halved]));
+    const of = weighedOf(list);
     weighing.disabled = true;
     try {
       const all = await working(() =>
@@ -833,14 +918,8 @@ const weighing = does("Weight, time and cost", () => {
           state.bed,
         ),
       );
-      weighedFor = asked;
-      weighed.textContent = [
-        takenText(all, state.preferences.price, t),
-        changesText(all.changes, t),
-      ]
-        .filter(Boolean)
-        .join(". ");
-      weighed.hidden = false;
+      weighedAll = { of, all };
+      showWeighed(printList(state.work.plan));
     } finally {
       weighing.disabled = false;
     }
@@ -863,8 +942,7 @@ drawerTest.addEventListener("click", () => {
           {
             plate: plateOf(plan),
             bins: bins.map(({ design, name, count }) => ({
-              ...{ design, count },
-              name: name.replace(/^\d+x-/, ""),
+              ...{ design, count, name },
             })),
             high: standings(plan).high,
             ...(cutter && { cutter: cutter.mesh }),
@@ -1002,13 +1080,15 @@ let drawerAsked = "";
 let drawerMade = "";
 let drawerBuilding = false;
 async function refreshDrawer(): Promise<void> {
-  drawerAsked = JSON.stringify([drawerParts(state.work.plan), models]);
+  drawerAsked = JSON.stringify([drawerParts(state.work.plan), modelsSoFar]);
   if (drawerBuilding) return;
   drawerBuilding = true;
   while (drawerMade !== drawerAsked) {
     const asked = drawerAsked;
     try {
-      drawer = await working(() => showDrawer(drawerParts(state.work.plan), models, cutter?.mesh));
+      drawer = await working(() =>
+        showDrawer(drawerParts(state.work.plan), modelsSoFar, cutter?.mesh),
+      );
     } catch (e) {
       drawer = undefined;
       toast(messageOf(e));
@@ -1060,7 +1140,10 @@ if (viewer) {
       return;
     }
     const target = settingAt(hit);
-    if (target) controls.reveal(target, !touch);
+    if (!target) return;
+    // On a phone they may be folded away.
+    folding.open();
+    controls.reveal(target, !touch);
   };
   viewer.measure = (mm) => roughly(mm);
 }
@@ -1275,14 +1358,9 @@ const area = exportArea(byTag("footer"), {
     const list = planning ? printList(plan) : [];
     // What is ticked off is not needed again, unless that is everything.
     const open = list.filter((p) => !p.printed);
-    const wanted = planning ? (open.length > 0 ? open : list) : [{ design, name: fileName() }];
-    // The model is cut out of the solid bins of a plan too, as their preview shows it.
-    const jobs: Job[] = wanted.map((job) => ({
-      design: job.design,
-      name: job.name,
-      halved: "halved" in job ? job.halved : undefined,
-      cutter: cutter?.mesh,
-    }));
+    const jobs = planning
+      ? jobsOf(open.length > 0 ? open : list)
+      : [{ design, name: fileName(), cutter: cutter?.mesh }];
     const only = planning && jobs.length === 1 ? jobs[0]?.name : undefined;
     saveFile(await working(() => save(jobs, format, only ?? fileName(), state.bed)));
   },
@@ -1376,10 +1454,10 @@ function renderAll(): void {
         tick.addEventListener("change", () => {
           tickOff(i === 0 ? undefined : p.design, tick.checked);
         });
-        return h("li", {}, h("label", {}, tick, ` ${p.count} × ${p.name.replace(/^\d+x-/, "")}`));
+        return h("li", {}, h("label", {}, tick, ` ${p.count} × ${p.name}`));
       }),
     );
-    weighed.hidden = weighedFor !== JSON.stringify(list.map((l) => [l.count, l.design, l.halved]));
+    showWeighed(list);
     planView.show(work.plan, chosen, layer);
   }
   const bound = work.planning || work.editing !== undefined;

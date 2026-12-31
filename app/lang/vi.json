@@ -540,7 +540,6 @@
   "Cabinet, right side": "Tủ, bên phải",
   "Cabinet, top": "Tủ, nóc",
   "Compartment": "Ngăn",
-  "0 for every one. Counted from the back left, row by row.": "0 là mọi ngăn. Đếm từ góc sau bên trái, lần lượt từng hàng.",
   "True width of the whole picture": "Chiều rộng thật của cả hình",
   "Then everything in it comes out as large as it is, which a pocket for a tool needs. 0 takes the size below. “Measure” finds it from something in the picture whose length you know.": "Khi đó mọi thứ trong hình có đúng kích thước thật, điều mà hốc đặt dụng cụ cần. 0 là dùng kích thước bên dưới. “Đo” tính giá trị này từ một vật trong hình mà bạn biết chiều dài.",
   "Size (height)": "Kích thước (chiều cao)",
@@ -716,5 +715,6 @@
   "All": "Tất cả",
   "Add a bin": "Thêm khay",
   "Move the chosen bin by a cell": "Di chuyển khay đã chọn một ô",
-  "Warns when the bins reach higher. Without a number nothing is checked.": "Cảnh báo khi khay cao hơn. Không có số thì không kiểm tra gì."
+  "Warns when the bins reach higher. Without a number nothing is checked.": "Cảnh báo khi khay cao hơn. Không có số thì không kiểm tra gì.",
+  "Counted from the back left, row by row.": "Đếm từ góc sau bên trái, lần lượt từng hàng."
 }

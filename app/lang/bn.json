@@ -540,7 +540,6 @@
   "Cabinet, right side": "ক্যাবিনেট, ডান পাশ",
   "Cabinet, top": "ক্যাবিনেট, ওপরের তল",
   "Compartment": "খোপ",
-  "0 for every one. Counted from the back left, row by row.": "0 মানে সবগুলো। গোনা হয় পেছনের বাঁ দিক থেকে, সারি ধরে ধরে।",
   "True width of the whole picture": "পুরো ছবির আসল প্রস্থ",
   "Then everything in it comes out as large as it is, which a pocket for a tool needs. 0 takes the size below. “Measure” finds it from something in the picture whose length you know.": "তখন ছবির সবকিছু আসল মাপে তৈরি হয়, যা যন্ত্রের খাঁজের জন্য দরকার। 0 হলে নিচের মাপ নেওয়া হয়। ছবিতে জানা দৈর্ঘ্যের কিছু থাকলে “মাপুন” তা থেকে এই প্রস্থ বের করে।",
   "Size (height)": "মাপ (উচ্চতা)",
@@ -716,5 +715,6 @@
   "All": "সব",
   "Add a bin": "বিন যোগ করুন",
   "Move the chosen bin by a cell": "বেছে নেওয়া বিন এক ঘর সরান",
-  "Warns when the bins reach higher. Without a number nothing is checked.": "বিন এর চেয়ে উঁচু হলে সতর্ক করে। সংখ্যা না দিলে কিছুই যাচাই হয় না।"
+  "Warns when the bins reach higher. Without a number nothing is checked.": "বিন এর চেয়ে উঁচু হলে সতর্ক করে। সংখ্যা না দিলে কিছুই যাচাই হয় না।",
+  "Counted from the back left, row by row.": "গোনা হয় পেছনের বাঁ দিক থেকে, সারি ধরে ধরে।"
 }

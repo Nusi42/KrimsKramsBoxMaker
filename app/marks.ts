@@ -4,7 +4,7 @@ import { handles } from "../kit/ui/chosen.ts";
 import { Before, beforeAndNow } from "../kit/ui/drawings.ts";
 import { binSize, gridOf } from "../engine/bin.ts";
 import { compartmentBlocks } from "../engine/compartments.ts";
-import { movedTo, type PlacedMark } from "../engine/decor.ts";
+import { movedTo, scaledTo, type PlacedMark } from "../engine/decor.ts";
 import { filamentOf, filamentsOf, toMark, type Design } from "../engine/design.ts";
 import {
   inCells,
@@ -56,6 +56,8 @@ export class MarksEditor {
   private readonly grips = handles((_, e, handle) => {
     this.pull(e, handle);
   });
+  /** One is pulled: a drawing of what was built meanwhile waits. */
+  private pulling = false;
   /** The chosen one in the drawing, and how it lies there. */
   private held: { piece: SVGElement; p: PlacedMark } | undefined;
   private readonly surface = h("div", { class: "pulled-in" }, this.stage, this.grips.element);
@@ -247,7 +249,7 @@ export class MarksEditor {
 
   placed(marks: readonly PlacedMark[]): void {
     this.lying = marks;
-    if (this.marks.length > 0) this.draw();
+    if (this.marks.length > 0 && !this.pulling) this.draw();
   }
 
   /**
@@ -368,7 +370,7 @@ export class MarksEditor {
     const field = markField(key);
     if (field.type !== "number") return;
     // What had no room for its size begins with the one it has.
-    const from = key === "size" && mark.kind === "picture" ? held.p.height : mark[key];
+    const from = key === "size" ? held.p.height : mark[key];
     const least = Math.max(field.min, 1);
     let to = from;
     const move = (now: PointerEvent) => {
@@ -377,9 +379,16 @@ export class MarksEditor {
       held.piece.setAttribute("transform", `${at(held.p)} scale(${to / from})`);
       this.surround();
     };
+    this.pulling = true;
     follow(handle, e, move, (letGo) => {
-      if (letGo && to !== from) this.update({ [key]: to });
-      else this.draw();
+      this.pulling = false;
+      if (!letGo || to === from) {
+        this.draw();
+        return;
+      }
+      // It stays as pulled until the bin is built again, and the next pull starts from there.
+      this.lying = this.lying.map((q) => (q.mark === this.chosen ? scaledTo(q, to / from) : q));
+      this.update({ [key]: to });
     });
   }
 
@@ -440,6 +449,7 @@ const outlines = (p: PlacedMark) =>
   p.paths.map(({ d, colour }) =>
     svg("path", {
       d,
+      ...(p.scale !== undefined && { transform: `scale(${p.scale})` }),
       ...(colour === undefined
         ? { "fill-opacity": Math.max(0.3, 1 / p.paths.length) }
         : { style: `fill: ${colour}` }),

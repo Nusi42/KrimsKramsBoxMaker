@@ -540,7 +540,6 @@
   "Cabinet, right side": "Комод, правая сторона",
   "Cabinet, top": "Комод, верх",
   "Compartment": "Отделение",
-  "0 for every one. Counted from the back left, row by row.": "0 — во всех. Счёт идёт с заднего левого, ряд за рядом.",
   "True width of the whole picture": "Настоящая ширина всей картинки",
   "Then everything in it comes out as large as it is, which a pocket for a tool needs. 0 takes the size below. “Measure” finds it from something in the picture whose length you know.": "Тогда всё на ней получится в натуральную величину, что и нужно гнезду под инструмент. При 0 действует размер ниже. «Измерить» находит ширину по предмету на картинке, длину которого вы знаете.",
   "Size (height)": "Размер (высота)",
@@ -716,5 +715,6 @@
   "All": "Все",
   "Add a bin": "Добавить контейнер",
   "Move the chosen bin by a cell": "Передвинуть выбранный контейнер на ячейку",
-  "Warns when the bins reach higher. Without a number nothing is checked.": "Предупреждает, когда контейнеры выше. Без числа ничего не проверяется."
+  "Warns when the bins reach higher. Without a number nothing is checked.": "Предупреждает, когда контейнеры выше. Без числа ничего не проверяется.",
+  "Counted from the back left, row by row.": "Счёт идёт с заднего левого, ряд за рядом."
 }

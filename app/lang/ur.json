@@ -540,7 +540,6 @@
   "Cabinet, right side": "الماری، دایاں پہلو",
   "Cabinet, top": "الماری، اوپری سطح",
   "Compartment": "خانہ",
-  "0 for every one. Counted from the back left, row by row.": "0 یعنی تمام خانے۔ گنتی پیچھے بائیں سے، قطار بہ قطار۔",
   "True width of the whole picture": "پوری تصویر کی اصل چوڑائی",
   "Then everything in it comes out as large as it is, which a pocket for a tool needs. 0 takes the size below. “Measure” finds it from something in the picture whose length you know.": "پھر تصویر کی ہر چیز اپنے اصل سائز میں بنتی ہے، جو اوزار کے کھانچے کے لیے ضروری ہے۔ 0 ہو تو نیچے والا سائز لیا جاتا ہے۔ ”ناپیں“ اسے تصویر کی کسی ایسی چیز سے نکالتا ہے جس کی لمبائی آپ کو معلوم ہو۔",
   "Size (height)": "سائز (اونچائی)",
@@ -716,5 +715,6 @@
   "All": "سب",
   "Add a bin": "ڈبہ شامل کریں",
   "Move the chosen bin by a cell": "منتخب ڈبے کو ایک خانہ ہٹائیں",
-  "Warns when the bins reach higher. Without a number nothing is checked.": "ڈبے اس سے اونچے ہوں تو خبردار کرتا ہے۔ نمبر کے بغیر کچھ نہیں جانچا جاتا۔"
+  "Warns when the bins reach higher. Without a number nothing is checked.": "ڈبے اس سے اونچے ہوں تو خبردار کرتا ہے۔ نمبر کے بغیر کچھ نہیں جانچا جاتا۔",
+  "Counted from the back left, row by row.": "گنتی پیچھے بائیں سے، قطار بہ قطار۔"
 }

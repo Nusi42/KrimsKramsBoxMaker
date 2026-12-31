@@ -540,7 +540,6 @@
   "Cabinet, right side": "Kabinet, sisi kanan",
   "Cabinet, top": "Kabinet, atas",
   "Compartment": "Kompartemen",
-  "0 for every one. Counted from the back left, row by row.": "0 untuk semuanya. Dihitung dari kiri belakang, baris demi baris.",
   "True width of the whole picture": "Lebar asli seluruh gambar",
   "Then everything in it comes out as large as it is, which a pocket for a tool needs. 0 takes the size below. “Measure” finds it from something in the picture whose length you know.": "Dengan ini semua isi gambar menjadi seukuran aslinya, seperti yang diperlukan ceruk untuk alat. 0 memakai ukuran di bawah. “Ukur” menghitungnya dari sesuatu dalam gambar yang panjangnya Anda ketahui.",
   "Size (height)": "Ukuran (tinggi)",
@@ -716,5 +715,6 @@
   "All": "Semua",
   "Add a bin": "Tambah wadah",
   "Move the chosen bin by a cell": "Pindahkan wadah yang dipilih satu sel",
-  "Warns when the bins reach higher. Without a number nothing is checked.": "Memberi peringatan jika wadah lebih tinggi. Tanpa angka tidak ada yang diperiksa."
+  "Warns when the bins reach higher. Without a number nothing is checked.": "Memberi peringatan jika wadah lebih tinggi. Tanpa angka tidak ada yang diperiksa.",
+  "Counted from the back left, row by row.": "Dihitung dari kiri belakang, baris demi baris."
 }

@@ -540,7 +540,6 @@
   "Cabinet, right side": "Casier, côté droit",
   "Cabinet, top": "Casier, dessus",
   "Compartment": "Compartiment",
-  "0 for every one. Counted from the back left, row by row.": "0 pour tous. Comptés depuis l'arrière gauche, rangée par rangée.",
   "True width of the whole picture": "Largeur réelle de l'image entière",
   "Then everything in it comes out as large as it is, which a pocket for a tool needs. 0 takes the size below. “Measure” finds it from something in the picture whose length you know.": "Tout ce qu'elle contient sort alors à sa taille réelle, ce qu'exige une empreinte pour un outil. 0 prend la taille ci-dessous. « Mesurer » la calcule d'après un élément de l'image dont vous connaissez la longueur.",
   "Size (height)": "Taille (hauteur)",
@@ -716,5 +715,6 @@
   "All": "Tous",
   "Add a bin": "Ajouter un bac",
   "Move the chosen bin by a cell": "Déplacer le bac choisi d'une case",
-  "Warns when the bins reach higher. Without a number nothing is checked.": "Prévient quand les bacs dépassent cette hauteur. Sans nombre, rien n'est vérifié."
+  "Warns when the bins reach higher. Without a number nothing is checked.": "Prévient quand les bacs dépassent cette hauteur. Sans nombre, rien n'est vérifié.",
+  "Counted from the back left, row by row.": "Comptés depuis l'arrière gauche, rangée par rangée."
 }

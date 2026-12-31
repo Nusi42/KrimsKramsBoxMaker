@@ -540,7 +540,6 @@
   "Cabinet, right side": "柜体右侧面",
   "Cabinet, top": "柜体顶面",
   "Compartment": "隔间",
-  "0 for every one. Counted from the back left, row by row.": "0 表示所有隔间。从左后开始逐行计数。",
   "True width of the whole picture": "整张图片的实际宽度",
   "Then everything in it comes out as large as it is, which a pocket for a tool needs. 0 takes the size below. “Measure” finds it from something in the picture whose length you know.": "设置后，图中所有内容都按实际大小生成，工具凹槽需要这样。0 表示使用下方的尺寸。“测量”可根据图中已知长度的物品算出此值。",
   "Size (height)": "尺寸（高度）",
@@ -716,5 +715,6 @@
   "All": "全部",
   "Add a bin": "添加收纳盒",
   "Move the chosen bin by a cell": "将所选收纳盒移动一格",
-  "Warns when the bins reach higher. Without a number nothing is checked.": "收纳盒超过此高度时会提醒。不填数字则不检查。"
+  "Warns when the bins reach higher. Without a number nothing is checked.": "收纳盒超过此高度时会提醒。不填数字则不检查。",
+  "Counted from the back left, row by row.": "从左后开始逐行计数。"
 }

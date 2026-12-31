@@ -2584,3 +2584,59 @@ for (const [what, hash, style] of [
     await page.locator("#mark-text").press("Enter");
     await expect(is).toHaveValue("raised");
   });
+
+test("a bin can be removed while another layer has some", async ({ page }) => {
+  const errors = await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  const add = page.getByRole("button", { name: "Add a bin" });
+  await add.click();
+  await page.getByRole("button", { name: "One layer up" }).click();
+  await add.click();
+  await page.getByRole("button", { name: "One layer down" }).click();
+  await add.click();
+  const bins = page.locator("#plan .item");
+  await expect(bins).toHaveCount(2);
+  await bins.first().press("Delete");
+  await expect(page.locator("#toast")).toHaveText("Undo brings it back.");
+  await expect(bins).toHaveCount(1);
+  await expect(bins).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("after undo no other bin is the chosen one", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Add a bin" }).click();
+  const bins = page.locator("#plan .item");
+  await bins.first().press("Delete");
+  await bins.last().press(" ");
+  await expect(page.locator("#plan .chosen")).toHaveCount(1);
+  await page.keyboard.press("Control+z");
+  await expect(bins).toHaveCount(3);
+  await expect(page.locator("#plan .chosen")).toHaveCount(0);
+});
+
+test("undo brings back the model that a link took away", async ({ page }) => {
+  await open(page, "#kind=bin");
+  const stl =
+    "solid a\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 9 0 0\nvertex 0 9 0\nendloop\nendfacet\nendsolid a";
+  await bring(page, "drop", "wedge.stl", "", stl);
+  await expect(page.getByText("wedge.stl")).toBeVisible();
+  await page.evaluate(() => {
+    location.hash = "#kind=bin&interior=solid&width=3";
+  });
+  await expect(page.locator("#field-width")).toHaveValue("3");
+  await expect(page.getByText("wedge.stl")).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("wedge.stl")).toBeVisible();
+});
+
+test("a drawer goes to its limits and says so", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  const width = page.locator("#plan-width");
+  await width.fill("5");
+  await width.press("Enter");
+  await expect(width).toHaveValue("21");
+  await expect(page.locator(".told")).toHaveText("At least 21 mm.");
+});

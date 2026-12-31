@@ -540,7 +540,6 @@
   "Cabinet, right side": "Dolap, sağ yan",
   "Cabinet, top": "Dolap, üst",
   "Compartment": "Bölme",
-  "0 for every one. Counted from the back left, row by row.": "0, hepsi demektir. Arka soldan başlayarak sıra sıra sayılır.",
   "True width of the whole picture": "Tüm resmin gerçek genişliği",
   "Then everything in it comes out as large as it is, which a pocket for a tool needs. 0 takes the size below. “Measure” finds it from something in the picture whose length you know.": "O zaman içindeki her şey gerçek boyutunda çıkar; alet yuvası için bu gerekir. 0 girilirse aşağıdaki boyut geçerlidir. “Ölç”, resimde uzunluğunu bildiğiniz bir şeyden bunu bulur.",
   "Size (height)": "Boyut (yükseklik)",
@@ -716,5 +715,6 @@
   "All": "Tümü",
   "Add a bin": "Kutu ekle",
   "Move the chosen bin by a cell": "Seçilen kutuyu bir hücre taşı",
-  "Warns when the bins reach higher. Without a number nothing is checked.": "Kutular daha yüksekse uyarır. Sayı yoksa hiçbir şey denetlenmez."
+  "Warns when the bins reach higher. Without a number nothing is checked.": "Kutular daha yüksekse uyarır. Sayı yoksa hiçbir şey denetlenmez.",
+  "Counted from the back left, row by row.": "Arka soldan başlayarak sıra sıra sayılır."
 }

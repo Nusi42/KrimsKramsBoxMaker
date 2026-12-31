@@ -540,7 +540,6 @@
   "Cabinet, right side": "서랍장 오른쪽 옆면",
   "Cabinet, top": "서랍장 윗면",
   "Compartment": "칸",
-  "0 for every one. Counted from the back left, row by row.": "0이면 모든 칸입니다. 왼쪽 뒤부터 한 줄씩 셉니다.",
   "True width of the whole picture": "그림 전체의 실제 너비",
   "Then everything in it comes out as large as it is, which a pocket for a tool needs. 0 takes the size below. “Measure” finds it from something in the picture whose length you know.": "입력하면 그림 속 모든 것이 실제 크기로 나오며, 공구용 홈에는 이 값이 필요합니다. 0이면 아래 크기를 씁니다. “측정”을 쓰면 그림에서 길이를 아는 물건으로 값을 구할 수 있습니다.",
   "Size (height)": "크기(높이)",
@@ -716,5 +715,6 @@
   "All": "모두",
   "Add a bin": "수납함 추가",
   "Move the chosen bin by a cell": "선택한 수납함을 한 칸 옮기기",
-  "Warns when the bins reach higher. Without a number nothing is checked.": "수납함이 이보다 높으면 알려 줍니다. 숫자가 없으면 아무것도 확인하지 않습니다."
+  "Warns when the bins reach higher. Without a number nothing is checked.": "수납함이 이보다 높으면 알려 줍니다. 숫자가 없으면 아무것도 확인하지 않습니다.",
+  "Counted from the back left, row by row.": "왼쪽 뒤부터 한 줄씩 셉니다."
 }

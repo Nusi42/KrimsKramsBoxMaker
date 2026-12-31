@@ -27,6 +27,7 @@ import {
   roomOf,
   toPlan,
   unfooted,
+  withinLimits,
   type PlanItem,
 } from "../app/plan-model.ts";
 import { bedOf, PRINTERS } from "../kit/print/printers.ts";
@@ -133,7 +134,7 @@ test("equal bins are listed once, different ones of a size get letters", () => {
   const items = [bin(0, 0, 1, 1), bin(1, 0, 1, 1), bin(2, 0, 1, 1, { scoop: true })];
   assert.deepEqual(
     printList({ ...plan, items }).map((j) => j.name),
-    ["1x-baseplate", "2x-bin-1x1x6", "1x-bin-1x1x6-b"],
+    ["baseplate", "bin-1x1x6", "bin-1x1x6-b"],
   );
 });
 
@@ -396,7 +397,7 @@ test("walls of a plan are kept in its file, as they can be in a drawer", () => {
   assert.deepEqual([design?.rimAround, design?.wallFeet], [false, "2"]);
   assert.deepEqual(
     printList(p).map(({ name }) => name),
-    ["1x-baseplate", "1x-walls-2x1x6"],
+    ["baseplate", "walls-2x1x6"],
   );
   assert.deepEqual(
     drawerParts(p).map(({ x, y }) => [x, y]),
@@ -518,4 +519,72 @@ test("half a cell at the edge counts wherever an edge lies on it", () => {
   assert.equal(snappedWithin(9, 4, 4.5, 0.5), 4.5);
   assert.equal(snappedWithin(9, 4, 4, 0.5), 4);
   assert.equal(snappedWithin(4.2, 4, 4.5, 1), 4);
+});
+
+/** 8.5 units wide, so half cells at its edge make the border narrower. */
+const oddDrawer = { ...emptyPlan, width: 360, depth: 252 };
+
+test("half cells at the edge are free only where the others can stay", () => {
+  const p = { ...oddDrawer, items: [bin(0, 0, 1, 1)] };
+  const edge = grown(p, 0);
+  assert.ok(edge);
+  const full = { ...p, items: [edge] };
+  assert.equal(misplaced(full).size, 0);
+  const half = bin(8, 3, 0.5, 0.5);
+  const after = settled(full, { ...full, items: [edge, half] });
+  const free = isFree(full, 8, 3, roomOf(half.design));
+  assert.equal(free, misplaced(after).size === 0);
+  assert.equal(free, false);
+  assert.ok(isFree({ ...p, items: [bin(0, 0, 1, 1)] }, 8, 3, roomOf(half.design)));
+});
+
+test("a half cell in a corner that is cut away is not free", () => {
+  const p = {
+    ...oddDrawer,
+    cornerShape: "notch" as const,
+    cornerWidth: 40,
+    cornerDepth: 40,
+    cornerBackLeft: false,
+    cornerFrontLeft: false,
+    cornerFrontRight: false,
+    cornerBackRight: true,
+  };
+  const half = bin(8, 5, 0.5, 1);
+  const after = settled(p, { ...p, items: [half] });
+  assert.equal(misplaced(after).size, 1);
+  assert.equal(isFree(p, 8, 5, roomOf(half.design)), false);
+});
+
+test("a bin of a free size keeps the side that is not pulled", () => {
+  const edge = grown({ ...oddDrawer, items: [bin(0, 0, 1, 1)] }, 0);
+  assert.ok(edge);
+  const sides = (i: PlanItem) => {
+    const { x } = roomOf(i.design);
+    return [i.x + x.from, i.x + x.to] as const;
+  };
+  const [low, high] = sides(edge);
+  for (const right of [0.5, 1, 1.5, 2]) {
+    const to = resized(edge, { left: 0, right, front: 0, back: 0 });
+    if (!to) continue;
+    assert.ok(Math.abs(sides(to)[0] - low) < 0.03, `${right}: ${sides(to).join()}`);
+    assert.ok(Math.abs(sides(to)[1] - high - right) < 0.03, `${right}: ${sides(to).join()}`);
+  }
+  assert.ok(resized(edge, { left: 0, right: 1, front: 0, back: 0 }));
+});
+
+test("what stays on the full grid does not snap to a half cell at the end", () => {
+  assert.equal(snappedWithin(9.2, 8, 8.5, 1, 1), 8);
+  assert.equal(snappedWithin(9.2, 8, 8.5, 0.5, 1), 8.5);
+});
+
+test("a pull that ends where it began changes nothing", () => {
+  const one: PlanItem = { ...bin(0, 0, 1, 1), printed: true };
+  assert.equal(resized(one, { left: 0, right: 0, front: 0, back: 0 }), one);
+});
+
+test("another drawer does not make an automatic grid the user's", () => {
+  const p = { ...oddDrawer, items: [{ ...bin(0, 0, 1, 1), design: toDesign({ feet: "2" }) }] };
+  assert.equal(withinLimits(p).items[0]?.fixed, undefined);
+  // In a file of an old version it was the user's.
+  assert.equal(toPlan(p).items[0]?.fixed, true);
 });
