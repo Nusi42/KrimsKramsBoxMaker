@@ -729,7 +729,7 @@ function floorOpenings(
 const MOST_HOLES = 6000;
 
 /** How wide the hole of an item is, and how long; a hexagon's corners reach further than its flats. */
-function holeMeasures(d: Design): { across: number; long: number } {
+export function holeMeasures(d: Design): { across: number; long: number } {
   const wide = d.holeSize + d.holeClearance;
   const long = (d.holeShape === "rectangle" ? d.holeLength : d.holeSize) + d.holeClearance;
   return { across: d.holeShape === "hexagon" ? (wide * 2) / Math.sqrt(3) : wide, long };

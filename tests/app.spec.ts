@@ -1250,47 +1250,65 @@ test("a drawing shows what the setting in use measures", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("every setting with a drawing gets one without a gap in it", async ({ page }) => {
-  const errors: string[] = [];
-  for (const hash of [
-    "#kind=bin&width=3&columnsAt=30&rowsAt=20&label=left&labelStyle=plate&scoop=true&cutFront=true&gripBack=true&magnets=glue&screws=true&lid=click&wallPattern=honeycomb",
-    "#kind=bin&interior=solid&heightMode=inside&height=30",
-    "#kind=bin&interior=holes&heightMode=total&base=flat",
-    "#kind=baseplate&fitDrawer=true&coveRadius=60&cornerShape=notch&stackPlates=true",
-    "#kind=baseplate&edgeHeight=5&cornerShape=slanted",
-    "#kind=cabinet&drawerGrid=false&customSize=true&columnsAt=20",
-    "#kind=walls&width=2.5&wallStands=rim",
-    "#kind=walls",
-  ]) {
-    await page.goto("about:blank");
-    errors.push(...(await open(page, hash)));
-    const faults = await page.evaluate(() => {
-      const out: string[] = [];
-      for (const d of document.querySelectorAll("#controls details"))
-        (d as HTMLDetailsElement).open = true;
-      const figure = document.querySelector<HTMLElement>("#inset");
-      let shown = 0;
-      for (const row of document.querySelectorAll<HTMLElement>("#controls [data-key]")) {
-        const field = row.querySelector<HTMLElement>("input, select");
-        if (!row.checkVisibility() || !field) continue;
-        field.focus();
-        if (!figure || figure.hidden) continue;
-        shown++;
-        if (/NaN|undefined|Infinity/.test(figure.innerHTML)) out.push(row.dataset.key ?? "");
-        const { left, right, top, bottom } = figure.getBoundingClientRect();
-        for (const text of figure.querySelectorAll("text")) {
-          const r = text.getBoundingClientRect();
-          if (r.left < left - 1 || r.right > right + 1 || r.top < top - 1 || r.bottom > bottom + 1)
-            out.push(`${row.dataset.key}: ${text.textContent} is cut off`);
+// Lengths are longest in inches, and on a phone there is the least room for them.
+for (const [where, width, unit] of [
+  ["on a desk", 1280, "mm"],
+  ["on a phone, in inches", 390, "in"],
+] as const)
+  test(`every setting with a drawing gets a whole one ${where}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const errors: string[] = [];
+    for (const hash of [
+      "#kind=bin&width=3&columnsAt=30&rowsAt=20&label=left&labelStyle=plate&scoop=true&cutFront=true&gripBack=true&magnets=glue&screws=true&lid=click&wallPattern=honeycomb",
+      "#kind=bin&interior=solid&heightMode=inside&height=30",
+      "#kind=bin&interior=holes&holeShape=rectangle&holeSize=24&holeLength=3&holeChamfer=1",
+      "#kind=bin&interior=holes&holeShape=hexagon&holeSpacing=20",
+      "#kind=bin&interior=holes&heightMode=total&base=flat",
+      "#kind=baseplate&fitDrawer=true&coveRadius=60&cornerShape=notch&stackPlates=true",
+      "#kind=baseplate&edgeHeight=5&cornerShape=slanted",
+      "#kind=cabinet&drawerGrid=false&customSize=true&columnsAt=20",
+      "#kind=walls&width=2.5&wallStands=rim",
+      "#kind=walls",
+    ]) {
+      await page.goto("about:blank");
+      errors.push(...(await open(page, hash)));
+      // Without the menu, which would cover a phone.
+      await page.locator(`#unit input[value="${unit}"]`).evaluate((e) => {
+        (e as HTMLInputElement).click();
+      });
+      await ready(page);
+      const faults = await page.evaluate(() => {
+        const out: string[] = [];
+        for (const d of document.querySelectorAll("#controls details"))
+          (d as HTMLDetailsElement).open = true;
+        const figure = document.querySelector<HTMLElement>("#inset");
+        let shown = 0;
+        for (const row of document.querySelectorAll<HTMLElement>("#controls [data-key]")) {
+          const field = row.querySelector<HTMLElement>("input, select");
+          if (!row.checkVisibility() || !field) continue;
+          field.focus();
+          if (!figure || figure.hidden) continue;
+          shown++;
+          if (/NaN|undefined|Infinity/.test(figure.innerHTML)) out.push(row.dataset.key ?? "");
+          const { left, right, top, bottom } = figure.getBoundingClientRect();
+          for (const text of figure.querySelectorAll("text")) {
+            const r = text.getBoundingClientRect();
+            if (
+              r.left < left - 1 ||
+              r.right > right + 1 ||
+              r.top < top - 1 ||
+              r.bottom > bottom + 1
+            )
+              out.push(`${row.dataset.key}: ${text.textContent} is cut off`);
+          }
         }
-      }
-      if (shown < 2) out.push("hardly any figure");
-      return out;
-    });
-    expect(faults, hash).toEqual([]);
-  }
-  expect(errors).toEqual([]);
-});
+        if (shown < 2) out.push("hardly any figure");
+        return out;
+      });
+      expect(faults, hash).toEqual([]);
+    }
+    expect(errors).toEqual([]);
+  });
 
 test("a number that is cut off says what is used", async ({ page }) => {
   await open(page, "#kind=bin&interior=holes&width=2&depth=2");

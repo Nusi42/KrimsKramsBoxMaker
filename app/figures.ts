@@ -1,6 +1,6 @@
 // Small drawings of what a setting measures: from where to where, in the design as it is.
 // They lie over the 3D view while a setting is used, so nothing on the page moves for them.
-import { binSize, gridOf } from "../engine/bin.ts";
+import { binSize, gridOf, holeMeasures } from "../engine/bin.ts";
 import { FOOT_HEIGHT } from "../engine/spec.ts";
 import { cabinetSize } from "../engine/cabinet.ts";
 import { dividers } from "../engine/compartments.ts";
@@ -32,8 +32,9 @@ function section(of: Design) {
   const d = insideOf(of);
   const m = binSize(d);
   const long = m.outer.y1 - m.outer.y0;
-  const scale = Math.min(118 / m.top, 150 / long);
-  const width = between(80, long * scale, 150);
+  // What is measured beside it needs room for a length in inches, too.
+  const scale = Math.min(118 / m.top, 134 / long);
+  const width = between(80, long * scale, 134);
   const [x0, x1] = [16, 16 + width];
   const y = (mm: number) => HIGH - 14 - mm * scale;
   const wall = Math.max(4, d.wall * scale);
@@ -93,8 +94,8 @@ const gap =
       rect("body", a + wide, 22, b - a - 2 * wide, 92),
       rect("lit", a, 34, wide, 80),
       rect("lit", b - wide, 34, wide, 80),
-      word(a + wide / 2, 24, say(value), "end"),
-      word(b - wide / 2, 24, say(value), "start"),
+      word(Math.max(82, a + wide / 2), 18, say(value), "end"),
+      word(Math.min(WIDE - 82, b - wide / 2), 18, say(value), "start"),
     ];
   };
 
@@ -132,7 +133,7 @@ const grip =
       rect("opening", a, top, w, h),
       ...(which === "wide"
         ? across(a, a + w, top + h + 10, say(d.gripWidth), true)
-        : upright(top, top + h, a + w + 10, say(d.gripHeight))),
+        : upright(top, top + h, WIDE / 2 - 34, say(d.gripHeight))),
     ];
   };
 
@@ -143,7 +144,7 @@ const pattern =
     const [size, bar, edge] = [38, 12, 28];
     const at = (i: number) => 36 + edge + i * (size + bar);
     const holes = [0, 1, 2].map((i) => rect("opening", at(i), 26 + edge, size, size));
-    const base = [rect("body", 36, 32, 224, 118), ...holes];
+    const base = [rect("body", 36, 38, 224, 112), ...holes];
     if (which === "cell")
       return [
         ...base,
@@ -158,14 +159,14 @@ const pattern =
       ];
     return [
       ...base,
-      rect("lit", 36, 32, edge, 118),
-      ...across(36, 36 + edge, 24, say(d.patternBorder)),
+      rect("lit", 36, 38, edge, 112),
+      ...across(36, 36 + edge, 30, say(d.patternBorder)),
     ];
   };
 
 /** The bottom of a foot with its holes. */
 const foot =
-  (which: "magnet" | "screw"): Draw =>
+  (which: "magnet" | "screw", way: "deep" | "wide" = "deep"): Draw =>
   (d, say) => {
     const scale = 9;
     const under = 128;
@@ -174,18 +175,30 @@ const foot =
       rect(kind, x - wide / 2, under - deep, wide, deep);
     const magnet = d.magnets !== "none" ? depth(d.magnetDepth) : 0;
     const lit = which === "screw" ? depth(d.screwDepth) : magnet;
+    const width = which === "screw" ? 26 : 56;
+    const measure =
+      way === "wide"
+        ? across(
+            110 - width / 2,
+            110 + width / 2,
+            under - lit - 8,
+            say(which === "screw" ? d.screwDiameter : d.magnetDiameter),
+          )
+        : undefined;
     return [
       path("body", `M30 26H190V70L176 ${under}H44L30 84Z`),
       ...(d.screws ? [hole(110, 26, depth(d.screwDepth), "opening")] : []),
       ...(magnet > 0 ? [hole(110, 56, magnet, "opening")] : []),
-      path("guide", `M20 ${under}H214M110 ${under - lit}H214`),
-      ...upright(
-        under,
-        under - lit,
-        206,
-        say(which === "screw" ? d.screwDepth : d.magnetDepth),
-        true,
-      ),
+      ...(measure ?? [
+        path("guide", `M20 ${under}H214M110 ${under - lit}H214`),
+        ...upright(
+          under,
+          under - lit,
+          206,
+          say(which === "screw" ? d.screwDepth : d.magnetDepth),
+          true,
+        ),
+      ]),
     ];
   };
 
@@ -198,7 +211,7 @@ const joint: Draw = (d, say) => {
   const round = r * scale;
   const rise = Math.min(high, round);
   const reach = round - Math.sqrt(Math.max(0, round ** 2 - (round - rise) ** 2));
-  const right = Math.min(210, x + Math.max(round + 60, 130));
+  const right = Math.min(154, x + Math.max(round + 60, 130));
   return [
     path("line", `M${x} 14V${y}H${WIDE - 10}`),
     path(
@@ -208,10 +221,10 @@ const joint: Draw = (d, say) => {
     ...(round > 0
       ? [
           path("lit-line", `M${x} ${y - round}A${round} ${round} 0 0 0 ${x + round} ${y}`),
-          path("guide", `M${x} ${y - round}H${WIDE - 60}`),
+          path("guide", `M${x} ${y - round}H168`),
         ]
       : []),
-    ...upright(y, y - round, WIDE - 64, say(r)),
+    ...upright(y, y - round, 164, say(r)),
   ];
 };
 
@@ -258,7 +271,7 @@ const corner =
 const missing =
   (which: "wide" | "deep"): Draw =>
   (d, say) => {
-    const [x, y, w, h] = [70, 36, 170, 104];
+    const [x, y, w, h] = [96, 36, 148, 104];
     const a = between(16, d.cornerWidth * 0.8, 100);
     const b = between(16, d.cornerDepth * 0.8, 70);
     const edge = {
@@ -372,19 +385,112 @@ const offset =
     ];
   };
 
-/** A thing in its hole: the clearance is added once to what it measures across. */
-const hole: Draw = (d, say) => {
-  const [cx, cy, r] = [84, 78, 50];
-  const more = between(6, d.holeClearance * 10, 20);
+/** The outline of a hole from above, `wide` by `long` around a place, by its shape. */
+const outline = (d: Design, kind: Kind, x: number, y: number, wide: number, long: number) => {
+  if (d.holeShape === "rectangle") return rect(kind, x - wide / 2, y - long / 2, wide, long);
+  if (d.holeShape === "circle") return svg("circle", { class: kind, cx: x, cy: y, r: wide / 2 });
+  const [a, b] = [wide / 2, long / 2];
+  return path(
+    kind,
+    `M${x - a} ${y}L${x - a / 2} ${y - b}h${a}L${x + a} ${y}l${-a / 2} ${b}h${-a}Z`,
+  );
+};
+
+/** A hole from above: its shape, how wide and long the item is, and the room around it. */
+const hole =
+  (which: "shape" | "wide" | "long" | "room"): Draw =>
+  (d, say) => {
+    const [x, y] = [which === "shape" ? WIDE / 2 : 82, 74];
+    const real = holeMeasures({ ...d, holeClearance: 0 });
+    const scale = Math.min((which === "room" ? 100 : 140) / real.across, 88 / real.long);
+    // A slot that is long and thin still is to be seen.
+    const [wide, long] = [Math.max(10, real.across * scale), Math.max(10, real.long * scale)];
+    const more = which === "room" ? between(6, d.holeClearance * 10, 20) : 0;
+    const item = outline(d, which === "shape" ? "lit" : "other", x, y, wide, long);
+    if (which === "shape") return [item];
+    if (which === "room") {
+      const grown = outline(d, "lit", x, y, wide + more, long + more);
+      const from = 150;
+      return [
+        grown,
+        item,
+        word(from, 60, `${say(d.holeSize)} +`, "start"),
+        word(from, 82, `${say(d.holeClearance)} =`, "start"),
+        word(from, 104, say(d.holeSize + d.holeClearance), "start"),
+      ];
+    }
+    // A hexagon is measured from flat to flat, which are above and below here.
+    const upwards = which === "long" || d.holeShape === "hexagon";
+    return [
+      item,
+      ...(upwards
+        ? upright(
+            y - long / 2,
+            y + long / 2,
+            x + wide / 2 + 12,
+            say(which === "long" ? d.holeLength : d.holeSize),
+          )
+        : across(x - wide / 2, x + wide / 2, y + long / 2 + 10, say(d.holeSize), true)),
+    ];
+  };
+
+/** Two holes from above, and the bar between them. */
+const holeBar: Draw = (d, say) => {
+  const { across: wide, long } = holeMeasures(d);
+  const scale = Math.min(200 / (2 * wide + d.holeSpacing), 90 / long);
+  const [w, l] = [Math.max(8, wide * scale), Math.max(8, long * scale)];
+  const bar = between(4, d.holeSpacing * scale, 90);
+  const [x, y] = [WIDE / 2, 62];
   return [
-    svg("circle", { class: "lit", cx, cy, r: r + more / 2 }),
-    svg("circle", { class: "other", cx, cy, r }),
-    ...across(cx - r, cx + r, cy, say(d.holeSize)),
-    word(160, 66, `${say(d.holeSize)} +`, "start"),
-    word(160, 86, `${say(d.holeClearance)} =`, "start"),
-    word(160, 106, say(d.holeSize + d.holeClearance), "start"),
+    rect("body", 0, 0, WIDE, 116),
+    rect("lit", x - bar / 2, y - l / 2, bar, l),
+    outline(d, "opening", x - (bar + w) / 2, y, w, l),
+    outline(d, "opening", x + (bar + w) / 2, y, w, l),
+    ...across(x - bar / 2, x + bar / 2, 124, say(d.holeSpacing), true),
   ];
 };
+
+/** The upper edge of a hole, cut through, with its bevel. */
+const bevel: Draw = (d, say) => {
+  const c = usedInstead("holeChamfer", d) ?? d.holeChamfer;
+  const wide = c > 0 ? between(8, c * 14, 44) : 0;
+  const [a, b, top] = [70, 150, 46];
+  return [
+    path("body", `M10 ${top}H${a - wide}L${a} ${top + wide}V${HIGH}H10Z`),
+    path("body", `M210 ${top}H${b + wide}L${b} ${top + wide}V${HIGH}H210Z`),
+    path(
+      "lit-line",
+      `M${a - wide} ${top}L${a} ${top + wide}M${b + wide} ${top}L${b} ${top + wide}`,
+    ),
+    path("guide", `M${a} ${top + wide}V20`),
+    ...across(a - wide, a, 26, say(c)),
+  ];
+};
+
+/** A wall, a divider or a lid cut through, with a break: how thick it is. */
+const thick =
+  (key: "wall" | "dividerThickness" | "lidThickness" | "panel"): Draw =>
+  (d, say) => {
+    const wide = between(6, d[key] * 14, 90);
+    if (key === "lidThickness") {
+      const high = Math.min(wide, 60);
+      return [
+        rect("body", 28, 96, 12, 54),
+        rect("body", 130, 96, 12, 54),
+        rect("lit", 18, 90 - high, 134, high),
+        ...upright(90 - high, 90, 166, say(d[key])),
+      ];
+    }
+    const x = WIDE / 2;
+    const [a, b] = [x - wide / 2, x + wide / 2];
+    return [
+      ...(key === "panel"
+        ? []
+        : [rect("body", key === "wall" ? a : 20, 112, key === "wall" ? 100 + wide : 220, 22)]),
+      rect("lit", a, 46, wide, key === "panel" ? 88 : 66),
+      ...across(a, b, 34, say(d[key])),
+    ];
+  };
 
 /** One drawer in its cabinet, from above. */
 const drawer =
@@ -439,12 +545,12 @@ const cells: Draw = (d) => {
 const tower =
   (which: "gap" | "high"): Draw =>
   (d, say) => {
-    const [x, w, h] = [40, 130, 20];
+    const [x, w, h] = [20, 126, 20];
     const space = 9;
     const at = (i: number) => 128 - h - i * (h + space);
     const plates = [0, 1, 2, 3].map((i) => rect("body", x, at(i), w, h));
     return [
-      path("line", "M20 129H240"),
+      path("line", "M8 129H190"),
       ...plates,
       ...(which === "gap"
         ? [
@@ -683,6 +789,7 @@ const FIGURES: Partial<Record<FieldKey, Draw>> = {
   patternRib: pattern("rib"),
   patternBorder: pattern("border"),
   screwDepth: foot("screw"),
+  screwDiameter: foot("screw", "wide"),
   coveRadius: joint,
   edgeHeight: rim,
   edgeCorner: corner("edgeCorner"),
@@ -694,7 +801,16 @@ const FIGURES: Partial<Record<FieldKey, Draw>> = {
   rowsAt: places("rows"),
   cutterX: offset("x"),
   cutterY: offset("y"),
-  holeClearance: hole,
+  holeShape: hole("shape"),
+  holeSize: hole("wide"),
+  holeLength: hole("long"),
+  holeClearance: hole("room"),
+  holeSpacing: holeBar,
+  holeChamfer: bevel,
+  wall: thick("wall"),
+  dividerThickness: thick("dividerThickness"),
+  lidThickness: thick("lidThickness"),
+  panel: thick("panel"),
   drawerGap: gap("drawerGap"),
   drawerClearance: gap("drawerClearance"),
   wallPlay: gap("wallPlay"),
@@ -713,7 +829,7 @@ const FIGURES: Partial<Record<FieldKey, Draw>> = {
 /** Those that mean something else for one kind of part, or only there need a figure. */
 const OWN: Partial<Record<Design["kind"], Partial<Record<FieldKey, Draw>>>> = {
   baseplate: { magnetDepth: undefined },
-  bin: { magnetDepth: foot("magnet") },
+  bin: { magnetDepth: foot("magnet"), magnetDiameter: foot("magnet", "wide") },
   cabinet: {
     width: drawer("wide"),
     outsideWidth: drawer("wide"),

@@ -248,7 +248,7 @@ dialog pre {
   align-items: center;
   gap: 6px;
 }
-.filament-list .cycle {
+.filament-head > .cycle {
   flex: 0 0 34px;
   align-self: stretch;
   border: 1px solid var(--line);
