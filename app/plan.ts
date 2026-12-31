@@ -28,7 +28,8 @@ export interface PlanActions {
   room: (width: number, depth: number, x: number, y: number) => Room;
   /** Something was let go where it cannot be. */
   refuse: () => void;
-  add: (x: number, y: number, width: number, depth: number) => void;
+  /** False when the drawer takes no more. */
+  add: (x: number, y: number, width: number, depth: number) => boolean;
   move: (index: number, x: number, y: number) => void;
   /** Its sides were pulled: this is what it is now. */
   resize: (index: number, item: PlanItem) => void;
@@ -106,6 +107,8 @@ export class PlanView {
   /** The names in the drawing, and how much room each has in it. */
   private names: { text: SVGTextElement; wide: number; deep: number }[] = [];
   private readonly front = h("p", { class: "front", "aria-hidden": "true" }, "Front");
+  /** What is drawn: a pull that began in another plan, before a key changed it, means nothing. */
+  private plan: Plan | undefined;
   /** The chosen one in the drawing. */
   private held: SVGElement | undefined;
 
@@ -170,6 +173,7 @@ export class PlanView {
 
   /** Draws one layer of the drawer; of the one below only its outlines. */
   show(plan: Plan, chosen: number | undefined, layer: number): void {
+    this.plan = plan;
     const { cols, rows } = planGrid(plan);
     const most = mostGrid(plan);
     const wrong = new Set([...misplaced(plan), ...unfooted(plan), ...standings(plan).loose]);
@@ -308,12 +312,13 @@ export class PlanView {
       };
       follow(root, e, move, (letGo) => {
         ghost.remove();
+        if (this.plan !== plan) return;
         // A mere click lets go of the chosen bin first.
         if (letGo && !pulled && chosen !== undefined) this.act.choose(undefined);
         else if (letGo && fits(last)) {
           // The new one is moved and removed by keys at once.
           this.focusChosen = true;
-          this.act.add(last.x, last.y, last.w, last.d);
+          if (!this.act.add(last.x, last.y, last.w, last.d)) this.focusChosen = false;
         } else if (letGo) this.act.refuse();
       });
     });
@@ -373,6 +378,7 @@ export class PlanView {
           paint();
         };
         follow(g, e, move, (letGo) => {
+          if (this.plan !== plan) return;
           if (!letGo) {
             to = { x: item.x, y: item.y };
             paint();
@@ -386,7 +392,7 @@ export class PlanView {
         });
       });
       g.addEventListener("keydown", (e) => {
-        const way = arrowWay(e.key, e.shiftKey ? 0.5 : 1);
+        const way = arrowWay(e.key, e.shiftKey ? step : 1);
         if (way) {
           const [x, y] = [item.x + way[0], item.y + way[1]];
           if (isFree(plan, x, y, room, others)) this.act.move(i, x, y);
@@ -414,9 +420,9 @@ export class PlanView {
       const by = (edge: number, moved: number, own: number, all: number, drawer: Span) => {
         if (!free) return Math.max(0, snappedWithin(edge + moved, own, all, step)) - edge;
         // As far as the drawer goes, in steps from where it was.
-        const least = Math.ceil((drawer.from - edge) * 2 - 1e-6) / 2;
-        const farthest = Math.floor((drawer.to - edge) * 2 + 1e-6) / 2;
-        return Math.min(farthest, Math.max(least, Math.round(moved * 2) / 2));
+        const least = Math.ceil((drawer.from - edge) / step - 1e-6) * step;
+        const farthest = Math.floor((drawer.to - edge) / step + 1e-6) * step;
+        return Math.min(farthest, Math.max(least, Math.round(moved / step) * step));
       };
       const inX = { from: left / PITCH, to: (left + width) / PITCH };
       const inY = { from: rows - (back + depth) / PITCH, to: rows - back / PITCH };
@@ -457,6 +463,7 @@ export class PlanView {
         this.surround();
       };
       follow(handle, e, move, (letGo) => {
+        if (this.plan !== plan) return;
         if (letGo && to && to !== one && fits()) {
           this.act.resize(chosen, to);
           return;

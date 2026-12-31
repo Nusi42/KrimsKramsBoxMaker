@@ -164,6 +164,45 @@ export function movedLayout(d: Design, after: Design): Pick<Design, "wallsTurned
 }
 
 /**
+ * The same walls and floors on the other grid, for an area that got it from its place and not
+ * from the user: what stands goes on standing, and no compartment is divided. Undefined where
+ * the full grid has no place for what stands.
+ */
+export function keptLayout(
+  d: Design,
+  after: Design,
+): Pick<Design, "wallsTurned" | "floorsOut"> | undefined {
+  if (d.wallFeet === after.wallFeet) return { wallsTurned: d.wallsTurned, floorsOut: d.floorsOut };
+  if (!onLines(d)) return movedLayout(d, after);
+  const finer = Number(after.wallFeet) > Number(d.wallFeet);
+  const key = (upright: boolean, line: number, lane: number) => `${upright} ${line} ${lane}`;
+  const now = wallPlan(d);
+  const standing = new Set(
+    now.stretches.filter((s) => s.stands).map((s) => key(s.upright, s.line, s.lane)),
+  );
+  // A line between those of the full grid.
+  if (!finer && now.stretches.some((s) => s.stands && s.line % 2 === 1)) return undefined;
+  const wallsTurned: string[] = [];
+  for (const s of wallPlan({ ...after, wallsTurned: [], floorsOut: [] }).stretches) {
+    const [first, second] = finer
+      ? [s.line % 2 === 0 && standing.has(key(s.upright, s.line / 2, Math.floor(s.lane / 2)))]
+      : [0, 1].map((n) => standing.has(key(s.upright, s.line * 2, s.lane * 2 + n)));
+    if (!finer && first !== second) return undefined;
+    if (first !== s.stands) wallsTurned.push(s.name);
+  }
+  if (finer) return { wallsTurned, floorsOut: movedLayout(d, after).floorsOut };
+  const out = new Set(d.floorsOut);
+  const floorsOut = new Set<string>();
+  for (let c = 0; c < now.cols; c += 2)
+    for (let r = 0; r < now.rows; r += 2) {
+      const parts = [0, 1].flatMap((x) => [0, 1].map((y) => out.has(`${c + x}.${r + y}`)));
+      if (parts.every(Boolean)) floorsOut.add(`${c / 2}.${r / 2}`);
+      else if (parts.some(Boolean)) return undefined;
+    }
+  return { wallsTurned, floorsOut: [...floorsOut] };
+}
+
+/**
  * The same places after the left and front edges of the area moved: it has so many steps more
  * there than before, or fewer below 0.
  */

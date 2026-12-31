@@ -4,12 +4,12 @@ import { changes, defaults, lostIn, record, toDesign, type Design } from "../eng
 import { reachOf, unitsOf, type Reach } from "../engine/base.ts";
 import { closedCells, drawerUnits, plateLayout } from "../engine/baseplate.ts";
 import { binSize } from "../engine/bin.ts";
-import { FIELDS, type FieldKey } from "../engine/fields.ts";
+import { applies, FIELDS, type FieldKey } from "../engine/fields.ts";
 import { nameOf } from "../engine/files.ts";
 import { counted, distinctNames } from "../engine/parts.ts";
 import { capTop } from "../engine/footed.ts";
 import { FOOT_HEIGHT, GAP, PITCH, SOCKET_HEIGHT } from "../engine/spec.ts";
-import { movedLayout, shiftedLayout, stepOf, stepsIn } from "../engine/walls.ts";
+import { keptLayout, shiftedLayout, stepOf, stepsIn } from "../engine/walls.ts";
 import type { DrawerPart, Job } from "./worker.ts";
 
 export interface PlanItem {
@@ -159,7 +159,7 @@ export function toPlan(raw: unknown): Plan {
   return {
     ...plan,
     items: plan.items.map((i) =>
-      i.fixed || gridOf(i.design) === gridFor(i, halved) ? i : { ...i, fixed: true as const },
+      i.fixed || gridOf(i.design) === gridFor(plan, i, halved) ? i : { ...i, fixed: true as const },
     ),
   };
 }
@@ -222,7 +222,11 @@ function grids(p: Plan) {
   if (!known) {
     const whole = drawerUnits(plateWith(p, false));
     const most = drawerUnits(plateWith(p, true));
-    const used = p.items.map((i) => isBeyond(whole, i.x, i.y, roomOf(i.design)));
+    // What sticks out of the drawer in any case needs none.
+    const used = p.items.map((i) => {
+      const room = roomOf(i.design);
+      return isBeyond(whole, i.x, i.y, room) && !isBeyond(most, i.x, i.y, room);
+    });
     known = { whole, most, used };
     gridsOf.set(p, known);
   }
@@ -322,16 +326,39 @@ export function unfooted(p: Plan): Set<number> {
 export const GRID_KEYS = ["feet", "wallFeet"] as const;
 const gridKey = (d: Design) => (d.kind === "walls" ? "wallFeet" : "feet");
 export const gridOf = (d: Design): "1" | "2" | "4" => d[gridKey(d)];
-/** The same with another grid, and what was clicked in its drawings in the same places. */
-function onGrid(d: Design, grid: "1" | "2"): Design {
+/** The same with another grid, and with the same walls; undefined where that has no place for them. */
+function onGrid(d: Design, grid: "1" | "2"): Design | undefined {
   if (gridOf(d) === grid) return d;
   const after = { ...d, [gridKey(d)]: grid };
-  return d.kind === "walls" ? { ...after, ...movedLayout(d, after) } : after;
+  if (d.kind !== "walls") return after;
+  const layout = keptLayout(d, after);
+  return layout && { ...after, ...layout };
+}
+/** Whether a large foot would stand on two bins of the layer below, on the lips between them. */
+function crossesBelow(p: Plan, { x, y, design, layer = 0 }: PlanItem): boolean {
+  const { feet } = roomOf({ ...design, feet: "1" });
+  const below = p.items.filter((b) => layerOf(b) === layer - 1);
+  const places = below.map((b) => ({ x: b.x, y: b.y, room: roomOf(b.design) }));
+  const reach = (f: Foot): Reach => ({ ...f, low: f.from, high: f.to });
+  return (feet?.x ?? []).some((fx) =>
+    (feet?.y ?? []).some((fy) => {
+      const on = places.filter(
+        (b) => meet(x, reach(fx), b.x, b.room.x) && meet(y, reach(fy), b.y, b.room.y),
+      );
+      return on.length > 1;
+    }),
+  );
 }
 /** The grid that something needs at its place: the full one wherever that fits. */
-function gridFor({ x, y, design, layer = 0 }: PlanItem, halved: ReadonlySet<string>): "1" | "2" {
-  if (design.kind === "walls") return wallGrid(x, y, design.width, design.depth);
-  if (layer > 0) return "1";
+function gridFor(p: Plan, item: PlanItem, halved: ReadonlySet<string>): "1" | "2" {
+  const { x, y, design, layer = 0 } = item;
+  if (design.kind === "walls") {
+    const grid = wallGrid(x, y, design.width, design.depth);
+    return grid === "1" && !onGrid(design, "1") ? "2" : grid;
+  }
+  // On the half grid it would lose its thread: rather say that it does not fit there.
+  if (design.thumbscrew && applies("thumbscrew", { ...design, feet: "1" })) return "1";
+  if (layer > 0) return crossesBelow(p, item) ? "2" : "1";
   return hasCells(roomOf({ ...design, feet: "1" }), x, y, halved) ? "1" : "2";
 }
 
@@ -342,12 +369,12 @@ function gridded(p: Plan): Plan {
     const halved = new Set(halvedCells(from));
     const items = from.items.map((i) => {
       if (i.fixed || (i.design.kind === "walls") !== (kind === "walls")) return i;
-      const grid = gridFor(i, halved);
-      if (gridOf(i.design) === grid) return i;
+      const design = onGrid(i.design, gridFor(from, i, halved));
+      if (!design || design === i.design) return i;
       changed = true;
       // It has to be printed again.
       const { printed: _, ...rest } = i;
-      return { ...rest, design: onGrid(i.design, grid) };
+      return { ...rest, design };
     });
     return { ...from, items };
   };
@@ -421,7 +448,7 @@ export function resized(item: PlanItem, by: Pull): PlanItem | undefined {
     size = { width: design.width + units(wider), depth: design.depth + units(deeper) };
     if (design.kind === "walls") {
       if (!item.fixed && wallGrid(x, y, size.width ?? 0, size.depth ?? 0) === "2")
-        design = onGrid(design, "2");
+        design = onGrid(design, "2") ?? design;
       const steps = Number(design.wallFeet);
       design = {
         ...design,
@@ -558,19 +585,24 @@ export function freePlace(
   const { cols, rows } = planGrid(p);
   const room = roomOf(item.design);
   const halved = new Set(halvedCells(p));
-  /** Something carries it there. */
-  const carried = (x: number, y: number) => {
-    const items = [...p.items, { ...item, x, y, layer }];
-    return !standings({ ...p, items }).loose.has(items.length - 1);
-  };
+  const known = standings(p);
+  const now = planGrid(p);
   let loose: { x: number; y: number } | undefined;
-  for (const step of [1, 0.5]) {
+  // First where the plate stays as it is.
+  for (const [step, more] of [
+    [1, false],
+    [0.5, false],
+    [1, true],
+    [0.5, true],
+  ] as const) {
     for (let y = step === 1 ? Math.floor(rows) : rows; y >= 0; y -= step) {
       for (let x = 0; x <= cols; x += step) {
         // On half cells it gets the feet for them, unless the user chose others.
         const stands = layer > 0 || (step < 1 && !item.fixed) || hasCells(room, x, y, halved);
-        if (!stands || !isFree(p, x, y, room, { layer })) continue;
-        if (layer === 0 || carried(x, y)) return { x, y };
+        if (!stands || isBeyond(now, x, y, room) !== more) continue;
+        if (!isFree(p, x, y, room, { layer })) continue;
+        // Something carries it there.
+        if (layer === 0 || carried(p, { ...item, x, y, layer }, known).sound) return { x, y };
         loose ??= { x, y };
       }
     }
@@ -596,6 +628,38 @@ const topOf = (d: Design): number => {
   return body + FOOT_HEIGHT + d.lidThickness + (d.lid === "stackable" ? SOCKET_HEIGHT : 0);
 };
 
+/** How high the bins below carry something, and whether they do so all around. */
+function carried(
+  p: Plan,
+  item: PlanItem,
+  { z, loose }: { z: readonly number[]; loose: ReadonlySet<number> },
+): { z: number; sound: boolean } {
+  const mine = roomOf(item.design);
+  const span = (x: number, r: Reach) => [x + r.from, x + r.to] as const;
+  const [x0, x1] = span(item.x, mine.x);
+  const [y0, y1] = span(item.y, mine.y);
+  let covered = 0;
+  const heights = new Set<number>();
+  let sound = true;
+  p.items.forEach((b, k) => {
+    if (layerOf(b) !== layerOf(item) - 1) return;
+    const other = roomOf(b.design);
+    const [u0, u1] = span(b.x, other.x);
+    const [v0, v1] = span(b.y, other.y);
+    const area =
+      Math.max(0, Math.min(x1, u1) - Math.max(x0, u0)) *
+      Math.max(0, Math.min(y1, v1) - Math.max(y0, v0));
+    if (area < 1e-3) return;
+    covered += area;
+    heights.add(Math.round(((z[k] ?? 0) + carries(b.design)) * 100) / 100);
+    sound &&= canCarry(b.design) && !loose.has(k);
+  });
+  return {
+    z: Math.max(0, ...heights),
+    sound: sound && heights.size === 1 && covered >= (x1 - x0) * (y1 - y0) - 0.01,
+  };
+}
+
 /** Where each bin's bottom is, and those that do not stand on bins all around. */
 export function standings(p: Plan): { z: number[]; loose: Set<number>; high: number } {
   const z = p.items.map(() => 0);
@@ -604,28 +668,9 @@ export function standings(p: Plan): { z: number[]; loose: Set<number>; high: num
   for (const i of order) {
     const item = p.items[i];
     if (!item || layerOf(item) === 0) continue;
-    const mine = roomOf(item.design);
-    const span = (x: number, r: Reach) => [x + r.from, x + r.to] as const;
-    const [x0, x1] = span(item.x, mine.x);
-    const [y0, y1] = span(item.y, mine.y);
-    let covered = 0;
-    const heights = new Set<number>();
-    let sound = true;
-    p.items.forEach((b, k) => {
-      if (layerOf(b) !== layerOf(item) - 1) return;
-      const other = roomOf(b.design);
-      const [u0, u1] = span(b.x, other.x);
-      const [v0, v1] = span(b.y, other.y);
-      const area =
-        Math.max(0, Math.min(x1, u1) - Math.max(x0, u0)) *
-        Math.max(0, Math.min(y1, v1) - Math.max(y0, v0));
-      if (area < 1e-3) return;
-      covered += area;
-      heights.add(Math.round(((z[k] ?? 0) + carries(b.design)) * 100) / 100);
-      sound &&= canCarry(b.design) && !loose.has(k);
-    });
-    z[i] = Math.max(0, ...heights);
-    if (!sound || heights.size !== 1 || covered < (x1 - x0) * (y1 - y0) - 0.01) loose.add(i);
+    const on = carried(p, item, { z, loose });
+    z[i] = on.z;
+    if (!on.sound) loose.add(i);
   }
   const high = Math.max(0, ...p.items.map((item, i) => (z[i] ?? 0) + topOf(item.design)));
   return { z, loose, high };
@@ -759,8 +804,9 @@ export function fillings(
       }
     }
   };
-  pass(1);
-  if (halves) pass(0.5);
+  const small = Math.min(most.width, most.depth) < 1;
+  if (!small) pass(1);
+  if (halves || small) pass(0.5);
   return out;
 }
 

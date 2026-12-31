@@ -17,6 +17,9 @@ async function open(page: Page, hash = ""): Promise<string[]> {
   page.on("pageerror", (e) => errors.push(e.message));
   drawsAll(page);
   await plainly(page, "KrimsKramsBoxMaker.plain");
+  await page.addInitScript(() => {
+    localStorage.setItem("KrimsKramsBoxMaker.welcome", "seen");
+  });
   await page.goto(FILE + hash);
   await ready(page);
   return errors;
@@ -1027,11 +1030,11 @@ test("half a cell needs no switch: feet, walls and plate follow the place", asyn
   await expect(used).toHaveText("Full grid");
   await expect(page.locator(".plan .wrong")).toHaveCount(0);
   // Chosen for the full grid it is told where it does not fit.
-  await feet.locator("label", { has: page.locator("input[value='1']") }).click();
   await page.locator("#field-width").fill("1.5");
   await page.locator("#field-width").press("Enter");
   await page.locator(".plan .item").last().focus();
   await page.keyboard.press("Shift+ArrowRight");
+  await feet.locator("label", { has: page.locator("input[value='1']") }).click();
   await expect(notes).toContainText("1 part of the plan stands between two cells or on half cells");
   // By itself a bin has no place to follow.
   await page.getByRole("button", { name: "Bin", exact: true }).click();
@@ -2639,4 +2642,61 @@ test("a drawer goes to its limits and says so", async ({ page }) => {
   await width.press("Enter");
   await expect(width).toHaveValue("21");
   await expect(page.locator(".told")).toHaveText("At least 21 mm.");
+});
+
+test("a first visit is led to the printer, and only that one", async ({ page }) => {
+  await page.goto(FILE);
+  await ready(page);
+  const hint = page.locator("#welcome");
+  await hint.getByRole("button", { name: "Choose printer" }).click();
+  await expect(hint).toHaveCount(0);
+  await expect(page.locator("#printer")).toBeFocused();
+  await page.reload();
+  await ready(page);
+  await expect(hint).toHaveCount(0);
+});
+
+test("a key while a bin is pulled ends the pull", async ({ page }) => {
+  const errors = await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  const add = page.getByRole("button", { name: "Add a bin" });
+  await add.click();
+  await add.click();
+  const bins = page.locator("#plan .item");
+  const at = await bins.last().boundingBox();
+  if (!at) throw new Error("no bin");
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(at.x + at.width / 2, at.y - at.height, { steps: 4 });
+  await page.keyboard.press("Control+z");
+  await page.mouse.up();
+  await expect(bins).toHaveCount(1);
+  await page.keyboard.press("Control+y");
+  await expect(bins).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+test("in the open menu a key removes no bin", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  await page.getByRole("button", { name: "Add a bin" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.keyboard.press("Delete");
+  await expect(page.locator("#plan .item")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await page.locator("#plan .item").press("Delete");
+  await expect(page.locator("#plan .item")).toHaveCount(0);
+});
+
+test("half cells that an older plan asks for can be switched off", async ({ page }) => {
+  await open(page);
+  const plan = {
+    ...{ program: "KrimsKramsBoxMaker", format: 1, version: "1.2.0" },
+    plan: { width: 189, depth: 189, cove: 0, half: true, items: [] },
+  };
+  await bring(page, "drop", "plan.json", "application/json", JSON.stringify(plan));
+  const half = page.getByRole("switch", { name: "Use half units to fill up" });
+  await expect(half).toBeChecked();
+  await half.uncheck();
+  await expect(half).toBeHidden();
 });

@@ -193,7 +193,7 @@ their own. `Bolts;Nuts;Lost` puts one word on each.
 - **Drawer plans** that save everything there is to print at once, with the
   settings of each bin beside the plan, in several layers, with a list to tick off.
   Areas of single walls stand beside the bins, or fill the whole drawer
-- **Your printer** is chosen once, in the menu: plates are split for its bed, parts
+- **Your printer** is chosen once, in the menu, where a hint leads on your first visit: plates are split for its bed, parts
   are laid out on it, and what does not fit is told
 - **Undo** for everything, and one button that resets what is open: the part, or
   the whole drawer plan

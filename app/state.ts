@@ -399,13 +399,22 @@ export class State {
     const single = !planning && editing === undefined;
     const begun = single ? this.equipped(toDesign({ kind })) : this.begun({ kind }, design);
     const next = { ...work, ...(planning ? { plan: emptyPlan } : { design: begun }) };
+    const item = planning || editing === undefined ? undefined : work.plan.items[editing];
+    if (item && editing !== undefined) {
+      // Its grid follows from its place then.
+      const { fixed, ...rest } = item;
+      const items = work.plan.items.with(editing, { ...rest, design: begun });
+      const after = settled(work.plan, { ...work.plan, items }).items[editing]?.design;
+      if (!fixed && JSON.stringify(after) === JSON.stringify(design)) return false;
+      this.set(begun, "", undefined, "automatic");
+      return true;
+    }
     const seen = (w: Work) => JSON.stringify([w.design, w.plan]);
     const usualUnits = !single || JSON.stringify(units) === JSON.stringify(unitsOf(defaults));
     if (seen(onBed(next, this.own.chosen)) === seen(work) && usualUnits && this.name === "")
       return false;
     if (planning) this.openPlan(emptyPlan, "");
-    else if (single) this.open(begun, "", unitsOf(defaults));
-    else this.set(begun, "", undefined, "automatic");
+    else this.open(begun, "", unitsOf(defaults));
     return true;
   }
 

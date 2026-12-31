@@ -24,6 +24,8 @@ import { save, saveDrawerTest, saveTest, show, showDrawer, weigh } from "./maker
 import { browserStore } from "../kit/work/database.ts";
 import { messageOf } from "../kit/work/message.ts";
 import { aboutBox, linkOut } from "../kit/ui/about.ts";
+import { Rows } from "../kit/ui/rows.ts";
+import { kept } from "../kit/work/store.ts";
 import { fitTestRow } from "../kit/ui/fittest.ts";
 import {
   filamentBeds,
@@ -505,6 +507,10 @@ const tools = headTools(
         viewer?.draw();
       },
     },
+    welcome: {
+      storedAs: "KrimsKramsBoxMaker.welcome",
+      needed: !state.bed.printer && kept("KrimsKramsBoxMaker.bed") === null,
+    },
     settings: [units.element, box("printing"), price.element],
     more: [button("share")],
     about,
@@ -649,7 +655,9 @@ const planView = new PlanView(box("plan"), {
     const design = newItem(width, depth, x, y);
     const before = chosen;
     chosen = state.work.plan.items.length;
-    if (!addItems([{ x, y, design }])) chosen = before;
+    const added = addItems([{ x, y, design }]);
+    if (!added) chosen = before;
+    return added;
   },
   move: (index, x, y) => {
     chosen = index;
@@ -752,6 +760,15 @@ const plateRows = rowsOf(
     return plateInputs.make(key, field, id);
   },
 );
+/** Only plans of version 1.3 and older have it on; now the plate gets half cells by itself. */
+const halfRows = new Rows({ t });
+const halfRow = halfRows.onOff(
+  t("Use half units to fill up"),
+  () => state.work.plan.half,
+  (half) => {
+    changePlan({ half });
+  },
+);
 const PRINT_KEYS = new Set<string>(["joining", "stackPlates", "borderStrips"]);
 /** The rows about the drawer, and those about printing its plate. */
 const drawerRows: HTMLElement[] = [];
@@ -788,7 +805,9 @@ const written = (e: EventTarget | null) =>
 document.addEventListener("keydown", (e) => {
   if ((e.key !== "Delete" && e.key !== "Backspace") || e.defaultPrevented) return;
   if (!state.work.planning || chosen === undefined || page.covered()) return;
-  if (written(e.target)) return;
+  if (written(e.target) || e.ctrlKey || e.metaKey || e.altKey || tools.isMenuOpen()) return;
+  // There it means a piece of the bin.
+  if (e.target instanceof SVGElement && box("settings").contains(e.target)) return;
   e.preventDefault();
   removeItem(chosen);
 });
@@ -968,6 +987,7 @@ box("plan-settings").append(
     planHeight.row,
     planCove.row,
     ...drawerRows,
+    halfRow,
     h(
       "p",
       { class: "help" },
@@ -1076,6 +1096,8 @@ box("solid").addEventListener("change", () => {
   render();
 });
 let drawer: Preview | undefined;
+/** What stood in it when it was built: by now the plan may be another. */
+let drawerItems: readonly PlanItem[] = [];
 let drawerAsked = "";
 let drawerMade = "";
 let drawerBuilding = false;
@@ -1085,6 +1107,7 @@ async function refreshDrawer(): Promise<void> {
   drawerBuilding = true;
   while (drawerMade !== drawerAsked) {
     const asked = drawerAsked;
+    const { items } = state.work.plan;
     try {
       drawer = await working(() =>
         showDrawer(drawerParts(state.work.plan), modelsSoFar, cutter?.mesh),
@@ -1093,6 +1116,7 @@ async function refreshDrawer(): Promise<void> {
       drawer = undefined;
       toast(messageOf(e));
     }
+    drawerItems = items;
     drawerMade = asked;
   }
   drawerBuilding = false;
@@ -1113,7 +1137,13 @@ const partsOf = (bin: number) =>
 /** The bin of the plan that a place in the drawer belongs to; the plate comes before the bins. */
 const binAt = ({ part }: Hit): number | undefined => {
   const owner = drawer?.owners?.[part] ?? 0;
-  return owner > 0 ? owner - 1 : undefined;
+  const built = drawerItems[owner - 1];
+  if (!built) return undefined;
+  const { items } = state.work.plan;
+  const index = items.indexOf(built);
+  if (index >= 0) return index;
+  // It was changed since, unless some are gone.
+  return items.length === drawerItems.length ? owner - 1 : undefined;
 };
 /** The setting that a place on a single part leads to. */
 const settingAt = ({ part, region }: Hit): Target | undefined => {
@@ -1435,6 +1465,8 @@ function renderAll(): void {
     planDepth.fill();
     planHeight.fill();
     planCove.fill();
+    halfRow.hidden = !work.plan.half;
+    halfRows.sync(halfRow);
     layerName.textContent = String(layer + 1);
     layerDown.disabled = layer === 0;
     layerUp.disabled = layer === MOST_LAYERS - 1;

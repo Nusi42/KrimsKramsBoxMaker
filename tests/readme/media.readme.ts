@@ -11,6 +11,7 @@ const BED = { bedWidth: 256, bedDepth: 256, printer: "" };
 async function open(page: Page, hash: string): Promise<Recorder> {
   await page.addInitScript((bed) => {
     localStorage.setItem("KrimsKramsBoxMaker.bed", bed);
+    localStorage.setItem("KrimsKramsBoxMaker.welcome", "seen");
   }, JSON.stringify(BED));
   await page.goto(`${FILE}#${hash}`);
   await page.waitForFunction(() => document.body.dataset.ready === "true");

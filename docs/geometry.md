@@ -326,8 +326,11 @@ a cell beside such walls takes a bin with feet for the half grid.
 
 The grid of feet and clamps follows from the place, unless the user chose one: the full grid
 where every foot has a whole cell, else the half one. Walls come first, as they halve cells.
-Where the drawer has room for another half cell in a row or column, the plate gets it once
-something stands there. Pulled edges snap to whole cells, and to half a one within a sixth of
+Walls keep the half grid where one of them stands on a line the full grid does not have, and
+the walls that stand go on standing when the grid changes. A bin with a thumbscrew keeps the
+full grid. On another layer the half grid is for feet that would stand on two bins at once.
+Where the drawer has room for another half cell in rows and columns, the plate gets both once
+something stands on one of them. Pulled edges snap to whole cells, and to half a one within a sixth of
 a cell from its middle; on half cells at the plate's edge, wherever they lie on them. A plate that is ticked off as
 printed is needed again when other cells are halved.
 

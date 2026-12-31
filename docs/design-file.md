@@ -22,7 +22,7 @@ there to warn; and `platePrinted`. An item can have a `layer`, counted from 0 on
 the baseplate, `printed`, and `fixed`: the user chose the grid of its feet or clamps
 (`feet` or `wallFeet` of its design). Without `fixed` that follows from its place; one that
 is not the grid its place needs counts as fixed. With `half` the plate has half cells at its
-edges even where nothing stands on them; the page no longer sets it, but keeps it.
+edges even where nothing stands on them; the page no longer sets it, and shows only where it is on that it can be switched off.
 
 `bedWidth` and `bedDepth` are the bed it was split for. The page takes them only from
 somebody who has not chosen a printer yet; else the plate is split for that one.

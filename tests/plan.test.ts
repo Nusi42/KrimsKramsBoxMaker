@@ -34,6 +34,7 @@ import { bedOf, PRINTERS } from "../kit/print/printers.ts";
 import { reachOf } from "../engine/base.ts";
 import { toDesign, type Design } from "../engine/design.ts";
 import { counted, distinctNames } from "../engine/parts.ts";
+import { wallPlan } from "../engine/walls.ts";
 
 const bin = (x: number, y: number, width: number, depth: number, more = {}): PlanItem => ({
   x,
@@ -587,4 +588,90 @@ test("another drawer does not make an automatic grid the user's", () => {
   assert.equal(withinLimits(p).items[0]?.fixed, undefined);
   // In a file of an old version it was the user's.
   assert.equal(toPlan(p).items[0]?.fixed, true);
+});
+
+const walls = (x: number, y: number, width: number, depth: number, more = {}): PlanItem => ({
+  x,
+  y,
+  design: toDesign({ kind: "walls", wallStands: "rim", width, depth, ...more }),
+});
+const moved = (item: PlanItem, x: number) => {
+  const p = { ...emptyPlan, items: [item] };
+  const after = settled(p, { ...p, items: [{ ...item, x }] }).items[0];
+  assert.ok(after);
+  return after;
+};
+const standing = (i: PlanItem) =>
+  wallPlan(i.design)
+    .stretches.filter((s) => s.stands)
+    .map((s) => [s.upright, s.at.toFixed(1), s.from.toFixed(1), s.to.toFixed(1)].join());
+
+test("walls that were clicked on half lines outlast a move to whole cells", () => {
+  const item = walls(0.5, 0, 2, 1, { wallFeet: "2", wallsTurned: ["v1.0", "v1.1", "v2.0"] });
+  const there = moved(item, 1);
+  assert.equal(there.design.wallFeet, "2");
+  assert.deepEqual(standing(there), standing(item));
+  assert.deepEqual(moved(there, 0.5).design, item.design);
+});
+
+test("a move by half a cell divides no compartment of walls, and back it is as before", () => {
+  for (const wallStart of ["all", "outer", "none"]) {
+    const item = walls(0, 0, 3, 2, { wallStart, wallsTurned: ["v1.0", "h1.2"] });
+    const half = moved(item, 0.5);
+    assert.equal(half.design.wallFeet, "2");
+    const count = (i: PlanItem) => standing(i).length;
+    assert.equal(count(half), 2 * count(item), wallStart);
+    const back = moved(half, 1);
+    assert.equal(back.design.wallFeet, "1");
+    assert.deepEqual(standing(back), standing(item));
+  }
+});
+
+test("walls that are pulled smaller do not turn others at their new end", () => {
+  const item = walls(0, 0, 2.5, 1, { wallFeet: "2", wallsTurned: ["f0.4", "v4.0", "v4.1"] });
+  const small = resized(item, { left: 0, right: -0.5, front: 0, back: 0 });
+  assert.ok(small);
+  const p = { ...emptyPlan, items: [item] };
+  const after = settled(p, { ...p, items: [small] }).items[0];
+  assert.deepEqual(after?.design.wallsTurned, []);
+});
+
+test("a copy goes where the plate stays as it is, and fast on an upper layer", () => {
+  const p = { ...emptyPlan, width: 189, depth: 273, items: [bin(0, 0, 1, 0.5)] };
+  const at = freePlace(p, bin(0, 0, 1, 0.5));
+  assert.ok(at && at.y < 6, JSON.stringify(at));
+  const items = Array.from({ length: 360 }, (_, i) => ({
+    ...bin(i % 24, Math.floor(i / 24), 1, 1, { lip: "none" }),
+  }));
+  const large = { ...emptyPlan, width: 1010, depth: 700, items };
+  const begun = performance.now();
+  freePlace(large, bin(0, 0, 1, 1), 1);
+  assert.ok(performance.now() - begun < 2000);
+});
+
+test("a bin that sticks out does not change the plate", () => {
+  const p = { ...oddDrawer, items: [bin(12, 0, 1, 1)] };
+  assert.equal(planGrid(p).cols, 8);
+  assert.equal(planGrid({ ...p, items: [bin(8, 0, 0.5, 1)] }).cols, 8.5);
+});
+
+test("a foot does not stand on two bins of the layer below", () => {
+  const below = [bin(0, 0, 1, 1), bin(1, 0, 1, 1)];
+  const on = (x: number) => {
+    const p = { ...emptyPlan, items: below };
+    const top = { ...bin(x, 0, 1, 1), layer: 1 };
+    return settled(p, { ...p, items: [...below, top] }).items[2]?.design.feet;
+  };
+  assert.equal(on(0), "1");
+  assert.equal(on(0.5), "2");
+});
+
+test("a bin with a thumbscrew keeps the grid that has the thread", () => {
+  const item = bin(0, 0, 1, 1, { thumbscrew: true });
+  assert.equal(moved(item, 0.5).design.feet, "1");
+});
+
+test("free cells are filled with bins no larger than the chosen half one", () => {
+  const all = fillings(emptyPlan, { width: 0.5, depth: 1 });
+  assert.ok(all.length > 0 && all.every((b) => b.width <= 0.5 && b.depth <= 1));
 });
