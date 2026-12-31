@@ -25,6 +25,7 @@ import { save, saveTest, show, showDrawer, weigh } from "./maker.ts";
 import { browserStore } from "../kit/work/database.ts";
 import { messageOf } from "../kit/work/message.ts";
 import { aboutBox, linkOut } from "../kit/ui/about.ts";
+import { fitTestRow } from "../kit/ui/fittest.ts";
 import { filamentBeds, headTools, lookButtons, printerList } from "../kit/ui/tools.ts";
 import { CREATOR } from "../kit/ui/creator.ts";
 import {
@@ -239,33 +240,16 @@ const printer = toPrinter("field-printer");
 const planPrinter = toPrinter("plan-printer");
 
 /** The row below a clearance: a small print that shows which value is the right one. */
-function fitRow(key: FitKey): HTMLElement {
-  const { button: help, more } = explained(
-    "Fit test",
-    "A small print with five values around this one, each written on its piece. Enter the one that fits best.",
-    `fit-${key}-help`,
-  );
-  const button = h("button", { type: "button", id: `fit-${key}` }, "Save fit test");
-  button.addEventListener("click", () => {
-    act(async () => {
+const fitRow = (key: FitKey): HTMLElement =>
+  fitTestRow({
+    t,
+    id: `fit-${key}`,
+    act,
+    save: async () => {
       const design = shown();
-      if (!design) return;
-      button.disabled = true;
-      try {
-        saveFile(await working(() => saveTest(design, key, area.format())));
-      } finally {
-        button.disabled = false;
-      }
-    });
+      if (design) saveFile(await working(() => saveTest(design, key, area.format())));
+    },
   });
-  return h(
-    "div",
-    { class: "row" },
-    h("div", { class: "name" }, h("span", {}, "Fit test"), help),
-    button,
-    more,
-  );
-}
 
 const controls = new Controls(box("controls"), set, {
   "@items": itemRow,

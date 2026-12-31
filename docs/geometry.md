@@ -358,7 +358,7 @@ closed border. The cabinet is printed on its back.
 ## Fit tests
 
 **Save fit test** prints the setting beside it with five values around the one set,
-in steps of its own (`engine/fittest.ts`). The pieces come from the same functions
+in steps of its own (`engine/fittest.ts`, `kit/print/fittest.ts`). The pieces come from the same functions
 as the real parts, cut down to where they touch. Each has its value written on it.
 
 ## Weight and time

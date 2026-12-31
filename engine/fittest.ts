@@ -8,8 +8,13 @@ import { applies, fieldOf, type Design, type FieldKey } from "./fields.ts";
 import { standingWall } from "./footed.ts";
 import { labelPlate, PLATE, plateSocket, SOCKET_LEDGE } from "./labelplate.ts";
 import type { Part } from "./parts.ts";
-import { centred, OVER, type CrossSection, type Manifold, type Shapes } from "./shapes.ts";
-import { textArt } from "../kit/print/text.ts";
+import { OVER, type Manifold, type Shapes } from "./shapes.ts";
+import {
+  fitValues as valuesAround,
+  FIT_TEXT,
+  valueTag,
+  writtenValue,
+} from "../kit/print/fittest.ts";
 import { jointSolid, wallSolid } from "./walls.ts";
 
 /** The settings a test can be printed for. */
@@ -25,12 +30,6 @@ export const FIT_KEYS = [
 ] as const satisfies readonly FieldKey[];
 export type FitKey = (typeof FIT_KEYS)[number];
 
-/** How many values one test has. */
-const COUNT = 5;
-/** How deep a value is written in, and how high it stands on a tag. */
-const DEEP = 0.4;
-const TAG = { wide: 17, deep: 8, high: 1.2 };
-
 /** Whether there is a test for this setting of the design. */
 export const canTest = (key: FitKey, d: Design): boolean =>
   applies(key, d) &&
@@ -40,33 +39,15 @@ export const canTest = (key: FitKey, d: Design): boolean =>
 /** The values around the one that is set, inside its limits. */
 export function fitValues(key: FitKey, d: Design): number[] {
   const field = fieldOf(key);
-  if (field.type !== "number") return [];
+  if (field.type !== "number") throw new Error(`${key} is no number`);
+  const { min, max } = field;
   // A magnet's hole is asked for in finer steps than a printer makes.
   const step = key === "magnetDiameter" ? 0.1 : field.step;
-  const first = Math.min(
-    Math.max(field.min, d[key] - ((COUNT - 1) / 2) * step),
-    field.max - (COUNT - 1) * step,
-  );
-  return Array.from({ length: COUNT }, (_, i) => Math.round((first + i * step) * 100) / 100);
+  return valuesAround({ value: d[key], min, max, step });
 }
 
 /** A value to write, `size` high, around 0, 0. */
-function written(s: Shapes, value: number, size: number): CrossSection {
-  const art = textArt(String(value), "strokes");
-  if (!art) return s.rect(centred(1, 1));
-  const scale = size / (art.y1 - art.y0);
-  return new s.k.CrossSection(art.layers.flatMap((l) => l.polygons))
-    .translate([-(art.x0 + art.x1) / 2, -(art.y0 + art.y1) / 2])
-    .scale([scale, scale]);
-}
-
-/** A flat piece with a value on it, its left end at `x`. */
-function tag(s: Shapes, value: number, x: number): Manifold {
-  const middle = x + TAG.wide / 2;
-  const plate = s.box(centred(TAG.wide, TAG.deep), 0, TAG.high);
-  const text = written(s, value, 5).extrude(DEEP + OVER);
-  return plate.add(text.translate([0, 0, TAG.high - OVER])).translate([middle, 0, 0]);
-}
+const written = (s: Shapes, value: number, size: number) => writtenValue(s.k, value, size);
 
 /** The middle of a seam: the piece before it or a key, and the piece after it for every value. */
 function seam(s: Shapes, d: Design, values: readonly number[]): Part[] {
@@ -101,7 +82,7 @@ function seam(s: Shapes, d: Design, values: readonly number[]): Part[] {
         ? [
             {
               name: `clearance-${value}`,
-              solid: piece.solid.intersect(near(-14, 14)).add(tag(s, value, 13)),
+              solid: piece.solid.intersect(near(-14, 14)).add(valueTag(s.k, value, 13)),
             },
           ]
         : [];
@@ -123,12 +104,12 @@ function plates(s: Shapes, d: Design, values: readonly number[]): Part[] {
         { ...d, platePlay },
         { wide, middle: 0, back: 0, front: -SOCKET_LEDGE.deep, top: high },
       );
-      const text = written(s, platePlay, 5).extrude(DEEP + OVER);
+      const text = written(s, platePlay, 5).extrude(FIT_TEXT + OVER);
       return {
         name: `play-${platePlay}`,
         solid: s.cut(s.box(block, 0, high), [
           socket,
-          text.translate([10, 3.5 - deep, high - DEEP]),
+          text.translate([10, 3.5 - deep, high - FIT_TEXT]),
         ]),
       };
     }),
@@ -152,11 +133,11 @@ function stacks(s: Shapes, values: readonly number[]): Part[] {
     })[0];
     if (!made) return [];
     const top = made.solid.boundingBox().max[2];
-    const text = written(s, stackGap, 5).extrude(DEEP + OVER);
+    const text = written(s, stackGap, 5).extrude(FIT_TEXT + OVER);
     return [
       {
         name: `gap-${stackGap}`,
-        solid: made.solid.subtract(text.translate([0, -14.5, top - DEEP])),
+        solid: made.solid.subtract(text.translate([0, -14.5, top - FIT_TEXT])),
       },
     ];
   });
@@ -175,8 +156,8 @@ function clamps(s: Shapes, d: Design, values: readonly number[]): Part[] {
   return values.map((rimPlay) => {
     const plain: Design = { ...d, wallPattern: "none", heightUnits: 2, unitHeight: 7, rimPlay };
     const text = written(s, rimPlay, 5)
-      .extrude(DEEP + OVER)
-      .translate([0, 10, -DEEP]);
+      .extrude(FIT_TEXT + OVER)
+      .translate([0, 10, -FIT_TEXT]);
     const face = -d.panel / 2;
     return {
       name: `play-${rimPlay}`,
@@ -198,7 +179,7 @@ function slots(s: Shapes, d: Design, values: readonly number[]): Part[] {
     ...values.map((wallPlay) => {
       const text = written(s, wallPlay, 7)
         .mirror([1, 0])
-        .extrude(DEEP + OVER)
+        .extrude(FIT_TEXT + OVER)
         .translate([0, 0, -OVER]);
       return {
         name: `play-${wallPlay}`,
@@ -232,11 +213,11 @@ function lids(s: Shapes, d: Design, values: readonly number[]): Part[] {
       const lid = small(value).find((p) => p.name === "lid")?.solid;
       if (!lid) return [];
       const top = lid.boundingBox().max[2];
-      const text = written(s, value, 7).extrude(DEEP + OVER);
+      const text = written(s, value, 7).extrude(FIT_TEXT + OVER);
       return [
         {
           name: `clearance-${value}`,
-          solid: lid.subtract(text.translate([0, 0, top - DEEP])),
+          solid: lid.subtract(text.translate([0, 0, top - FIT_TEXT])),
         },
       ];
     }),
@@ -263,8 +244,8 @@ function row(
         s.slab(block, 2, 0, high),
         cuts.flatMap((cut, i) => {
           const x = (i + 0.5) * wide;
-          const text = written(s, values[i] ?? 0, 5).extrude(DEEP + OVER);
-          return [cut.translate([x, 0, high]), text.translate([x, -half - 5, high - DEEP])];
+          const text = written(s, values[i] ?? 0, 5).extrude(FIT_TEXT + OVER);
+          return [cut.translate([x, 0, high]), text.translate([x, -half - 5, high - FIT_TEXT])];
         }),
       ),
     },
