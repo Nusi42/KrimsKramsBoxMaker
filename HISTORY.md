@@ -1,6 +1,13 @@
 # KrimsKramsBoxMaker Release History
 DISCLAIMER: These release notes are AI generated and might contain incorrect statements.
 
+## v1.2.1 — 2026-12-31
+
+- **Improved: The app's name and the icons of Open and Save stay visible in smaller windows.** In narrow windows the top bar takes two lines.
+- **Improved: Add a filament now picks a colour that stands apart from those you already have,** so you can tell the new one from the others.
+
+🎬 "You're gonna need a bigger boat." — Jaws (1975)
+
 ## v1.2.0 — 2026-12-31
 
 - **New: Cut a pocket in the shape of a tool.** Set Filled with to Solid block, then under Pocket for a tool choose From a picture… and open an SVG drawing or a photo. Use Measure… to set the true size, and Room for fingers, wide to grip the tool.
