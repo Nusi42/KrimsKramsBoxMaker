@@ -63,7 +63,8 @@ with a little clearance and a slot for your fingers.
 
 Knives, forks and spoons need long slots; teaspoons do not. Type where the
 dividers go, click away the ones in the way, and write on the floor what is
-supposed to be where. Long, narrow slots get their text lengthwise. At 6 × 6 units it fits a 256 mm print bed.
+supposed to be where, in a second colour if you like. Long, narrow slots get their
+text lengthwise. At 6 × 6 units it fits a 256 mm print bed.
 
 <img src="docs/media/cutlery.gif" alt="A large bin is divided into three long slots and two short ones, with Knives, Forks, Spoons, Misc and Tea written on the floor." width="100%">
 
@@ -179,7 +180,9 @@ their own. `Bolts;Nuts;Lost` puts one word on each.
 - **Parts as they come off the printer**: the 3D view shows layers, sheen and soft
   shadows; a button beside it switches to plain colours and lines.
 - **A 3D view to click in**: what the pointer is on lights up, and a click opens
-  its settings. Lines beside the model say how large it is, in mm or inches
+  its settings. Lines beside the model say how large it is, in mm or inches. A button
+  cuts the model open, to look at what is inside
+- **Keys for what you do often**: undo, save, export, the views; the “…” menu lists them
 - **Drawer plans** that save everything there is to print at once, with the
   settings of each bin beside the plan, in several layers, with a list to tick off
 - **Your printer** is chosen once, in the menu: plates are split for its bed, parts
@@ -212,7 +215,7 @@ they will be printed, turned and packed onto as few beds as it takes. Each bed i
 of its own.
 
 Export as **3MF** or **STL** for the slicer, **STEP** for CAD programs, or
-**OBJ**. **Save** keeps a design to go on with later, in a
+**OBJ**; the page remembers which one you use. **Save** keeps a design to go on with later, in a
 small file that later versions still read
 ([docs/design-file.md](docs/design-file.md)). It holds your pictures, but not an
 STL model you cut out.

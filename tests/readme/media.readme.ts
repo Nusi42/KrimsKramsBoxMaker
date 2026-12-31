@@ -25,8 +25,8 @@ test("hero", async ({ page }) => {
   await r.click(field(page, "scoop"), 500);
   await r.click(page.getByRole("radio", { name: "Full width", includeHidden: true }), 500);
   await r.type(field(page, "labelText"), "M3;M4;M5;Nuts;Keys;???", 700);
-  await r.turn(-110, 60, 14, 900);
-  await r.turn(170, -30, 14, 700);
+  await r.turn(-110, 60, 7, 900);
+  await r.turn(170, -30, 7, 700);
   await r.click(page.getByRole("button", { name: "Menu" }), 300);
   await r.click(page.getByRole("button", { name: /^Colours: / }), 300);
   await r.click(page.getByRole("button", { name: /^Colours: / }), 500);
@@ -67,10 +67,10 @@ test("holders", async ({ page }) => {
 test("plan", async ({ page }) => {
   const r = await open(page, "kind=bin");
   await page.getByRole("button", { name: "Drawer plan" }).click();
-  await page.getByLabel("Drawer: inside width").fill("300");
-  await page.getByLabel("Drawer: inside width").press("Enter");
-  await page.getByLabel("Drawer: inside depth").fill("215");
-  await page.getByLabel("Drawer: inside depth").press("Enter");
+  await page.getByRole("textbox", { name: "Drawer: inside width" }).fill("300");
+  await page.getByRole("textbox", { name: "Drawer: inside width" }).press("Enter");
+  await page.getByRole("textbox", { name: "Drawer: inside depth" }).fill("215");
+  await page.getByRole("textbox", { name: "Drawer: inside depth" }).press("Enter");
   await r.start();
   // Cells from the front left, seven in a row.
   const centre = async (x: number, y: number) => {
@@ -190,7 +190,8 @@ test("cutlery", async ({ page }) => {
     await r.click(wall(`Divider behind row 1, column ${column}`), 500);
   await r.click(page.getByRole("button", { name: "Add a text", includeHidden: true }), 400);
   await r.type(page.locator("#mark-text"), "Knives;Forks;Spoons;Misc;Tea", 900);
-  await r.choose(page.locator("#mark-font"), "Rounded (Nunito)", 900);
+  await r.choose(page.locator("#mark-font"), "Rounded (Nunito)", 500);
+  await r.choose(page.locator("#mark-style"), "Flush, own part", 900);
   await r.turn(-110, 60, 12, 2200);
   r.save("cutlery");
 });
