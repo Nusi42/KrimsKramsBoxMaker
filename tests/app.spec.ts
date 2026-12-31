@@ -630,6 +630,15 @@ const bring = (page: Page, how: "drop" | "paste", name: string, type: string, te
     { how, name, type, text },
   );
 
+const chooseModelByDrop = (page: Page) =>
+  bring(
+    page,
+    "drop",
+    "wedge.stl",
+    "",
+    "solid a\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 9 0 0\nvertex 0 9 0\nendloop\nendfacet\nendsolid a",
+  );
+
 test("designs, models and pictures can be dropped and pasted", async ({ page }) => {
   await open(page, "#kind=bin&width=4");
   await bring(page, "paste", "a.svg", "image/svg+xml", TOOL);
@@ -2699,4 +2708,31 @@ test("half cells that an older plan asks for can be switched off", async ({ page
   await expect(half).toBeChecked();
   await half.uncheck();
   await expect(half).toBeHidden();
+});
+
+test("undo keeps a model that was chosen after a link was opened", async ({ page }) => {
+  await open(page, "#kind=bin&width=3");
+  await chooseModelByDrop(page);
+  const name = page.getByText("wedge.stl");
+  await expect(name).toBeVisible();
+  await page.locator("#field-width").fill("4");
+  await page.locator("#field-width").press("Enter");
+  await page.keyboard.press("Control+z");
+  await expect(page.locator("#field-width")).toHaveValue("3");
+  await expect(name).toBeVisible();
+  await page.keyboard.press("Control+y");
+  await expect(page.locator("#field-width")).toHaveValue("4");
+  await expect(name).toBeVisible();
+});
+
+test("walls in the plan keep all outer walls when half a cell is typed", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  await page.locator("#making").getByText("Bin walls").click();
+  await page.locator(".plan .socket").first().click();
+  await page.locator("#field-width").fill("2.5");
+  await page.locator("#field-width").press("Enter");
+  await expect(page.getByRole("button", { name: /^Walls 2\.5×1×6/ })).toBeVisible();
+  // The front and the back have five pieces each, the sides two.
+  await expect(page.locator("#plan .stands")).toHaveCount(14);
 });

@@ -11,7 +11,15 @@ import type { LengthUnit } from "../kit/print/lengths.ts";
 import { UserBed, type OwnBed } from "../kit/work/bed.ts";
 import { priceOf } from "../kit/ui/filament.ts";
 import { envelope, toName } from "./design-file.ts";
-import { emptyPlan, forPlan, planChanges, settled, toPlan, type Plan } from "./plan-model.ts";
+import {
+  emptyPlan,
+  forPlan,
+  planChanges,
+  settled,
+  toPlan,
+  type Plan,
+  widened,
+} from "./plan-model.ts";
 
 /** The size a design has, for the other way to give it: so nothing jumps when that changes. */
 export function sameSize(d: Design, custom: boolean): Partial<Design> {
@@ -304,6 +312,9 @@ export class State {
     const inPlan = this.work.planning || this.work.editing !== undefined;
     const after = edited(before, values);
     let design = inPlan ? forPlan(after) : after;
+    const placed = this.work.plan.items[(this.work.planning ? chosen : this.work.editing) ?? -1];
+    if (inPlan && !placed?.fixed && (values.width ?? values.depth) !== undefined)
+      design = widened(before, design);
     if (values.filaments) {
       Object.assign(this.preferences, filamentsIn(design));
       write(PREFERENCES, this.preferences);
@@ -403,7 +414,7 @@ export class State {
     if (item && editing !== undefined) {
       // Its grid follows from its place then.
       const { fixed, ...rest } = item;
-      const items = work.plan.items.with(editing, { ...rest, design: begun });
+      const items = work.plan.items.with(editing, { ...rest, design: forPlan(begun) });
       const after = settled(work.plan, { ...work.plan, items }).items[editing]?.design;
       if (!fixed && JSON.stringify(after) === JSON.stringify(design)) return false;
       this.set(begun, "", undefined, "automatic");

@@ -368,7 +368,7 @@ export class MarksEditor {
     const field = markField(key);
     if (field.type !== "number") return;
     // What had no room for its size begins with the one it has.
-    const from = key === "size" ? held.p.height : mark[key];
+    const from = key === "size" ? held.p.height : mark[key] * held.p.fitted;
     const least = Math.max(field.min, 1);
     let to = from;
     const move = (now: PointerEvent) => {

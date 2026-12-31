@@ -175,20 +175,37 @@ export function keptLayout(
   if (d.wallFeet === after.wallFeet) return { wallsTurned: d.wallsTurned, floorsOut: d.floorsOut };
   if (!onLines(d)) return movedLayout(d, after);
   const finer = Number(after.wallFeet) > Number(d.wallFeet);
-  const key = (upright: boolean, line: number, lane: number) => `${upright} ${line} ${lane}`;
   const now = wallPlan(d);
+  const [cols, rows] = [now.cols, now.rows];
+  /** The outer walls keep their side, also where the size has half a cell more by now. */
+  const key = (s: Stretch, line: number, lane: number) =>
+    `${readName(s.name).inner ? (s.upright ? "v" : "h") : s.name.charAt(0)} ${line} ${lane}`;
   const standing = new Set(
-    now.stretches.filter((s) => s.stands).map((s) => key(s.upright, s.line, s.lane)),
+    now.stretches
+      .filter((s) => s.stands)
+      .map((s) => key(s, readName(s.name).inner ? s.line : 0, s.lane)),
   );
   // A line between those of the full grid.
-  if (!finer && now.stretches.some((s) => s.stands && s.line % 2 === 1)) return undefined;
+  if (!finer && now.stretches.some((s) => s.stands && readName(s.name).inner && s.line % 2 === 1))
+    return undefined;
   const wallsTurned: string[] = [];
   for (const s of wallPlan({ ...after, wallsTurned: [], floorsOut: [] }).stretches) {
-    const [first, second] = finer
-      ? [s.line % 2 === 0 && standing.has(key(s.upright, s.line / 2, Math.floor(s.lane / 2)))]
-      : [0, 1].map((n) => standing.has(key(s.upright, s.line * 2, s.lane * 2 + n)));
-    if (!finer && first !== second) return undefined;
-    if (first !== s.stands) wallsTurned.push(s.name);
+    const { inner } = readName(s.name);
+    const [across, along] = s.upright ? [cols, rows] : [rows, cols];
+    let stands: boolean;
+    if (finer) {
+      const [line, lane] = [inner ? s.line / 2 : 0, Math.floor(s.lane / 2)];
+      // Half a cell that came with the size begins as all others do.
+      const added = line >= across || lane >= along;
+      stands =
+        s.line % 2 === 1 && inner ? false : added ? s.stands : standing.has(key(s, line, lane));
+    } else {
+      const line = inner ? s.line * 2 : 0;
+      const [first, second] = [0, 1].map((n) => standing.has(key(s, line, s.lane * 2 + n)));
+      if (first !== second) return undefined;
+      stands = first === true;
+    }
+    if (stands !== s.stands) wallsTurned.push(s.name);
   }
   if (finer) return { wallsTurned, floorsOut: movedLayout(d, after).floorsOut };
   const out = new Set(d.floorsOut);
@@ -200,6 +217,39 @@ export function keptLayout(
       else if (parts.some(Boolean)) return undefined;
     }
   return { wallsTurned, floorsOut: [...floorsOut] };
+}
+
+/**
+ * What was clicked, once an area on the half grid grew, by so many steps to the left and to the
+ * front among others: where every wall stands at first, the new part is divided like the one
+ * before, so into whole cells and not into half ones.
+ */
+export function grownLayout(d: Design, after: Design, left = 0, front = 0): string[] {
+  const halves = [d, after].every((x) => x.wallFeet === "2" && onLines(x));
+  if (!halves || after.wallStart !== "all") return [...after.wallsTurned];
+  const { cols, rows, stretches } = wallPlan(d);
+  /** Where the compartments before began: on odd lines once half a cell came before them. */
+  const odd = (upright: boolean): number => {
+    const lines = stretches.filter(
+      (s) => s.stands && s.upright === upright && readName(s.name).inner,
+    );
+    const off = lines.filter((s) => s.line % 2 === 1).length;
+    return off > lines.length / 2 ? 1 : 0;
+  };
+  const first = { up: odd(true), across: odd(false) };
+  const turned = new Set(after.wallsTurned);
+  for (const s of wallPlan(after).stretches) {
+    if (!s.stands || !readName(s.name).inner) continue;
+    const [line, lane] = s.upright
+      ? [s.line - left, s.lane - front]
+      : [s.line - front, s.lane - left];
+    const [across, along] = s.upright ? [cols, rows] : [rows, cols];
+    if (line > 0 && line < across && lane >= 0 && lane < along) continue;
+    if (Math.abs(line % 2) === (s.upright ? first.up : first.across)) continue;
+    if (turned.has(s.name)) turned.delete(s.name);
+    else turned.add(s.name);
+  }
+  return [...turned];
 }
 
 /**

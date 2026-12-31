@@ -9,7 +9,7 @@ import { nameOf } from "../engine/files.ts";
 import { counted, distinctNames } from "../engine/parts.ts";
 import { capTop } from "../engine/footed.ts";
 import { FOOT_HEIGHT, GAP, PITCH, SOCKET_HEIGHT } from "../engine/spec.ts";
-import { keptLayout, shiftedLayout, stepOf, stepsIn } from "../engine/walls.ts";
+import { grownLayout, keptLayout, shiftedLayout, stepOf, stepsIn } from "../engine/walls.ts";
 import type { DrawerPart, Job } from "./worker.ts";
 
 export interface PlanItem {
@@ -51,8 +51,8 @@ export const newWalls = (
   depth: number,
   x = 0,
   y = 0,
-): Design =>
-  forPlan(
+): Design => {
+  const full = forPlan(
     toDesign({
       ...(like ?? { wallStands: "rim" }),
       kind: "walls",
@@ -60,9 +60,16 @@ export const newWalls = (
       floorsOut: [],
       width,
       depth,
-      wallFeet: wallGrid(x, y, width, depth),
+      wallFeet: "1",
     }),
   );
+  return onGrid(full, wallGrid(x, y, width, depth)) ?? full;
+};
+/** Walls that got another size by their settings, with their new part divided like the rest. */
+export const widened = (before: Design, after: Design): Design =>
+  before.kind === "walls" && after.kind === "walls"
+    ? { ...after, wallsTurned: grownLayout(before, after) }
+    : after;
 
 /** The settings of the drawer's baseplate that the plan has under their own names. */
 export const PLATE_KEYS = [
@@ -312,12 +319,21 @@ function hasCells(room: Room, x: number, y: number, halved: ReadonlySet<string>)
   );
 }
 
-/** What stands between two cells or on halved ones, and has feet or clamps for whole ones. */
+/**
+ * What stands between two cells or on halved ones, or on two bins at once, and has feet or
+ * clamps for whole ones.
+ */
 export function unfooted(p: Plan): Set<number> {
   const halved = new Set(halvedCells(p));
   return new Set(
     p.items.flatMap((i, n) =>
-      layerOf(i) > 0 || hasCells(roomOf(i.design), i.x, i.y, halved) ? [] : [n],
+      (
+        layerOf(i) > 0
+          ? i.design.kind === "walls" || gridOf(i.design) !== "1" || !crossesBelow(p, i)
+          : hasCells(roomOf(i.design), i.x, i.y, halved)
+      )
+        ? []
+        : [n],
     ),
   );
 }
@@ -450,10 +466,11 @@ export function resized(item: PlanItem, by: Pull): PlanItem | undefined {
       if (!item.fixed && wallGrid(x, y, size.width ?? 0, size.depth ?? 0) === "2")
         design = onGrid(design, "2") ?? design;
       const steps = Number(design.wallFeet);
-      design = {
-        ...design,
-        ...shiftedLayout(design, -units(by.left) * steps, -units(by.front) * steps),
-      };
+      const [left, front] = [-units(by.left) * steps, -units(by.front) * steps];
+      const moved = { ...design, ...shiftedLayout(design, left, front) };
+      if (!item.fixed)
+        moved.wallsTurned = grownLayout(design, toDesign({ ...moved, ...size }), left, front);
+      design = moved;
     }
   }
   const next = toDesign({ ...design, ...size });
@@ -598,11 +615,15 @@ export function freePlace(
     for (let y = step === 1 ? Math.floor(rows) : rows; y >= 0; y -= step) {
       for (let x = 0; x <= cols; x += step) {
         // On half cells it gets the feet for them, unless the user chose others.
-        const stands = layer > 0 || (step < 1 && !item.fixed) || hasCells(room, x, y, halved);
+        const there = { ...item, x, y, layer };
+        const stands =
+          layer > 0 ||
+          hasCells(room, x, y, halved) ||
+          (step < 1 && !item.fixed && gridFor(p, there, halved) === "2");
         if (!stands || isBeyond(now, x, y, room) !== more) continue;
         if (!isFree(p, x, y, room, { layer })) continue;
         // Something carries it there.
-        if (layer === 0 || carried(p, { ...item, x, y, layer }, known).sound) return { x, y };
+        if (layer === 0 || carried(p, there, known).sound) return { x, y };
         loose ??= { x, y };
       }
     }

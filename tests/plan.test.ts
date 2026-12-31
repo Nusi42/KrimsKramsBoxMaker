@@ -27,7 +27,9 @@ import {
   roomOf,
   toPlan,
   unfooted,
+  widened,
   withinLimits,
+  type Plan,
   type PlanItem,
 } from "../app/plan-model.ts";
 import { bedOf, PRINTERS } from "../kit/print/printers.ts";
@@ -674,4 +676,81 @@ test("a bin with a thumbscrew keeps the grid that has the thread", () => {
 test("free cells are filled with bins no larger than the chosen half one", () => {
   const all = fillings(emptyPlan, { width: 0.5, depth: 1 });
   assert.ok(all.length > 0 && all.every((b) => b.width <= 0.5 && b.depth <= 1));
+});
+
+/** The same walls as new ones of this size have. */
+const likeNew = (i: PlanItem) => {
+  const { wallStart, width, depth } = i.design;
+  return standing({ ...i, design: newWalls({ wallStands: "rim", wallStart }, width, depth, i.x) });
+};
+
+test("walls that are pulled or typed larger and smaller again are like new ones", () => {
+  let seed = 7;
+  const any = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+  for (const wallStart of ["all", "outer"] as const)
+    for (let round = 0; round < 150; round++) {
+      let p: Plan = { ...emptyPlan, width: 420, depth: 420 };
+      p = settled(p, { ...p, items: [walls(3, 3, 2, 2, { wallStart })] });
+      const steps: string[] = [];
+      const go = (next: PlanItem | undefined, what: string) => {
+        if (!next || next.design.width < 1 || next.design.depth < 1) return;
+        steps.push(what);
+        p = settled(p, { ...p, items: [next] });
+        const is = p.items[0];
+        assert.ok(is);
+        const outer = wallPlan(is.design).stretches.filter((s) => /^[lrfb]/.test(s.name));
+        assert.ok(
+          outer.every((s) => s.stands),
+          `${wallStart}: ${steps.join(", ")}: an outer wall is gone`,
+        );
+      };
+      const item = () => p.items[0] as PlanItem;
+      for (let n = 0; n < 4; n++) {
+        const [side, by] = [["left", "right", "front", "back"][any(4)] ?? "", (any(5) - 2) / 2];
+        if (any(3) > 0)
+          go(
+            resized(item(), { left: 0, right: 0, front: 0, back: 0, [side]: by }),
+            `${side} ${by}`,
+          );
+        else {
+          const key = side === "left" || side === "right" ? "width" : "depth";
+          const { design } = item();
+          const to = toDesign({ ...design, [key]: design[key] + by });
+          go({ ...item(), design: widened(design, to) }, `${key} ${by}`);
+        }
+      }
+      // On whole cells again.
+      const { x, y, design } = item();
+      go(
+        resized(item(), {
+          left: -(x % 1),
+          right: Math.ceil(x + design.width) - x - design.width,
+          front: -(y % 1),
+          back: Math.ceil(y + design.depth) - y - design.depth,
+        }),
+        "whole",
+      );
+      assert.equal(item().design.wallFeet, "1", `${wallStart}: ${steps.join(", ")}`);
+      assert.deepEqual(standing(item()), likeNew(item()), steps.join(", "));
+    }
+});
+
+test("a full foot on two bins below is marked", () => {
+  const below = [bin(0, 0, 1, 1), bin(1, 0, 1, 1)];
+  const top = (more: Partial<PlanItem>, x = 0.5): PlanItem => ({
+    ...bin(x, 0, 1, 1),
+    layer: 1,
+    ...more,
+  });
+  const marked = (i: PlanItem) => unfooted({ ...emptyPlan, items: [...below, i] }).size;
+  assert.equal(marked(top({ fixed: true })), 1);
+  assert.equal(marked(top({ fixed: true }, 1)), 0);
+  assert.equal(marked(top({ design: { ...bin(0, 0, 1, 1).design, feet: "2" } })), 0);
+});
+
+test("a copy with a thumbscrew goes only where its thread fits", () => {
+  const p = { ...emptyPlan, width: 126, depth: 42 };
+  const items = [bin(0, 0, 1.5, 1), bin(2.5, 0, 0.5, 1)];
+  assert.equal(freePlace({ ...p, items }, bin(0, 0, 1, 1, { thumbscrew: true })), undefined);
+  assert.deepEqual(freePlace({ ...p, items }, bin(0, 0, 1, 1)), { x: 1.5, y: 0 });
 });

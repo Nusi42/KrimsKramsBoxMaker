@@ -57,6 +57,8 @@ export interface PlacedMark {
   y: number;
   width: number;
   height: number;
+  /** The part of its size that there was room for, up to 1. */
+  fitted: number;
   turn: number;
   word: string;
   /** Its outlines as SVG paths around its middle, y down, before turning; one for each layer. */
@@ -409,6 +411,7 @@ export function decorateAll(
         y: at.y,
         width: at.width,
         height: at.height,
+        fitted: Math.min(1, at.height / size),
         turn,
         word,
         paths: pathsOf(s, art, at.width / (art.x1 - art.x0), m),

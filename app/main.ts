@@ -101,6 +101,21 @@ const store = browserStore(PROGRAM);
 const lost = () => {
   toast("The browser cannot keep your work for the next visit. Use “Save”.", "lasting");
 };
+interface Cutter {
+  mesh: Triangles;
+  name: string;
+}
+const isCutter = (x: unknown): x is Cutter => {
+  const { name, mesh } = (x ?? {}) as Partial<Cutter>;
+  return (
+    typeof name === "string" &&
+    mesh?.positions instanceof Float32Array &&
+    mesh.triangles instanceof Uint32Array
+  );
+};
+/** The model to cut out of a solid bin. It is kept beside the work, being too large to go with every change. */
+const keptCutter = await store.kept("model");
+let cutter = isCutter(keptCutter) ? keptCutter : undefined;
 /** The model that belonged to some work, for undo; undefined for work nobody asked about. */
 const models = (() => {
   const known = new WeakMap<object, { is: Cutter | undefined }>();
@@ -122,40 +137,27 @@ const state = await State.start({
       const model = models.of(state.work);
       if (model) setCutter(model.is);
     }
+    models.keep(state.work, cutter);
     binsBefore = state.work.plan.items.length;
     render();
   },
   lost,
 });
 binsBefore = state.work.plan.items.length;
-interface Cutter {
-  mesh: Triangles;
-  name: string;
-}
-const isCutter = (x: unknown): x is Cutter => {
-  const { name, mesh } = (x ?? {}) as Partial<Cutter>;
-  return (
-    typeof name === "string" &&
-    mesh?.positions instanceof Float32Array &&
-    mesh.triangles instanceof Uint32Array
-  );
-};
-/** The model to cut out of a solid bin. It is kept beside the work, being too large to go with every change. */
-const keptCutter = await store.kept("model");
-let cutter = isCutter(keptCutter) ? keptCutter : undefined;
 /** Goes up with every change of the model, so that nothing built with another one is kept. */
 let modelsSoFar = 0;
 function setCutter(next: typeof cutter): void {
   if (next !== cutter) store.keep("model", next).catch(lost);
   cutter = next;
+  models.keep(state.work, next);
   modelsSoFar++;
 }
 /** Opens other work, which has no model; undo brings back that of the work before. */
 function openWithout(open: () => void): void {
-  models.keep(state.work, cutter);
+  const [before, model] = [state.work, cutter];
   setCutter(undefined);
+  models.keep(before, model);
   open();
-  models.keep(state.work, undefined);
 }
 
 let viewer: SolidsView | undefined;
