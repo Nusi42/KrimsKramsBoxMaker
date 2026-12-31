@@ -1,19 +1,30 @@
 # KrimsKramsBoxMaker Release History
 DISCLAIMER: These release notes are AI generated and might contain incorrect statements.
 
-## v1.2.0 — 2026-12-29
+## v1.2.0 — 2026-12-31
 
-- **New: Cut a pocket in the shape of a tool.** Under Pocket for a tool, choose From a picture… and open an SVG drawing or a photo. Use Measure… to set the true size, and add Room for fingers to grip the tool.
+- **New: Cut a pocket in the shape of a tool.** Set Filled with to Solid block, then under Pocket for a tool choose From a picture… and open an SVG drawing or a photo. Use Measure… to set the true size, and Room for fingers, wide to grip the tool.
 - **New: Swap labels on your bins.** Set Text is to On a plate to swap, and small plates press into a socket on the label ledge.
 - **New: Three more lids.** A Lid can now click under the lip, be held by magnets, or swing on a hinge made from a piece of 1.75 mm filament.
 - **New: Give bins Handle holes, Drainage holes and Rounded corners inside,** to lift them out, let water through and wipe them more easily.
 - **New: Stack bins in layers in Drawer plan.** Choose the Layer, and enter Drawer: inside height. The page warns when a bin does not stand firmly or the bins get too high.
 - **New: Fill a drawer plan faster.** Use Fill free cells with bins, and Extend edge bins to the drawer's sides to use up the space along the edge.
-- **New: Tick off what is already printed** in the list of parts in Drawer plan. Export leaves it out.
-- **New: Fit a baseplate to an awkward drawer.** Corners of the drawer can be cut off, round or notched. You can set your own Split lines, and print Wide borders as strips.
+- **New: Tick off what is already printed** in the list of parts in Drawer plan. The export leaves it out.
+- **New: Fit a baseplate to an awkward drawer.** Corners of the drawer can be cut off, round or notched. You can set a Gap to the drawer and your own Split lines, and print Wide borders as strips.
+- **Improved: Enter the edges of a baseplate around a small drawing of it.** It shows what comes of them and how many units fit.
 - **New: Print stacked baseplates.** Frame-style pieces of the same shape are printed on top of each other as a tower, without supports, and then pried apart.
 - **New: Find the right clearance with Save fit test.** A small print tries five values, so sliding lids, joints, magnets and other tight fits come out right on your printer.
-- **Improved: See roughly how much filament and time a print takes,** instead of the most it could weigh. Enter your filament's price in the “…” menu to see the cost too. In Drawer plan, use Weight, time and cost.
+- **Improved: Choose your Printer once, in the “…” menu.** Every plate is split for it. The Print bed view, formerly Laid out, packs the parts onto as few beds as it takes. Each bed is saved as its own 3MF, together in one ZIP.
+- **New: See parts as they come off the printer,** with layers, sheen and soft shadows. Plain view brings back plain colours and lines, and Cut open lets you look inside.
+- **New: Name your filaments and pick a finish,** Matt, Silk or Translucent, for the preview. The names go into the 3MF.
+- **Improved: See roughly how much filament and time a print takes,** instead of the most it could weigh, and how often a single nozzle has to change the filament. Enter your filament's price in the “…” menu to see the cost too. In Drawer plan, use Weight, time and cost.
+- **Improved: Settings explain themselves.** A small drawing over the 3D view shows what a setting measures or does. A setting without effect is greyed out and says why, and rows above the one you are using stay put.
+- **New: Drop or paste designs, STL files and pictures onto the page.** Give your work a File name, and use the new button Reset to standard settings, which also resets a whole drawer plan.
+- **Improved: Work faster.** Many lengths have a slider, Shift+1 to Shift+4 turn the view, and Ctrl+O and Ctrl+S open and save. New parts start with the Grid unit and Height unit you entered last.
+- **Fixed: Baseplate pieces with Tabs that click in did not fit together as they should when printed.** They now go together and stay level along the seam.
+- **Fixed: Bin walls fell out of joints and caps, flat floors rocked and screw holes were too tight.** All of these now fit better, and so do walls clamped onto the rims. Saved designs that used the usual Play at the rim or Mounting screw diameter get the new values.
+- **Fixed: Large pictures could stop your work from being kept, and a cut-out STL model was lost.** Both are now there on your next visit.
+- **Fixed: The page could keep building forever when the browser ran out of memory, and the 3D view could stay empty after your computer slept.** Both now recover.
 
 🎬 "Like a glove!" — Ace Ventura: Pet Detective (1994)
 
