@@ -25,6 +25,7 @@ import { browserStore } from "../kit/work/database.ts";
 import { messageOf } from "../kit/work/message.ts";
 import { aboutBox, linkOut } from "../kit/ui/about.ts";
 import { Rows } from "../kit/ui/rows.ts";
+import { otherObject } from "../kit/ui/controls.ts";
 import { kept } from "../kit/work/store.ts";
 import { fitTestRow } from "../kit/ui/fittest.ts";
 import {
@@ -77,7 +78,7 @@ import { isOwn, OWN } from "./layout.ts";
 import { figureOf } from "./figures.ts";
 import { Inset } from "../kit/ui/inset.ts";
 import { targetOf, type Target } from "./pick.ts";
-import { State, THEME, type Work } from "./state.ts";
+import { State, THEME, NO_MODEL } from "./state.ts";
 import { SolidsView, type Hit } from "../kit/view/solids.ts";
 import { shownIn } from "./on-view.ts";
 import appIcon from "./public/icon.svg?inline";
@@ -116,16 +117,13 @@ const isCutter = (x: unknown): x is Cutter => {
 /** The model to cut out of a solid bin. It is kept beside the work, being too large to go with every change. */
 const keptCutter = await store.kept("model");
 let cutter = isCutter(keptCutter) ? keptCutter : undefined;
-/** The model that belonged to some work, for undo; undefined for work nobody asked about. */
-const models = (() => {
-  const known = new WeakMap<object, { is: Cutter | undefined }>();
-  // Only this stays the same object when undo brings the work back.
-  const key = ({ planning, plan, design }: Work) => (planning ? plan : design);
-  return {
-    of: (work: Work) => known.get(key(work)),
-    keep: (work: Work, is: Cutter | undefined) => known.set(key(work), { is }),
-  };
-})();
+/** The models of this visit; the number of its own stands in the work, so undo finds it again. */
+const models = new Map<number | undefined, Cutter | undefined>([
+  [undefined, cutter],
+  [NO_MODEL, undefined],
+]);
+/** Goes up with every change of the model, so that nothing built with another one is kept. */
+let modelsSoFar = 0;
 let binsBefore = 0;
 const state = await State.start({
   store,
@@ -134,32 +132,19 @@ const state = await State.start({
     if (by === "undo" || by === "redo") {
       // Another number of bins: which one was chosen cannot be told by its place.
       if (binsBefore !== state.work.plan.items.length) chosen = undefined;
-      const model = models.of(state.work);
-      if (model) setCutter(model.is);
     }
-    models.keep(state.work, cutter);
+    const model = models.get(state.work.model);
+    if (model !== cutter) {
+      cutter = model;
+      modelsSoFar++;
+      store.keep("model", model).catch(lost);
+    }
     binsBefore = state.work.plan.items.length;
     render();
   },
   lost,
 });
 binsBefore = state.work.plan.items.length;
-/** Goes up with every change of the model, so that nothing built with another one is kept. */
-let modelsSoFar = 0;
-function setCutter(next: typeof cutter): void {
-  if (next !== cutter) store.keep("model", next).catch(lost);
-  cutter = next;
-  models.keep(state.work, next);
-  modelsSoFar++;
-}
-/** Opens other work, which has no model; undo brings back that of the work before. */
-function openWithout(open: () => void): void {
-  const [before, model] = [state.work, cutter];
-  setCutter(undefined);
-  models.keep(before, model);
-  open();
-}
-
 let viewer: SolidsView | undefined;
 let viewerProblem = "";
 try {
@@ -244,8 +229,9 @@ items.addEventListener("change", () => {
 const itemRow = h("div", { class: "row" }, h("label", { for: "items" }, "Holes to fit"), items);
 
 async function openModel(file: File): Promise<void> {
-  setCutter({ mesh: readStl(new Uint8Array(await file.arrayBuffer())), name: file.name });
-  render();
+  const mesh = readStl(new Uint8Array(await file.arrayBuffer()));
+  models.set(models.size, { mesh, name: file.name });
+  state.cutOut(models.size - 1);
 }
 const pickModel = h("button", { type: "button", id: "pick-model" }, "Choose an STL file…");
 const modelName = h("p", { class: "help" });
@@ -387,10 +373,8 @@ const saveDesign = () => {
 async function openDesign(file: File): Promise<void> {
   const opened = fromFile(await openJson(file));
   chosen = undefined;
-  openWithout(() => {
-    if ("plan" in opened) state.openPlan(opened.plan, opened.name);
-    else state.open(opened.design, opened.name);
-  });
+  if ("plan" in opened) state.openPlan(opened.plan, opened.name, NO_MODEL);
+  else state.open(opened.design, opened.name, undefined, NO_MODEL);
   tellLost(opened.lost);
 }
 const pickDesign = () => {
@@ -452,9 +436,7 @@ function takeHash(): void {
   try {
     const opened = openHash(hash);
     if (!opened) return;
-    openWithout(() => {
-      state.open(opened.design);
-    });
+    state.open(opened.design, "", undefined, NO_MODEL);
     tellLost(opened.lost);
   } catch (e) {
     toast(messageOf(e));
@@ -1428,7 +1410,11 @@ function render(): void {
   folding.at(openNow() === "plan" ? "plan" : "part");
   still(renderAll, openNow());
 }
+/** Whose settings were shown last. */
+let shownLast: number | undefined;
 function renderAll(): void {
+  if (shownLast !== chosen) otherObject();
+  shownLast = chosen;
   const { work, preferences } = state;
   units.sync();
   printers.value = state.bed.printer;

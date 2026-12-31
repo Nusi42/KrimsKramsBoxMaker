@@ -9,7 +9,14 @@ import { nameOf } from "../engine/files.ts";
 import { counted, distinctNames } from "../engine/parts.ts";
 import { capTop } from "../engine/footed.ts";
 import { FOOT_HEIGHT, GAP, PITCH, SOCKET_HEIGHT } from "../engine/spec.ts";
-import { grownLayout, keptLayout, shiftedLayout, stepOf, stepsIn } from "../engine/walls.ts";
+import {
+  grownLayout,
+  keptLayout,
+  movedLayout,
+  shiftedLayout,
+  stepOf,
+  stepsIn,
+} from "../engine/walls.ts";
 import type { DrawerPart, Job } from "./worker.ts";
 
 export interface PlanItem {
@@ -66,10 +73,26 @@ export const newWalls = (
   return onGrid(full, wallGrid(x, y, width, depth)) ?? full;
 };
 /** Walls that got another size by their settings, with their new part divided like the rest. */
-export const widened = (before: Design, after: Design): Design =>
-  before.kind === "walls" && after.kind === "walls"
-    ? { ...after, wallsTurned: grownLayout(before, after) }
-    : after;
+export function widened(before: Design, after: Design): Design {
+  if (before.kind !== "walls" || after.kind !== "walls") return after;
+  const half = after.wallFeet === "1" && !isWhole(after.width, after.depth);
+  // The grid first: what was clicked has its names from the size before.
+  const from = (half && onGrid(before, "2")) || before;
+  const { wallFeet, wallsTurned, floorsOut } = half ? from : after;
+  const to = { ...after, wallFeet, wallsTurned, floorsOut };
+  return { ...to, wallsTurned: grownLayout(from, to) };
+}
+/**
+ * Something whose grid is no longer the user's choice. Where every wall stands at first, those on
+ * half lines came with the half grid and go with it.
+ */
+export function freed(item: PlanItem): PlanItem {
+  const { x, y, design: d } = item;
+  if (d.kind !== "walls" || d.wallFeet !== "2" || d.wallStart !== "all") return item;
+  if (wallGrid(x, y, d.width, d.depth) === "2") return item;
+  const after = { ...d, wallFeet: "1" as const };
+  return { ...item, design: { ...after, ...movedLayout(d, after) } };
+}
 
 /** The settings of the drawer's baseplate that the plan has under their own names. */
 export const PLATE_KEYS = [

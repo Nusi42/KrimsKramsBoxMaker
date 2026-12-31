@@ -14,6 +14,7 @@ import { envelope, toName } from "./design-file.ts";
 import {
   emptyPlan,
   forPlan,
+  freed,
   planChanges,
   settled,
   toPlan,
@@ -104,7 +105,14 @@ export interface Work {
   units: Units;
   /** What the user calls them; the files get these names. */
   names: Partial<Record<Named, string>>;
+  /**
+   * The number of the model to cut out, which lies beside the work; undefined for the one of the
+   * last visit.
+   */
+  model?: number;
 }
+/** The number for work without a model. */
+export const NO_MODEL = 0;
 
 export interface Preferences extends Filaments {
   unit: LengthUnit;
@@ -329,7 +337,8 @@ export class State {
             // It has to be printed again.
             const { printed: _, fixed, ...rest } = i;
             const own = grid === undefined ? fixed : grid === "by the user";
-            return { ...rest, design, ...(own && { fixed: true as const }) };
+            const item = { ...rest, design, ...(own && { fixed: true as const }) };
+            return grid === "automatic" ? freed(item) : item;
           });
     const next = settled(plan, { ...plan, items });
     // Its feet may have followed.
@@ -373,7 +382,7 @@ export class State {
     this.open(design, this.work.names[kind]);
   }
 
-  open(design: Design, name = "", units = this.work.units): void {
+  open(design: Design, name = "", units = this.work.units, model = this.work.model): void {
     const others = this.kept();
     this.change({
       design: this.equipped(design),
@@ -382,11 +391,16 @@ export class State {
       editing: undefined,
       units,
       names: { ...this.work.names, [design.kind]: name },
+      ...(model !== undefined && { model }),
     });
   }
 
   /** Opens the plan, or another one. */
-  openPlan(plan = this.work.plan, name = this.work.names.plan ?? ""): void {
+  openPlan(
+    plan = this.work.plan,
+    name = this.work.names.plan ?? "",
+    model = this.work.model,
+  ): void {
     const others = this.kept();
     const design = this.work.editing === undefined ? this.work.design : others.bin;
     this.change({
@@ -396,7 +410,13 @@ export class State {
       planning: true,
       editing: undefined,
       names: { ...this.work.names, plan: name },
+      ...(model !== undefined && { model }),
     });
+  }
+
+  /** Cuts another model out of what is solid. */
+  cutOut(model: number): void {
+    this.change({ model });
   }
 
   /**

@@ -6,9 +6,10 @@ import { CHANGE, type Estimate } from "../print/estimate.ts";
 /** The page's `t`, which puts the values in their places. */
 export type Say = (text: string, ...values: (string | number)[]) => string;
 
-/** The number in "25", "25 €" or "CHF 25". */
-const moneyIn = (text: string) =>
-  readNumber(/^[\p{Sc}\p{L}\s]*([\d.,]+)[\p{Sc}\p{L}\s]*$/u.exec(text)?.[1] ?? "");
+/** The number in "25", "25 €", "CHF 25", "Rs.500" or "25.-"; the point of an abbreviation is none of its. */
+const MONEY =
+  /^(?:[\p{Sc}\p{L}\p{M}\s]*[\p{L}\p{M}]\.\s*|[\p{Sc}\p{L}\p{M}\s]*)(\d+(?:[.,]\d*)?|[.,]\d+)(?:(?<=[.,])[-–])?[\p{Sc}\p{L}\p{M}\s]*\.?$/u;
+const moneyIn = (text: string) => readNumber(MONEY.exec(text.trim())?.[1] ?? "");
 
 /** The price of 1 kg in whatever money, out of what was typed or kept; 0 when nobody said. */
 export function priceOf(given: unknown): number {

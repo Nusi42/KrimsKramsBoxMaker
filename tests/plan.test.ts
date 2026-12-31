@@ -28,6 +28,7 @@ import {
   toPlan,
   unfooted,
   widened,
+  freed,
   withinLimits,
   type Plan,
   type PlanItem,
@@ -36,6 +37,7 @@ import { bedOf, PRINTERS } from "../kit/print/printers.ts";
 import { reachOf } from "../engine/base.ts";
 import { toDesign, type Design } from "../engine/design.ts";
 import { counted, distinctNames } from "../engine/parts.ts";
+import { edited } from "../app/state.ts";
 import { wallPlan } from "../engine/walls.ts";
 
 const bin = (x: number, y: number, width: number, depth: number, more = {}): PlanItem => ({
@@ -753,4 +755,30 @@ test("a copy with a thumbscrew goes only where its thread fits", () => {
   const items = [bin(0, 0, 1.5, 1), bin(2.5, 0, 0.5, 1)];
   assert.equal(freePlace({ ...p, items }, bin(0, 0, 1, 1, { thumbscrew: true })), undefined);
   assert.deepEqual(freePlace({ ...p, items }, bin(0, 0, 1, 1)), { x: 1.5, y: 0 });
+});
+
+test("walls that were clicked stay when half a cell less is typed", () => {
+  for (const [wallStart, name] of [
+    ["outer", "v2.0"],
+    ["all", "v2.0"],
+    ["outer", "f0.2"],
+  ] as const) {
+    const item = walls(0, 0, 3, 1, { wallStart, wallsTurned: [name] });
+    const p = { ...emptyPlan, items: [item] };
+    const to = widened(item.design, toDesign({ ...item.design, width: 2.5 }));
+    const typed = settled(p, { ...p, items: [{ ...item, design: to }] }).items[0];
+    const pulled = resized(item, { left: 0, right: -0.5, front: 0, back: 0 });
+    assert.ok(typed && pulled);
+    assert.equal(typed.design.wallFeet, "2");
+    assert.deepEqual(standing(typed), standing(pulled), `${wallStart} ${name}`);
+  }
+});
+
+test("walls get the full grid again once nobody chooses the half one", () => {
+  const item = walls(0, 0, 3, 3, { wallStart: "all" });
+  const half = { ...item, design: edited(item.design, { wallFeet: "2" }) };
+  assert.ok(standing(half).length > 3 * standing(item).length);
+  assert.deepEqual(standing(freed(half)), standing(item));
+  // On half cells they need it.
+  assert.equal(freed({ ...half, x: 0.5 }).design.wallFeet, "2");
 });

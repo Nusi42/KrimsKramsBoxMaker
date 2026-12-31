@@ -165,8 +165,9 @@ export function movedLayout(d: Design, after: Design): Pick<Design, "wallsTurned
 
 /**
  * The same walls and floors on the other grid, for an area that got it from its place and not
- * from the user: what stands goes on standing, and no compartment is divided. Undefined where
- * the full grid has no place for what stands.
+ * from the user: what stands on the lines goes on standing, and no compartment is divided.
+ * Undefined where the full grid has no place for what stands. In the middles of cells the other
+ * grid has no such places, so there it is as when the user changes it.
  */
 export function keptLayout(
   d: Design,

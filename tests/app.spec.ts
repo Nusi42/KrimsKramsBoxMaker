@@ -2736,3 +2736,46 @@ test("walls in the plan keep all outer walls when half a cell is typed", async (
   // The front and the back have five pieces each, the sides two.
   await expect(page.locator("#plan .stands")).toHaveCount(14);
 });
+
+test("undo of what came before a model was chosen keeps it until its own step", async ({
+  page,
+}) => {
+  await open(page, "#kind=bin&width=3&interior=solid");
+  const width = page.locator("#field-width");
+  await width.fill("4");
+  await width.press("Enter");
+  await chooseModelByDrop(page);
+  const name = page.getByText("wedge.stl");
+  await expect(name).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(name).toBeHidden();
+  await expect(width).toHaveValue("4");
+  await page.getByRole("button", { name: "Redo" }).click();
+  await expect(name).toBeVisible();
+  await page.reload();
+  await ready(page);
+  await expect(name).toBeVisible();
+});
+
+test("undo while a text is pulled changes no other", async ({ page }) => {
+  await open(page, "#kind=bin");
+  await unfold(page, "Texts and pictures");
+  for (const text of ["AB", "CD"]) {
+    await page.getByRole("button", { name: "Add a text" }).click();
+    await page.locator("#mark-text").fill(text);
+    await page.locator("#mark-text").press("Enter");
+  }
+  await ready(page);
+  const handle = page.locator(".pulled-in .handle:visible").last();
+  await handle.scrollIntoViewIfNeeded();
+  const at = await handle.boundingBox();
+  if (!at) throw new Error("no handle");
+  const size = await page.locator("#mark-size").inputValue();
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 60, at.y + 60, { steps: 3 });
+  await page.keyboard.press("Control+z");
+  await page.mouse.up();
+  await expect(page.locator("#mark-size")).toHaveValue(size);
+  await expect(page.getByRole("button", { name: "Redo" })).toBeEnabled();
+});

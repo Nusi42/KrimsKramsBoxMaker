@@ -5,6 +5,7 @@ import { Before, beforeAndNow } from "../kit/ui/drawings.ts";
 import { binSize, gridOf } from "../engine/bin.ts";
 import { compartmentBlocks } from "../engine/compartments.ts";
 import { movedTo, scaledTo, type PlacedMark } from "../engine/decor.ts";
+import { otherObject } from "../kit/ui/controls.ts";
 import { filamentOf, filamentsOf, toMark, type Design } from "../engine/design.ts";
 import {
   inCells,
@@ -242,7 +243,10 @@ export class MarksEditor {
   }
 
   choose(i: number): void {
-    if (i !== this.chosen) this.closeMeasure();
+    if (i !== this.chosen) {
+      this.closeMeasure();
+      otherObject();
+    }
     this.chosen = i;
     if (this.design) this.show(this.design, this.unit);
   }
@@ -377,10 +381,12 @@ export class MarksEditor {
       held.piece.setAttribute("transform", `${at(held.p)} scale(${to / from})`);
       this.surround();
     };
+    const { design } = this;
     this.pulling = true;
     follow(handle, e, move, (letGo) => {
       this.pulling = false;
-      if (!letGo || to === from) {
+      // Undo or another key made it another bin meanwhile.
+      if (!letGo || to === from || this.design !== design) {
         this.draw();
         return;
       }
