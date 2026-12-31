@@ -44,7 +44,7 @@ does hold pictures, and settings that are switched off at the moment.
 
 ## When the format goes up
 
-`FORMAT` in `engine/design.ts` goes up by one when a file that exists would mean
+`FORMAT` goes up by one, with a step in `engine/steps.ts`, when a file that exists would mean
 something else: another default, unit, name or choice, a narrower limit, or
 another way to count dividers, compartments, walls or cells.
 
@@ -57,11 +57,19 @@ did not hold or fit. Older files that leave them out get the new ones.
 
 With a new format:
 
-1. Write the step from the old format to the new one. It works on the raw data,
-   before `toDesign` and `toPlan` check it, and it writes the old default into
+1. Write the step from the old format to the new one into `engine/steps.ts`; that raises
+   `FORMAT`. It works on the raw data, before `toDesign` and `toPlan` check it, and it writes the old default into
    files that leave it out. It runs for files, links, the stored work and every
    bin of a plan.
 2. Let links name their format, and give the stored work a new key that starts
    from the old one.
 3. Add a folder `tests/format-<n>/` like the one of format 1. The old folders
    stay as they are, and `tests/format.test.ts` reads them all.
+
+## The guard
+
+`tests/saved/` holds files as each version since 1.2.0 wrote them, with what they gave:
+every setting, the number of parts and their volume. Together those of one version have every
+setting at another than its default. `tests/saved.test.ts` opens them all. After a new setting it
+asks for new samples: `node tests/saved.test.ts --write` writes those of the version that is
+being worked on. Those of a release are never changed.

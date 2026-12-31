@@ -53,7 +53,7 @@ const PAGE = [
   "The link is copied. It holds everything but the pictures: use “Save” for those.",
   "The browser does not allow copying. The link is in the address bar.",
   "This file holds no design of this program.",
-  "This file needs a newer version of this program, {0} or later.",
+  "This file needs a newer version of this program.",
   "This link needs a newer version of this program.",
   "This link holds no design of this program.",
   "Not known to this version, so left out or changed: {0}",

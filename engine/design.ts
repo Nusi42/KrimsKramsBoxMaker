@@ -12,6 +12,8 @@ import {
   type Field,
   type FieldKey,
 } from "./fields.ts";
+import { STEPS } from "./steps.ts";
+import { isFormat } from "../kit/work/saved.ts";
 
 export type { Design } from "./fields.ts";
 
@@ -20,10 +22,7 @@ export type { Design } from "./fields.ts";
  * in. It goes up when what is already written would mean something else; a new
  * setting alone does not raise it. See docs/design-file.md.
  */
-export const FORMAT: number = 1;
-/** Whether this can be the number of a format, of this version or a newer one. */
-export const isFormat = (n: unknown): n is number =>
-  typeof n === "number" && Number.isInteger(n) && n >= 1;
+export const FORMAT = STEPS.length + 1;
 
 export const defaults: Design = Object.freeze({
   kind: "bin",
@@ -234,7 +233,8 @@ export function openHash(hash: string): { design: Design; lost: string[] } | und
   const format = Number(named);
   if (!isFormat(format)) throw new Error("This link holds no design of this program.");
   if (format > FORMAT) throw new Error("This link needs a newer version of this program.");
-  return { design: toDesign(rest), lost: lostIn(rest) };
+  const now = STEPS.slice(format - 1).reduce((raw, step) => step(raw), rest);
+  return { design: toDesign(now), lost: lostIn(now) };
 }
 
 function fromText(key: FieldKey, text: string): unknown {

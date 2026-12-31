@@ -24,7 +24,6 @@ for (const name of readdirSync(folder).filter((n) => n.endsWith(".json") && n !=
   test(`${name} of format 1 is read whole`, () => {
     const raw = json(name);
     const opened = fromFile(raw);
-    assert.ok(opened);
     assert.deepEqual(opened.lost, []);
     if ("plan" in opened) assert.deepEqual(planChanges(opened.plan), raw.plan);
     else assert.deepEqual(changes(opened.design), raw.design);
@@ -141,7 +140,7 @@ test("a file names the program, its version and the format", () => {
 
 test("a newer format is refused, by file and by link", () => {
   const file = { ...toFile({ design: design() }, "9.1.0"), format: 2 };
-  assert.throws(() => fromFile(file), /newer version of this program, 9\.1\.0 or later/);
+  assert.throws(() => fromFile(file), /newer version of this program/);
   assert.throws(() => openHash("kind=bin&format=2"), /newer version/);
   assert.equal(openHash("kind=bin&format=1&width=3")?.design.width, 3);
 });
@@ -149,7 +148,7 @@ test("a newer format is refused, by file and by link", () => {
 test("a format that is none is refused, by file and by link", () => {
   for (const format of ["abc", "", "0", "-1", "1.5"]) {
     assert.throws(() => openHash(`kind=bin&format=${format}`), /holds no design/, format);
-    assert.equal(fromFile({ program: PROGRAM, format, design: {} }), undefined);
+    assert.throws(() => fromFile({ program: PROGRAM, format, design: {} }), /holds no design/);
   }
 });
 
@@ -167,7 +166,7 @@ test("what is no design file is none", () => {
     { ...good, format: 0, design: {} },
     { ...good, program: "Another", design: {} },
   ])
-    assert.equal(fromFile(raw), undefined);
+    assert.throws(() => fromFile(raw), /holds no design/);
 });
 
 test("what a design does not take over is named", () => {

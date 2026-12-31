@@ -329,7 +329,6 @@ const saveDesign = () => {
 };
 async function openDesign(file: File): Promise<void> {
   const opened = fromFile(await openJson(file));
-  if (!opened) throw new Error("This file holds no design of this program.");
   chosen = undefined;
   setCutter(undefined);
   if ("plan" in opened) state.openPlan(opened.plan, opened.name);

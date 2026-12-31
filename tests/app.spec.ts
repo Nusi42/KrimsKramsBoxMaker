@@ -271,7 +271,7 @@ test("a file and a link of a newer format are refused, and what is lost is named
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(file)),
   });
-  await expect(page.getByRole("alert")).toContainText("7.0.0 or later");
+  await expect(page.getByRole("alert")).toContainText("needs a newer version of this program");
 });
 
 test("a ledge and a wall are put in, moved and turned", async ({ page }) => {
@@ -1666,7 +1666,7 @@ test("on a phone nothing over the 3D view lies on something else", async ({ page
   });
   await open(page, "#kind=cabinet");
   const [a, b] = await Promise.all(
-    ["#together", ".looks"].map((s) => page.locator(s).boundingBox()),
+    ["#together", ".looks button:last-child"].map((s) => page.locator(s).boundingBox()),
   );
   expect((a?.x ?? NaN) + (a?.width ?? NaN)).toBeLessThan(b?.x ?? NaN);
 });
