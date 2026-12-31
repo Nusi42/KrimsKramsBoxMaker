@@ -358,9 +358,11 @@ as the real parts, cut down to where they touch. Each has its value written on i
 
 ## Weight and time
 
-The weight counts two lines around everything, so 0.9 of its surface, and 15 % of
-what is inside (`kit/print/estimate.ts`). The time takes 9 mm³ a second and 6
-minutes for the start of each print, one for each print bed. Both are rough: a slicer knows them exactly.
+The weight counts 0.7 below every surface as solid, for two lines around everything,
+and 15 % of what is inside (`kit/print/estimate.ts`). The time takes 9 mm³ a second and
+6 minutes for the start of each print, one for each print bed. Compared with Bambu
+Studio on eleven designs, the weight was within 16 % and the time within 25 %; bins with
+many small compartments take longer than it says. A slicer knows both exactly.
 
 ## Files
 
