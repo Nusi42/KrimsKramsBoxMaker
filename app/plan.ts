@@ -1,7 +1,7 @@
 // The drawer plan as a drawing: pull open a bin, move it, resize it, choose it.
 import type { Design } from "../engine/design.ts";
 import { PITCH, PLATE_RADIUS } from "../engine/spec.ts";
-import { handles, type Box, type Pulled } from "../kit/ui/chosen.ts";
+import { handles, boxOf, type Pulled } from "../kit/ui/chosen.ts";
 import { arrowWay, follow, h, placeIn, svg } from "./dom.ts";
 import { wallPlan } from "../engine/walls.ts";
 import {
@@ -152,13 +152,10 @@ export class PlanView {
   private surround(): void {
     const { box, held } = this;
     const shape = box.clientWidth > 0 ? held?.querySelector("rect") : undefined;
-    let seen: Box | undefined;
-    if (shape) {
-      const [all, one] = [box.getBoundingClientRect(), shape.getBoundingClientRect()];
-      const { width, height } = one;
-      seen = { x: one.x - all.x, y: one.y - all.y, width, height };
-    }
-    this.grips.place(seen, { width: box.clientWidth, height: box.clientHeight });
+    this.grips.place(shape ? boxOf(shape, box) : undefined, {
+      width: box.clientWidth,
+      height: box.clientHeight,
+    });
   }
 
   /** Chooses a bin, or opens it with the second click. Choosing draws the plan

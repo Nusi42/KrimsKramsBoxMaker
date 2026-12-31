@@ -1,6 +1,6 @@
 // The texts and pictures in the settings: a list of them, a drawing of the
 // surface to move and turn them on, and the settings of the chosen one.
-import { handles } from "../kit/ui/chosen.ts";
+import { boxOf, handles } from "../kit/ui/chosen.ts";
 import { Before, beforeAndNow } from "../kit/ui/drawings.ts";
 import { binSize, gridOf } from "../engine/bin.ts";
 import { compartmentBlocks } from "../engine/compartments.ts";
@@ -349,11 +349,9 @@ export class MarksEditor {
 
   private surround(): void {
     const shape = this.stage.clientWidth > 0 && this.held?.piece.querySelector("rect");
-    const all = this.surface.getBoundingClientRect();
-    const seen = shape ? shape.getBoundingClientRect() : undefined;
     this.grips.place(
-      seen && { x: seen.x - all.x, y: seen.y - all.y, width: seen.width, height: seen.height },
-      all,
+      shape ? boxOf(shape, this.surface) : undefined,
+      this.surface.getBoundingClientRect(),
     );
   }
 

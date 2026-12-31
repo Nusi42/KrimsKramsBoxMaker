@@ -113,7 +113,7 @@ test("a height in inches is taken, shown and built", async ({ page }) => {
   await height.fill("tall");
   await height.press("Enter");
   await expect(height).toHaveAttribute("aria-invalid", "true");
-  await expect(facts(page)).toContainText("× 1.9685 in");
+  await expect(facts(page)).toContainText("× 1.97 in");
 });
 
 test("settings show only where they count, and undo takes steps back", async ({ page }) => {

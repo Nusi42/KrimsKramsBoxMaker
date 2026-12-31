@@ -13,7 +13,7 @@ import { estimate } from "../kit/print/estimate.ts";
 import { changesText, onBeds, priceField, takenText } from "../kit/ui/filament.ts";
 import { LAYER, PITCH } from "../engine/spec.ts";
 import { readStl, type Triangles } from "../kit/print/stl.ts";
-import { formatLength, parseLength, roughLength } from "../kit/print/lengths.ts";
+import { formatLength, parseLength, roughLength, roughSize } from "../kit/print/lengths.ts";
 import { Controls } from "./controls.ts";
 import * as page from "../kit/ui/page.ts";
 import { byId, h } from "./dom.ts";
@@ -523,7 +523,7 @@ const printerButtons = [printer, planPrinter].map((row) => {
   const b = tools.printerButton(() => {
     const { unit } = state.preferences;
     const { bedWidth, bedDepth, printer: name } = state.bed;
-    return name || `${formatLength(bedWidth, unit)} × ${formatLength(bedDepth, unit)} ${unit}`;
+    return name || roughSize([bedWidth, bedDepth], unit);
   });
   const place = row.querySelector("button");
   b.element.id = place?.id ?? "";
@@ -1302,10 +1302,10 @@ function facts(): void {
   ]);
   const { unit } = state.preferences;
   const size = design
-    ? outsideSize(design)
-        .filter((n) => n > 0)
-        .map((n) => formatLength(n, unit))
-        .join(" × ")
+    ? roughSize(
+        outsideSize(design).filter((n) => n > 0),
+        unit,
+      )
     : "";
   if (planning) {
     const areas = plan.items.filter((i) => i.design.kind === "walls").length;
@@ -1314,7 +1314,7 @@ function facts(): void {
       t(`${n} ${n === 1 ? "bin" : "bins"} and a baseplate for the drawer`),
       areas === 0 ? "" : t(areas === 1 ? "1 area of bin walls" : `${areas} areas of bin walls`),
     ]);
-    binName.title = design ? t(`Outside ${size} ${unit}`) : "";
+    binName.title = design ? t(`Outside ${size}`) : "";
     return;
   }
   const count = made ? `, ${t(`${made.count} ${made.count === 1 ? "part" : "parts"}`)}` : "";
@@ -1323,7 +1323,7 @@ function facts(): void {
     ? takenText(estimate(made.printed, made.prints, FLOW, "PLA"), state.preferences.price, t)
     : "";
   area.facts([
-    `${t(`Outside ${size} ${unit}`)}${count}${beds && `, ${beds}`}`,
+    `${t(`Outside ${size}`)}${count}${beds && `, ${beds}`}`,
     weight,
     changesText(made?.changes ?? 0, t),
   ]);
