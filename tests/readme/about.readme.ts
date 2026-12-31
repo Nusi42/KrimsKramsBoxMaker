@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "vite";
 import { build, type PartMesh } from "../../engine/build.ts";
 import { toDesign } from "../../engine/design.ts";
-import { sharpEdges } from "../../kit/view/edges.ts";
+import { readyForView } from "../../kit/view/ready.ts";
 import { PITCH } from "../../engine/spec.ts";
 
 const wasm = new Uint8Array(readFileSync("node_modules/manifold-3d/manifold.wasm"));
@@ -65,26 +65,31 @@ test("about", async ({ page }) => {
       });
     }
   }
-  const plain = parts.map((p) => ({
-    ...p,
-    positions: [...p.positions],
-    triangles: [...p.triangles],
-    edges: [...sharpEdges(p)],
-  }));
+  // Only plain lists get through to the page.
+  const plain = parts.map(({ positions, triangles, ...p }) => {
+    const seen = readyForView({ positions, triangles });
+    return {
+      ...p,
+      positions: [...seen.positions],
+      triangles: [...seen.triangles],
+      ups: [...seen.ups],
+      edges: [...seen.edges],
+    };
+  });
   const server = await createServer({ configFile: false, root: ".", logLevel: "error" });
   await server.listen();
   await page.setViewportSize({ width: 920, height: 560 });
   await page.goto(`${server.resolvedUrls?.local[0] ?? ""}tests/readme/about.html`);
   await page.waitForFunction(() => "showScene" in globalThis);
   const picture = await page.evaluate(async (all) => {
-    const made = all.map(({ edges: _, ...p }) => ({
-      ...p,
+    const seen = all.map((p) => ({
       positions: new Float32Array(p.positions),
       triangles: new Uint32Array(p.triangles),
+      ups: new Int16Array(p.ups),
+      edges: new Float32Array(p.edges),
     }));
-    const edges = all.map((p) => new Float32Array(p.edges));
     const { showScene } = globalThis as unknown as { showScene: (p: object) => void };
-    showScene({ parts: made, edges, notes: [], marks: [] });
+    showScene({ parts: all, seen });
     // The canvas is read in the frame it is drawn in.
     return new Promise<string>((done) => {
       requestAnimationFrame(() => {

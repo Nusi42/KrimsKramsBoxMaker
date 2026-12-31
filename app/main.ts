@@ -11,7 +11,7 @@ import { FIT_KEYS, type FitKey } from "../engine/fittest.ts";
 import type { MarkKey } from "../engine/marks.ts";
 import { FORMATS, nameOf, type Format } from "../engine/files.ts";
 import { estimate, type Estimate } from "../engine/estimate.ts";
-import { PITCH } from "../engine/spec.ts";
+import { LAYER, PITCH } from "../engine/spec.ts";
 import { readStl, type Triangles } from "../kit/print/stl.ts";
 import { formatLength, parseLength, roughLength } from "../engine/units.ts";
 import { Controls } from "./controls.ts";
@@ -757,7 +757,21 @@ box("plan-settings").append(
 
 // ---- The preview ------------------------------------------------------------------
 
-box("model").append(lookButtons({ icons, t }, box("view"), "digits", (from) => viewer?.look(from)));
+const looks = lookButtons(
+  { icons, t },
+  {
+    canvas: box("view"),
+    keys: "digits",
+    look: (from) => viewer?.look(from),
+    plain: {
+      storedAs: "KrimsKramsBoxMaker.plain",
+      show: (plain) => {
+        if (viewer) viewer.plain = plain;
+      },
+    },
+  },
+);
+box("model").append(looks.element);
 
 const together = [...box("together").querySelectorAll("input")];
 box("together").addEventListener("change", () => {
@@ -847,6 +861,7 @@ function view(): void {
   viewed = next;
   viewer?.show(shownIn(next), {
     square: planning ? PITCH : (shown()?.pitch ?? PITCH),
+    layer: LAYER,
     bed: undefined,
     // Of parts beside each other, the first one is measured.
     measured: next.loose ? "first" : "all",

@@ -175,6 +175,8 @@ their own. `Bolts;Nuts;Lost` puts one word on each.
 - **Drawer cabinets** whose drawers take bins, or have an inside like a bin:
   compartments, scoops, labels, patterns, texts and pictures, one word for each
   drawer; the cabinet itself has patterns and texts, too
+- **Parts as they come off the printer**: the 3D view shows layers, sheen and soft
+  shadows; a button beside it switches to plain colours and lines.
 - **A 3D view to click in**: what the pointer is on lights up, and a click opens
   its settings. Lines beside the model say how large it is, in mm or inches
 - **Drawer plans** that save everything there is to print at once, with the

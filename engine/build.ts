@@ -38,6 +38,8 @@ export interface PartMesh extends Triangles {
   max: [number, number, number];
   /** What its places belong to, see engine/regions.ts. */
   regions: readonly Region[];
+  /** The way its layers grow, where that is not upwards. */
+  grew?: readonly [number, number, number];
 }
 
 export interface Built {
@@ -110,6 +112,7 @@ export async function build(
             ...p,
             solid: p.home ?? p.solid,
             regions: p.homeRegions ?? [],
+            ...(p.homeGrew && { grew: p.homeGrew }),
           }))
         : layOut(parts, bed),
       d,
@@ -191,6 +194,7 @@ function meshOf(part: Part): Omit<PartMesh, "filament"> {
     min,
     max,
     regions: part.regions ?? [],
+    ...(part.grew && { grew: part.grew }),
   };
 }
 

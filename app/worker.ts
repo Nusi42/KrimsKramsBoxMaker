@@ -2,7 +2,7 @@
 import wasmUrl from "manifold-3d/manifold.wasm?url";
 import { build, buildTest, type Built, type PartMesh } from "../engine/build.ts";
 import type { Design } from "../engine/design.ts";
-import { sharpEdges } from "../kit/view/edges.ts";
+import { readyForView, type Ready } from "../kit/view/ready.ts";
 import { estimate, type Estimate } from "../engine/estimate.ts";
 import type { FitKey } from "../engine/fittest.ts";
 import { writeAll, writeFile, type Format } from "../engine/files.ts";
@@ -17,8 +17,8 @@ import { messageOf } from "../kit/work/message.ts";
 
 export type { Estimate };
 export interface Preview extends Built {
-  /** For every part, the lines drawn over it. */
-  edges: Float32Array[];
+  /** Every part as the view takes it. */
+  seen: Ready[];
   /** Of a drawer: which of its `DrawerPart`s each part belongs to. */
   owners?: number[];
 }
@@ -97,7 +97,7 @@ async function show(
   bed?: Bed,
 ): Promise<Preview> {
   const built = await make(design, cutter, assembled, bed);
-  return { ...built, edges: built.parts.map(sharpEdges) };
+  return { ...built, seen: built.parts.map(readyForView) };
 }
 
 /** The parts of the last drawer, each built once. */
@@ -106,7 +106,7 @@ let known = new Map<string, Preview>();
 /** Everything of a drawer where it stands. Lids and loose dividers would only hide the inside. */
 async function drawer(all: DrawerPart[], model: number, cutter?: Triangles): Promise<Preview> {
   const owners: number[] = [];
-  const out: Preview = { parts: [], edges: [], owners, notes: [], marks: [], count: 0, printed: 0 };
+  const out: Preview = { parts: [], seen: [], owners, notes: [], marks: [], count: 0, printed: 0 };
   const used: typeof known = new Map();
   for (const [owner, { design, x, y, z = 0, colour }] of all.entries()) {
     const key = `${model} ${JSON.stringify(design)}`;
@@ -115,7 +115,7 @@ async function drawer(all: DrawerPart[], model: number, cutter?: Triangles): Pro
       try {
         one = await show(design, false, cutter);
       } catch (e) {
-        one = { ...out, parts: [], edges: [], notes: [messageOf(e)] };
+        one = { ...out, parts: [], seen: [], notes: [messageOf(e)] };
       }
     }
     used.set(key, one);
@@ -139,13 +139,18 @@ async function drawer(all: DrawerPart[], model: number, cutter?: Triangles): Pro
         ...p,
         // A click means the whole bin.
         regions: [],
-        positions: move(new Float32Array(p.positions)),
         min: corner(p.min),
         max: corner(p.max),
         ...(colour !== undefined && { colour }),
       });
       owners.push(owner);
-      out.edges.push(move(one.edges[i] ?? new Float32Array()));
+      const seen = one.seen[i];
+      if (seen)
+        out.seen.push({
+          ...seen,
+          positions: move(seen.positions),
+          edges: move(seen.edges),
+        });
     });
   }
   known = used;

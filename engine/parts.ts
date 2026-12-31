@@ -14,6 +14,10 @@ export interface Part {
   /** What its places belong to, for the solid as it is and for `home`. */
   regions?: readonly Region[];
   homeRegions?: readonly Region[];
+  /** The way the layers grow in `home`, where that is not upwards. */
+  homeGrew?: Vec3;
+  /** The same for the solid as it is shown. */
+  grew?: Vec3;
   /** As `#rrggbb`; without one it is the first filament, or the second when in place. */
   colour?: string;
 }

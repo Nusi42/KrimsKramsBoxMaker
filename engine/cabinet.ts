@@ -142,6 +142,7 @@ export function buildCabinet(
     // On its back: no shelf hangs in the air.
     solid: p.solid.rotate([-90, 0, 0]),
     home: p.solid,
+    homeGrew: [0, -1, 0],
     ...(p.regions && { regions: layRegionsBack(p.regions), homeRegions: p.regions }),
   }));
 

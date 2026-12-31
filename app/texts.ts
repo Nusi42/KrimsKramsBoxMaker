@@ -204,6 +204,8 @@ const PAGE = [
   "Look from: front",
   "Look from: top",
   "Look from: below",
+  "Plain view",
+  "Plain colours and lines",
   "Corner",
   "Front",
   "Top",

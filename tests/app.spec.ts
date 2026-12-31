@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { pathToFileURL } from "node:url";
-import { loseGraphics } from "../kit/testing/graphics.ts";
+import { loseGraphics, plainly, seenIn } from "../kit/testing/graphics.ts";
 import { alike } from "../kit/testing/pictures.ts";
 import { writeStl } from "../kit/print/stl.ts";
 
@@ -15,6 +15,7 @@ const ready = (page: Page) => page.waitForFunction(() => document.body.dataset.r
 async function open(page: Page, hash = ""): Promise<string[]> {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  await plainly(page, "KrimsKramsBoxMaker.plain");
   await page.goto(FILE + hash);
   await ready(page);
   return errors;
@@ -418,7 +419,7 @@ test("the whole drawer is shown in 3D, and changes there too", async ({ page }) 
   await page.getByRole("radio", { name: "In 3D" }).check();
   await expect(page.locator(".plan")).toBeHidden();
   await ready(page);
-  const picture = () => page.locator("#view").screenshot();
+  const picture = () => seenIn(page.locator("#view"));
   const before = await picture();
   // The chosen bin keeps its settings beside the view.
   await page.locator("#field-heightUnits").fill("12");
@@ -628,7 +629,7 @@ test("designs, models and pictures can be dropped and pasted", async ({ page }) 
   await open(page, "#kind=bin&width=4");
   await bring(page, "paste", "a.svg", "image/svg+xml", TOOL);
   await ready(page);
-  await expect(page.getByRole("button", { name: "1: Picture" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "1: Picture", exact: true })).toBeVisible();
   const stl =
     "solid a\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 9 0 0\nvertex 0 9 0\nendloop\nendfacet\nendsolid a";
   await bring(page, "drop", "wedge.stl", "", stl);
@@ -681,7 +682,7 @@ test("a slider changes a length, and the number beside it takes more", async ({ 
 
 test("the digits turn the view, but not while typing", async ({ page }) => {
   await open(page);
-  const shot = () => page.locator("#view").screenshot();
+  const shot = () => seenIn(page.locator("#view"));
   const corner = await shot();
   await expect(page.getByRole("button", { name: "Top", exact: true })).toHaveAttribute(
     "title",
@@ -1543,7 +1544,7 @@ test("the drawer in 3D forgets the model when a file is opened", async ({ page }
   const picture = async () => {
     await ready(page);
     await page.waitForTimeout(100);
-    return page.locator("#view").screenshot();
+    return seenIn(page.locator("#view"));
   };
   const cut = await picture();
   expect((await picture()).equals(cut)).toBe(true);
@@ -1908,10 +1909,25 @@ for (const { locale, code } of [
     });
   });
 
+test("a print is shown as it comes off the printer, or plainly", async ({ page }) => {
+  // Without a graphics card the finer look takes its time.
+  test.slow();
+  const errors = await open(page, "#kind=cabinet");
+  const view = page.locator("#view");
+  const plain = await seenIn(view);
+  const button = page.getByRole("button", { name: "Plain view" });
+  await button.click();
+  await page.mouse.move(2, 2);
+  expect(alike(await seenIn(view), plain)).toBe(false);
+  await page.reload();
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  expect(errors).toEqual([]);
+});
+
 test("the view comes back after the graphics card was away", async ({ page }) => {
   await open(page);
   const view = page.locator("#view");
-  const seen = () => view.screenshot();
+  const seen = () => seenIn(view);
   const first = await seen();
   await loseGraphics(view);
   expect(alike(await seen(), first)).toBe(true);
