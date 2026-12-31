@@ -14,7 +14,7 @@ import { binSize, buildBin, deepestIn } from "./bin.ts";
 import { buildCabinet, cabinetSize } from "./cabinet.ts";
 import type { Extras, PlacedMark, Pictures } from "./decor.ts";
 import { applies, isStacked, onRim, type Design } from "./fields.ts";
-import { printedVolume } from "../kit/print/estimate.ts";
+import { filamentChanges, printedVolume } from "../kit/print/estimate.ts";
 import { buildFitTest, type FitKey } from "./fittest.ts";
 import { loadKernel } from "../kit/print/kernel.ts";
 import { fitsBed } from "../kit/print/plates.ts";
@@ -22,7 +22,7 @@ import { layOut, type BedPlace, type Part } from "./parts.ts";
 import type { Region } from "./regions.ts";
 import { clampOutside } from "./rim.ts";
 import { Shapes, type Manifold } from "./shapes.ts";
-import { GAP, KEPT } from "./spec.ts";
+import { GAP, KEPT, LAYER } from "./spec.ts";
 import type { Triangles } from "../kit/print/stl.ts";
 import { buildWalls, MOST_PIECES, pieceCount, wallPlan, wallTop } from "./walls.ts";
 
@@ -68,6 +68,8 @@ export interface Built {
   printed: number;
   /** How many times the printer has to be started for it: once for each bed. */
   prints: number;
+  /** How often a printer with one nozzle changes the filament for it. */
+  changes: number;
   /** What the design asks for and does not get, in plain words. */
   notes: string[];
   /** Where the texts and pictures lie. */
@@ -138,8 +140,16 @@ export async function build(
             })),
           }
         : laid;
+    const seen = meshes(shown.parts, d);
+    // Counted as they are printed, not as they are shown.
+    const printed =
+      shown === laid || new Set(seen.map((p) => p.filament)).size < 2
+        ? seen
+        : meshes(laid.parts, d);
+    const onBeds = Map.groupBy(printed, (p) => p.plate);
     return {
-      parts: meshes(shown.parts, d),
+      parts: seen,
+      changes: filamentChanges([...onBeds.values()], LAYER),
       beds: shown.beds,
       loose: together.length === 0,
       count: parts.length,

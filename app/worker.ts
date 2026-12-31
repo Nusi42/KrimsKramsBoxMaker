@@ -52,7 +52,7 @@ export interface Answers {
   drawer: Preview;
   show: Preview;
   save: ZipEntry;
-  weigh: Estimate;
+  weigh: Estimate & { changes: number };
   fit: ZipEntry;
 }
 
@@ -116,6 +116,7 @@ async function drawer(all: DrawerPart[], model: number, cutter?: Triangles): Pro
     count: 0,
     printed: 0,
     prints: 0,
+    changes: 0,
   };
   const used: typeof known = new Map();
   for (const [owner, { design, x, y, z = 0, colour }] of all.entries()) {
@@ -180,15 +181,17 @@ async function save(jobs: Job[], format: Format, name: string, bed?: Bed): Promi
 }
 
 /** What all of it takes together, each design as often as it is needed. */
-async function weigh(jobs: Job[], copies: number[], bed?: Bed): Promise<Estimate> {
+async function weigh(jobs: Job[], copies: number[], bed?: Bed): Promise<Answers["weigh"]> {
+  let changes = 0;
   let printed = 0;
   let prints = 0;
   for (const [i, job] of jobs.entries()) {
     const made = await make(job.design, job.cutter, false, bed);
     printed += made.printed * (copies[i] ?? 1);
     prints += made.prints;
+    changes += made.changes * (copies[i] ?? 1);
   }
-  return estimate(printed, prints, FLOW);
+  return { ...estimate(printed, prints, FLOW), changes };
 }
 
 async function answer(r: Request): Promise<Reply> {

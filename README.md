@@ -197,7 +197,8 @@ their own. `Bolts;Nuts;Lost` puts one word on each.
   before and after a change
 - **No setting that does nothing in silence**: it is greyed out and says why, and a
   number that does not fit says what is used in its place
-- **Weight, time and cost** before you slice, roughly. The price of your filament
+- **Weight, time and cost** before you slice, roughly, and how often one nozzle
+  has to change the filament. The price of your filament
   goes into the “…” menu
 
 The page speaks 23 languages: English, العربية, বাংলা, Čeština, Deutsch, Español,

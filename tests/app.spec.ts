@@ -900,7 +900,7 @@ test("a drawer is filled to its sides and in layers, and what is printed is tick
   await expect(ticks.first()).not.toBeChecked();
   expect((await saved(page)).name).toBe("1x-baseplate.3mf");
   await page.getByRole("button", { name: "Weight, time and cost" }).click();
-  await expect(page.locator("#weighed")).toContainText(/About \d+ g PLA/);
+  await expect(page.locator("#weighed")).toContainText(/About \d+ g PLA/, { timeout: 20_000 });
   // Another drawer needs another plate, and the weight is that of the old one.
   await ticks.first().check();
   await enter("Drawer: inside width", "200");

@@ -235,3 +235,14 @@ test("the user's names of the filaments are in the 3MF, and in a link", async ()
   const model = text(unzip(bytes).get("3D/3dmodel.model") ?? new Uint8Array());
   assert.match(model, /<base name="Sand &amp; &lt;sea&gt;" displaycolor="#d9b98a/i);
 });
+
+test("filament changes are counted as it is printed, however it is shown", async () => {
+  const one = await build(wasm, design({}));
+  assert.equal(one.changes, 0);
+  const d = { kind: "cabinet", marks: [{ on: "cabinet-right", text: "A", style: "part" }] };
+  const [laid, assembled] = await Promise.all(
+    [false, true].map((together) => build(wasm, toDesign(d), { assembled: together })),
+  );
+  assert.ok((laid?.changes ?? 0) > 0);
+  assert.equal(laid?.changes, assembled?.changes);
+});

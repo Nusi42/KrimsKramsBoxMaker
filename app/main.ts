@@ -11,7 +11,7 @@ import { FIT_KEYS, type FitKey } from "../engine/fittest.ts";
 import type { MarkKey } from "../engine/marks.ts";
 import { FORMATS, nameOf, type Format } from "../engine/files.ts";
 import { estimate } from "../kit/print/estimate.ts";
-import { onBeds, priceField, takenText } from "../kit/ui/filament.ts";
+import { changesText, onBeds, priceField, takenText } from "../kit/ui/filament.ts";
 import { LAYER, PITCH } from "../engine/spec.ts";
 import { readStl, type Triangles } from "../kit/print/stl.ts";
 import { formatLength, parseLength, roughLength } from "../engine/units.ts";
@@ -711,7 +711,12 @@ const weighing = does("Weight, time and cost", () => {
         ),
       );
       weighedFor = asked;
-      weighed.textContent = takenText(all, state.preferences.price, t);
+      weighed.textContent = [
+        takenText(all, state.preferences.price, t),
+        changesText(all.changes, t),
+      ]
+        .filter(Boolean)
+        .join(". ");
       weighed.hidden = false;
     } finally {
       weighing.disabled = false;
@@ -1000,6 +1005,7 @@ function facts(): void {
   line.replaceChildren(
     `${t(`Outside ${size} ${unit}`)}${count}${beds && `, ${beds}`}`,
     h("span", { class: "weight" }, weight),
+    h("span", { class: "changes" }, changesText(made?.changes ?? 0, t)),
   );
 }
 
