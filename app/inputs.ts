@@ -4,15 +4,7 @@ import { BODY_COLOUR, SECOND_COLOUR } from "../engine/spec.ts";
 import { MAX_FILAMENTS } from "../engine/design.ts";
 import { ANCHORS, type Field } from "../engine/fields.ts";
 import { formatLength, MM_PER_INCH, parseLength, type LengthUnit } from "../engine/units.ts";
-import {
-  colourField,
-  number,
-  radios,
-  readNumber,
-  segments,
-  typed,
-  type Choice,
-} from "../kit/ui/controls.ts";
+import { colourField, number, radios, segments, typed, type Choice } from "../kit/ui/controls.ts";
 import { filamentList } from "../kit/ui/filaments.ts";
 import { h } from "./dom.ts";
 import { t } from "./lang.ts";
@@ -43,6 +35,41 @@ function stepOf(field: NumberField, unit: LengthUnit, e: KeyboardEvent): number 
  * goes as far as is usual, in mm; the number takes more.
  */
 const SLIDERS: Record<string, number> = {
+  outsideWidth: 400,
+  outsideDepth: 400,
+  height: 200,
+  wallFloor: 5,
+  cabinetWall: 6,
+  drawerWall: 4,
+  drawerClearance: 1,
+  drawerFloor: 5,
+  dividerDrop: 60,
+  insertThickness: 3,
+  holeSize: 60,
+  holeLength: 100,
+  holeDepth: 100,
+  holeChamfer: 3,
+  fillDrop: 60,
+  cutterSink: 100,
+  labelWidth: 200,
+  patternDepth: 3,
+  drainSize: 15,
+  magnetDiameter: 12,
+  magnetDepth: 6,
+  screwDiameter: 6,
+  screwDepth: 12,
+  drawerWidth: 800,
+  drawerDepth: 800,
+  drawerGap: 5,
+  cornerWidth: 300,
+  cornerDepth: 300,
+  plateFloor: 6,
+  edge: 50,
+  coveRadius: 30,
+  mountDiameter: 6,
+  stackHeight: 400,
+  pitch: 100,
+  unitHeight: 20,
   wall: 4,
   floor: 6,
   floorEdge: 10,
@@ -256,7 +283,7 @@ export class Inputs {
         min: field.min,
         max: field.max,
         step: field.step,
-        far: SLIDERS[id.replace(/^field-/, "")],
+        far: SLIDERS[id.replace(/^(field|plan)-/, "")],
         unit: () => this.shown.unit,
         get: () => this.shown.of[key] as number,
         put: (value) => {
@@ -274,41 +301,30 @@ export class Inputs {
         },
       };
     }
-    const step = (by: number) => {
-      const now = this.shown.of[key] as number;
-      const whole = by > 0 ? Math.floor(now) + 1 : Math.ceil(now) - 1;
-      this.put(key, field.whole ? Math.max(field.min, whole) : Number((now + by).toFixed(6)));
-    };
-    const { control: input, fill } = this.typed(id, described, {
-      text: (v) => String(v.of[key]),
-      read: readNumber,
+    const { element, show } = number({
+      id,
+      label: t(field.label),
+      described,
+      min: field.min,
+      max: field.max,
+      step: field.step,
+      steps: {
+        less: t(`${t(field.label)}: less`),
+        more: t(`${t(field.label)}: more`),
+        whole: field.whole === true,
+      },
+      get: () => this.shown.of[key] as number,
       put: (value) => {
         this.put(key, value);
       },
-      step: (way, e) => {
-        step(way * stepOf(field, this.shown.unit, e));
-      },
+      by: (e) => stepOf(field, this.shown.unit, e),
     });
-    const button = (text: string, name: string, by: number) => {
-      const b = h(
-        "button",
-        { type: "button", tabindex: -1, "aria-label": `${field.label}: ${name}` },
-        text,
-      );
-      b.addEventListener("click", () => {
-        step(by);
-      });
-      return b;
-    };
     return {
-      control: h(
-        "span",
-        { class: "number steps" },
-        button("−", "less", -field.step),
-        input,
-        button("+", "more", field.step),
-      ),
-      fill,
+      control: element,
+      fill: (v) => {
+        this.shown = v;
+        show();
+      },
     };
   }
 

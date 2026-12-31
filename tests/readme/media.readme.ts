@@ -160,7 +160,7 @@ test("floors", async ({ page }) => {
   await r.choose(field(page, "floorStyle"), "Tiles with feet", 1200);
   await r.choose(field(page, "floorPattern"), "Honeycomb", 1000);
   await r.turn(110, 40, 12, 900);
-  await r.click(page.getByRole("radio", { name: "Laid out" }), 1800);
+  await r.click(page.getByRole("radio", { name: "Print bed" }), 1800);
   r.save("floors");
 });
 

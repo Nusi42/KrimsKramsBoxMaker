@@ -60,30 +60,13 @@
           ></canvas>
           <div id="together" class="segments words" role="radiogroup" aria-label="Show the parts">
             <label><input type="radio" name="together" value="yes" />Assembled</label>
-            <label><input type="radio" name="together" value="no" />Laid out</label>
+            <label><input type="radio" name="together" value="no" />Print bed</label>
           </div>
           <p id="scale" class="scale"></p>
         </div>
         <div id="plan" hidden></div>
         <p id="working" role="status" hidden></p>
-        <footer>
-          <div id="facts" role="status"></div>
-          <ul id="notes"></ul>
-          <div class="export">
-            <input
-              id="name"
-              dir="auto"
-              type="text"
-              maxlength="60"
-              autocomplete="off"
-              spellcheck="false"
-              aria-label="File name"
-              title="The name of the files that Save and Export write. Left empty, it says the size."
-            />
-            <select id="format" aria-label="File format"></select>
-            <button type="button" id="save" class="main">Export</button>
-          </div>
-        </footer>
+        <footer></footer>
       </section>
     </main>
     <dialog id="about"></dialog>

@@ -175,7 +175,8 @@ test("a bin gets a free size, and its feet an alignment", async ({ page }) => {
 
 test("a custom size starts as the size there is, in the same place", async ({ page }) => {
   await open(page, "#kind=bin&width=3&depth=1.5");
-  const shown = (name: string) => page.getByLabel(name, { exact: true }).filter({ visible: true });
+  const shown = (name: string) =>
+    page.getByRole("textbox", { name, exact: true }).filter({ visible: true });
   const at = async () => (await shown("Width").boundingBox())?.y;
   const before = await at();
   await page.locator("#field-customSize").check();
@@ -337,9 +338,9 @@ test("a wall that was added stands whatever the walls start with", async ({ page
 test("a bin of the plan has all its settings beside the plan", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Drawer plan" }).click();
-  await expect(page.getByLabel("Drawer: inside width")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Drawer: inside width" })).toBeVisible();
   await page.locator(".plan .socket").first().click();
-  await expect(page.getByLabel("Drawer: inside width")).toBeHidden();
+  await expect(page.getByRole("textbox", { name: "Drawer: inside width" })).toBeHidden();
   await page.locator("#field-columns").fill("2");
   await page.locator("#field-columns").press("Enter");
   await page.locator("#field-width").fill("2");
@@ -356,7 +357,7 @@ test("a bin of the plan has all its settings beside the plan", async ({ page }) 
   // A click on a free cell lets go of the bin, and so does Escape.
   await page.locator(".plan .socket").last().click();
   await expect(page.locator(".plan .item")).toHaveCount(1);
-  await expect(page.getByLabel("Drawer: inside width")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Drawer: inside width" })).toBeVisible();
   await page.locator(".plan .item").click();
   await expect(page.locator("#field-columns")).toBeVisible();
   await page.locator(".plan .item").press("Escape");
@@ -501,7 +502,7 @@ test("walls and cabinets are shown put together or laid out", async ({ page }) =
   await expect(page.locator(".pieces")).not.toContainText("floor");
   await ready(page);
   const before = await facts(page).textContent();
-  await page.getByRole("radio", { name: "Laid out" }).check();
+  await page.getByRole("radio", { name: "Print bed" }).check();
   await ready(page);
   await expect(page.getByRole("radio", { name: "Assembled" })).not.toBeChecked();
   expect(await facts(page).textContent()).toBe(before);
@@ -687,7 +688,7 @@ test("the digits turn the view, but not while typing", async ({ page }) => {
   const corner = await shot();
   await expect(page.getByRole("button", { name: "Top", exact: true })).toHaveAttribute(
     "title",
-    "Look from: top (3)",
+    "Look from: top (Shift+3)",
   );
   await page.locator("#name").press("3");
   expect((await shot()).equals(corner)).toBe(true);
@@ -848,7 +849,7 @@ test("weight and time are told, and the cost once there is a price", async ({ pa
   await expect(page.locator("#price")).toHaveValue("25.5");
   // On a phone, too.
   await page.setViewportSize({ width: 390, height: 780 });
-  await expect(page.locator(".weight")).toBeVisible();
+  await expect(facts(page).getByText("g PLA")).toBeVisible();
 });
 
 test("a drawer is filled to its sides and in layers, and what is printed is ticked off", async ({
@@ -857,8 +858,8 @@ test("a drawer is filled to its sides and in layers, and what is printed is tick
   await open(page);
   await page.getByRole("button", { name: "Drawer plan" }).click();
   const enter = async (name: string, value: string) => {
-    await page.getByLabel(name).fill(value);
-    await page.getByLabel(name).press("Enter");
+    await page.getByRole("textbox", { name }).fill(value);
+    await page.getByRole("textbox", { name }).press("Enter");
   };
   await enter("Drawer: inside width", "190");
   await enter("Drawer: inside depth", "100");
@@ -913,10 +914,10 @@ test("bins are pulled open in the drawer plan, moved, edited and saved together"
 }) => {
   await open(page);
   await page.getByRole("button", { name: "Drawer plan" }).click();
-  await page.getByLabel("Drawer: inside width").fill("170");
-  await page.getByLabel("Drawer: inside width").press("Enter");
-  await page.getByLabel("Drawer: inside depth").fill("90");
-  await page.getByLabel("Drawer: inside depth").press("Enter");
+  await page.getByRole("textbox", { name: "Drawer: inside width" }).fill("170");
+  await page.getByRole("textbox", { name: "Drawer: inside width" }).press("Enter");
+  await page.getByRole("textbox", { name: "Drawer: inside depth" }).fill("90");
+  await page.getByRole("textbox", { name: "Drawer: inside depth" }).press("Enter");
   const cells = page.locator(".plan .socket");
   await expect(cells).toHaveCount(8);
   const pull = async (from: number, to: number) => {
@@ -1827,7 +1828,7 @@ test("every text of the page can be translated", async ({ page }) => {
       for (let n = all.nextNode(); n; n = all.nextNode())
         if (
           !n.parentElement?.closest(
-            "script, pre, #language, #plan-list, .item, .size, #printer optgroup, #inset, .used",
+            "script, pre, #language, #plan-list, .item, .size, #printer optgroup, #inset, .used, kbd",
           )
         )
           check(n.textContent);
@@ -1919,7 +1920,7 @@ test("the language can be changed, and Arabic reads from the right", async ({ pa
   await ready(page);
   // The work is still there.
   await expect(facts(page)).toContainText("125.5");
-  await expect(page.locator("#save")).toHaveText("Exportieren");
+  await expect(page.locator("#export")).toHaveText("Exportieren");
   await page.getByRole("button", { name: "Boxwände", exact: true }).click();
   await expect(page.locator(".pieces")).not.toContainText(/unit|wall/);
   await page.getByRole("button", { name: /^(Menu|Menü)$/ }).click();
@@ -2035,4 +2036,49 @@ test("the bed of version 1.1 and the groups that are open are there on the next 
   await page.reload();
   await ready(page);
   await expect(page.locator("#printer")).toHaveValue("Bambu Lab H3C");
+});
+
+test("below the view: the format is kept, and what is too large leads to the printer", async ({
+  page,
+}) => {
+  await open(page, "#kind=bin&width=7&depth=2");
+  await page.locator("#format").selectOption("stl");
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.locator("#printer").selectOption("Bambu Lab A1 mini");
+  await page.keyboard.press("Escape");
+  await ready(page);
+  const note = page.locator("#notes .failed");
+  await expect(note).toContainText("larger than your print bed");
+  await note.getByRole("button", { name: "Printer" }).click();
+  await expect(page.locator("#printer")).toBeFocused();
+  await page.locator("#printer").selectOption("Bambu Lab H3C");
+  await ready(page);
+  await expect(note).toHaveCount(0);
+  await page.reload();
+  await ready(page);
+  await expect(page.locator("#format")).toHaveValue("stl");
+});
+
+test("the header is one line on a desk and two on a phone, in German too", async ({ page }) => {
+  await inLanguage(page, "de");
+  await open(page);
+  const high = async () => (await page.locator("header").boundingBox())?.height ?? 0;
+  await expect(page.locator("h1 img")).toBeVisible();
+  expect(await high()).toBeLessThan(60);
+  await page.setViewportSize({ width: 390, height: 780 });
+  await expect(page.locator("h1 img")).toBeVisible();
+  await expect(page.locator("#settings > #starts")).toBeVisible();
+  expect(await high()).toBeLessThan(120);
+});
+
+test("the view is cut open to look inside, but not on the print bed", async ({ page }) => {
+  await open(page, "#kind=cabinet");
+  const cut = page.getByRole("button", { name: "Cut open" });
+  const whole = await seenIn(page.locator("#view"));
+  await cut.click();
+  await expect(cut).toHaveAttribute("aria-pressed", "true");
+  expect((await seenIn(page.locator("#view"))).equals(whole)).toBe(false);
+  await page.getByText("Print bed", { exact: true }).click();
+  await expect(cut).toBeDisabled();
+  await expect(cut).toHaveAttribute("title", "On the print bed nothing is cut open.");
 });

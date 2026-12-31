@@ -168,26 +168,6 @@ svg.plan {
   fill: color-mix(in srgb, var(--wrong) 55%, transparent);
   stroke: var(--wrong);
 }
-#facts {
-  /* Two lines, so the view keeps its size whatever is written here. */
-  min-height: 2.8em;
-}
-#notes {
-  grid-column: 1 / -1;
-  order: 3;
-  margin: 0;
-  padding-inline-start: 18px;
-}
-#notes:empty {
-  display: none;
-}
-#notes .failed {
-  color: var(--wrong);
-}
-#name {
-  width: 170px;
-  min-width: 0;
-}
 .marks {
   display: grid;
   gap: 9px;
@@ -508,10 +488,6 @@ nav .short {
   margin: 4px 0 10px;
   font-size: 15px;
 }
-.weight,
-.changes {
-  display: block;
-}
 #plan-list {
   margin-bottom: 8px;
 }
@@ -548,7 +524,17 @@ nav .short {
   cursor: move;
   touch-action: none;
 }
-/* Short names, so that the header stays one line. */
+/* The icon stands for the name, so that the header stays one line in every language. */
+@media (max-width: 1480px) {
+  h1 span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* Short names. */
 @media (max-width: 1240px) {
   nav .long {
     display: none;
@@ -565,13 +551,6 @@ nav .short {
 }
 /* A phone held sideways: every line counts. */
 @media (max-height: 500px) {
-  h1 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
   header {
     gap: 6px;
     padding: 4px 10px;
@@ -591,16 +570,6 @@ nav .short {
 }
 /* A phone: the preview on top, the settings below it. */
 @media (max-width: 760px) {
-  #name {
-    flex: 1;
-  }
-  h1 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
   .file .icon {
     display: block;
   }
@@ -614,16 +583,15 @@ nav .short {
   header {
     flex-wrap: wrap;
   }
+  /* Below the icon and the tools. */
   nav {
+    order: 1;
     flex: 1 0 100%;
   }
   #starts {
-    flex: 1 1 120px;
-    width: 120px;
+    width: 100%;
     max-width: none;
-  }
-  #facts {
-    min-height: 0;
+    margin-bottom: 8px;
   }
 }
 .joined .socket {

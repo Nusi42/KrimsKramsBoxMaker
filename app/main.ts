@@ -9,7 +9,7 @@ import { reachOf } from "../engine/base.ts";
 import { applies, fieldOf, KINDS, type FieldKey, type Kind } from "../engine/fields.ts";
 import { FIT_KEYS, type FitKey } from "../engine/fittest.ts";
 import type { MarkKey } from "../engine/marks.ts";
-import { FORMATS, nameOf, type Format } from "../engine/files.ts";
+import { FORMATS, nameOf } from "../engine/files.ts";
 import { estimate } from "../kit/print/estimate.ts";
 import { changesText, onBeds, priceField, takenText } from "../kit/ui/filament.ts";
 import { LAYER, PITCH } from "../engine/spec.ts";
@@ -44,6 +44,10 @@ import {
   type Plan,
 } from "./plan-model.ts";
 import { FONT_LICENSES } from "../kit/print/font-licenses.ts";
+import { brand } from "../kit/ui/brand.ts";
+import { exportArea, tooLarge } from "../kit/ui/export.ts";
+import { number } from "../kit/ui/controls.ts";
+import { byTag } from "../kit/ui/dom.ts";
 import type { OwnBed } from "../kit/work/bed.ts";
 import { explained, rowsOf } from "./rows.ts";
 import { PlanView } from "./plan.ts";
@@ -57,6 +61,7 @@ import { targetOf, type Target } from "./pick.ts";
 import { State, THEME } from "./state.ts";
 import { SolidsView, type Hit } from "../kit/view/solids.ts";
 import { shownIn } from "./on-view.ts";
+import appIcon from "./public/icon.svg?inline";
 import type { Preview } from "./worker.ts";
 
 const SOURCE = "https://github.com/Nusi42/KrimsKramsBoxMaker";
@@ -220,24 +225,11 @@ box("printing").append(
   ...bedRows.map((r) => r.element),
 );
 
-/** A row that says which printer something is split for, and leads to it in the menu. */
-function printerRow(id: string) {
-  const b = h("button", { type: "button", id, class: "to-printer", "aria-haspopup": "true" });
-  b.addEventListener("click", () => {
-    tools.openMenu(true);
-    printers.focus();
-  });
-  return {
-    row: h("div", { class: "row" }, h("label", { for: id }, "Printer"), b),
-    show: () => {
-      const { unit } = state.preferences;
-      const { bedWidth, bedDepth, printer } = state.bed;
-      b.textContent =
-        printer || `${formatLength(bedWidth, unit)} × ${formatLength(bedDepth, unit)} ${unit}`;
-    },
-  };
-}
-const printer = printerRow("field-printer");
+/** Rows that say which printer something is split for, and lead to it in the menu. */
+const toPrinter = (id: string) =>
+  h("div", { class: "row" }, h("label", { for: id }, "Printer"), h("button", { id }));
+const printer = toPrinter("field-printer");
+const planPrinter = toPrinter("plan-printer");
 
 /** The row below a clearance: a small print that shows which value is the right one. */
 function fitRow(key: FitKey): HTMLElement {
@@ -253,7 +245,7 @@ function fitRow(key: FitKey): HTMLElement {
       if (!design) return;
       button.disabled = true;
       try {
-        saveFile(await working(() => saveTest(design, key, format.value as Format)));
+        saveFile(await working(() => saveTest(design, key, area.format())));
       } finally {
         button.disabled = false;
       }
@@ -270,7 +262,7 @@ function fitRow(key: FitKey): HTMLElement {
 
 const controls = new Controls(box("controls"), set, {
   "@items": itemRow,
-  "@printer": printer.row,
+  "@printer": printer,
   "@model": modelRow,
   ...(Object.fromEntries(FIT_KEYS.map((key) => [`@fit-${key}`, fitRow(key)])) as Record<
     `@fit-${FitKey}`,
@@ -459,9 +451,27 @@ const tools = headTools(
     settings: [box("unit"), box("printing"), price.element],
     more: [button("share")],
     about,
+    keys: [
+      [
+        ["Enter", t("Open the chosen bin of the plan")],
+        ["Del", t("Remove the chosen bin of the plan")],
+      ],
+    ],
     say: announce,
   },
 );
+const printerButtons = [printer, planPrinter].map((row) => {
+  const b = tools.printerButton(() => {
+    const { unit } = state.preferences;
+    const { bedWidth, bedDepth, printer: name } = state.bed;
+    return name || `${formatLength(bedWidth, unit)} × ${formatLength(bedDepth, unit)} ${unit}`;
+  });
+  const place = row.querySelector("button");
+  b.element.id = place?.id ?? "";
+  place?.replaceWith(b.element);
+  return b;
+});
+const named = brand(byTag("h1"), appIcon);
 
 // ---- The settings of a part -----------------------------------------------------
 
@@ -540,36 +550,35 @@ button("back").addEventListener("click", () => {
   state.openPlan();
 });
 
-const planLength = (id: string, text: string, key: "width" | "depth" | "cove" | "height") => {
-  const input = h("input", { type: "text", id, inputmode: "decimal", autocomplete: "off" });
-  const suffix = h("span", { class: "unit" });
-  input.addEventListener("change", () => {
-    const mm = parseLength(input.value, state.preferences.unit);
-    if (mm === undefined) {
-      input.setAttribute("aria-invalid", "true");
-      return;
-    }
-    const { platePrinted, ...plan } = state.work.plan;
-    changePlan(toPlan({ ...plan, platePrinted: platePrinted && key === "height", [key]: mm }));
-  });
-  return {
-    row: h(
-      "div",
-      { class: "row" },
-      h("label", { for: id }, text),
-      h("span", { class: "number" }, input, suffix),
-    ),
-    fill: () => {
-      input.removeAttribute("aria-invalid");
-      input.value = formatLength(state.work.plan[key], state.preferences.unit);
-      suffix.textContent = state.preferences.unit;
+const planLength = (
+  id: string,
+  text: string,
+  key: "width" | "depth" | "cove" | "height",
+  far: number,
+) => {
+  const { element, show } = number({
+    id,
+    label: t(text),
+    min: 0,
+    max: Infinity,
+    far,
+    step: 1,
+    unit: () => state.preferences.unit,
+    get: () => state.work.plan[key],
+    put: (mm) => {
+      const { platePrinted, ...plan } = state.work.plan;
+      const kept = platePrinted && key === "height";
+      changePlan(toPlan({ ...plan, platePrinted: kept, [key]: mm }), key);
     },
-  };
+    text: (mm) => formatLength(mm, state.preferences.unit),
+    read: (given) => parseLength(given, state.preferences.unit),
+  });
+  return { row: h("div", { class: "row" }, h("label", { for: id }, text), element), fill: show };
 };
-const planWidth = planLength("plan-width", "Drawer: inside width", "width");
-const planDepth = planLength("plan-depth", "Drawer: inside depth", "depth");
-const planHeight = planLength("plan-height", "Drawer: inside height", "height");
-const planCove = planLength("plan-cove", "Drawer: radius of a rounded joint", "cove");
+const planWidth = planLength("plan-width", "Drawer: inside width", "width", 800);
+const planDepth = planLength("plan-depth", "Drawer: inside depth", "depth", 800);
+const planHeight = planLength("plan-height", "Drawer: inside height", "height", 200);
+const planCove = planLength("plan-cove", "Drawer: radius of a rounded joint", "cove", 30);
 const planHalf = h("input", { type: "checkbox", id: "plan-half", role: "switch" });
 planHalf.addEventListener("change", () => {
   changePlan({ half: planHalf.checked, platePrinted: false });
@@ -597,7 +606,6 @@ for (const { element } of plateRows)
   (PRINT_KEYS.has((element.dataset.key ?? "").replace("plan-", "")) ? printRows : drawerRows).push(
     element,
   );
-const planPrinter = printerRow("plan-printer");
 const onChosen = (text: string, as: IconName, run: (index: number) => void) =>
   does(
     text,
@@ -751,15 +759,42 @@ box("plan-settings").append(
     h("div", { class: "mark-tools" }, fill, grow),
   ),
   h("h2", {}, "Parts to print"),
-  h("div", { class: "rows" }, planPrinter.row, ...printRows),
+  h("div", { class: "rows" }, planPrinter, ...printRows),
   planList,
   h("p", { class: "help" }, "Tick what is printed. The export leaves it out."),
   weighing,
   weighed,
 );
 
+/** On a phone the header has no room for the templates: they lie above the settings there. */
+const phone = matchMedia("(max-width: 760px)");
+const startsHome = starts.nextElementSibling;
+const placeStarts = () => {
+  if (phone.matches) box("settings").prepend(starts);
+  else startsHome?.before(starts);
+};
+phone.addEventListener("change", placeStarts);
+placeStarts();
+
 // ---- The preview ------------------------------------------------------------------
 
+/** What the 3D view holds: one design, or the whole drawer. */
+let viewed: Preview | undefined;
+/** Whether the front half is taken away, to look inside. */
+let cutOpen = false;
+/** Cuts what is shown through its middle. */
+function placeCut(): void {
+  if (!viewer) return;
+  let [front, back] = [Infinity, -Infinity];
+  if (cutOpen)
+    for (const { positions } of viewed?.seen ?? [])
+      for (let i = 1; i < positions.length; i += 3) {
+        const y = positions[i] ?? 0;
+        front = Math.min(front, y);
+        back = Math.max(back, y);
+      }
+  viewer.cut = front < back ? [0, -1, 0, -(front + back) / 2] : undefined;
+}
 const looks = lookButtons(
   { icons, t },
   {
@@ -771,6 +806,16 @@ const looks = lookButtons(
       show: (plain) => {
         if (viewer) viewer.plain = plain;
       },
+    },
+    cut: {
+      open: (open) => {
+        cutOpen = open;
+        placeCut();
+      },
+      why: () =>
+        !state.work.planning && !box("together").hidden && !state.preferences.assembled
+          ? t("On the print bed nothing is cut open.")
+          : undefined,
     },
   },
 );
@@ -860,8 +905,6 @@ const squares = (): number => {
   return shown()?.pitch ?? PITCH;
 };
 
-/** What the 3D view holds: one design, or the whole drawer. */
-let viewed: Preview | undefined;
 function view(): void {
   box("scale").textContent = t(`1 square = ${roughly(squares())}`);
   const { planning } = state.work;
@@ -877,6 +920,8 @@ function view(): void {
     // Of parts beside each other, the first one is measured.
     measured: next.loose ? "first" : "all",
   });
+  looks.sync();
+  placeCut();
 }
 
 let refreshing = false;
@@ -929,8 +974,6 @@ async function refresh(design: Design): Promise<void> {
 function facts(): void {
   const { planning, plan } = state.work;
   const design = shown();
-  const notes = box("notes");
-  const line = box("facts");
   // Tests and screenshots wait for this.
   const whole = planning && solid;
   document.body.dataset.ready = String(
@@ -963,26 +1006,22 @@ function facts(): void {
         ]
       : []),
   ];
-  notes.replaceChildren(
-    ...[failed, planning && !solid ? "" : viewerProblem]
-      .filter((s) => s !== "")
-      .map((s) => h("li", { class: "failed" }, s)),
-    ...(wrong > 0
-      ? [
-          h(
-            "li",
-            { class: "failed" },
-            wrong === 1
-              ? "1 bin sticks out of the drawer. Move it or make it smaller."
-              : `${wrong} bins overlap or stick out. Move them or make them smaller.`,
-          ),
-        ]
-      : []),
-    ...said.map((s) => h("li", { class: "failed" }, s)),
-    ...[...(large ? [TOO_LARGE] : []), ...((whole ? drawer : made)?.notes ?? [])].map((s) =>
-      h("li", {}, s),
-    ),
-  );
+  const hints = (whole ? drawer : made)?.notes ?? [];
+  const wrongs = [
+    failed,
+    planning && !solid ? "" : viewerProblem,
+    wrong === 0
+      ? ""
+      : wrong === 1
+        ? "1 bin sticks out of the drawer. Move it or make it smaller."
+        : `${wrong} bins overlap or stick out. Move them or make them smaller.`,
+    ...said,
+  ];
+  area.notes([
+    ...wrongs.filter((s) => s !== "").map((s) => ({ text: t(s), wrong: true })),
+    ...(large || hints.includes(TOO_LARGE) ? [tooLarge(t, tools.toPrinter)] : []),
+    ...hints.filter((s) => s !== TOO_LARGE).map((s) => ({ text: t(s), wrong: false })),
+  ]);
   const { unit } = state.preferences;
   const size = design
     ? outsideSize(design)
@@ -992,7 +1031,7 @@ function facts(): void {
     : "";
   if (planning) {
     const n = plan.items.length;
-    line.textContent = t(`${n} ${n === 1 ? "bin" : "bins"} and a baseplate for the drawer`);
+    area.facts([t(`${n} ${n === 1 ? "bin" : "bins"} and a baseplate for the drawer`)]);
     binName.title = design ? t(`Outside ${size} ${unit}`) : "";
     return;
   }
@@ -1001,29 +1040,33 @@ function facts(): void {
   const weight = made
     ? takenText(estimate(made.printed, made.prints, FLOW), state.preferences.price, t)
     : "";
-  line.replaceChildren(
+  area.facts([
     `${t(`Outside ${size} ${unit}`)}${count}${beds && `, ${beds}`}`,
-    h("span", { class: "weight" }, weight),
-    h("span", { class: "changes" }, changesText(made?.changes ?? 0, t)),
-  );
+    weight,
+    changesText(made?.changes ?? 0, t),
+  ]);
 }
 
 // ---- Saving --------------------------------------------------------------------------
 
-const ownTitle = document.title;
-const workName = byId("name", HTMLInputElement);
-workName.addEventListener("input", () => {
-  state.rename(workName.value);
-});
 /** The name that is given when the user has none: it says the size. */
 const ownName = () => (state.work.planning ? "drawer-plan" : nameOf(state.work.design));
 const fileName = () => state.name.trim() || ownName();
 
-const format = select("format");
-format.append(...FORMATS.map((f) => h("option", { value: f.value, title: f.help }, f.label)));
-const saveButton = button("save");
-saveButton.addEventListener("click", () => {
-  act(async () => {
+const area = exportArea(byTag("footer"), {
+  t,
+  formats: FORMATS.map((f) => ({ value: f.value, label: f.label, tip: t(f.help) })),
+  storedAs: "KrimsKramsBoxMaker.format",
+  name: {
+    get: () => state.name,
+    put: (name) => {
+      state.rename(name);
+    },
+    usual: ownName,
+    tip: t("The name of the files that Save and Export write. Left empty, it says the size."),
+  },
+  act,
+  run: async (format) => {
     const { planning, plan, design } = state.work;
     const list = planning ? printList(plan) : [];
     // What is ticked off is not needed again, unless that is everything.
@@ -1035,17 +1078,10 @@ saveButton.addEventListener("click", () => {
       name,
       ...(cutter && { cutter: cutter.mesh }),
     }));
-    saveButton.disabled = true;
-    try {
-      const only = planning && jobs.length === 1 ? jobs[0]?.name : undefined;
-      const file = await working(() =>
-        save(jobs, format.value as Format, only ?? fileName(), state.own.chosen),
-      );
-      saveFile(file);
-    } finally {
-      saveButton.disabled = false;
-    }
-  });
+    const only = planning && jobs.length === 1 ? jobs[0]?.name : undefined;
+    saveFile(await working(() => save(jobs, format, only ?? fileName(), state.own.chosen)));
+  },
+  first: undefined,
 });
 
 /** Ticks off all bins of one design, or without one the baseplate. */
@@ -1073,11 +1109,11 @@ function render(): void {
   bedInputs.shown = { of: { ...state.bed }, unit: preferences.unit };
   for (const row of bedRows) row.show(bedInputs.shown, () => true);
   price.show(preferences.price);
-  if (workName.value !== state.name) workName.value = state.name;
-  workName.placeholder = ownName();
-  workName.hidden = work.editing !== undefined;
-  document.title = state.name.trim() ? `${state.name.trim()} – ${PROGRAM}` : ownTitle;
+  area.field.hidden = work.editing !== undefined;
+  named(state.name);
   tools.sync();
+  for (const b of printerButtons) b.sync();
+  area.sync();
   button("share").disabled = work.planning;
   const view = work.planning || work.editing !== undefined ? "plan" : work.design.kind;
   for (const { value, b } of viewButtons) b.setAttribute("aria-pressed", String(value === view));
@@ -1109,7 +1145,6 @@ function render(): void {
     const values = { of: { ...plate }, unit: preferences.unit };
     plateInputs.shown = values;
     for (const row of plateRows) row.show(values, (key) => applies(key, plate));
-    planPrinter.show();
     const list = printList(work.plan);
     planList.replaceChildren(
       ...list.map((p, i) => {
@@ -1127,13 +1162,12 @@ function render(): void {
   const bound = work.planning || work.editing !== undefined;
   starts.disabled = !design;
   starts.title = t(design ? "Start from a finished design" : "Choose a bin of the plan first");
-  saveButton.textContent = t(work.planning ? "Export drawer" : "Export");
+  area.button.textContent = t(work.planning ? "Export drawer" : "Export");
   for (const o of starts.querySelectorAll<HTMLElement>("optgroup"))
     o.hidden = bound && o.dataset.kind !== "bin";
   if (design) {
     controls.show({ design, unit: preferences.unit });
     inset.show();
-    printer.show();
     if (work.planning) binName.textContent = binTitle(design);
     for (const i of together) i.checked = (i.value === "yes") === preferences.assembled;
     modelName.textContent = cutter
