@@ -33,7 +33,7 @@ test("there is always a filament for a part and one for what is set off on it", 
   );
 });
 
-test("a filament that changes its colour gives each layer one, together or on the bed", async () => {
+test("a filament that changes its colour gives each layer its own, together or on the bed", async () => {
   const d = toDesign({
     kind: "cabinet",
     filaments: ["#ff0000", "#ffffff"],
@@ -41,14 +41,14 @@ test("a filament that changes its colour gives each layer one, together or on th
   });
   const laid = (await build(wasm, d)).parts;
   const together = (await build(wasm, d, { assembled: true })).parts;
-  assert.ok(laid.every((p) => new Set(p.bands).size > 5));
+  for (const { bands } of laid) assert.ok(new Set(bands?.data).size > 5);
   assert.deepEqual(
     together.map((p) => p.bands),
     laid.map((p) => p.bands),
   );
   const [shell] = together;
   assert.equal(
-    shell?.bands?.length,
+    shell?.bands?.layers,
     Math.round(((shell?.max[1] ?? 0) - (shell?.min[1] ?? 0)) / 0.2),
   );
   const plain = await build(wasm, toDesign({ ...d, filamentSpools: [] }));

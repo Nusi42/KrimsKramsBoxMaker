@@ -1,6 +1,6 @@
 // From a design to meshes: what the page's worker and the tests call.
 import { type Finish } from "../kit/print/colour.ts";
-import { byLayer, isChanging, layerColours } from "../kit/print/spool.ts";
+import { byLayer, isChanging, layerColours, type Runs } from "../kit/print/spool.ts";
 import type { Bed } from "../kit/print/printers.ts";
 import { feetOf, hasHoles, holePlaces, holeTop, MIN_FOOT } from "./base.ts";
 import {
@@ -49,7 +49,7 @@ export interface PartMesh extends Triangles {
   /** What the user calls that filament, if they said. */
   filamentName?: string;
   /** The colour of each of its layers, printed from a filament that changes its colour. */
-  bands?: readonly string[];
+  bands?: Runs;
   /** What its surface is like, if it is not matt. */
   finish?: Finish;
   min: [number, number, number];
