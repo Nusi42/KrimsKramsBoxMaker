@@ -191,7 +191,7 @@ async function weigh(jobs: Job[], copies: number[], bed?: PrintBed): Promise<Ans
     prints += made.prints;
     changes += made.changes * (copies[i] ?? 1);
   }
-  return { ...estimate(printed, prints, FLOW), changes };
+  return { ...estimate(printed, prints, FLOW, "PLA"), changes };
 }
 
 async function answer(r: Request): Promise<Reply> {

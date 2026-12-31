@@ -1026,7 +1026,7 @@ function facts(): void {
   const count = made ? `, ${t(`${made.count} ${made.count === 1 ? "part" : "parts"}`)}` : "";
   const beds = onBeds(made?.prints ?? 1, t);
   const weight = made
-    ? takenText(estimate(made.printed, made.prints, FLOW), state.preferences.price, t)
+    ? takenText(estimate(made.printed, made.prints, FLOW, "PLA"), state.preferences.price, t)
     : "";
   area.facts([
     `${t(`Outside ${size} ${unit}`)}${count}${beds && `, ${beds}`}`,
