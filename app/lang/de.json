@@ -4,9 +4,6 @@
   "Cabinet": "Schrank",
   "Plan": "Plan",
   "Walls": "Wände",
-  "Unit of length": "Längeneinheit",
-  "Millimetres": "Millimeter",
-  "Inches": "Zoll",
   "Templates": "Vorlagen",
   "Start from a finished design": "Mit einem fertigen Entwurf beginnen",
   "Choose a bin of the plan first": "Zuerst eine Box im Plan auswählen",
@@ -715,5 +712,9 @@
   "Automatic": "Automatisch",
   "The chosen bin": "Die gewählte Box",
   "Move the chosen bin by half a cell": "Gewählte Box um eine halbe Zelle verschieben",
-  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "„Automatisch“ nimmt das ganze Raster, wo es passt, und das halbe, wo es nötig ist. Ein feineres ist für das, was man später verschieben möchte."
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "„Automatisch“ nimmt das ganze Raster, wo es passt, und das halbe, wo es nötig ist. Ein feineres ist für das, was man später verschieben möchte.",
+  "All": "Alle",
+  "Add a bin": "Box hinzufügen",
+  "Move the chosen bin by a cell": "Gewählte Box um eine Zelle verschieben",
+  "Warns when the bins reach higher. Without a number nothing is checked.": "Warnt, wenn die Boxen höher reichen. Ohne Zahl wird nichts geprüft."
 }

@@ -4,9 +4,6 @@
   "Cabinet": "Gaveteiro",
   "Plan": "Planta",
   "Walls": "Paredes",
-  "Unit of length": "Unidade de comprimento",
-  "Millimetres": "Milímetros",
-  "Inches": "Polegadas",
   "Templates": "Modelos",
   "Start from a finished design": "Começar de um projeto pronto",
   "Choose a bin of the plan first": "Escolha antes uma caixa da planta",
@@ -715,5 +712,9 @@
   "Automatic": "Automático",
   "The chosen bin": "A caixa escolhida",
   "Move the chosen bin by half a cell": "Mover a caixa escolhida meia célula",
-  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“Automático” usa a grade inteira onde ela serve e a meia grade onde é necessária. Escolha uma mais fina para o que quiser mover depois."
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“Automático” usa a grade inteira onde ela serve e a meia grade onde é necessária. Escolha uma mais fina para o que quiser mover depois.",
+  "All": "Todos",
+  "Add a bin": "Adicionar uma caixa",
+  "Move the chosen bin by a cell": "Mover a caixa escolhida uma célula",
+  "Warns when the bins reach higher. Without a number nothing is checked.": "Avisa quando as caixas são mais altas. Sem um número nada é verificado."
 }

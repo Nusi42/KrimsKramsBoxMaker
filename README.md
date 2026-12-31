@@ -82,7 +82,7 @@ raised, or as a part of its own for a second colour.
 Your printer changes colours by itself? Enter the filaments you have, as hex,
 RGB or CMYK, with a name if you like, and matt, slightly glossy, silk or translucent for the
 preview. A rainbow spool works, too: the preview shows which colour comes out in each layer.
-Texts and shapes of their own colour choose one of your filaments. Say how many a picture may use: it is split into those that look closest, one part for each, flush with the bin or
+Texts and shapes of their own colour choose one of your filaments. Once you have entered two or more, a new text or picture gets one of its own. Say how many a picture may use: it is split into those that look closest, one part for each, flush with the bin or
 raised. In the 3MF every part already has the number of its filament, and Bambu
 Studio reads it.
 
@@ -187,7 +187,7 @@ their own. `Bolts;Nuts;Lost` puts one word on each.
 - **A 3D view to click in**: what the pointer is on lights up, and a click opens
   its settings. Lines beside the model say how large it is, in mm or inches. A button
   cuts the model open, to look at what is inside
-- **Keys for what you do often**: undo, save, export, the views; the “…” menu lists them
+- **Keys for what you do often**: undo, save, the views, the plan; the “…” menu lists them
 - **Drawer test**: a few layers of the plate's edge and of every bin's outline, to lay
   into the drawer and see whether all of it fits before you print it
 - **Drawer plans** that save everything there is to print at once, with the

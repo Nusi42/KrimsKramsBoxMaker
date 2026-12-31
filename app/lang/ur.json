@@ -4,9 +4,6 @@
   "Cabinet": "الماری",
   "Plan": "نقشہ",
   "Walls": "دیواریں",
-  "Unit of length": "لمبائی کی اکائی",
-  "Millimetres": "ملی میٹر",
-  "Inches": "انچ",
   "Templates": "ٹیمپلیٹ",
   "Start from a finished design": "تیار ڈیزائن سے شروع کریں",
   "Choose a bin of the plan first": "پہلے نقشے میں سے کوئی ڈبہ چنیں",
@@ -715,5 +712,9 @@
   "Automatic": "خودکار",
   "The chosen bin": "منتخب ڈبہ",
   "Move the chosen bin by half a cell": "منتخب ڈبے کو آدھا خانہ ہٹائیں",
-  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "”خودکار“ جہاں پورا گرڈ ٹھیک بیٹھے وہاں پورا، اور جہاں ضرورت ہو وہاں آدھا گرڈ لیتا ہے۔ جسے بعد میں ہٹانا ہو اس کے لیے باریک گرڈ چنیں۔"
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "”خودکار“ جہاں پورا گرڈ ٹھیک بیٹھے وہاں پورا، اور جہاں ضرورت ہو وہاں آدھا گرڈ لیتا ہے۔ جسے بعد میں ہٹانا ہو اس کے لیے باریک گرڈ چنیں۔",
+  "All": "سب",
+  "Add a bin": "ڈبہ شامل کریں",
+  "Move the chosen bin by a cell": "منتخب ڈبے کو ایک خانہ ہٹائیں",
+  "Warns when the bins reach higher. Without a number nothing is checked.": "ڈبے اس سے اونچے ہوں تو خبردار کرتا ہے۔ نمبر کے بغیر کچھ نہیں جانچا جاتا۔"
 }

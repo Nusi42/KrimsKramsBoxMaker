@@ -4,9 +4,6 @@
   "Cabinet": "Cajonera",
   "Plan": "Plano",
   "Walls": "Paredes",
-  "Unit of length": "Unidad de longitud",
-  "Millimetres": "Milímetros",
-  "Inches": "Pulgadas",
   "Templates": "Plantillas",
   "Start from a finished design": "Empezar con un diseño terminado",
   "Choose a bin of the plan first": "Elige antes un contenedor del plano",
@@ -715,5 +712,9 @@
   "Automatic": "Automático",
   "The chosen bin": "El contenedor elegido",
   "Move the chosen bin by half a cell": "Mover el contenedor elegido media celda",
-  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "«Automático» usa la cuadrícula completa donde encaja y la media donde hace falta. Elige una más fina para lo que quieras mover más adelante."
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "«Automático» usa la cuadrícula completa donde encaja y la media donde hace falta. Elige una más fina para lo que quieras mover más adelante.",
+  "All": "Todos",
+  "Add a bin": "Añadir un contenedor",
+  "Move the chosen bin by a cell": "Mover el contenedor elegido una celda",
+  "Warns when the bins reach higher. Without a number nothing is checked.": "Avisa cuando los contenedores son más altos. Sin número no se comprueba nada."
 }

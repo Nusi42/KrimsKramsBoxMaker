@@ -110,7 +110,7 @@ svg :focus:not(:focus-visible),
 }
 #plan {
   /* The switch to the 3D view lies above it. */
-  padding: 52px 12px 12px;
+  padding: 52px 12px 26px;
 }
 #plan .hint {
   position: absolute;
@@ -118,6 +118,19 @@ svg :focus:not(:focus-visible),
   text-align: center;
   color: var(--soft);
   pointer-events: none;
+}
+#plan .front {
+  position: absolute;
+  margin: 0;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: var(--soft);
+  font-size: 12px;
+  pointer-events: none;
+}
+svg.plan:focus {
+  outline: none;
 }
 svg.plan {
   width: 100%;
@@ -195,6 +208,14 @@ svg.plan {
 .plan .ghost.wrong {
   fill: color-mix(in srgb, var(--wrong) 55%, transparent);
   stroke: var(--wrong);
+}
+/* A drawing with handles over it. The one to turn a piece lies where the upper side has its own. */
+.pulled-in {
+  position: relative;
+  direction: ltr;
+}
+.pulled-in .handle[data-sides="0,-1"] {
+  display: none;
 }
 .marks {
   display: grid;
@@ -285,6 +306,10 @@ svg.plan {
 }
 .row.colours > .name > span {
   position: absolute;
+  /* Else its words would push the settings sideways. */
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
   clip-path: inset(50%);
 }
 nav .short {
@@ -499,6 +524,10 @@ nav .short {
 .marks .group summary {
   padding: 6px 0;
 }
+/* In Arabic "3D" keeps its place among the words. */
+.segments.words label {
+  unicode-bidi: plaintext;
+}
 #menu-box #unit {
   justify-self: start;
 }
@@ -529,6 +558,7 @@ nav .short {
 }
 /* Only as wide as its words. */
 #making {
+  flex-wrap: wrap;
   justify-self: start;
 }
 #to-drawer {

@@ -10,7 +10,7 @@ import type { Control, Values } from "./inputs.ts";
 import { HELD, heldBy } from "./layout.ts";
 import { GRID_KEYS } from "./plan-model.ts";
 import type { Design } from "../engine/design.ts";
-import { formatLength } from "../engine/units.ts";
+import { formatLength } from "../kit/print/lengths.ts";
 import { isLimited, usedInstead } from "../engine/used.ts";
 
 type AnyKey = FieldKey | MarkKey | ElementKey;

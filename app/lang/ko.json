@@ -4,9 +4,6 @@
   "Cabinet": "서랍장",
   "Plan": "배치",
   "Walls": "벽",
-  "Unit of length": "길이 단위",
-  "Millimetres": "밀리미터",
-  "Inches": "인치",
   "Templates": "템플릿",
   "Start from a finished design": "완성된 디자인으로 시작",
   "Choose a bin of the plan first": "먼저 배치에서 수납함을 선택하세요",
@@ -715,5 +712,9 @@
   "Automatic": "자동",
   "The chosen bin": "선택한 수납함",
   "Move the chosen bin by half a cell": "선택한 수납함을 반 칸 옮기기",
-  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“자동”은 맞는 곳에서는 풀 그리드를, 필요한 곳에서는 하프 그리드를 씁니다. 나중에 옮기고 싶은 것에는 더 촘촘한 그리드를 선택하세요."
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“자동”은 맞는 곳에서는 풀 그리드를, 필요한 곳에서는 하프 그리드를 씁니다. 나중에 옮기고 싶은 것에는 더 촘촘한 그리드를 선택하세요.",
+  "All": "모두",
+  "Add a bin": "수납함 추가",
+  "Move the chosen bin by a cell": "선택한 수납함을 한 칸 옮기기",
+  "Warns when the bins reach higher. Without a number nothing is checked.": "수납함이 이보다 높으면 알려 줍니다. 숫자가 없으면 아무것도 확인하지 않습니다."
 }

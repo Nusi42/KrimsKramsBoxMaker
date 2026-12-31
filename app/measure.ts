@@ -1,5 +1,5 @@
 // Finds how large a picture is: a line over something in it whose length is known.
-import { formatLength, parseLength, type LengthUnit } from "../engine/units.ts";
+import { formatLength, parseLength, type LengthUnit } from "../kit/print/lengths.ts";
 import { arrowWay, follow, h, placeIn, svg } from "./dom.ts";
 
 type Point = { x: number; y: number };

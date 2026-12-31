@@ -79,6 +79,13 @@ interface Span {
   from: number;
   to: number;
 }
+/** How high letters are at least, in pixels. */
+const SMALLEST = 9;
+/** What is written on a bin; what is long goes on two lines. */
+const nameLines = (size: string, high: string): SVGElement[] =>
+  (size.length + high.length < 9 ? [`${size}×${high}`] : [size, `×${high}`]).map((line) =>
+    svg("tspan", {}, line),
+  );
 /** In ms. */
 const DOUBLE_CLICK = 500;
 
@@ -94,16 +101,51 @@ export class PlanView {
   private pull: ((sides: Pulled, e: PointerEvent, handle: HTMLElement) => void) | undefined;
   /** The next drawing gives the chosen one the focus. */
   private focusChosen = false;
+  /** The next drawing gives the focus to the one that follows on this place. */
+  private focusNext: number | undefined;
+  /** The names in the drawing, and how much room each has in it. */
+  private names: { text: SVGTextElement; wide: number; deep: number }[] = [];
+  private readonly front = h("p", { class: "front", "aria-hidden": "true" }, "Front");
   /** The chosen one in the drawing. */
   private held: SVGElement | undefined;
 
   constructor(box: HTMLElement, act: PlanActions) {
     this.box = box;
     this.act = act;
-    box.append(this.grips.element);
+    box.append(this.grips.element, this.front);
     new ResizeObserver(() => {
+      this.write();
       this.surround();
     }).observe(box);
+  }
+
+  /** After this one was removed the focus stays in the drawing. */
+  goOnFrom(index: number): void {
+    this.focusNext = index;
+  }
+
+  /** Gives the names a size one can read, or leaves them out, and says where the front is. */
+  private write(): void {
+    const drawer = this.drawing?.querySelector(".drawer");
+    if (!drawer || this.box.clientWidth === 0) return;
+    const seen = drawer.getBoundingClientRect();
+    const scale = seen.width / Number(drawer.getAttribute("width"));
+    this.front.style.top = `${seen.bottom - this.box.getBoundingClientRect().top + 4}px`;
+    for (const { text, wide, deep } of this.names) {
+      const lines = [...text.children];
+      const longest = Math.max(...lines.map((l) => l.textContent.length));
+      const most = Math.min((wide - 6) / (longest * 0.6), (deep - 4) / (lines.length * 1.15));
+      const size = Math.min(most, Math.max(11, SMALLEST / scale));
+      // The chosen one says its size in the settings.
+      text.style.display = size * scale < SMALLEST - 0.5 ? "none" : "";
+      text.setAttribute("font-size", String(size));
+      text.setAttribute("x", String(wide / 2));
+      text.setAttribute("y", String(deep / 2 - ((lines.length - 1) * size * 1.15) / 2));
+      lines.forEach((line, i) => {
+        line.setAttribute("x", String(wide / 2));
+        line.setAttribute("dy", i === 0 ? "0" : "1.15em");
+      });
+    }
   }
 
   /** Puts the handles around the chosen one. */
@@ -143,6 +185,7 @@ export class PlanView {
       viewBox: `${left - 6} ${back - 6} ${width + 12} ${depth + 12}`,
       "aria-label": `Drawer, ${cols} by ${rows} units, seen from above, front at the bottom`,
       role: "group",
+      tabindex: -1,
     });
     root.append(svg("rect", { class: "drawer", x: left, y: back, width, height: depth, rx: 3 }));
     // The first row is at the front: at the bottom of the drawing.
@@ -279,6 +322,7 @@ export class PlanView {
     });
 
     const shapes: SVGElement[] = [];
+    this.names = [];
     plan.items.forEach((item, i) => {
       if (layerOf(item) !== layer) return;
       const others = { but: i, layer };
@@ -294,6 +338,7 @@ export class PlanView {
           ? `${item.design.heightUnits}`
           : `${Math.round(item.design.height)} mm`;
       const name = `${size}×${high}`;
+      const text = svg("text", {}, ...nameLines(size, high));
       const g = svg(
         "g",
         {
@@ -306,16 +351,9 @@ export class PlanView {
         },
         svg("rect", { x: 1, y: 1, width: w * PITCH - 2, height: d * PITCH - 2, rx: PLATE_RADIUS }),
         ...(walls ? standing(item.design) : []),
-        svg(
-          "text",
-          {
-            x: (w * PITCH) / 2,
-            y: (d * PITCH) / 2,
-            "font-size": Math.min(11, (w * 88) / Math.max(8, name.length)),
-          },
-          name,
-        ),
+        text,
       );
+      this.names.push({ text, wide: w * PITCH, deep: d * PITCH });
       g.addEventListener("pointerdown", (e) => {
         if (e.button !== 0) return;
         const start = place(e);
@@ -413,11 +451,11 @@ export class PlanView {
         const shape = held.querySelector("rect");
         shape?.setAttribute("width", String(w * PITCH - 2));
         shape?.setAttribute("height", String(d * PITCH - 2));
-        const text = held.querySelector("text");
-        if (text) {
-          text.textContent = sizeOf(to.design);
-          text.setAttribute("x", String((w * PITCH) / 2));
-          text.setAttribute("y", String((d * PITCH) / 2));
+        const name = this.names.find((n) => held.contains(n.text));
+        if (name) {
+          name.text.replaceChildren(svg("tspan", {}, sizeOf(to.design)));
+          [name.wide, name.deep] = [w * PITCH, d * PITCH];
+          this.write();
         }
         this.surround();
       };
@@ -439,13 +477,20 @@ export class PlanView {
     if (this.drawing) this.drawing.replaceWith(root);
     else this.box.prepend(root);
     this.drawing = root;
-    if (held && chosen !== undefined) shapes[chosen]?.focus();
+    if (this.focusNext !== undefined) {
+      const here = shapes.filter((s) => s.isConnected);
+      const next = shapes.slice(this.focusNext).find((s) => s.isConnected) ?? here.at(-1);
+      // An empty drawing takes it itself, so that Tab goes on from here.
+      (next ?? root).focus();
+      this.focusNext = undefined;
+    } else if (held && chosen !== undefined) shapes[chosen]?.focus();
     this.hint?.remove();
     this.hint = undefined;
     if (plan.items.length === 0) {
       this.hint = h("p", { class: "hint" }, "Pull over the grid to put a bin there.");
       this.box.append(this.hint);
     }
+    this.write();
     this.surround();
   }
 

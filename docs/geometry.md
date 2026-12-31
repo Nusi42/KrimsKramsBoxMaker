@@ -373,7 +373,9 @@ of one drawer; as many whole units as fit are in the middle of it.
 The handle is 40 wide and 14 deep, and stands 6 from the side of the drawer
 where it is not in the middle. A text on the front takes the wider side beside
 it. The openings of a cabinet's wall pattern keep away from the shelves by the
-closed border. The cabinet is printed on its back.
+closed border. The cabinet is printed on its back. Its outside, in the text and in the
+view, is that of the cabinet without what its open drawers and handles add, and with the
+grid on top where it has one.
 
 ## Fit tests
 

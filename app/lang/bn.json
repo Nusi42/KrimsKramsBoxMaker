@@ -4,9 +4,6 @@
   "Cabinet": "ক্যাবিনেট",
   "Plan": "প্ল্যান",
   "Walls": "দেয়াল",
-  "Unit of length": "দৈর্ঘ্যের একক",
-  "Millimetres": "মিলিমিটার",
-  "Inches": "ইঞ্চি",
   "Templates": "টেমপ্লেট",
   "Start from a finished design": "তৈরি ডিজাইন থেকে শুরু করুন",
   "Choose a bin of the plan first": "আগে প্ল্যানের একটি বিন বেছে নিন",
@@ -715,5 +712,9 @@
   "Automatic": "স্বয়ংক্রিয়",
   "The chosen bin": "বেছে নেওয়া বিন",
   "Move the chosen bin by half a cell": "বেছে নেওয়া বিন অর্ধেক ঘর সরান",
-  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“স্বয়ংক্রিয়” যেখানে মেলে সেখানে পূর্ণ গ্রিড নেয়, আর যেখানে দরকার সেখানে অর্ধেক গ্রিড। পরে যা সরাতে চান তার জন্য আরও সূক্ষ্ম গ্রিড বেছে নিন।"
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“স্বয়ংক্রিয়” যেখানে মেলে সেখানে পূর্ণ গ্রিড নেয়, আর যেখানে দরকার সেখানে অর্ধেক গ্রিড। পরে যা সরাতে চান তার জন্য আরও সূক্ষ্ম গ্রিড বেছে নিন।",
+  "All": "সব",
+  "Add a bin": "বিন যোগ করুন",
+  "Move the chosen bin by a cell": "বেছে নেওয়া বিন এক ঘর সরান",
+  "Warns when the bins reach higher. Without a number nothing is checked.": "বিন এর চেয়ে উঁচু হলে সতর্ক করে। সংখ্যা না দিলে কিছুই যাচাই হয় না।"
 }

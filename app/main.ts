@@ -13,7 +13,7 @@ import { estimate } from "../kit/print/estimate.ts";
 import { changesText, onBeds, priceField, takenText } from "../kit/ui/filament.ts";
 import { LAYER, PITCH } from "../engine/spec.ts";
 import { readStl, type Triangles } from "../kit/print/stl.ts";
-import { formatLength, parseLength, roughLength } from "../engine/units.ts";
+import { formatLength, parseLength, roughLength } from "../kit/print/lengths.ts";
 import { Controls } from "./controls.ts";
 import * as page from "../kit/ui/page.ts";
 import { byId, h } from "./dom.ts";
@@ -25,7 +25,13 @@ import { browserStore } from "../kit/work/database.ts";
 import { messageOf } from "../kit/work/message.ts";
 import { aboutBox, linkOut } from "../kit/ui/about.ts";
 import { fitTestRow } from "../kit/ui/fittest.ts";
-import { filamentBeds, headTools, lookButtons, printerList } from "../kit/ui/tools.ts";
+import {
+  filamentBeds,
+  headTools,
+  lookButtons,
+  printerList,
+  lengthChoice,
+} from "../kit/ui/tools.ts";
 import { CREATOR } from "../kit/ui/creator.ts";
 import {
   drawerParts,
@@ -58,7 +64,8 @@ import { byTag } from "../kit/ui/dom.ts";
 import type { OwnBed } from "../kit/work/bed.ts";
 import { explained, rowsOf } from "./rows.ts";
 import { PlanView } from "./plan.ts";
-import { openFile, openJson, saveFile, saveJson } from "../kit/ui/files.ts";
+import { fileName as asFile, openFile, openJson, saveFile, saveJson } from "../kit/ui/files.ts";
+import { foldable } from "../kit/ui/fold.ts";
 import { ITEMS, STARTS } from "./presets.ts";
 import { fromFile, PROGRAM, toFile } from "./design-file.ts";
 import { isOwn, OWN } from "./layout.ts";
@@ -79,14 +86,20 @@ const box = (id: string) => byId(id, HTMLElement);
 
 translatePage();
 
+const announce = page.announcer(box("toast"), 5000);
+const toast = (text: string, lasting?: "lasting") => {
+  announce(t(text), lasting);
+};
+
 const still = page.steady(box("settings"));
 const store = browserStore(PROGRAM);
 const lost = () => {
-  toast("The browser cannot keep your work for the next visit. Use “Save”.");
+  toast("The browser cannot keep your work for the next visit. Use “Save”.", "lasting");
 };
 const state = await State.start({
   store,
-  changed: () => {
+  changed: (by) => {
+    if (by !== "amend") announce.clear();
     render();
   },
   lost,
@@ -121,11 +134,6 @@ try {
 } catch (e) {
   viewerProblem = messageOf(e);
 }
-
-const announce = page.announcer(box("toast"), 5000);
-const toast = (text: string) => {
-  announce(t(text));
-};
 
 /** Whether what is saved has a model cut out that no file or link holds. */
 const cutsModel = () =>
@@ -315,9 +323,11 @@ const viewButtons = views.map(({ value, label }) => {
 });
 byId("kinds", HTMLElement).append(...viewButtons.map((v) => v.b));
 
-const units = [...box("unit").querySelectorAll("input")];
-box("unit").addEventListener("change", () => {
-  state.prefer({ unit: units.find((u) => u.checked)?.value === "in" ? "in" : "mm" });
+const units = lengthChoice(t, {
+  get: () => state.preferences.unit,
+  put: (unit) => {
+    state.prefer({ unit });
+  },
 });
 const price = priceField(t, (to) => {
   state.prefer({ price: to });
@@ -449,13 +459,14 @@ const tools = headTools(
         viewer?.draw();
       },
     },
-    settings: [box("unit"), box("printing"), price.element],
+    settings: [units.element, box("printing"), price.element],
     more: [button("share")],
     about,
     keys: [
       [
         ["Enter", t("Open the chosen bin of the plan")],
         ["Del", t("Remove the chosen bin of the plan")],
+        ["←", t("Move the chosen bin by a cell")],
         ["Shift+←", t("Move the chosen bin by half a cell")],
       ],
     ],
@@ -517,6 +528,11 @@ const openItem = (index: number) => {
   state.edit(index);
 };
 const removeItem = (index: number) => {
+  const { activeElement } = document;
+  if (bar.contains(activeElement) || box("plan").contains(activeElement)) {
+    if (solid) box("view").focus();
+    else planView.goOnFrom(index);
+  }
   chosen = undefined;
   if (!changePlan({ items: state.work.plan.items.filter((_, i) => i !== index) }))
     toast("Undo brings it back.");
@@ -606,8 +622,11 @@ const planLength = (
   text: string,
   key: "width" | "depth" | "cove" | "height",
   far: number,
+  /** It may be left empty, which is 0: this says what it is for. */
+  help?: string,
 ) => {
-  const { element, show } = number({
+  const { element, input, show } = number({
+    t,
     id,
     label: t(text),
     min: 0,
@@ -621,14 +640,30 @@ const planLength = (
       const kept = platePrinted && key === "height";
       changePlan(toPlan({ ...plan, platePrinted: kept, [key]: mm }), key);
     },
-    text: (mm) => formatLength(mm, state.preferences.unit),
-    read: (given) => parseLength(given, state.preferences.unit),
+    text: (mm) => (mm === 0 && help !== undefined ? "" : formatLength(mm, state.preferences.unit)),
+    read: (given) =>
+      given.trim() === "" && help !== undefined ? 0 : parseLength(given, state.preferences.unit),
   });
-  return { row: h("div", { class: "row" }, h("label", { for: id }, text), element), fill: show };
+  if (help !== undefined) input.placeholder = "–";
+  const more = help === undefined ? undefined : explained(text, help, `${id}-help`);
+  const row = h(
+    "div",
+    { class: "row" },
+    h("div", { class: "name" }, h("label", { for: id }, text), ...(more ? [more.button] : [])),
+    element,
+    ...(more ? [more.more] : []),
+  );
+  return { row, fill: show };
 };
 const planWidth = planLength("plan-width", "Drawer: inside width", "width", 800);
 const planDepth = planLength("plan-depth", "Drawer: inside depth", "depth", 800);
-const planHeight = planLength("plan-height", "Drawer: inside height", "height", 200);
+const planHeight = planLength(
+  "plan-height",
+  "Drawer: inside height",
+  "height",
+  200,
+  "Warns when the bins reach higher. Without a number nothing is checked.",
+);
 const planCove = planLength("plan-cove", "Drawer: radius of a rounded joint", "cove", 30);
 /** The settings of the drawer's baseplate, as a baseplate by itself has them. */
 const plateInputs = new Inputs((key, value) => {
@@ -738,6 +773,14 @@ const fill = does("Fill free cells with bins", () => {
   if (added.length === 0)
     toast(hasFreeHalves(plan, layer) ? "Only half cells are free." : "No cell is free.");
   else changePlan({ items: [...plan.items, ...added] });
+});
+const addOne = does("Add a bin", () => {
+  const { plan } = state.work;
+  const design = newBin(1, 1);
+  const place = freePlace(plan, { x: 0, y: 0, design }, layer);
+  if (plan.items.length >= MOST_ITEMS) toast(FULL);
+  else if (!place) toast("No cell is free.");
+  else changePlan({ items: [...plan.items, { ...place, design, ...onLayer() }] });
 });
 const grow = does("Extend edge bins to the drawer's sides", () => {
   const { plan } = state.work;
@@ -864,7 +907,7 @@ box("plan-settings").append(
       layerHelp.more,
     ),
     makesRow,
-    h("div", { class: "mark-tools" }, fill, grow),
+    h("div", { class: "mark-tools" }, addOne, fill, grow),
   ),
   h("h2", {}, "Parts to print"),
   h(
@@ -1039,6 +1082,8 @@ function view(): void {
   viewer?.mark(planning && chosen !== undefined ? partsOf(chosen) : []);
   if (!next || next === viewed) return;
   viewed = next;
+  // Its open drawers are not how much room it takes.
+  const opened = !planning && resultOf === "cabinet" && next.beds.length === 0;
   viewer?.show(
     shownIn(next),
     {
@@ -1046,7 +1091,7 @@ function view(): void {
       layer: LAYER,
       beds: next.beds,
       // Of parts beside each other, the first one is measured.
-      measured: next.loose ? "first" : "all",
+      measured: next.loose || opened ? "first" : "all",
     },
     planning ? "plan" : `${resultOf ?? ""}${next.beds.length > 0 ? " on the bed" : ""}`,
   );
@@ -1205,7 +1250,13 @@ function facts(): void {
 
 /** The name that is given when the user has none: it says the size. */
 const ownName = () => (state.work.planning ? "drawer-plan" : nameOf(state.work.design));
-const fileName = () => state.name.trim() || ownName();
+const fileName = () => asFile(state.name, ownName());
+const folding = foldable(byTag("main"), {
+  t,
+  part: "part",
+  // The drawing is what one works on there.
+  share: (part) => (part === "plan" ? 0.42 : 0.48),
+});
 
 const area = exportArea(byTag("footer"), {
   t,
@@ -1235,7 +1286,7 @@ const area = exportArea(byTag("footer"), {
     const only = planning && jobs.length === 1 ? jobs[0]?.name : undefined;
     saveFile(await working(() => save(jobs, format, only ?? fileName(), state.bed)));
   },
-  first: undefined,
+  first: folding.button,
 });
 
 /** Ticks off all bins of one design, or without one the baseplate. */
@@ -1264,11 +1315,12 @@ const openNow = () =>
       ? "bin of the plan"
       : "plan";
 function render(): void {
+  folding.at(openNow() === "plan" ? "plan" : "part");
   still(renderAll, openNow());
 }
 function renderAll(): void {
   const { work, preferences } = state;
-  for (const u of units) u.checked = u.value === preferences.unit;
+  units.sync();
   printers.value = state.bed.printer;
   bedInputs.shown = { of: { ...state.bed }, unit: preferences.unit };
   for (const row of bedRows) row.show(bedInputs.shown, () => true);

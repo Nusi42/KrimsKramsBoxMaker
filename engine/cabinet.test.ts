@@ -1,7 +1,7 @@
 // The drawers of a cabinet can have what a bin has, and the cabinet its own patterns and texts.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { build } from "./build.ts";
+import { build, outsideSize } from "./build.ts";
 import { toMark, type Design } from "./design.ts";
 import { applies } from "./fields.ts";
 import { design, freshShapes, make, part, wasm } from "./testing.ts";
@@ -131,4 +131,17 @@ test("put together, every part is where it belongs and nothing is in the way", a
   assert.equal(shown.count, laid.count);
   assert.ok(Math.abs(shown.printed - laid.printed) < 1e-3);
   assert.equal(shown.parts.length, laid.parts.length - 2);
+});
+
+test("the outside of a cabinet counts the grid on it, as its solid does", async () => {
+  const s = await freshShapes();
+  for (const cabinetTop of [true, false]) {
+    const over = cabinet({ cabinetTop });
+    const { min, max } = part(s, "cabinet", over).boundingBox();
+    const size = max.map((m, i) => m - (min[i] ?? 0)).sort((a, b) => a - b);
+    const said = [...outsideSize(design(over))].sort((a, b) => a - b);
+    said.forEach((n, i) => {
+      assert.ok(Math.abs(n - (size[i] ?? 0)) < 0.05, `${said.join()} for ${size.join()}`);
+    });
+  }
 });

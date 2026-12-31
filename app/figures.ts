@@ -6,7 +6,7 @@ import { cabinetSize } from "../engine/cabinet.ts";
 import { dividers } from "../engine/compartments.ts";
 import type { Design } from "../engine/design.ts";
 import { byThemselves, isStacked, type FieldKey } from "../engine/fields.ts";
-import { MM_PER_INCH, type LengthUnit } from "../engine/units.ts";
+import { MM_PER_INCH, type LengthUnit } from "../kit/print/lengths.ts";
 import { usedInstead } from "../engine/used.ts";
 import { wallPlan } from "../engine/walls.ts";
 import { svg } from "./dom.ts";

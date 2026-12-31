@@ -4,9 +4,6 @@
   "Cabinet": "Kast",
   "Plan": "Plan",
   "Walls": "Wanden",
-  "Unit of length": "Lengte-eenheid",
-  "Millimetres": "Millimeter",
-  "Inches": "Inch",
   "Templates": "Sjablonen",
   "Start from a finished design": "Beginnen met een kant-en-klaar ontwerp",
   "Choose a bin of the plan first": "Kies eerst een bak van het plan",
@@ -715,5 +712,9 @@
   "Automatic": "Automatisch",
   "The chosen bin": "De gekozen bak",
   "Move the chosen bin by half a cell": "De gekozen bak een halve cel verplaatsen",
-  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“Automatisch” neemt het hele raster waar het past en het halve waar het nodig is. Kies een fijner raster voor wat je later wilt verplaatsen."
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“Automatisch” neemt het hele raster waar het past en het halve waar het nodig is. Kies een fijner raster voor wat je later wilt verplaatsen.",
+  "All": "Alle",
+  "Add a bin": "Bak toevoegen",
+  "Move the chosen bin by a cell": "De gekozen bak een cel verplaatsen",
+  "Warns when the bins reach higher. Without a number nothing is checked.": "Waarschuwt als de bakken hoger zijn. Zonder getal wordt niets gecontroleerd."
 }

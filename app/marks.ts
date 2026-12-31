@@ -1,5 +1,6 @@
 // The texts and pictures in the settings: a list of them, a drawing of the
 // surface to move and turn them on, and the settings of the chosen one.
+import { handles } from "../kit/ui/chosen.ts";
 import { Before, beforeAndNow } from "../kit/ui/drawings.ts";
 import { binSize, gridOf } from "../engine/bin.ts";
 import { compartmentBlocks } from "../engine/compartments.ts";
@@ -14,8 +15,8 @@ import {
   type MarkKey,
 } from "../engine/marks.ts";
 import { labelWords } from "../engine/text.ts";
-import type { LengthUnit } from "../engine/units.ts";
-import { h, redraw, svg } from "./dom.ts";
+import type { LengthUnit } from "../kit/print/lengths.ts";
+import { follow, h, redraw, svg } from "./dom.ts";
 import { cabinetDrawing, drawing, floorDrawing, insideOf } from "./editors.ts";
 import { does } from "./icons.ts";
 import { t } from "./lang.ts";
@@ -51,6 +52,13 @@ export class MarksEditor {
     "aria-label": "Texts and pictures",
   });
   private readonly stage = h("div", { class: "editor", role: "group", "aria-label": "Place" });
+  /** To pull the chosen one larger or smaller; the settings below do the same. */
+  private readonly grips = handles((_, e, handle) => {
+    this.pull(e, handle);
+  });
+  /** The chosen one in the drawing, and how it lies there. */
+  private held: { piece: SVGElement; p: PlacedMark } | undefined;
+  private readonly surface = h("div", { class: "pulled-in" }, this.stage, this.grips.element);
   private readonly thumb = h("img", { alt: "The chosen picture", draggable: "false" });
   /** Open while the true size of the chosen picture is measured. */
   private readonly measuring = h("div", { hidden: true });
@@ -68,6 +76,10 @@ export class MarksEditor {
 
   constructor(change: Change) {
     this.change = change;
+    // It has no size while its group is folded.
+    new ResizeObserver(() => {
+      this.surround();
+    }).observe(this.stage);
     this.inputs.filaments = {
       all: () => (this.design ? filamentsOf(this.design) : []),
       get: () => {
@@ -147,7 +159,7 @@ export class MarksEditor {
       this.problem,
       this.list,
       ...(surface ? [surface] : []),
-      this.stage,
+      this.surface,
       this.tools,
       ...others,
     );
@@ -156,7 +168,9 @@ export class MarksEditor {
   /** A new one lies where there is room: on the fronts of drawers, or on a solid block. */
   private get first(): Mark {
     if (this.block) return { ...newMark, on: "block" };
-    return this.design?.kind === "cabinet" ? { ...newMark, on: "front" } : newMark;
+    // Who has set more than one filament wants to see it in one of its own.
+    const own = (this.design?.filaments.length ?? 0) > 1 && ({ style: "inlay" } as const);
+    return { ...newMark, ...own, ...(this.design?.kind === "cabinet" && { on: "front" as const }) };
   }
 
   /** The inside is filled: what is cut into it from above can be deep. */
@@ -204,7 +218,7 @@ export class MarksEditor {
       }),
     );
     const mark = marks[this.chosen];
-    this.tools.hidden = this.stage.hidden = !mark;
+    this.tools.hidden = this.surface.hidden = !mark;
     if (mark?.kind !== "picture") this.closeMeasure();
     if (mark) this.inputs.shown = { of: mark, unit };
     for (const { element, rows } of this.groups) {
@@ -318,11 +332,55 @@ export class MarksEditor {
     const mark = this.marks[this.chosen];
     if (!mark || !this.design) return;
     const root = surfaceOf(this.design, mark.on);
+    this.held = undefined;
     for (const p of this.lying) {
       const m = this.marks[p.mark];
-      if (m?.on === mark.on) root.append(this.piece(root, p, m));
+      if (m?.on !== mark.on) continue;
+      const piece = this.piece(root, p, m);
+      root.append(piece);
+      // One for every compartment has its handles where it lies first.
+      if (p.mark === this.chosen) this.held ??= { piece, p };
     }
     redraw(this.stage, root);
+    this.surround();
+  }
+
+  private surround(): void {
+    const shape = this.stage.clientWidth > 0 && this.held?.piece.querySelector("rect");
+    const all = this.surface.getBoundingClientRect();
+    const seen = shape ? shape.getBoundingClientRect() : undefined;
+    this.grips.place(
+      seen && { x: seen.x - all.x, y: seen.y - all.y, width: seen.width, height: seen.height },
+      all,
+    );
+  }
+
+  /** As many times larger as the pointer is farther from its middle. */
+  private pull(e: PointerEvent, handle: HTMLElement): void {
+    const [mark, held] = [this.marks[this.chosen], this.held];
+    const shape = held?.piece.querySelector("rect")?.getBoundingClientRect();
+    if (!mark || !held || !shape) return;
+    const [x, y] = [shape.x + shape.width / 2, shape.y + shape.height / 2];
+    const away = (at: PointerEvent) => Math.hypot(at.clientX - x, at.clientY - y);
+    const start = Math.max(1, away(e));
+    // A picture of a true width keeps that way to give its size.
+    const key = markApplies("size", mark) ? "size" : "pictureWidth";
+    const field = markField(key);
+    if (field.type !== "number") return;
+    // What had no room for its size begins with the one it has.
+    const from = key === "size" && mark.kind === "picture" ? held.p.height : mark[key];
+    const least = Math.max(field.min, 1);
+    let to = from;
+    const move = (now: PointerEvent) => {
+      const raw = Math.min(field.max, Math.max(least, (from * away(now)) / start));
+      to = Math.round(raw * 2) / 2;
+      held.piece.setAttribute("transform", `${at(held.p)} scale(${to / from})`);
+      this.surround();
+    };
+    follow(handle, e, move, (letGo) => {
+      if (letGo && to !== from) this.update({ [key]: to });
+      else this.draw();
+    });
   }
 
   private piece(root: SVGSVGElement, p: PlacedMark, m: Mark): SVGElement {

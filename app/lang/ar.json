@@ -4,9 +4,6 @@
   "Cabinet": "خزانة",
   "Plan": "مخطط",
   "Walls": "جدران",
-  "Unit of length": "وحدة الطول",
-  "Millimetres": "مليمتر",
-  "Inches": "بوصة",
   "Templates": "القوالب",
   "Start from a finished design": "البدء من تصميم جاهز",
   "Choose a bin of the plan first": "اختر أولًا علبة من المخطط",
@@ -715,5 +712,9 @@
   "Automatic": "تلقائي",
   "The chosen bin": "العلبة المختارة",
   "Move the chosen bin by half a cell": "نقل العلبة المختارة بمقدار نصف خلية",
-  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "يأخذ «تلقائي» الشبكة الكاملة حيث تناسب، ونصف الشبكة حيث تلزم. اختر شبكة أدق لما تريد نقله لاحقًا."
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "يأخذ «تلقائي» الشبكة الكاملة حيث تناسب، ونصف الشبكة حيث تلزم. اختر شبكة أدق لما تريد نقله لاحقًا.",
+  "All": "الكل",
+  "Add a bin": "إضافة علبة",
+  "Move the chosen bin by a cell": "نقل العلبة المختارة بمقدار خلية",
+  "Warns when the bins reach higher. Without a number nothing is checked.": "ينبّه عندما تتجاوز العلب هذا الارتفاع. من دون رقم لا يُفحص شيء."
 }

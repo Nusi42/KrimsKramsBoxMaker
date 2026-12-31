@@ -25,6 +25,8 @@ interface Base {
   help?: string;
 }
 interface NumberField extends Base {
+  /** What 0 means, to show in its place. */
+  zero?: string;
   type: "number";
   default: number;
   min: number;

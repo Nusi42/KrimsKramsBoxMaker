@@ -4,9 +4,6 @@
   "Cabinet": "抽屜櫃",
   "Plan": "配置",
   "Walls": "牆板",
-  "Unit of length": "長度單位",
-  "Millimetres": "公釐",
-  "Inches": "英吋",
   "Templates": "範本",
   "Start from a finished design": "從現成的設計開始",
   "Choose a bin of the plan first": "請先在配置中選取一個收納盒",
@@ -715,5 +712,9 @@
   "Automatic": "自動",
   "The chosen bin": "選取的收納盒",
   "Move the chosen bin by half a cell": "將選取的收納盒移動半格",
-  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "「自動」在合適的位置使用全網格，在需要的位置使用半網格。之後想移動的部分，請選擇更細的網格。"
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "「自動」在合適的位置使用全網格，在需要的位置使用半網格。之後想移動的部分，請選擇更細的網格。",
+  "All": "全部",
+  "Add a bin": "新增收納盒",
+  "Move the chosen bin by a cell": "將選取的收納盒移動一格",
+  "Warns when the bins reach higher. Without a number nothing is checked.": "收納盒超過此高度時會提醒。不填數字則不檢查。"
 }

@@ -11,32 +11,6 @@ import { openings, shrink } from "./patterns.ts";
 import { centred, clipRings, signedArea } from "./shapes.ts";
 import { design } from "./testing.ts";
 import { labelWords } from "./text.ts";
-import { formatLength, parseLength } from "./units.ts";
-
-test("lengths are read the way people type them", () => {
-  const cases: [string, "mm" | "in", number | undefined][] = [
-    ["12.5", "mm", 12.5],
-    ["12,5 mm", "in", 12.5],
-    ["1", "in", 25.4],
-    ["1 1/2 in", "mm", 38.1],
-    ['3/4"', "mm", 19.05],
-    ["1-1/2", "in", 38.1],
-    ["4 cm", "in", 40],
-    [".5", "in", 12.7],
-    ["-3", "mm", -3],
-    ["", "mm", undefined],
-    ["1 5", "mm", undefined],
-    ["1/0", "mm", undefined],
-    ["ten", "mm", undefined],
-  ];
-  for (const [text, unit, mm] of cases) {
-    const got = parseLength(text, unit);
-    if (mm === undefined) assert.equal(got, undefined, text);
-    else assert.ok(Math.abs((got ?? NaN) - mm) < 1e-9, `${text}: ${got}`);
-  }
-  assert.equal(formatLength(38.1, "in"), "1.5");
-  assert.equal(formatLength(12.5, "mm"), "12.5");
-});
 
 test("a link brings back the design", () => {
   const d = design({

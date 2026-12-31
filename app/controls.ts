@@ -3,7 +3,7 @@ import { changes, type Design } from "../engine/design.ts";
 import type { MarkKey } from "../engine/marks.ts";
 import { fieldOf, type Field, type FieldKey, type Kind } from "../engine/fields.ts";
 import type { PlacedMark } from "../engine/decor.ts";
-import type { LengthUnit } from "../engine/units.ts";
+import type { LengthUnit } from "../kit/print/lengths.ts";
 import { h, redraw } from "./dom.ts";
 import {
   cellEditor,
@@ -47,7 +47,7 @@ export class Controls {
   private kind: Kind | undefined;
   private groups: Group[] = [];
   /** Follows the design with what the kit's groups say of it. */
-  private readonly follows = new Rows((name) => t("Help: {0}", name));
+  private readonly follows = new Rows({ t });
   private now: Design | undefined;
   private inPlan = false;
   private readonly inputs = new Inputs(

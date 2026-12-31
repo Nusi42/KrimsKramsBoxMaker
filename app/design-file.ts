@@ -28,15 +28,8 @@ const file = (version: string) =>
 /** What every file and the stored work begin with. `version` is the app's that wrote it. */
 export const envelope = (version: string) => file(version).header();
 
-/** What the user calls their work, as a file can be called. */
-export const toName = (raw: unknown): string =>
-  typeof raw === "string"
-    ? raw
-        // eslint-disable-next-line no-control-regex
-        .replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, "")
-        .replace(/^[\s.]+/, "")
-        .slice(0, 60)
-    : "";
+/** What the user calls their work; `fileName` of the kit makes of it what a file can be called. */
+export const toName = (raw: unknown): string => (typeof raw === "string" ? raw.slice(0, 60) : "");
 
 /** A design or a plan as a file: only what differs from the defaults of its format. */
 export const toFile = (what: { design: Design } | { plan: Plan }, version: string, name = "") => ({

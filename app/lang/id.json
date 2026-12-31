@@ -4,9 +4,6 @@
   "Cabinet": "Kabinet",
   "Plan": "Denah",
   "Walls": "Dinding",
-  "Unit of length": "Satuan panjang",
-  "Millimetres": "Milimeter",
-  "Inches": "Inci",
   "Templates": "Templat",
   "Start from a finished design": "Mulai dari desain jadi",
   "Choose a bin of the plan first": "Pilih dulu sebuah wadah di denah",
@@ -715,5 +712,9 @@
   "Automatic": "Otomatis",
   "The chosen bin": "Wadah yang dipilih",
   "Move the chosen bin by half a cell": "Pindahkan wadah yang dipilih setengah sel",
-  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“Otomatis” memakai grid penuh di tempat yang pas dan setengah grid di tempat yang memerlukannya. Pilih yang lebih halus untuk yang ingin dipindahkan nanti."
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“Otomatis” memakai grid penuh di tempat yang pas dan setengah grid di tempat yang memerlukannya. Pilih yang lebih halus untuk yang ingin dipindahkan nanti.",
+  "All": "Semua",
+  "Add a bin": "Tambah wadah",
+  "Move the chosen bin by a cell": "Pindahkan wadah yang dipilih satu sel",
+  "Warns when the bins reach higher. Without a number nothing is checked.": "Memberi peringatan jika wadah lebih tinggi. Tanpa angka tidak ada yang diperiksa."
 }

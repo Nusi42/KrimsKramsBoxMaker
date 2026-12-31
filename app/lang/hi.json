@@ -4,9 +4,6 @@
   "Cabinet": "कैबिनेट",
   "Plan": "प्लान",
   "Walls": "दीवारें",
-  "Unit of length": "लंबाई की इकाई",
-  "Millimetres": "मिलीमीटर",
-  "Inches": "इंच",
   "Templates": "टेम्पलेट",
   "Start from a finished design": "तैयार डिज़ाइन से शुरू करें",
   "Choose a bin of the plan first": "पहले प्लान में से कोई बिन चुनें",
@@ -715,5 +712,9 @@
   "Automatic": "स्वचालित",
   "The chosen bin": "चुना हुआ बिन",
   "Move the chosen bin by half a cell": "चुने हुए बिन को आधा सेल खिसकाएँ",
-  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“स्वचालित” जहाँ बैठता है वहाँ पूरा ग्रिड लेता है और जहाँ ज़रूरी हो वहाँ आधा ग्रिड। जिसे बाद में खिसकाना है उसके लिए बारीक ग्रिड चुनें।"
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“स्वचालित” जहाँ बैठता है वहाँ पूरा ग्रिड लेता है और जहाँ ज़रूरी हो वहाँ आधा ग्रिड। जिसे बाद में खिसकाना है उसके लिए बारीक ग्रिड चुनें।",
+  "All": "सभी",
+  "Add a bin": "बिन जोड़ें",
+  "Move the chosen bin by a cell": "चुने हुए बिन को एक सेल खिसकाएँ",
+  "Warns when the bins reach higher. Without a number nothing is checked.": "बिन इससे ऊँचे हों तो चेतावनी देता है। संख्या के बिना कुछ नहीं जाँचा जाता।"
 }

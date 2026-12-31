@@ -4,8 +4,16 @@ import { BODY_COLOUR, SECOND_COLOUR } from "../engine/spec.ts";
 import { MAX_FILAMENTS, PLAIN } from "../engine/design.ts";
 import { ANCHORS, type Field, type Turns } from "../engine/fields.ts";
 import type { Mark } from "../engine/marks.ts";
-import { formatLength, MM_PER_INCH, parseLength, type LengthUnit } from "../engine/units.ts";
-import { colourField, number, radios, segments, typed, type Choice } from "../kit/ui/controls.ts";
+import { formatLength, lengthStep, parseLength, type LengthUnit } from "../kit/print/lengths.ts";
+import {
+  colourField,
+  number,
+  radios,
+  readNumber,
+  segments,
+  typed,
+  type Choice,
+} from "../kit/ui/controls.ts";
 import {
   afterRemoval,
   filamentChoice,
@@ -42,8 +50,7 @@ const given = (key: string, v: Values) =>
 
 /** A coarser step with Shift. */
 function stepOf(field: NumberField, unit: LengthUnit, e: KeyboardEvent): number {
-  const inches = field.step >= 1 ? 1 / 16 : 1 / 128;
-  const step = field.unit === "length" && unit === "in" ? inches * MM_PER_INCH : field.step;
+  const step = field.unit === "length" ? lengthStep(field.step, unit) : field.step;
   return step * (e.shiftKey ? 10 : 1);
 }
 
@@ -301,7 +308,7 @@ export class Inputs {
       step?: (way: 1 | -1, e: KeyboardEvent) => void;
     },
   ): { control: HTMLInputElement; fill: Control["fill"] } {
-    const { element, show } = typed({ ...o, id, described, text: () => o.text(this.shown) });
+    const { element, show } = typed({ ...o, t, id, described, text: () => o.text(this.shown) });
     return {
       control: element,
       fill: (v) => {
@@ -319,6 +326,7 @@ export class Inputs {
   ): Control {
     if (field.unit === "length") {
       const { element, show } = number({
+        t,
         id,
         label: t(field.label),
         described,
@@ -343,7 +351,9 @@ export class Inputs {
         },
       };
     }
+    const { zero } = field;
     const { element, show } = number({
+      t,
       id,
       label: t(field.label),
       described,
@@ -360,6 +370,11 @@ export class Inputs {
         this.put(key, value);
       },
       by: (e) => stepOf(field, this.shown.unit, e),
+      ...(zero !== undefined && {
+        text: (value: number) => (value === 0 ? t(zero) : String(value)),
+        read: (text: string) =>
+          text.trim() === "" || text.trim() === t(zero) ? 0 : readNumber(text),
+      }),
     });
     return {
       control: element,
@@ -373,6 +388,7 @@ export class Inputs {
   private colour(key: string, id: string, described: string | undefined): Control {
     const now = () => String(this.shown.of[key]);
     const { element, show } = colourField({
+      t,
       id,
       described,
       names: () => ({ pick: t("Colour: pick"), text: t("Colour") }),

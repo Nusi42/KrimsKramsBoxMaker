@@ -3,7 +3,7 @@
 import { drawerUnits, plateBorders, plateLayout } from "../engine/baseplate.ts";
 import type { Design } from "../engine/design.ts";
 import { fieldOf, type FieldKey } from "../engine/fields.ts";
-import { roughLength } from "../engine/units.ts";
+import { roughLength } from "../kit/print/lengths.ts";
 import { h, redraw, svg } from "./dom.ts";
 import { icon } from "./icons.ts";
 import { Inputs } from "./inputs.ts";

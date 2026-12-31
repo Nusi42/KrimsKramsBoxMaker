@@ -4,9 +4,6 @@
   "Cabinet": "Tủ",
   "Plan": "Sơ đồ",
   "Walls": "Vách",
-  "Unit of length": "Đơn vị đo chiều dài",
-  "Millimetres": "Milimét",
-  "Inches": "Inch",
   "Templates": "Mẫu",
   "Start from a finished design": "Bắt đầu từ thiết kế có sẵn",
   "Choose a bin of the plan first": "Hãy chọn một khay trong sơ đồ trước",
@@ -715,5 +712,9 @@
   "Automatic": "Tự động",
   "The chosen bin": "Khay đã chọn",
   "Move the chosen bin by half a cell": "Di chuyển khay đã chọn nửa ô",
-  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“Tự động” dùng lưới đầy đủ ở nơi vừa và nửa lưới ở nơi cần. Hãy chọn lưới mịn hơn cho những gì bạn muốn di chuyển sau này."
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“Tự động” dùng lưới đầy đủ ở nơi vừa và nửa lưới ở nơi cần. Hãy chọn lưới mịn hơn cho những gì bạn muốn di chuyển sau này.",
+  "All": "Tất cả",
+  "Add a bin": "Thêm khay",
+  "Move the chosen bin by a cell": "Di chuyển khay đã chọn một ô",
+  "Warns when the bins reach higher. Without a number nothing is checked.": "Cảnh báo khi khay cao hơn. Không có số thì không kiểm tra gì."
 }

@@ -1,5 +1,4 @@
-// Lengths: the design always holds millimetres; the page shows and reads
-// millimetres or inches.
+// Lengths: a design always holds millimetres; the page shows and reads millimetres or inches.
 
 export type LengthUnit = "mm" | "in";
 
@@ -40,8 +39,9 @@ export const roughLength = (mm: number, unit: LengthUnit): string =>
   unit === "mm" ? `${Number(mm.toFixed(1))} mm` : `${Number((mm / MM_PER_INCH).toFixed(2))} in`;
 
 /** A length without its unit, rounded to what a printer can tell apart. */
-export function formatLength(mm: number, unit: LengthUnit): string {
-  return unit === "mm"
-    ? String(Number(mm.toFixed(2)))
-    : String(Number((mm / MM_PER_INCH).toFixed(4)));
-}
+export const formatLength = (mm: number, unit: LengthUnit): string =>
+  unit === "mm" ? String(Number(mm.toFixed(2))) : String(Number((mm / MM_PER_INCH).toFixed(4)));
+
+/** How far an arrow key goes, in mm: `step` of them, or a fraction of an inch that is about as fine. */
+export const lengthStep = (step: number, unit: LengthUnit): number =>
+  unit === "mm" ? step : (step >= 1 ? 1 / 16 : 1 / 128) * MM_PER_INCH;

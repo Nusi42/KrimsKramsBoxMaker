@@ -4,9 +4,6 @@
   "Cabinet": "Skåp",
   "Plan": "Plan",
   "Walls": "Väggar",
-  "Unit of length": "Längdenhet",
-  "Millimetres": "Millimeter",
-  "Inches": "Tum",
   "Templates": "Mallar",
   "Start from a finished design": "Börja från en färdig design",
   "Choose a bin of the plan first": "Välj först en box i planen",
@@ -715,5 +712,9 @@
   "Automatic": "Automatiskt",
   "The chosen bin": "Den valda boxen",
   "Move the chosen bin by half a cell": "Flytta den valda boxen en halv ruta",
-  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "”Automatiskt” tar det hela rutnätet där det passar och det halva där det behövs. Välj ett finare för det du vill flytta senare."
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "”Automatiskt” tar det hela rutnätet där det passar och det halva där det behövs. Välj ett finare för det du vill flytta senare.",
+  "All": "Alla",
+  "Add a bin": "Lägg till box",
+  "Move the chosen bin by a cell": "Flytta den valda boxen en ruta",
+  "Warns when the bins reach higher. Without a number nothing is checked.": "Varnar när boxarna är högre. Utan ett tal kontrolleras ingenting."
 }

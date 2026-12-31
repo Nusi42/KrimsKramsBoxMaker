@@ -640,7 +640,7 @@ test("designs, models and pictures can be dropped and pasted", async ({ page }) 
   const design = { program: "KrimsKramsBoxMaker", format: 1, name: "Lid: box", design: {} };
   await bring(page, "drop", "x.json", "", JSON.stringify({ ...design, design: { width: 3 } }));
   await expect(page.locator("#field-width")).toHaveValue("3");
-  await expect(page.locator("#name")).toHaveValue("Lid box");
+  await expect(page.locator("#name")).toHaveValue("Lid: box");
   await bring(page, "drop", "x.txt", "text/plain", "x");
   await expect(page.getByRole("alert")).toContainText("Only designs, STL files and pictures");
   await page.getByRole("button", { name: "Baseplate" }).click();
@@ -653,21 +653,22 @@ test("the work gets a name, which its files and the tab have", async ({ page }) 
   const name = page.locator("#name");
   await expect(name).toHaveAttribute("placeholder", "bin-2x2x6");
   await name.fill("Screws/M3");
-  await expect(name).toHaveValue("ScrewsM3");
-  expect((await saved(page)).name).toBe("ScrewsM3.3mf");
-  await expect(page).toHaveTitle("ScrewsM3 – KrimsKramsBoxMaker");
+  // It stays as typed; only a file cannot be called that.
+  await expect(name).toHaveValue("Screws/M3");
+  expect((await saved(page)).name).toBe("Screws M3.3mf");
+  await expect(page).toHaveTitle("Screws/M3 – KrimsKramsBoxMaker");
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.keyboard.press("Control+s"),
   ]);
-  expect(download.suggestedFilename()).toBe("ScrewsM3.json");
-  expect(readFileSync(await download.path(), "utf8")).toContain('"name": "ScrewsM3"');
+  expect(download.suggestedFilename()).toBe("Screws M3.json");
+  expect(readFileSync(await download.path(), "utf8")).toContain('"name": "Screws/M3"');
   // Each kind of part has a name of its own, also after a reload.
   await page.getByRole("button", { name: "Baseplate" }).click();
   await expect(name).toHaveValue("");
   await page.reload();
   await page.getByRole("button", { name: "Bin", exact: true }).click();
-  await expect(name).toHaveValue("ScrewsM3");
+  await expect(name).toHaveValue("Screws/M3");
 });
 
 test("a slider changes a length, and the number beside it takes more", async ({ page }) => {
@@ -1640,11 +1641,11 @@ test("a number that is cut off says what is used", async ({ page }) => {
   await field.fill("20");
   await field.press("Enter");
   await expect(used).toHaveText("");
-  const high = (await row.boundingBox())?.height;
+  const place = await field.boundingBox();
   await field.fill("300");
   await field.press("Enter");
   await expect(used).toHaveText(/^\d+(\.\d+)? mm$/);
-  expect((await row.boundingBox())?.height).toBe(high);
+  expect(await field.boundingBox()).toEqual(place);
   // The drawing says the same.
   await field.focus();
   await expect(page.locator("#inset")).toContainText((await used.textContent()) ?? "?");
@@ -2042,7 +2043,7 @@ test("on a phone nothing over the 3D view lies on something else", async ({ page
   });
   await open(page, "#kind=cabinet");
   const [a, b] = await Promise.all(
-    ["#together", ".looks button:last-child"].map((s) => page.locator(s).boundingBox()),
+    ["#together", ".looks .opener"].map((s) => page.locator(s).boundingBox()),
   );
   expect((a?.x ?? NaN) + (a?.width ?? NaN)).toBeLessThan(b?.x ?? NaN);
 });
@@ -2470,3 +2471,116 @@ test("the view is cut open to look inside, but not on the print bed", async ({ p
   await expect(cut).toBeDisabled();
   await expect(cut).toHaveAttribute("title", "On the print bed nothing is cut open.");
 });
+
+test("the outside of a cabinet is the same in the text and in the picture", async ({ page }) => {
+  await open(page, "#kind=cabinet");
+  const text = (await facts(page).textContent()) ?? "";
+  const numbers = (text.match(/Outside ([\d.]+) × ([\d.]+) × ([\d.]+)/) ?? []).slice(1).map(Number);
+  expect(numbers).toHaveLength(3);
+  const seen = await page.locator(".size").allTextContents();
+  const shown = seen.map(parseFloat);
+  for (const n of numbers) expect(shown.some((s) => Math.abs(s - n) < 0.06)).toBe(true);
+});
+
+test("a bin can be added and removed with the keyboard alone", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: /^(Drawer plan|Plan)$/ }).click();
+  const add = page.getByRole("button", { name: "Add a bin" });
+  const bins = page.locator("#plan .item");
+  await add.press("Enter");
+  await add.press("Enter");
+  await expect(bins).toHaveCount(2);
+  await bins.first().press("Delete");
+  await expect(bins).toHaveCount(1);
+  await expect(bins.first()).toBeFocused();
+  await page.keyboard.press("Delete");
+  await expect(bins).toHaveCount(0);
+  await expect(page.locator("#plan svg")).toBeFocused();
+});
+
+test("a drawer without a height says that none is checked", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: /^(Drawer plan|Plan)$/ }).click();
+  const height = page.getByRole("textbox", { name: "Drawer: inside height" });
+  await expect(height).toHaveValue("");
+  await height.fill("40");
+  await height.press("Enter");
+  await expect(height).toHaveValue("40");
+  await height.fill("");
+  await height.press("Enter");
+  await expect(height).toHaveValue("");
+  await expect(height).not.toHaveAttribute("aria-invalid", "true");
+});
+
+test("the names in the plan are large enough to read or left out", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await open(page);
+  await page.getByRole("button", { name: /^(Drawer plan|Plan)$/ }).click();
+  await page.getByRole("button", { name: "Fill free cells" }).click();
+  const check = () =>
+    page.locator("#plan .item").evaluateAll((items) =>
+      items.every((item) => {
+        const text = item.querySelector("text");
+        const all = item.querySelector("rect")?.getBoundingClientRect();
+        if (!text || !all || !text.textContent || getComputedStyle(text).display === "none")
+          return true;
+        const seen = text.getBoundingClientRect();
+        return seen.height >= 9 && seen.width <= all.width + 1 && seen.height <= all.height + 1;
+      }),
+    );
+  expect(await check()).toBe(true);
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await expect.poll(check).toBe(true);
+});
+
+test("a text is pulled larger in its drawing", async ({ page }) => {
+  await open(
+    page,
+    `#kind=bin&width=4&depth=4&marks=${encodeURIComponent('[{"text":"AB","size":10}]')}`,
+  );
+  await unfold(page, "Texts and pictures");
+  await page.locator(".pulled-in").scrollIntoViewIfNeeded();
+  const size = page.locator("#mark-size");
+  await expect(size).toHaveValue("10");
+  const handle = page.locator(".pulled-in .handle:not([hidden])").last();
+  const at = await handle.boundingBox();
+  if (!at) throw new Error("no handle");
+  const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 20, y + 10, { steps: 4 });
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(size).toHaveValue("10");
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 20, y + 10, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(async () => Number(await size.inputValue())).toBeGreaterThan(10);
+});
+
+test("a message goes with the next change", async ({ page }) => {
+  await open(page);
+  await bring(page, "drop", "x.txt", "text/plain", "x");
+  await expect(page.locator("#toast")).toBeVisible();
+  await page.locator("#field-width").press("ArrowUp");
+  await expect(page.locator("#toast")).toBeHidden();
+});
+
+for (const [what, hash, style] of [
+  ["no filament of its own while none is set", "", "engraved"],
+  ["a filament of its own once two are set", "&filaments=%23ff0000+%230000ff", "inlay"],
+] as const)
+  test(`a new text gets ${what}`, async ({ page }) => {
+    await open(page, `#kind=bin${hash}`);
+    await unfold(page, "Texts and pictures");
+    await page.getByRole("button", { name: "Add a text" }).click();
+    const is = page.locator("#mark-style");
+    await expect(is).toHaveValue(style);
+    // What is chosen afterwards stays.
+    await unfold(page, "Look");
+    await is.selectOption("raised");
+    await page.locator("#mark-text").fill("A");
+    await page.locator("#mark-text").press("Enter");
+    await expect(is).toHaveValue("raised");
+  });

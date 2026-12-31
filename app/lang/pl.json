@@ -4,9 +4,6 @@
   "Cabinet": "Szafka",
   "Plan": "Plan",
   "Walls": "Ścianki",
-  "Unit of length": "Jednostka długości",
-  "Millimetres": "Milimetry",
-  "Inches": "Cale",
   "Templates": "Szablony",
   "Start from a finished design": "Zacznij od gotowego projektu",
   "Choose a bin of the plan first": "Najpierw wybierz pojemnik z planu",
@@ -715,5 +712,9 @@
   "Automatic": "Automatycznie",
   "The chosen bin": "Wybrany pojemnik",
   "Move the chosen bin by half a cell": "Przesuń wybrany pojemnik o pół pola",
-  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "„Automatycznie” bierze pełną siatkę tam, gdzie pasuje, a połówkową tam, gdzie jest potrzebna. Gęstszą wybierz dla tego, co chcesz później przestawiać."
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "„Automatycznie” bierze pełną siatkę tam, gdzie pasuje, a połówkową tam, gdzie jest potrzebna. Gęstszą wybierz dla tego, co chcesz później przestawiać.",
+  "All": "Wszystkie",
+  "Add a bin": "Dodaj pojemnik",
+  "Move the chosen bin by a cell": "Przesuń wybrany pojemnik o pole",
+  "Warns when the bins reach higher. Without a number nothing is checked.": "Ostrzega, gdy pojemniki są wyższe. Bez liczby nic nie jest sprawdzane."
 }

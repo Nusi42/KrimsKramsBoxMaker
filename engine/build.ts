@@ -25,7 +25,7 @@ import { layOut, type BedPlace, type PrintBed, type Part } from "./parts.ts";
 import type { Region } from "./regions.ts";
 import { clampOutside } from "./rim.ts";
 import { Shapes, type Manifold } from "./shapes.ts";
-import { GAP, KEPT, LAYER } from "./spec.ts";
+import { GAP, KEPT, LAYER, SOCKET_HEIGHT } from "./spec.ts";
 import type { Triangles } from "../kit/print/stl.ts";
 import { buildWalls, MOST_PIECES, pieceCount, wallPlan, wallTop } from "./walls.ts";
 
@@ -354,7 +354,7 @@ export function outsideSize(d: Design): [number, number, number] {
     }
     case "cabinet": {
       const c = cabinetSize(d);
-      return [c.width, c.depth, c.height];
+      return [c.width, c.depth, c.height + (d.cabinetTop ? SOCKET_HEIGHT : 0)];
     }
   }
 }

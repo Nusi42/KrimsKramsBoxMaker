@@ -4,9 +4,6 @@
   "Cabinet": "Dolap",
   "Plan": "Plan",
   "Walls": "Duvarlar",
-  "Unit of length": "Uzunluk birimi",
-  "Millimetres": "Milimetre",
-  "Inches": "İnç",
   "Templates": "Şablonlar",
   "Start from a finished design": "Hazır bir tasarımdan başla",
   "Choose a bin of the plan first": "Önce plandan bir kutu seçin",
@@ -715,5 +712,9 @@
   "Automatic": "Otomatik",
   "The chosen bin": "Seçilen kutu",
   "Move the chosen bin by half a cell": "Seçilen kutuyu yarım hücre taşı",
-  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“Otomatik”, uyduğu yerde tam ızgarayı, gerektiği yerde yarım ızgarayı kullanır. Sonradan taşımak istedikleriniz için daha ince bir ızgara seçin."
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“Otomatik”, uyduğu yerde tam ızgarayı, gerektiği yerde yarım ızgarayı kullanır. Sonradan taşımak istedikleriniz için daha ince bir ızgara seçin.",
+  "All": "Tümü",
+  "Add a bin": "Kutu ekle",
+  "Move the chosen bin by a cell": "Seçilen kutuyu bir hücre taşı",
+  "Warns when the bins reach higher. Without a number nothing is checked.": "Kutular daha yüksekse uyarır. Sayı yoksa hiçbir şey denetlenmez."
 }

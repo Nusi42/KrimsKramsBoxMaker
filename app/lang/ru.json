@@ -4,9 +4,6 @@
   "Cabinet": "Комод",
   "Plan": "План",
   "Walls": "Стенки",
-  "Unit of length": "Единица длины",
-  "Millimetres": "Миллиметры",
-  "Inches": "Дюймы",
   "Templates": "Шаблоны",
   "Start from a finished design": "Начать с готового проекта",
   "Choose a bin of the plan first": "Сначала выберите контейнер на плане",
@@ -715,5 +712,9 @@
   "Automatic": "Автоматически",
   "The chosen bin": "Выбранный контейнер",
   "Move the chosen bin by half a cell": "Передвинуть выбранный контейнер на половину ячейки",
-  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "«Автоматически» берёт полную сетку там, где она подходит, и половинную там, где она нужна. Более мелкую выберите для того, что захотите переставлять позже."
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "«Автоматически» берёт полную сетку там, где она подходит, и половинную там, где она нужна. Более мелкую выберите для того, что захотите переставлять позже.",
+  "All": "Все",
+  "Add a bin": "Добавить контейнер",
+  "Move the chosen bin by a cell": "Передвинуть выбранный контейнер на ячейку",
+  "Warns when the bins reach higher. Without a number nothing is checked.": "Предупреждает, когда контейнеры выше. Без числа ничего не проверяется."
 }

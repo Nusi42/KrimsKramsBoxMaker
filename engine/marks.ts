@@ -50,6 +50,7 @@ export const MARK_FIELDS = table({
     ...PLACE,
     type: "number",
     label: "Compartment",
+    zero: "All",
     default: 0,
     min: 0,
     max: 999,

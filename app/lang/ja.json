@@ -4,9 +4,6 @@
   "Cabinet": "キャビネット",
   "Plan": "配置",
   "Walls": "壁",
-  "Unit of length": "長さの単位",
-  "Millimetres": "ミリメートル",
-  "Inches": "インチ",
   "Templates": "テンプレート",
   "Start from a finished design": "完成済みのデザインから始める",
   "Choose a bin of the plan first": "先に配置内のビンを選んでください",
@@ -715,5 +712,9 @@
   "Automatic": "自動",
   "The chosen bin": "選択中のビン",
   "Move the chosen bin by half a cell": "選択中のビンを半マス動かす",
-  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "「自動」は、合う場所ではフルグリッド、必要な場所ではハーフグリッドになります。後で動かしたいものには、より細かいグリッドを選んでください。"
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "「自動」は、合う場所ではフルグリッド、必要な場所ではハーフグリッドになります。後で動かしたいものには、より細かいグリッドを選んでください。",
+  "All": "すべて",
+  "Add a bin": "ビンを追加",
+  "Move the chosen bin by a cell": "選択中のビンを1マス動かす",
+  "Warns when the bins reach higher. Without a number nothing is checked.": "ビンがこれより高いと警告します。数値がなければ何も確認しません。"
 }

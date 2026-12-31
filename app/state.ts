@@ -1,13 +1,13 @@
 // What the page works on, kept in the browser between visits, with undo.
 import type { Store } from "../kit/work/database.ts";
-import { OpenWork } from "../kit/work/open.ts";
+import { OpenWork, type Way } from "../kit/work/open.ts";
 import { keep, kept, keptJson } from "../kit/work/store.ts";
 import { changes, defaults, record, toDesign, type Design } from "../engine/design.ts";
 import { beyondUnits } from "../engine/base.ts";
 import { binSize } from "../engine/bin.ts";
 import { fieldOf, type Kind } from "../engine/fields.ts";
 import { movedLayout } from "../engine/walls.ts";
-import type { LengthUnit } from "../engine/units.ts";
+import type { LengthUnit } from "../kit/print/lengths.ts";
 import { UserBed, type OwnBed } from "../kit/work/bed.ts";
 import { priceOf } from "../kit/ui/filament.ts";
 import { envelope, toName } from "./design-file.ts";
@@ -196,10 +196,13 @@ function onBed(work: Work, chosen: Bed | undefined): Work {
   };
 }
 
+/** Runs after every change of the work, with what made it, or of the preferences. */
+type Changed = (by?: Way) => void;
+
 export class State {
   readonly preferences: Preferences;
   private readonly current: OpenWork<Work>;
-  private readonly changed: () => void;
+  private readonly changed: Changed;
 
   /** The user's print bed; whatever is opened is split for it once it was chosen. */
   readonly own: UserBed;
@@ -208,7 +211,7 @@ export class State {
     open: OpenWork<Work>,
     own: UserBed,
     preferences: Preferences,
-    changed: () => void,
+    changed: Changed,
   ) {
     this.current = open;
     this.own = own;
@@ -217,7 +220,7 @@ export class State {
   }
 
   /** Goes on with the last visit. `lost` runs once, when the browser does not keep the work. */
-  static async start(o: { store: Store; changed: () => void; lost: () => void }): Promise<State> {
+  static async start(o: { store: Store; changed: Changed; lost: () => void }): Promise<State> {
     const preferences = storedPreferences();
     const own = new UserBed({
       storedAs: "KrimsKramsBoxMaker.bed",
@@ -233,6 +236,9 @@ export class State {
     };
     const open: OpenWork<Work> = await OpenWork.start<Work>({
       ...o,
+      changed: (_, by) => {
+        o.changed(by);
+      },
       key: WORK,
       earlier: EARLIER,
       first: () => begin({}),

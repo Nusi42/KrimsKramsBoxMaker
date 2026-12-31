@@ -4,9 +4,6 @@
   "Cabinet": "Skříňka",
   "Plan": "Plán",
   "Walls": "Stěny",
-  "Unit of length": "Jednotka délky",
-  "Millimetres": "Milimetry",
-  "Inches": "Palce",
   "Templates": "Šablony",
   "Start from a finished design": "Začít z hotového návrhu",
   "Choose a bin of the plan first": "Nejprve vyberte krabičku v plánu",
@@ -715,5 +712,9 @@
   "Automatic": "Automaticky",
   "The chosen bin": "Vybraná krabička",
   "Move the chosen bin by half a cell": "Posunout vybranou krabičku o půl buňky",
-  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "„Automaticky“ použije celou mřížku, kde se hodí, a poloviční tam, kde je potřeba. Jemnější zvolte pro to, co chcete později přesouvat."
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "„Automaticky“ použije celou mřížku, kde se hodí, a poloviční tam, kde je potřeba. Jemnější zvolte pro to, co chcete později přesouvat.",
+  "All": "Vše",
+  "Add a bin": "Přidat krabičku",
+  "Move the chosen bin by a cell": "Posunout vybranou krabičku o buňku",
+  "Warns when the bins reach higher. Without a number nothing is checked.": "Upozorní, když krabičky sahají výš. Bez čísla se nic nekontroluje."
 }

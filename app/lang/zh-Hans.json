@@ -4,9 +4,6 @@
   "Cabinet": "抽屉柜",
   "Plan": "布局",
   "Walls": "墙板",
-  "Unit of length": "长度单位",
-  "Millimetres": "毫米",
-  "Inches": "英寸",
   "Templates": "模板",
   "Start from a finished design": "从现成的设计开始",
   "Choose a bin of the plan first": "请先在布局中选择一个收纳盒",
@@ -715,5 +712,9 @@
   "Automatic": "自动",
   "The chosen bin": "所选收纳盒",
   "Move the chosen bin by half a cell": "将所选收纳盒移动半格",
-  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“自动”在合适的位置使用全网格，在需要的位置使用半网格。以后想移动的部分，请选择更细的网格。"
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“自动”在合适的位置使用全网格，在需要的位置使用半网格。以后想移动的部分，请选择更细的网格。",
+  "All": "全部",
+  "Add a bin": "添加收纳盒",
+  "Move the chosen bin by a cell": "将所选收纳盒移动一格",
+  "Warns when the bins reach higher. Without a number nothing is checked.": "收纳盒超过此高度时会提醒。不填数字则不检查。"
 }
