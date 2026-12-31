@@ -9,6 +9,7 @@ import { fieldOf, type Kind } from "../engine/fields.ts";
 import { movedLayout } from "../engine/walls.ts";
 import type { LengthUnit } from "../engine/units.ts";
 import { bedOf } from "../kit/print/printers.ts";
+import { priceOf } from "../kit/ui/filament.ts";
 import { envelope, toName } from "./design-file.ts";
 import { emptyPlan, planChanges, toPlan, type Plan } from "./plan-model.ts";
 
@@ -161,7 +162,7 @@ function storedPreferences(): Preferences {
           : "mm",
     assembled: p.assembled !== false,
     filaments: toDesign({ filaments: p.filaments }).filaments,
-    price: typeof p.price === "number" && p.price > 0 && p.price < 1e6 ? p.price : 0,
+    price: priceOf(p.price),
     printer: typeof p.printer === "string" ? p.printer : "",
   };
   // The standard size without a printer is what an older version kept when nobody chose.

@@ -21,7 +21,8 @@ export const save = (jobs: Job[], format: Format, name: string, bed?: Bed) =>
   desk.ask({ do: "save", jobs, format, name, ...(bed && { bed }) });
 
 /** The filament and time for all of it, each design as often as `copies` says. */
-export const weigh = (jobs: Job[], copies: number[]) => desk.ask({ do: "weigh", jobs, copies });
+export const weigh = (jobs: Job[], copies: number[], bed?: Bed) =>
+  desk.ask({ do: "weigh", jobs, copies, ...(bed && { bed }) });
 
 /** A small print to find the best value of a setting. */
 export const saveTest = (design: Design, key: FitKey, format: Format) =>

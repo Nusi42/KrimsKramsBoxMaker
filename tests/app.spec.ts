@@ -845,6 +845,9 @@ test("weight and time are told, and the cost once there is a price", async ({ pa
   await page.reload();
   await expect(facts(page)).toContainText("filament for");
   await expect(page.locator("#price")).toHaveValue("25.5");
+  // On a phone, too.
+  await page.setViewportSize({ width: 390, height: 780 });
+  await expect(page.locator(".weight")).toBeVisible();
 });
 
 test("a drawer is filled to its sides and in layers, and what is printed is ticked off", async ({

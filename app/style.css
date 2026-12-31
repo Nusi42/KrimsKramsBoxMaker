@@ -620,15 +620,6 @@ nav .short {
 #printing .row {
   margin: 0;
 }
-.price {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: space-between;
-}
-.price input {
-  width: 70px;
-}
 .measure {
   display: grid;
   gap: 8px;
@@ -721,9 +712,6 @@ nav .short {
   }
   #facts {
     min-height: 0;
-  }
-  .weight {
-    display: none;
   }
 }
 .joined .socket {

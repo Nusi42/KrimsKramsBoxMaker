@@ -10,7 +10,8 @@ import { applies, fieldOf, KINDS, type FieldKey, type Kind } from "../engine/fie
 import { FIT_KEYS, type FitKey } from "../engine/fittest.ts";
 import type { MarkKey } from "../engine/marks.ts";
 import { FORMATS, nameOf, type Format } from "../engine/files.ts";
-import { estimate, type Estimate } from "../engine/estimate.ts";
+import { estimate } from "../kit/print/estimate.ts";
+import { onBeds, priceField, takenText } from "../kit/ui/filament.ts";
 import { LAYER, PITCH } from "../engine/spec.ts";
 import { readStl, type Triangles } from "../kit/print/stl.ts";
 import { formatLength, parseLength, roughLength } from "../engine/units.ts";
@@ -326,10 +327,8 @@ const units = [...box("unit").querySelectorAll("input")];
 box("unit").addEventListener("change", () => {
   state.prefer({ unit: units.find((u) => u.checked)?.value === "in" ? "in" : "mm" });
 });
-const price = byId("price", HTMLInputElement);
-price.addEventListener("change", () => {
-  const n = Number(price.value.replace(",", "."));
-  state.prefer({ price: Number.isFinite(n) && n > 0 && n < 1e6 ? n : 0 });
+const price = priceField(t, (to) => {
+  state.prefer({ price: to });
 });
 const saveDesign = () => {
   const { work } = state;
@@ -459,7 +458,7 @@ const tools = headTools(
         viewer?.draw();
       },
     },
-    settings: [box("unit"), box("printing"), box("price-row")],
+    settings: [box("unit"), box("printing"), price.element],
     more: [button("share")],
     about,
     say: announce,
@@ -708,10 +707,11 @@ const weighing = does("Weight, time and cost", () => {
         weigh(
           jobsOf(list),
           list.map((l) => l.count),
+          state.preferences.bed,
         ),
       );
       weighedFor = asked;
-      weighed.textContent = taken(all);
+      weighed.textContent = takenText(all, state.preferences.price, t);
       weighed.hidden = false;
     } finally {
       weighing.disabled = false;
@@ -922,20 +922,6 @@ async function refresh(design: Design): Promise<void> {
   facts();
 }
 
-/** Filament, time and money, all of them roughly. */
-function taken({ weight, time }: Estimate): string {
-  const minutes = Math.max(5, Math.round(time / 5) * 5);
-  const hours = Math.floor(minutes / 60);
-  const grams = weight.toFixed(0);
-  const cost = (weight / 1000) * state.preferences.price;
-  return [
-    hours > 0
-      ? t(`About ${grams} g PLA, ${hours} h ${minutes % 60} min to print`)
-      : t(`About ${grams} g PLA, ${minutes} min to print`),
-    ...(cost > 0 ? [t(`filament for ${cost.toFixed(2)}`)] : []),
-  ].join(", ");
-}
-
 function facts(): void {
   const { planning, plan } = state.work;
   const design = shown();
@@ -1007,10 +993,12 @@ function facts(): void {
     return;
   }
   const count = made ? `, ${t(`${made.count} ${made.count === 1 ? "part" : "parts"}`)}` : "";
-  const beds = made && made.beds.length > 1 ? `, ${t(`on ${made.beds.length} print beds`)}` : "";
-  const weight = made ? taken(estimate(made.printed)) : "";
+  const beds = onBeds(made?.prints ?? 1, t);
+  const weight = made
+    ? takenText(estimate(made.printed, made.prints), state.preferences.price, t)
+    : "";
   line.replaceChildren(
-    `${t(`Outside ${size} ${unit}`)}${count}${beds}`,
+    `${t(`Outside ${size} ${unit}`)}${count}${beds && `, ${beds}`}`,
     h("span", { class: "weight" }, weight),
   );
 }
@@ -1079,7 +1067,7 @@ function render(): void {
   printers.value = state.printer;
   bedInputs.shown = { of: { ...state.bed }, unit: preferences.unit };
   for (const row of bedRows) row.show(bedInputs.shown, () => true);
-  price.value = preferences.price > 0 ? String(preferences.price) : "";
+  price.show(preferences.price);
   if (workName.value !== state.name) workName.value = state.name;
   workName.placeholder = ownName();
   workName.hidden = work.editing !== undefined;

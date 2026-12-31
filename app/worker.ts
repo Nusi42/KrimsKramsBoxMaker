@@ -3,7 +3,7 @@ import wasmUrl from "manifold-3d/manifold.wasm?url";
 import { build, buildTest, type Built, type PartMesh } from "../engine/build.ts";
 import type { Design } from "../engine/design.ts";
 import { readyForView, type Ready } from "../kit/view/ready.ts";
-import { estimate, type Estimate } from "../engine/estimate.ts";
+import { estimate, type Estimate } from "../kit/print/estimate.ts";
 import type { FitKey } from "../engine/fittest.ts";
 import { writeAll, writeFile, type Format, type ToSave } from "../engine/files.ts";
 import type { Pixels } from "../kit/print/picture.ts";
@@ -45,7 +45,7 @@ export type Request =
   | { do: "drawer"; all: DrawerPart[]; cutter?: Triangles; model: number }
   | { do: "show"; design: Design; assembled: boolean; cutter?: Triangles; bed?: Bed }
   | { do: "save"; jobs: Job[]; format: Format; name: string; bed?: Bed }
-  | { do: "weigh"; jobs: Job[]; copies: number[] }
+  | { do: "weigh"; jobs: Job[]; copies: number[]; bed?: Bed }
   | { do: "fit"; design: Design; key: FitKey; format: Format };
 /** What is answered to each. */
 export interface Answers {
@@ -115,6 +115,7 @@ async function drawer(all: DrawerPart[], model: number, cutter?: Triangles): Pro
     marks: [],
     count: 0,
     printed: 0,
+    prints: 0,
   };
   const used: typeof known = new Map();
   for (const [owner, { design, x, y, z = 0, colour }] of all.entries()) {
@@ -179,11 +180,15 @@ async function save(jobs: Job[], format: Format, name: string, bed?: Bed): Promi
 }
 
 /** What all of it takes together, each design as often as it is needed. */
-async function weigh(jobs: Job[], copies: number[]): Promise<Estimate> {
+async function weigh(jobs: Job[], copies: number[], bed?: Bed): Promise<Estimate> {
   let printed = 0;
-  for (const [i, job] of jobs.entries())
-    printed += (await make(job.design, job.cutter)).printed * (copies[i] ?? 1);
-  return estimate(printed, jobs.length);
+  let prints = 0;
+  for (const [i, job] of jobs.entries()) {
+    const made = await make(job.design, job.cutter, false, bed);
+    printed += made.printed * (copies[i] ?? 1);
+    prints += made.prints;
+  }
+  return estimate(printed, prints);
 }
 
 async function answer(r: Request): Promise<Reply> {
@@ -194,7 +199,7 @@ async function answer(r: Request): Promise<Reply> {
         : r.do === "drawer"
           ? await drawer(r.all, r.model, r.cutter)
           : r.do === "weigh"
-            ? await weigh(r.jobs, r.copies)
+            ? await weigh(r.jobs, r.copies, r.bed)
             : r.do === "fit"
               ? await writeFile(
                   { parts: await buildTest(await wasm, r.design, r.key) },

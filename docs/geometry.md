@@ -359,8 +359,8 @@ as the real parts, cut down to where they touch. Each has its value written on i
 ## Weight and time
 
 The weight counts two lines around everything, so 0.9 of its surface, and 15 % of
-what is inside (`engine/estimate.ts`). The time takes 9 mm³ a second and 6
-minutes for the start of each print. Both are rough: a slicer knows them exactly.
+what is inside (`kit/print/estimate.ts`). The time takes 9 mm³ a second and 6
+minutes for the start of each print, one for each print bed. Both are rough: a slicer knows them exactly.
 
 ## Files
 

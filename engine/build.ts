@@ -13,7 +13,7 @@ import { binSize, buildBin, deepestIn } from "./bin.ts";
 import { buildCabinet, cabinetSize } from "./cabinet.ts";
 import type { Extras, PlacedMark, Pictures } from "./decor.ts";
 import { applies, isStacked, onRim, type Design } from "./fields.ts";
-import { printedVolume } from "./estimate.ts";
+import { printedVolume } from "../kit/print/estimate.ts";
 import { buildFitTest, type FitKey } from "./fittest.ts";
 import { loadKernel } from "../kit/print/kernel.ts";
 import { fitsBed } from "../kit/print/plates.ts";
@@ -54,6 +54,8 @@ export interface Built {
   /** Of everything there is to print, spare parts too: how many, and what is laid down for it in mm³. */
   count: number;
   printed: number;
+  /** How many times the printer has to be started for it: once for each bed. */
+  prints: number;
   /** What the design asks for and does not get, in plain words. */
   notes: string[];
   /** Where the texts and pictures lie. */
@@ -111,6 +113,7 @@ export async function build(
   const extras = { pictures, ...(model && { cutter: model }) };
   const made = (parts: readonly Part[]) => {
     const together = assembled ? parts.filter((p) => p.home !== undefined) : [];
+    const laid = layOut(parts, bed);
     const shown =
       together.length > 0
         ? {
@@ -122,12 +125,13 @@ export async function build(
               ...(p.homeGrew && { grew: p.homeGrew }),
             })),
           }
-        : layOut(parts, bed);
+        : laid;
     return {
       parts: meshes(shown.parts, d),
       beds: shown.beds,
       loose: together.length === 0,
       count: parts.length,
+      prints: Math.max(1, laid.beds.length),
       printed: parts.reduce(
         (sum, p) => sum + printedVolume(p.solid.volume(), p.solid.surfaceArea()),
         0,

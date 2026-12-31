@@ -31,6 +31,11 @@ test("the parts lie on as few beds as it takes, and each is a file", async () =>
 
   const small = await build(wasm, d, { bed: bed(150, 150) });
   assert.ok(small.beds.length > 1);
+  // Put together or laid out, it takes as many prints.
+  assert.equal(small.prints, small.beds.length);
+  const whole = await build(wasm, d, { bed: bed(150, 150), assembled: true });
+  assert.equal(whole.prints, small.prints);
+  assert.equal(free.prints, 1);
   assert.deepEqual(
     small.parts.map((p) => p.name),
     free.parts.map((p) => p.name),

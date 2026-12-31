@@ -44,8 +44,11 @@ function value(text: string): string {
   return known(text) ?? text;
 }
 
-/** The text in the page's language; as it is when it has no translation. */
-export const t = (text: string): string => (words.size === 0 ? text : (known(text) ?? text));
+/** The text in the page's language, with the values in their places; as it is without a translation. */
+export const t = (text: string, ...values: (string | number)[]): string =>
+  (words.size === 0 ? text : (known(text) ?? text)).replace(/\{(\d)\}/g, (place, i: string) =>
+    String(values[Number(i)] ?? place),
+  );
 
 /** The attributes of an element that people read or hear. */
 export const SPOKEN: ReadonlySet<string> = new Set(["aria-label", "title", "alt", "data-word"]);
