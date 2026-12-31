@@ -16,7 +16,8 @@ import { applies, isStacked, onRim, type Design } from "./fields.ts";
 import { printedVolume } from "./estimate.ts";
 import { buildFitTest, type FitKey } from "./fittest.ts";
 import { loadKernel } from "../kit/print/kernel.ts";
-import { fitsBed, layOut, type Part } from "./parts.ts";
+import { fitsBed } from "../kit/print/plates.ts";
+import { layOut, type BedPlace, type Part } from "./parts.ts";
 import type { Region } from "./regions.ts";
 import { clampOutside } from "./rim.ts";
 import { Shapes, type Manifold } from "./shapes.ts";
@@ -38,12 +39,16 @@ export interface PartMesh extends Triangles {
   max: [number, number, number];
   /** What its places belong to, see engine/regions.ts. */
   regions: readonly Region[];
+  /** Which of the beds it lies on. */
+  plate: number;
   /** The way its layers grow, where that is not upwards. */
   grew?: readonly [number, number, number];
 }
 
 export interface Built {
   parts: PartMesh[];
+  /** The print beds they lie on; none when they are together, or no bed is known. */
+  beds: readonly BedPlace[];
   /** The parts lie next to each other for printing: together they are no size of anything. */
   loose?: boolean;
   /** Of everything there is to print, spare parts too: how many, and what is laid down for it in mm³. */
@@ -106,19 +111,21 @@ export async function build(
   const extras = { pictures, ...(model && { cutter: model }) };
   const made = (parts: readonly Part[]) => {
     const together = assembled ? parts.filter((p) => p.home !== undefined) : [];
-    const shown = meshes(
+    const shown =
       together.length > 0
-        ? together.map((p) => ({
-            ...p,
-            solid: p.home ?? p.solid,
-            regions: p.homeRegions ?? [],
-            ...(p.homeGrew && { grew: p.homeGrew }),
-          }))
-        : layOut(parts, bed),
-      d,
-    );
+        ? {
+            beds: [],
+            parts: together.map((p) => ({
+              ...p,
+              solid: p.home ?? p.solid,
+              regions: p.homeRegions ?? [],
+              ...(p.homeGrew && { grew: p.homeGrew }),
+            })),
+          }
+        : layOut(parts, bed);
     return {
-      parts: shown,
+      parts: meshes(shown.parts, d),
+      beds: shown.beds,
       loose: together.length === 0,
       count: parts.length,
       printed: parts.reduce(
@@ -155,7 +162,7 @@ const tooLarge = (parts: readonly Part[], d: Design, bed: Bed | undefined): stri
 
 /** A small print to find the best value of a setting. */
 export const buildTest = async (wasm: Uint8Array, d: Design, key: FitKey): Promise<PartMesh[]> =>
-  meshes(layOut(buildFitTest(new Shapes(await loadKernel(wasm)), d, key)), d);
+  meshes(layOut(buildFitTest(new Shapes(await loadKernel(wasm)), d, key)).parts, d);
 
 /** Corners the kernel keeps apart although they are one point, made one again. */
 function joined(triangles: Uint32Array, from: Uint32Array, to: Uint32Array): Uint32Array {
@@ -165,7 +172,7 @@ function joined(triangles: Uint32Array, from: Uint32Array, to: Uint32Array): Uin
 }
 
 /** The meshes, each with its filament: those of the list first, then every other colour. */
-function meshes(parts: readonly Part[], d: Design): PartMesh[] {
+function meshes(parts: readonly (Part & { plate?: number })[], d: Design): PartMesh[] {
   const slots: (string | undefined)[] = [...d.filaments];
   while (slots.length < 2) slots.push(undefined);
   return parts.map((part) => {
@@ -179,7 +186,7 @@ function meshes(parts: readonly Part[], d: Design): PartMesh[] {
   });
 }
 
-function meshOf(part: Part): Omit<PartMesh, "filament"> {
+function meshOf(part: Part & { plate?: number }): Omit<PartMesh, "filament"> {
   const status = part.solid.status();
   if (status !== "NoError")
     throw new Error(`${part.name}: the solid could not be made (${status})`);
@@ -194,6 +201,7 @@ function meshOf(part: Part): Omit<PartMesh, "filament"> {
     min,
     max,
     regions: part.regions ?? [],
+    plate: part.plate ?? 0,
     ...(part.grew && { grew: part.grew }),
   };
 }

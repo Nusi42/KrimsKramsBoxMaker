@@ -2,15 +2,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { build, TOO_LARGE } from "./build.ts";
-import { fitsBed } from "./parts.ts";
+import { writeFile } from "./files.ts";
+import { unzip } from "../kit/print/zip.ts";
 import { design, wasm } from "./testing.ts";
 
 const bed = (bedWidth: number, bedDepth: number) => ({ bedWidth, bedDepth });
-
-test("a part fits on a bed either way round", () => {
-  assert.ok(fitsBed(100, 200, bed(200, 100)));
-  assert.ok(!fitsBed(150, 150, bed(200, 100)));
-});
 
 test("a part without room on the bed is told, once the bed is known", async () => {
   const d = design({ width: 5, depth: 1 });
@@ -25,18 +21,46 @@ test("a part without room on the bed is told, once the bed is known", async () =
   );
 });
 
-test("the parts are laid out on the bed where they fit", async () => {
+test("the parts lie on as few beds as it takes, and each is a file", async () => {
   const d = design({ kind: "walls", width: 3, depth: 3 });
-  const size = async (b?: ReturnType<typeof bed>) => {
-    const { parts } = await build(wasm, d, b && { bed: b });
-    const along = (a: 0 | 1) =>
-      Math.max(...parts.map((p) => p.max[a])) - Math.min(...parts.map((p) => p.min[a]));
-    return [along(0), along(1)] as const;
-  };
-  const [free] = await size();
-  assert.ok(free > 150, String(free));
-  const [wide] = await size(bed(150, 400));
-  assert.ok(wide <= 150, String(wide));
-  // Too many for one bed: nothing is gained by a long column.
-  assert.deepEqual(await size(bed(150, 150)), await size());
+  const free = await build(wasm, d);
+  assert.deepEqual(free.beds, []);
+  const large = await build(wasm, d, { bed: bed(256, 256) });
+  assert.equal(large.beds.length, 1);
+  assert.equal((await writeFile(large, "3mf", "walls")).name, "walls.3mf");
+
+  const small = await build(wasm, d, { bed: bed(150, 150) });
+  assert.ok(small.beds.length > 1);
+  assert.deepEqual(
+    small.parts.map((p) => p.name),
+    free.parts.map((p) => p.name),
+  );
+  for (const p of small.parts) {
+    const on = small.beds[p.plate];
+    assert.ok(on);
+    for (const a of [0, 1] as const) {
+      assert.ok(p.min[a] > on.middle[a] - 75.01, p.name);
+      assert.ok(p.max[a] < on.middle[a] + 75.01, p.name);
+    }
+    assert.ok(Math.abs(p.min[2]) < 1e-3);
+  }
+  const all = await writeFile(small, "3mf", "walls");
+  assert.equal(all.name, "walls.zip");
+  const names = [...(await unzip(all.bytes)).keys()];
+  assert.deepEqual(
+    names,
+    small.beds.map((_, i) => `walls-plate-${i + 1}.3mf`),
+  );
+});
+
+test("what a place belongs to turns with its part", async () => {
+  // Longer than the bed is wide: it can only lie turned.
+  const d = design({ width: 5, depth: 1, columns: 5 });
+  const { parts } = await build(wasm, d, { bed: bed(180, 220) });
+  const [bin] = parts;
+  assert.ok(bin && bin.max[1] - bin.min[1] > 200);
+  const middles = bin.regions.map((r) => r.middle);
+  const along = (a: 0 | 1) =>
+    Math.max(...middles.map((m) => m[a])) - Math.min(...middles.map((m) => m[a]));
+  assert.ok(along(1) > 150 && along(0) < 45, `${along(0)} x ${along(1)}`);
 });

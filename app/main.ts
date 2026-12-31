@@ -3,7 +3,7 @@ import manifoldLicense from "../node_modules/manifold-3d/LICENSE?raw";
 import ownLicense from "../LICENSE?raw";
 import aboutPicture from "../docs/media/about.png?inline";
 import { outsideSize, TOO_LARGE } from "../engine/build.ts";
-import { fitsBed } from "../engine/parts.ts";
+import { fitsBed } from "../kit/print/plates.ts";
 import { openHash, toDesign, toHash, type Design } from "../engine/design.ts";
 import { reachOf } from "../engine/base.ts";
 import { applies, fieldOf, KINDS, type FieldKey, type Kind } from "../engine/fields.ts";
@@ -850,9 +850,17 @@ if (viewer) {
 /** A length to read beside a drawing. */
 const roughly = (mm: number) => roughLength(mm, state.preferences.unit);
 
+/** How wide the squares below the parts are, in mm: those of a print bed, or of the grid. */
+const squares = (): number => {
+  if (state.work.planning) return PITCH;
+  if (result && "parts" in result && result.beds.length > 0) return 10;
+  return shown()?.pitch ?? PITCH;
+};
+
 /** What the 3D view holds: one design, or the whole drawer. */
 let viewed: Preview | undefined;
 function view(): void {
+  box("scale").textContent = t(`1 square = ${roughly(squares())}`);
   const { planning } = state.work;
   if (planning && !solid) return;
   const next = planning ? drawer : result && "parts" in result ? result : undefined;
@@ -860,9 +868,9 @@ function view(): void {
   if (!next || next === viewed) return;
   viewed = next;
   viewer?.show(shownIn(next), {
-    square: planning ? PITCH : (shown()?.pitch ?? PITCH),
+    square: squares(),
     layer: LAYER,
-    bed: undefined,
+    beds: next.beds,
     // Of parts beside each other, the first one is measured.
     measured: next.loose ? "first" : "all",
   });
@@ -999,9 +1007,10 @@ function facts(): void {
     return;
   }
   const count = made ? `, ${t(`${made.count} ${made.count === 1 ? "part" : "parts"}`)}` : "";
+  const beds = made && made.beds.length > 1 ? `, ${t(`on ${made.beds.length} print beds`)}` : "";
   const weight = made ? taken(estimate(made.printed)) : "";
   line.replaceChildren(
-    `${t(`Outside ${size} ${unit}`)}${count}`,
+    `${t(`Outside ${size} ${unit}`)}${count}${beds}`,
     h("span", { class: "weight" }, weight),
   );
 }
@@ -1139,9 +1148,6 @@ function render(): void {
       : t("Its shape is cut out of the block. The file stays on this device.");
     void refresh(design);
   }
-  box("scale").textContent = t(
-    `1 square = ${roughly(work.planning ? PITCH : (design?.pitch ?? PITCH))}`,
-  );
   viewer?.draw();
   facts();
 }

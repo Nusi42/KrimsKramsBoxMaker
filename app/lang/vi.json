@@ -171,6 +171,7 @@
   "Outside {0}": "Kích thước ngoài {0}",
   "1 part": "1 chi tiết",
   "{0} parts": "{0} chi tiết",
+  "on {0} print beds": "trên {0} bàn in",
   "About {0} g PLA, {1} min to print": "Khoảng {0} g PLA, in mất {1} phút",
   "About {0} g PLA, {1} h {2} min to print": "Khoảng {0} g PLA, in mất {1} giờ {2} phút",
   "filament for {0}": "tiền sợi nhựa {0}",

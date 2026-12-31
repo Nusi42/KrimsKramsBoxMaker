@@ -213,6 +213,7 @@ const PAGE = [
   "Outside {0}",
   "1 part",
   "{0} parts",
+  "on {0} print beds",
   "About {0} g PLA, {1} min to print",
   "About {0} g PLA, {1} h {2} min to print",
   "filament for {0}",

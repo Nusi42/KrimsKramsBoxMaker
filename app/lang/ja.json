@@ -171,6 +171,7 @@
   "Outside {0}": "外寸 {0}",
   "1 part": "パーツ1個",
   "{0} parts": "パーツ{0}個",
+  "on {0} print beds": "プリントベッド {0} 枚分",
   "About {0} g PLA, {1} min to print": "PLA 約 {0} g、印刷時間 約 {1} 分",
   "About {0} g PLA, {1} h {2} min to print": "PLA 約 {0} g、印刷時間 約 {1} 時間 {2} 分",
   "filament for {0}": "フィラメント代 {0}",

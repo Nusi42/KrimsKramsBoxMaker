@@ -102,7 +102,7 @@ test("text STL files are read, others refused", () => {
 });
 
 test("a 3MF names its parts and keeps the letters on the bin", async () => {
-  const file = await writeFile(parts, "3mf", "a <b>");
+  const file = await writeFile({ parts }, "3mf", "a <b>");
   const files = unzip(file.bytes);
   assert.deepEqual(
     [...files.keys()],
@@ -130,10 +130,10 @@ test("a 3MF names its parts and keeps the letters on the bin", async () => {
 });
 
 test("several parts as STL come in a ZIP, one part alone does not", async () => {
-  const many = await writeFile(parts, "stl", "x");
+  const many = await writeFile({ parts }, "stl", "x");
   assert.equal(many.name, "x.zip");
   assert.deepEqual([...unzip(many.bytes).keys()], ["bin.stl", "label-text.stl", "lid.stl"]);
-  assert.equal((await writeFile(parts.slice(0, 1), "stl", "x")).name, "x.stl");
+  assert.equal((await writeFile({ parts: parts.slice(0, 1) }, "stl", "x")).name, "x.stl");
 });
 
 test("a STEP file has whole faces, all closed", async () => {
@@ -154,7 +154,7 @@ test("a STEP file has whole faces, all closed", async () => {
     assert.equal(n, 1);
     assert.ok(edges.has(key.split(" ").reverse().join(" ")));
   }
-  const step = text((await writeFile(parts, "step", "x")).bytes);
+  const step = text((await writeFile({ parts }, "step", "x")).bytes);
   assert.equal(step.match(/MANIFOLD_SOLID_BREP/g)?.length, 3);
   // Every reference points at a line that exists.
   const count = step.match(/^#\d+=/gm)?.length ?? 0;
@@ -163,7 +163,7 @@ test("a STEP file has whole faces, all closed", async () => {
 
 test("every format writes a file named after the design", async () => {
   for (const { value } of FORMATS) {
-    const f = await writeFile(parts.slice(0, 1), value, nameOf(design({ width: 1.5 })));
+    const f = await writeFile({ parts: parts.slice(0, 1) }, value, nameOf(design({ width: 1.5 })));
     assert.equal(f.name, `bin-1.5x2x6.${value}`);
     assert.ok(f.bytes.length > 1000);
   }

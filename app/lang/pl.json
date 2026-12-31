@@ -171,6 +171,7 @@
   "Outside {0}": "Na zewnątrz {0}",
   "1 part": "1 część",
   "{0} parts": "Części: {0}",
+  "on {0} print beds": "na {0} stołach drukarki",
   "About {0} g PLA, {1} min to print": "Około {0} g PLA, {1} min druku",
   "About {0} g PLA, {1} h {2} min to print": "Około {0} g PLA, {1} h {2} min druku",
   "filament for {0}": "koszt filamentu: {0}",

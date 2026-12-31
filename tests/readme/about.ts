@@ -13,7 +13,7 @@ if (canvas) {
       viewer.show(shownIn(preview), {
         square: PITCH,
         layer: LAYER,
-        bed: undefined,
+        beds: [],
         measured: "all",
       });
       // Only the parts, without lines on the bed, and as large as they fit.

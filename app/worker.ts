@@ -5,7 +5,7 @@ import type { Design } from "../engine/design.ts";
 import { readyForView, type Ready } from "../kit/view/ready.ts";
 import { estimate, type Estimate } from "../engine/estimate.ts";
 import type { FitKey } from "../engine/fittest.ts";
-import { writeAll, writeFile, type Format } from "../engine/files.ts";
+import { writeAll, writeFile, type Format, type ToSave } from "../engine/files.ts";
 import type { Pixels } from "../kit/print/picture.ts";
 import { grouped } from "../engine/parts.ts";
 import type { Bed } from "../kit/print/printers.ts";
@@ -106,7 +106,16 @@ let known = new Map<string, Preview>();
 /** Everything of a drawer where it stands. Lids and loose dividers would only hide the inside. */
 async function drawer(all: DrawerPart[], model: number, cutter?: Triangles): Promise<Preview> {
   const owners: number[] = [];
-  const out: Preview = { parts: [], seen: [], owners, notes: [], marks: [], count: 0, printed: 0 };
+  const out: Preview = {
+    parts: [],
+    beds: [],
+    seen: [],
+    owners,
+    notes: [],
+    marks: [],
+    count: 0,
+    printed: 0,
+  };
   const used: typeof known = new Map();
   for (const [owner, { design, x, y, z = 0, colour }] of all.entries()) {
     const key = `${model} ${JSON.stringify(design)}`;
@@ -158,13 +167,14 @@ async function drawer(all: DrawerPart[], model: number, cutter?: Triangles): Pro
 }
 
 async function save(jobs: Job[], format: Format, name: string, bed?: Bed): Promise<ZipEntry> {
-  const made: { name: string; parts: PartMesh[] }[] = [];
+  const made: (ToSave & { name: string })[] = [];
   for (const job of jobs) {
-    made.push({ name: job.name, parts: (await make(job.design, job.cutter, false, bed)).parts });
+    const { parts, beds } = await make(job.design, job.cutter, false, bed);
+    made.push({ name: job.name, parts, beds });
   }
   const [only] = made;
   return made.length === 1 && only
-    ? writeFile(only.parts, format, only.name)
+    ? writeFile(only, format, only.name)
     : writeAll(made, format, name);
 }
 
@@ -186,7 +196,11 @@ async function answer(r: Request): Promise<Reply> {
           : r.do === "weigh"
             ? await weigh(r.jobs, r.copies)
             : r.do === "fit"
-              ? await writeFile(await buildTest(await wasm, r.design, r.key), r.format, "fit-test")
+              ? await writeFile(
+                  { parts: await buildTest(await wasm, r.design, r.key) },
+                  r.format,
+                  "fit-test",
+                )
               : await save(r.jobs, r.format, r.name, r.bed);
     return { ok };
   } catch (e) {

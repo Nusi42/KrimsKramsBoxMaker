@@ -171,6 +171,7 @@
   "Outside {0}": "Dış ölçü {0}",
   "1 part": "1 parça",
   "{0} parts": "{0} parça",
+  "on {0} print beds": "{0} baskı tablasında",
   "About {0} g PLA, {1} min to print": "Yaklaşık {0} g PLA, {1} dk baskı",
   "About {0} g PLA, {1} h {2} min to print": "Yaklaşık {0} g PLA, {1} sa {2} dk baskı",
   "filament for {0}": "filament maliyeti: {0}",

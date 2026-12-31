@@ -30,6 +30,16 @@ export const moveRegions = (all: readonly Region[] = [], by: Vec3): Region[] =>
     middle: [r.middle[0] + by[0], r.middle[1] + by[1], r.middle[2] + by[2]],
   }));
 
+/** The same for a solid that was turned by a quarter, anticlockwise from above. */
+export const turnRegions = (all: readonly Region[] = []): Region[] => {
+  const turn = ([x, y, z]: Vec3): Vec3 => [-y, x, z];
+  return all.map(({ name, middle, half: [a, b, c] }) => ({
+    name,
+    middle: turn(middle),
+    half: [turn(a), turn(b), turn(c)],
+  }));
+};
+
 /** The same for a solid that was laid on its back: turned by -90° around x. */
 export const layRegionsBack = (all: readonly Region[] = []): Region[] => {
   const back = ([x, y, z]: Vec3): Vec3 => [x, z, -y];

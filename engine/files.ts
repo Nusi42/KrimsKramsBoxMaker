@@ -1,7 +1,7 @@
 // The files a design is saved as.
 import type { PartMesh } from "./build.ts";
 import { applies, type Design } from "./fields.ts";
-import { grouped } from "./parts.ts";
+import { grouped, type BedPlace } from "./parts.ts";
 import { PROGRAM } from "./program.ts";
 import { BODY_COLOUR, SECOND_COLOUR } from "./spec.ts";
 import { writeStep } from "./step.ts";
@@ -17,6 +17,12 @@ export const FORMATS = [
   { value: "obj", label: "OBJ", help: "For Blender and other 3D programs" },
 ] as const;
 export type Format = (typeof FORMATS)[number]["value"];
+
+/** The parts of a design, and the print beds they lie on where those are known. */
+export interface ToSave {
+  parts: readonly PartMesh[];
+  beds?: readonly BedPlace[];
+}
 
 /** A file name that says what is inside: `bin-2x3x6`. */
 export function nameOf(d: Design): string {
@@ -39,10 +45,17 @@ export function nameOf(d: Design): string {
 }
 
 /** The parts on one plate; those in place on another are one thing with it. */
-function threemf(parts: readonly PartMesh[], title: string): Promise<Uint8Array<ArrayBuffer>> {
-  // The build plate starts at 0, 0.
-  const x = -Math.min(...parts.map((p) => p.min[0]));
-  const y = -Math.min(...parts.map((p) => p.min[1]));
+function threemf(
+  parts: readonly PartMesh[],
+  title: string,
+  bed?: BedPlace,
+): Promise<Uint8Array<ArrayBuffer>> {
+  // The build plate starts at 0, 0. Without a known one the parts lie in its corner.
+  const [x, y] = [0, 1].map((a) =>
+    bed
+      ? (bed.size[a] ?? 0) / 2 - (bed.middle[a] ?? 0)
+      : -Math.min(...parts.map((p) => p.min[a] ?? 0)),
+  ) as [number, number];
   const slots = [...new Set(parts.map((p) => p.filament))].sort((a, b) => a - b);
   const things = grouped(parts).map((bodies) => ({ name: bodies[0]?.name ?? "", bodies }));
   return write3mf({
@@ -61,33 +74,47 @@ function threemf(parts: readonly PartMesh[], title: string): Promise<Uint8Array<
   });
 }
 
+/** A file for each plate. */
+const plateFiles = ({ parts, beds = [] }: ToSave, name: string): Promise<ZipEntry>[] =>
+  beds.length <= 1
+    ? [threemf(parts, name, beds[0]).then((bytes) => ({ name: `${name}.3mf`, bytes }))]
+    : beds.map(async (bed, i) => {
+        const title = `${name}-plate-${i + 1}`;
+        const own = parts.filter((p) => p.plate === i);
+        return { name: `${title}.3mf`, bytes: await threemf(own, title, bed) };
+      });
+
 /** Every part as an STL file of its own. */
 const stlFiles = (parts: readonly PartMesh[], folder = ""): ZipEntry[] =>
   parts.map((p) => ({ name: `${folder}${p.name}.stl`, bytes: writeStl(PROGRAM, [p]) }));
 
 /** Several designs in one ZIP, every part a file of its own where it has to be. */
 export async function writeAll(
-  designs: readonly { name: string; parts: readonly PartMesh[] }[],
+  designs: readonly (ToSave & { name: string })[],
   format: Format,
   name: string,
 ): Promise<ZipEntry> {
   const files: ZipEntry[] = [];
   for (const d of designs) {
     if (format === "stl" && d.parts.length > 1) files.push(...stlFiles(d.parts, `${d.name}/`));
-    else files.push(await writeFile(d.parts, format, d.name));
+    else if (format === "3mf") files.push(...(await Promise.all(plateFiles(d, d.name))));
+    else files.push(await writeFile(d, format, d.name));
   }
   return { name: `${name}.zip`, bytes: await zip(files) };
 }
 
-/** The parts as one file to save, a ZIP where the format holds only one part. */
+/** The parts as one file to save, a ZIP where the format holds only one part or plate. */
 export async function writeFile(
-  parts: readonly PartMesh[],
+  { parts, beds = [] }: ToSave,
   format: Format,
   name: string,
 ): Promise<ZipEntry> {
   switch (format) {
-    case "3mf":
-      return { name: `${name}.3mf`, bytes: await threemf(parts, name) };
+    case "3mf": {
+      const files = await Promise.all(plateFiles({ parts, beds }, name));
+      const [only] = files;
+      return files.length === 1 && only ? only : { name: `${name}.zip`, bytes: await zip(files) };
+    }
     case "step":
       return { name: `${name}.step`, bytes: writeStep(parts, name) };
     case "obj":

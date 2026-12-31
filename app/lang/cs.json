@@ -171,6 +171,7 @@
   "Outside {0}": "Vnější rozměr {0}",
   "1 part": "1 díl",
   "{0} parts": "Počet dílů: {0}",
+  "on {0} print beds": "na {0} tiskových podložkách",
   "About {0} g PLA, {1} min to print": "Asi {0} g PLA, {1} min tisku",
   "About {0} g PLA, {1} h {2} min to print": "Asi {0} g PLA, {1} h {2} min tisku",
   "filament for {0}": "cena filamentu: {0}",

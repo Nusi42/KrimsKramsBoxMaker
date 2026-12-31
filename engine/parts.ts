@@ -1,7 +1,11 @@
 // What a design is made of: solids with names, laid out side by side.
 import type { Bed } from "../kit/print/printers.ts";
-import { moveRegions, type Region, type Vec3 } from "./regions.ts";
+import * as plates from "../kit/print/plates.ts";
+import { moveRegions, turnRegions, type Region, type Vec3 } from "./regions.ts";
 import type { Manifold } from "./shapes.ts";
+
+/** A print bed where it is shown. */
+export type BedPlace = ReturnType<typeof plates.bedsOf>[number];
 
 export interface Part {
   /** Names the part in the list and in the exported files. */
@@ -57,59 +61,41 @@ export function distinctNames(): (name: string) => string {
   };
 }
 
-/** Room between two parts on the bed. */
-const SPACING = 8;
-
-/** Whether something of this size has room on the bed, turned by a quarter if need be. */
-export const fitsBed = (wide: number, deep: number, { bedWidth, bedDepth }: Bed): boolean =>
-  (wide <= bedWidth + 0.01 && deep <= bedDepth + 0.01) ||
-  (wide <= bedDepth + 0.01 && deep <= bedWidth + 0.01);
+/** Where the plates lie that hold the parts, and the parts there. */
+export interface LaidOut {
+  parts: (Part & { plate: number })[];
+  /** None as long as the user's print bed is not known. */
+  beds: BedPlace[];
+}
 
 /**
- * The parts next to each other in rows, all standing on z = 0, around 0, 0: about square,
- * or as wide as the bed, if it is known and they all have room on it only like that.
+ * The parts next to each other, all standing on z = 0: on as few of the user's print beds
+ * as it takes, or as long as those are not known about square around 0, 0.
  */
-export function layOut(parts: readonly Part[], bed?: Bed): Part[] {
-  const sized = grouped(parts).flatMap((group) => {
+export function layOut(parts: readonly Part[], bed?: Bed): LaidOut {
+  const groups = grouped(parts).flatMap((group) => {
     const first = group[0];
-    if (!first || first.solid.isEmpty()) return [];
-    const { min, max } = first.solid.boundingBox();
-    return [{ group, min, wide: max[0] - min[0], deep: max[1] - min[1] }];
+    return first && !first.solid.isEmpty() ? [{ group, box: first.solid.boundingBox() }] : [];
   });
-  // Rows about as wide as everything together is deep.
-  const area = sized.reduce((sum, g) => sum + (g.wide + SPACING) * (g.deep + SPACING), 0);
-  const widest = Math.max(0, ...sized.map((g) => g.wide));
-  const rows = (most: number) => {
-    const limit = Math.max(widest, most);
-    let x = 0;
-    let y = 0;
-    let rowDepth = 0;
-    const placed = sized.map((g) => {
-      if (x > 0 && x + g.wide > limit) {
-        x = 0;
-        y += rowDepth + SPACING;
-        rowDepth = 0;
-      }
-      const at = { x, y };
-      x += g.wide + SPACING;
-      rowDepth = Math.max(rowDepth, g.deep);
-      return { ...g, at };
+  const layout = plates.layOut(
+    groups.map(({ box: { min, max } }) => ({ low: [min[0], min[1]], high: [max[0], max[1]] })),
+    bed,
+  );
+  const beds = plates.bedsOf(layout);
+  const out = layout.items
+    .toSorted((a, b) => a.thing - b.thing)
+    .flatMap((item) => {
+      const [found, on] = [groups[item.thing], beds[item.plate]];
+      if (!found || !on) return [];
+      const { group, box } = found;
+      const [x = 0, y = 0] = plates.stand(item, on).slice(12);
+      const by: Vec3 = [x, y, -box.min[2]];
+      return group.map((part) => ({
+        ...part,
+        plate: item.plate,
+        solid: (item.turned ? part.solid.rotate([0, 0, 90]) : part.solid).translate([...by]),
+        regions: moveRegions(item.turned ? turnRegions(part.regions) : part.regions, by),
+      }));
     });
-    const right = Math.max(0, ...placed.map((g) => g.at.x + g.wide));
-    const back = Math.max(0, ...placed.map((g) => g.at.y + g.deep));
-    return { placed, right, back };
-  };
-  const square = rows(Math.sqrt(area) * 1.3);
-  const across = bed && rows(bed.bedWidth);
-  const onBed = across && across.right <= bed.bedWidth && across.back <= bed.bedDepth;
-  const { placed, right, back } =
-    onBed && (square.right > bed.bedWidth || square.back > bed.bedDepth) ? across : square;
-  return placed.flatMap(({ group, min, at }) => {
-    const by: Vec3 = [at.x - min[0] - right / 2, at.y - min[1] - back / 2, -min[2]];
-    return group.map((part) => ({
-      ...part,
-      solid: part.solid.translate([...by]),
-      regions: moveRegions(part.regions, by),
-    }));
-  });
+  return { parts: out, beds: bed ? beds : [] };
 }

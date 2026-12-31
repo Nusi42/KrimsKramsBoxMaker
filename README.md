@@ -205,6 +205,10 @@ Português, Русский, Svenska, Türkçe, Українська, اردو, T
 繁體中文. It starts in your browser's; the “…” menu changes it. The translations were
 made by a machine, so corrections are welcome: they are in `app/lang/`.
 
+Once you have chosen your printer in the “…” menu, the parts lie on its print bed as
+they will be printed, turned and packed onto as few beds as it takes. Each bed is a 3MF
+of its own.
+
 Export as **3MF** or **STL** for the slicer, **STEP** for CAD programs, or
 **OBJ**. **Save** keeps a design to go on with later, in a
 small file that later versions still read
