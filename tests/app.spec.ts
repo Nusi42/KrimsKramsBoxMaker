@@ -827,6 +827,39 @@ test("a fit test is saved beside the setting it is for", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Save fit test" })).toHaveCount(0);
 });
 
+test("sizes that turn out of the view do not make the page larger", async ({ page }) => {
+  await open(page);
+  const view = await page.locator("#view").boundingBox();
+  if (!view) throw new Error("no view");
+  const [x, y] = [view.x + view.width / 2, view.y + view.height / 2];
+  let outside = 0;
+  for (let i = 0; i < 12; i++) {
+    await page.mouse.move(x, y);
+    if (i < 4) await page.mouse.wheel(0, -300);
+    await page.mouse.down();
+    await page.mouse.move(x + 90, y + (i % 2 ? 60 : -60), { steps: 3 });
+    await page.mouse.up();
+    const seen = await page.evaluate(async () => {
+      await new Promise((done) => {
+        requestAnimationFrame(() => requestAnimationFrame(done));
+      });
+      const page = document.documentElement;
+      const sizes = [...document.querySelectorAll<HTMLElement>(".size:not([hidden])")];
+      return {
+        outside: sizes.some((s) => {
+          const { right, bottom } = s.getBoundingClientRect();
+          return right > innerWidth || bottom > innerHeight;
+        }),
+        larger: page.scrollWidth > innerWidth || page.scrollHeight > innerHeight,
+      };
+    });
+    if (seen.outside) outside++;
+    expect(seen.larger).toBe(false);
+  }
+  // Otherwise this would have shown nothing.
+  expect(outside).toBeGreaterThan(0);
+});
+
 test("an area of walls is pulled open in the drawer plan, beside a bin", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Drawer plan" }).click();
