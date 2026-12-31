@@ -695,5 +695,8 @@
   "Open the chosen bin of the plan": "Abrir a caixa escolhida da planta",
   "Remove the chosen bin of the plan": "Remover da planta a caixa escolhida",
   "On the grid": "Na grade",
-  "Colours along the spools": "Cores ao longo das bobinas"
+  "Colours along the spools": "Cores ao longo das bobinas",
+  "Drawer test": "Teste da gaveta",
+  "Save drawer test": "Salvar teste da gaveta",
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Uma impressão rápida de poucas camadas, para ver se tudo cabe antes de imprimir: a borda da placa de base em tiras, o contorno de cada caixa com suas divisórias ou furos e uma tira tão comprida quanto a altura das caixas. Coloque-as na gaveta e ponha suas coisas em cima."
 }

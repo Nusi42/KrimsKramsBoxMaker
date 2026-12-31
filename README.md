@@ -184,6 +184,8 @@ their own. `Bolts;Nuts;Lost` puts one word on each.
   its settings. Lines beside the model say how large it is, in mm or inches. A button
   cuts the model open, to look at what is inside
 - **Keys for what you do often**: undo, save, export, the views; the “…” menu lists them
+- **Drawer test**: a few layers of the plate's edge and of every bin's outline, to lay
+  into the drawer and see whether all of it fits before you print it
 - **Drawer plans** that save everything there is to print at once, with the
   settings of each bin beside the plan, in several layers, with a list to tick off
 - **Your printer** is chosen once, in the menu: plates are split for its bed, parts

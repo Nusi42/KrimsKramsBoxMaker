@@ -695,5 +695,8 @@
   "Open the chosen bin of the plan": "Öppna den valda boxen i planen",
   "Remove the chosen bin of the plan": "Ta bort den valda boxen ur planen",
   "On the grid": "På rutnätet",
-  "Colours along the spools": "Färger längs spolarna"
+  "Colours along the spools": "Färger längs spolarna",
+  "Drawer test": "Lådtest",
+  "Save drawer test": "Spara lådtest",
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "En snabb utskrift av några få lager, för att se om allt passar innan du skriver ut det: bottenplattans kant i remsor, konturen av varje box med dess mellanväggar eller hål och en remsa som är lika lång som boxarna är höga. Lägg dem i lådan och ställ dina saker på dem."
 }

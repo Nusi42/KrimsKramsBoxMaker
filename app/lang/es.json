@@ -695,5 +695,8 @@
   "Open the chosen bin of the plan": "Abrir el contenedor elegido del plano",
   "Remove the chosen bin of the plan": "Quitar del plano el contenedor elegido",
   "On the grid": "En la cuadrícula",
-  "Colours along the spools": "Colores a lo largo de las bobinas"
+  "Colours along the spools": "Colores a lo largo de las bobinas",
+  "Drawer test": "Prueba del cajón",
+  "Save drawer test": "Guardar prueba del cajón",
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Una impresión rápida de pocas capas para ver si todo cabe antes de imprimirlo: el borde de la placa base en tiras, el contorno de cada contenedor con sus separadores o agujeros y una tira tan larga como altos son los contenedores. Ponlas en el cajón y coloca tus cosas encima."
 }

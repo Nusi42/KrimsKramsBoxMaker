@@ -695,5 +695,8 @@
   "Open the chosen bin of the plan": "Otwórz wybrany pojemnik planu",
   "Remove the chosen bin of the plan": "Usuń wybrany pojemnik z planu",
   "On the grid": "Na siatce",
-  "Colours along the spools": "Kolory wzdłuż szpul"
+  "Colours along the spools": "Kolory wzdłuż szpul",
+  "Drawer test": "Próba szuflady",
+  "Save drawer test": "Zapisz próbę szuflady",
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Szybki wydruk kilku warstw, by zobaczyć, czy wszystko pasuje, zanim to wydrukujesz: krawędź płyty bazowej w paskach, obrys każdego pojemnika z przegrodami lub otworami oraz pasek tak długi, jak wysokie są pojemniki. Ułóż je w szufladzie i połóż na nich swoje rzeczy."
 }

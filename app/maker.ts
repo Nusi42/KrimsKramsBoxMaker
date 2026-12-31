@@ -5,7 +5,7 @@ import type { Format } from "../engine/files.ts";
 import type { PrintBed } from "../engine/parts.ts";
 import type { Triangles } from "../kit/print/stl.ts";
 import { Desk } from "../kit/work/desk.ts";
-import type { Answers, DrawerPart, Job, Request } from "./worker.ts";
+import type { Answers, DrawerPart, DrawerTest, Job, Request } from "./worker.ts";
 import MakerWorker from "./worker.ts?worker&inline";
 
 const desk = new Desk<Request, Answers>(() => new MakerWorker(), { answers: "every" });
@@ -27,3 +27,7 @@ export const weigh = (jobs: Job[], copies: number[], bed?: PrintBed) =>
 /** A small print to find the best value of a setting. */
 export const saveTest = (design: Design, key: FitKey, format: Format) =>
   desk.ask({ do: "fit", design, key, format });
+
+/** A few layers of all that a drawer gets, to see whether it fits. */
+export const saveDrawerTest = (test: DrawerTest, format: Format, name: string) =>
+  desk.ask({ do: "drawerTest", ...test, format, name });

@@ -21,7 +21,7 @@ import { byId, h } from "./dom.ts";
 import { Inputs } from "./inputs.ts";
 import { does, icon, icons, type IconName } from "./icons.ts";
 import { changeLanguage, language, t, translatePage } from "./lang.ts";
-import { save, saveTest, show, showDrawer, weigh } from "./maker.ts";
+import { save, saveDrawerTest, saveTest, show, showDrawer, weigh } from "./maker.ts";
 import { browserStore } from "../kit/work/database.ts";
 import { messageOf } from "../kit/work/message.ts";
 import { aboutBox, linkOut } from "../kit/ui/about.ts";
@@ -718,6 +718,40 @@ const weighing = does("Weight, time and cost", () => {
     }
   });
 });
+const testHelp = explained(
+  "Drawer test",
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.",
+  "drawer-test-help",
+);
+const drawerTest = h("button", { type: "button", id: "drawer-test" }, "Save drawer test");
+drawerTest.addEventListener("click", () => {
+  act(async () => {
+    const { plan } = state.work;
+    const [, ...bins] = printList(plan);
+    drawerTest.disabled = true;
+    try {
+      const file = await working(() =>
+        saveDrawerTest(
+          {
+            plate: plateOf(plan),
+            bins: bins.map(({ design, name, count }) => ({
+              ...{ design, count },
+              name: name.replace(/^\d+x-/, ""),
+            })),
+            high: standings(plan).high,
+            ...(cutter && { cutter: cutter.mesh }),
+            ...(state.bed && { bed: state.bed }),
+          },
+          area.format(),
+          "drawer-test",
+        ),
+      );
+      saveFile(file);
+    } finally {
+      drawerTest.disabled = false;
+    }
+  });
+});
 box("plan-settings").append(
   h("h2", {}, "Drawer"),
   h(
@@ -748,7 +782,19 @@ box("plan-settings").append(
     h("div", { class: "mark-tools" }, fill, grow),
   ),
   h("h2", {}, "Parts to print"),
-  h("div", { class: "rows" }, planPrinter, ...printRows),
+  h(
+    "div",
+    { class: "rows" },
+    planPrinter,
+    ...printRows,
+    h(
+      "div",
+      { class: "row" },
+      h("div", { class: "name" }, h("span", {}, "Drawer test"), testHelp.button),
+      drawerTest,
+      testHelp.more,
+    ),
+  ),
   planList,
   h("p", { class: "help" }, "Tick what is printed. The export leaves it out."),
   weighing,

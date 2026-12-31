@@ -695,5 +695,8 @@
   "Open the chosen bin of the plan": "打开布局中选定的收纳盒",
   "Remove the chosen bin of the plan": "从布局中移除选定的收纳盒",
   "On the grid": "网格上",
-  "Colours along the spools": "沿料盘变化的颜色"
+  "Colours along the spools": "沿料盘变化的颜色",
+  "Drawer test": "抽屉测试",
+  "Save drawer test": "保存抽屉测试件",
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "只打印几层的快速测试，在正式打印前看看是否都合适：分成条状的底板边缘、每个收纳盒的轮廓（含隔板或孔），以及一条与收纳盒高度等长的条。把它们放进抽屉，再把物品摆上去试试。"
 }

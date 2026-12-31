@@ -695,5 +695,8 @@
   "Open the chosen bin of the plan": "配置内の選んだビンを開く",
   "Remove the chosen bin of the plan": "選んだビンを配置から削除",
   "On the grid": "グリッド上",
-  "Colours along the spools": "スプールに沿った色"
+  "Colours along the spools": "スプールに沿った色",
+  "Drawer test": "引き出しテスト",
+  "Save drawer test": "引き出しテストを保存",
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "印刷する前にすべてが収まるか確かめるための、数層だけの手早い印刷です。帯状のベースプレートの縁、仕切りや穴の付いた各ビンの輪郭、ビンの高さと同じ長さの帯が入ります。引き出しに並べて、入れたい物を上に置いてみてください。"
 }

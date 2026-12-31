@@ -695,5 +695,8 @@
   "Open the chosen bin of the plan": "प्लान का चुना हुआ बिन खोलें",
   "Remove the chosen bin of the plan": "प्लान से चुना हुआ बिन हटाएँ",
   "On the grid": "ग्रिड पर",
-  "Colours along the spools": "स्पूल के साथ बदलते रंग"
+  "Colours along the spools": "स्पूल के साथ बदलते रंग",
+  "Drawer test": "दराज़ टेस्ट",
+  "Save drawer test": "दराज़ टेस्ट सहेजें",
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "कुछ परतों का जल्दी बनने वाला प्रिंट, ताकि छापने से पहले पता चले कि सब फ़िट होता है या नहीं: पट्टियों में बेसप्लेट का किनारा, हर बिन की रूपरेखा उसके डिवाइडरों या छेदों के साथ, और बिनों की ऊँचाई जितनी लंबी एक पट्टी। इन्हें दराज़ में रखें और अपनी चीज़ें इन पर रखकर देखें।"
 }

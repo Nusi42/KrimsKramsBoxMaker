@@ -1,6 +1,13 @@
 // Builds and writes files off the page's thread, so the page never stops.
 import wasmUrl from "manifold-3d/manifold.wasm?url";
-import { build, buildTest, FLOW, type Built, type PartMesh } from "../engine/build.ts";
+import {
+  build,
+  buildDrawerPrint,
+  buildTest,
+  FLOW,
+  type Built,
+  type PartMesh,
+} from "../engine/build.ts";
 import type { Design } from "../engine/design.ts";
 import { readyForView, type Ready } from "../kit/view/ready.ts";
 import { estimate, type Estimate } from "../kit/print/estimate.ts";
@@ -41,12 +48,23 @@ export interface DrawerPart {
   colour?: string;
 }
 
+/** What a drawer gets, for a quick print of its outlines. */
+export interface DrawerTest {
+  plate: Design;
+  bins: { design: Design; name: string; count: number }[];
+  /** How far the bins reach up, in mm. */
+  high: number;
+  cutter?: Triangles;
+  bed?: PrintBed;
+}
+
 export type Request =
   | { do: "drawer"; all: DrawerPart[]; cutter?: Triangles; model: number }
   | { do: "show"; design: Design; assembled: boolean; cutter?: Triangles; bed?: PrintBed }
   | { do: "save"; jobs: Job[]; format: Format; name: string; bed?: PrintBed }
   | { do: "weigh"; jobs: Job[]; copies: number[]; bed?: PrintBed }
-  | { do: "fit"; design: Design; key: FitKey; format: Format };
+  | { do: "fit"; design: Design; key: FitKey; format: Format }
+  | ({ do: "drawerTest"; format: Format; name: string } & DrawerTest);
 /** What is answered to each. */
 export interface Answers {
   drawer: Preview;
@@ -54,6 +72,7 @@ export interface Answers {
   save: ZipEntry;
   weigh: Estimate & { changes: number };
   fit: ZipEntry;
+  drawerTest: ZipEntry;
 }
 
 const wasm = fetch(wasmUrl)
@@ -194,6 +213,12 @@ async function weigh(jobs: Job[], copies: number[], bed?: PrintBed): Promise<Ans
   return { ...estimate(printed, prints, FLOW, "PLA"), changes };
 }
 
+async function drawerTest({ bins, ...o }: DrawerTest): Promise<ToSave> {
+  const all = [];
+  for (const bin of bins) all.push({ ...bin, pictures: await picturesOf(bin.design) });
+  return buildDrawerPrint(await wasm, { ...o, bins: all });
+}
+
 async function answer(r: Request): Promise<Reply> {
   try {
     const ok =
@@ -209,7 +234,9 @@ async function answer(r: Request): Promise<Reply> {
                   r.format,
                   "fit-test",
                 )
-              : await save(r.jobs, r.format, r.name, r.bed);
+              : r.do === "drawerTest"
+                ? await writeFile(await drawerTest(r), r.format, r.name)
+                : await save(r.jobs, r.format, r.name, r.bed);
     return { ok };
   } catch (e) {
     return { error: messageOf(e) };

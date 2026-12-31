@@ -695,5 +695,8 @@
   "Open the chosen bin of the plan": "Ouvrir le bac choisi du plan",
   "Remove the chosen bin of the plan": "Retirer du plan le bac choisi",
   "On the grid": "Sur la grille",
-  "Colours along the spools": "Couleurs le long des bobines"
+  "Colours along the spools": "Couleurs le long des bobines",
+  "Drawer test": "Test du tiroir",
+  "Save drawer test": "Enregistrer le test du tiroir",
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Une impression rapide de quelques couches, pour voir si tout rentre avant de l'imprimer : le bord de la plaque de base en bandes, le contour de chaque bac avec ses séparations ou ses trous, et une bande aussi longue que les bacs sont hauts. Posez-les dans le tiroir et vos objets dessus."
 }

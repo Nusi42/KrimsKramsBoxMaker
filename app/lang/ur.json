@@ -695,5 +695,8 @@
   "Open the chosen bin of the plan": "نقشے کا منتخب ڈبہ کھولیں",
   "Remove the chosen bin of the plan": "منتخب ڈبہ نقشے سے ہٹائیں",
   "On the grid": "گرڈ پر",
-  "Colours along the spools": "سپول کے ساتھ ساتھ رنگ"
+  "Colours along the spools": "سپول کے ساتھ ساتھ رنگ",
+  "Drawer test": "دراز ٹیسٹ",
+  "Save drawer test": "دراز ٹیسٹ محفوظ کریں",
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "چند تہوں کا فوری پرنٹ، تاکہ اصل پرنٹ سے پہلے معلوم ہو کہ سب کچھ فٹ آتا ہے یا نہیں: پٹیوں میں بیس پلیٹ کا کنارہ، ہر ڈبے کا خاکہ اس کے ڈیوائیڈرز یا سوراخوں کے ساتھ، اور ڈبوں کی اونچائی جتنی لمبی ایک پٹی۔ انہیں دراز میں رکھیں اور اپنی چیزیں ان پر رکھ کر دیکھیں۔"
 }

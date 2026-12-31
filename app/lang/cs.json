@@ -695,5 +695,8 @@
   "Open the chosen bin of the plan": "Otevřít vybranou krabičku plánu",
   "Remove the chosen bin of the plan": "Odebrat vybranou krabičku z plánu",
   "On the grid": "Na mřížce",
-  "Colours along the spools": "Barvy podél cívek"
+  "Colours along the spools": "Barvy podél cívek",
+  "Drawer test": "Zkouška zásuvky",
+  "Save drawer test": "Uložit zkoušku zásuvky",
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Rychlý výtisk několika vrstev, abyste viděli, zda se vše vejde, než to vytisknete: okraj základní desky v pruzích, obrys každé krabičky s příčkami nebo otvory a pruh tak dlouhý, jak jsou krabičky vysoké. Položte je do zásuvky a na ně své věci."
 }

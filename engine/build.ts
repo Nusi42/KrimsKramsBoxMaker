@@ -17,6 +17,7 @@ import type { Extras, PlacedMark, Pictures } from "./decor.ts";
 import { applies, isStacked, onRim, type Design } from "./fields.ts";
 import { PLAIN } from "./design.ts";
 import { filamentChanges, printedVolume, PURGED } from "../kit/print/estimate.ts";
+import { buildDrawerTest } from "./drawertest.ts";
 import { buildFitTest, type FitKey } from "./fittest.ts";
 import { loadKernel } from "../kit/print/kernel.ts";
 import { fitsBed } from "../kit/print/plates.ts";
@@ -202,6 +203,35 @@ export async function buildTest(wasm: Uint8Array, d: Design, key: FitKey): Promi
     d,
   );
   return meshes(layOut(parts).parts, d, colours);
+}
+
+/** A few layers of all that a drawer gets, to see whether it fits before it is printed. */
+export async function buildDrawerPrint(
+  wasm: Uint8Array,
+  o: {
+    plate: Design;
+    bins: readonly { design: Design; name: string; count: number; pictures: Pictures }[];
+    high: number;
+    cutter?: Triangles;
+    bed?: PrintBed;
+  },
+): Promise<Pick<Built, "parts" | "beds">> {
+  const s = new Shapes(await loadKernel(wasm));
+  const model = o.cutter && cutterSolid(s, o.cutter);
+  const parts = buildDrawerTest(s, {
+    plate: o.plate,
+    bins: o.bins.map(({ pictures, ...bin }) => ({
+      ...bin,
+      extras: {
+        pictures,
+        ...(model && applies("cutterX", bin.design) && { cutter: model }),
+      },
+    })),
+    high: o.high,
+    bed: o.bed,
+  });
+  const laid = layOut(withFilaments(parts, o.plate).parts, o.bed);
+  return { parts: meshes(laid.parts, o.plate, []), beds: laid.beds };
 }
 
 /** Corners the kernel keeps apart although they are one point, made one again. */

@@ -827,6 +827,21 @@ test("a fit test is saved beside the setting it is for", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Save fit test" })).toHaveCount(0);
 });
 
+test("the drawer plan saves a quick print to try whether all of it fits", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  await page.getByLabel("File format").selectOption("3mf");
+  const cells = page.locator(".plan .socket");
+  await cells.first().click();
+  await expect(page.locator(".plan .item")).toHaveCount(1);
+  const back = page.getByRole("button", { name: "Back to the drawer" });
+  if (await back.isVisible()) await back.click();
+  const button = page.getByRole("button", { name: "Save drawer test" });
+  const [download] = await Promise.all([page.waitForEvent("download"), button.click()]);
+  expect(download.suggestedFilename()).toMatch(/^drawer-test\.(3mf|zip)$/);
+  await expect(button).toBeEnabled();
+});
+
 test("a baseplate is split where a line is clicked", async ({ page }) => {
   await open(page, "#kind=baseplate&width=4&depth=2");
   await unfold(page, "Parts to print");

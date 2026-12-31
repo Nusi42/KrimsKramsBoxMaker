@@ -695,5 +695,8 @@
   "Open the chosen bin of the plan": "배치에서 선택한 수납함 열기",
   "Remove the chosen bin of the plan": "선택한 수납함을 배치에서 제거",
   "On the grid": "그리드 위",
-  "Colours along the spools": "스풀을 따라 바뀌는 색"
+  "Colours along the spools": "스풀을 따라 바뀌는 색",
+  "Drawer test": "서랍 테스트",
+  "Save drawer test": "서랍 테스트 저장",
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "출력하기 전에 모두 맞는지 확인하는, 몇 층만 찍는 빠른 출력물입니다. 띠 모양의 베이스플레이트 가장자리, 칸막이나 구멍이 있는 각 수납함의 윤곽, 수납함 높이만큼 긴 띠가 들어 있습니다. 서랍에 넣고 그 위에 물건을 올려 보세요."
 }

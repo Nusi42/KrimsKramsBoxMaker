@@ -695,5 +695,8 @@
   "Open the chosen bin of the plan": "De gekozen bak van het plan openen",
   "Remove the chosen bin of the plan": "De gekozen bak uit het plan verwijderen",
   "On the grid": "Op het raster",
-  "Colours along the spools": "Kleuren langs de spoelen"
+  "Colours along the spools": "Kleuren langs de spoelen",
+  "Drawer test": "Ladetest",
+  "Save drawer test": "Ladetest opslaan",
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Een snelle print van een paar lagen, om te zien of alles past voordat je het print: de rand van de grondplaat in stroken, de omtrek van elke bak met zijn tussenwanden of gaten, en een strook zo lang als de bakken hoog zijn. Leg ze in de lade en zet je spullen erop."
 }

@@ -695,5 +695,8 @@
   "Open the chosen bin of the plan": "Apri il contenitore scelto della pianta",
   "Remove the chosen bin of the plan": "Togli dalla pianta il contenitore scelto",
   "On the grid": "Sulla griglia",
-  "Colours along the spools": "Colori lungo le bobine"
+  "Colours along the spools": "Colori lungo le bobine",
+  "Drawer test": "Prova del cassetto",
+  "Save drawer test": "Salva la prova del cassetto",
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Una stampa veloce di pochi strati, per vedere se tutto ci sta prima di stamparlo: il bordo della piastra base a strisce, il contorno di ogni contenitore con i suoi divisori o fori e una striscia lunga quanto sono alti i contenitori. Mettile nel cassetto e appoggiaci sopra le tue cose."
 }

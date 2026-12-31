@@ -695,5 +695,8 @@
   "Open the chosen bin of the plan": "Die gewählte Box des Plans öffnen",
   "Remove the chosen bin of the plan": "Die gewählte Box aus dem Plan entfernen",
   "On the grid": "Auf dem Raster",
-  "Colours along the spools": "Farben entlang der Spulen"
+  "Colours along the spools": "Farben entlang der Spulen",
+  "Drawer test": "Schubladenprobe",
+  "Save drawer test": "Schubladenprobe speichern",
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Ein schneller Druck aus wenigen Schichten, um vor dem richtigen Druck zu sehen, ob alles passt: der Rand der Grundplatte in Streifen, der Umriss jeder Box mit ihren Trennwänden oder Löchern und ein Streifen, so lang wie die Boxen hoch sind. In die Schublade legen und die eigenen Sachen daraufstellen."
 }

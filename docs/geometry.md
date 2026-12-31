@@ -362,6 +362,16 @@ closed border. The cabinet is printed on its back.
 in steps of its own (`engine/fittest.ts`, `kit/print/fittest.ts`). The pieces come from the same functions
 as the real parts, cut down to where they touch. Each has its value written on it.
 
+## Drawer test
+
+**Save drawer test** in the drawer plan prints three layers of 0.2 of what decides whether all
+of it fits (`engine/drawertest.ts`): the outer 10 of the baseplate as four strips, cut where
+the print bed ends, and each bin cut through just above the curve of its floor, a block with
+holes 1 below its top. Scoops, label shelves, ledges and wall patterns are left out. With a
+rounded joint in the drawer, pieces 15 long at the corners and in the middle of such a side are
+as high as the plate, as its curve decides there. A strip, 12 wide and 1.2 thick, is as long as
+the highest stack.
+
 ## Weight and time
 
 The weight counts 0.7 below every surface as solid, for two lines around everything,
