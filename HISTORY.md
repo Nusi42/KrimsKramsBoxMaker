@@ -1,6 +1,20 @@
 # KrimsKramsBoxMaker Release History
 DISCLAIMER: These release notes are AI generated and might contain incorrect statements.
 
+## v1.3.0 — 2026-12-31
+
+- **New: Put Bin walls into a Drawer plan.** Under Pull open, choose Bin walls and pull open an area on the grid, beside your bins or over the whole drawer. Click single walls in or out to shape the compartments.
+- **New: Plan walls on the half grid too,** where they stand every 21 mm. Only the baseplate cells below them are halved. If you move such walls later, print the baseplate again.
+- **New: Check the fit before a long print with Save drawer test** in Drawer plan. In a few thin layers it prints the baseplate's edge and the outline of every bin, plus a strip as long as the bins are high.
+- **New: Choose Slightly glossy as a filament's finish,** for plain PLA or PETG in the preview.
+- **Improved: See more truly how a filament that changes its colour will look.** A wide floor or top now shows several colours, and the colours fall closer to where they will print.
+- **Fixed: Drawer plan accepted some bins between two cells that do not fit the baseplate.** The page now warns you and suggests Half grid or moving them. New bins pulled open there get feet for the half grid.
+- **Fixed: Soft shadows in the 3D view flickered.** They now stay steady while you turn the view.
+- **Fixed: Changing from one part of the app to another could leave the 3D view empty** and the settings scrolled down. Bins, Bin walls, Drawer plan and the others now each keep their own view and place.
+- **Fixed: Scroll bars could appear when you zoomed in on the 3D view.**
+
+🎬 "You shall not pass!" — The Lord of the Rings: The Fellowship of the Ring (2001)
+
 ## v1.2.1 — 2026-12-31
 
 - **Improved: The app's name and the icons of Open and Save stay visible in smaller windows.** In narrow windows the top bar takes two lines.
