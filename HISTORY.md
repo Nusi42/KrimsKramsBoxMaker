@@ -14,9 +14,11 @@ DISCLAIMER: These release notes are AI generated and might contain incorrect sta
 - **Improved: Enter the edges of a baseplate around a small drawing of it.** It shows what comes of them and how many units fit.
 - **New: Print stacked baseplates.** Frame-style pieces of the same shape are printed on top of each other as a tower, without supports, and then pried apart.
 - **New: Find the right clearance with Save fit test.** A small print tries five values, so sliding lids, joints, magnets and other tight fits come out right on your printer.
-- **Improved: Choose your Printer once, in the “…” menu.** Every plate is split for it. The Print bed view, formerly Laid out, packs the parts onto as few beds as it takes. Each bed is saved as its own 3MF, together in one ZIP.
+- **Improved: Choose your Printer once, in the “…” menu.** Every plate is split for it. The Print bed view, formerly Laid out, is now there for every part and packs them onto as few beds as it takes. Each bed is saved as its own 3MF, together in one ZIP.
 - **New: See parts as they come off the printer,** with layers, sheen and soft shadows. Plain view brings back plain colours and lines, and Cut open lets you look inside.
 - **New: Name your filaments and pick a finish,** Matt, Silk or Translucent, for the preview. The names go into the 3MF.
+- **New: Use a filament that changes its colour along the spool,** such as a ready spool like Rainbow. The 3D view shows which colour each layer gets.
+- **Improved: Choose a filament for texts and pictures of their own colour.** You pick one of the Filaments in the printer, which now have a group of their own.
 - **Improved: See roughly how much filament and time a print takes,** instead of the most it could weigh, and how often a single nozzle has to change the filament. Enter your filament's price in the “…” menu to see the cost too. In Drawer plan, use Weight, time and cost.
 - **Improved: Settings explain themselves.** A small drawing over the 3D view shows what a setting measures or does. A setting without effect is greyed out and says why, and rows above the one you are using stay put.
 - **New: Drop or paste designs, STL files and pictures onto the page.** Give your work a File name, and use the new button Reset to standard settings, which also resets a whole drawer plan.

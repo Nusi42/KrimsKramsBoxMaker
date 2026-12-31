@@ -5,7 +5,13 @@ import { Recorder } from "../../kit/readme/recorder.ts";
 
 const FILE = pathToFileURL("dist/index.html").href;
 
+/** The cutlery drawer and the socks need this much; many printers have it. */
+const BED = { bedWidth: 256, bedDepth: 256, printer: "" };
+
 async function open(page: Page, hash: string): Promise<Recorder> {
+  await page.addInitScript((bed) => {
+    localStorage.setItem("KrimsKramsBoxMaker.bed", bed);
+  }, JSON.stringify(BED));
   await page.goto(`${FILE}#${hash}`);
   await page.waitForFunction(() => document.body.dataset.ready === "true");
   return new Recorder(page, { ready: 'body[data-ready="true"]', view: 820 });
