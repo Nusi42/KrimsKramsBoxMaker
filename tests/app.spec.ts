@@ -1068,7 +1068,7 @@ test("a picture is converted, and is still there after a reload", async ({ page 
 
 test("a picture is split into the filaments that were entered", async ({ page }) => {
   const errors = await open(page, "#kind=bin");
-  await unfold(page, "Printing and grid");
+  await unfold(page, "Filaments in the printer");
   const add = page.getByRole("button", { name: "Add a filament" });
   const code = (n: number) => page.locator(`#field-filaments-${n - 1}`);
   const more = (n: number) => page.getByRole("button", { name: /^More about/ }).nth(n - 1);
@@ -1518,21 +1518,63 @@ test("a design from elsewhere keeps its bed until one is chosen", async ({ page 
   await expect(page.locator("#field-printer")).toHaveText("180 × 180 mm");
 });
 
-test("the colour of a text's part stays readable and can be emptied again", async ({ page }) => {
-  const errors = await open(page, "#kind=bin");
-  await page.locator("summary", { hasText: "Texts and pictures" }).click();
+test("a text's part is printed from one of the filaments, also one that changes its colour", async ({
+  page,
+}) => {
+  const errors = await open(page, "#kind=bin&filaments=%23102030+%23ffffff+%2300ff00");
+  await unfold(page, "Texts and pictures");
   await page.getByRole("button", { name: "Add a text" }).click();
   await page.locator("#mark-text").fill("M3");
   await unfold(page, "Look");
   await page.locator("#mark-style").selectOption("inlay");
-  const colour = page.locator("#mark-colour");
-  await colour.fill("e87");
-  await colour.press("Enter");
-  await expect(colour).toHaveValue("#ee8877");
-  await colour.fill("");
-  await colour.press("Enter");
-  await expect(page.getByLabel("Colour: pick")).toHaveValue("#ffffff");
+  const pick = (n: number) => page.getByRole("radio", { name: `Filament ${n}`, exact: true });
+  await expect(pick(2)).toBeChecked();
+  await pick(3).check({ force: true });
+  await ready(page);
+  const undo = page.getByRole("button", { name: "Undo" });
+  await expect(undo).toBeEnabled();
+  await unfold(page, "Filaments in the printer");
+  // It stays on its filament when one before it goes.
+  await page.getByRole("button", { name: "Delete Filament 2" }).click();
+  await expect(pick(2)).toBeChecked();
+  await expect(pick(3)).toHaveCount(0);
+  const view = page.locator("#view");
+  await ready(page);
+  const before = await seenIn(view);
+  await page
+    .getByRole("button", { name: /^More about/ })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Rainbow" }).first().click();
+  await ready(page);
+  await expect.poll(async () => (await seenIn(view)).equals(before)).toBe(false);
+  // The next design begins with the same spool.
+  await page.getByRole("button", { name: "Baseplate" }).click();
+  await unfold(page, "Filaments in the printer");
+  await expect(page.locator(".filament-head .cycle")).toHaveCount(1);
   expect(errors).toEqual([]);
+});
+
+test("reset does nothing where nothing was changed", async ({ page }) => {
+  await open(page);
+  const reset = page.getByRole("button", { name: "Reset to standard settings" });
+  const undo = page.getByRole("button", { name: "Undo" });
+  await reset.click();
+  await expect(undo).toBeDisabled();
+  await page.locator("#field-width").fill("5");
+  await page.locator("#field-width").press("Enter");
+  await reset.click();
+  await expect(page.locator("#field-width")).toHaveValue("2");
+  await undo.click();
+  await expect(page.locator("#field-width")).toHaveValue("5");
+});
+
+test("a bin is seen on the grid and on the print bed", async ({ page }) => {
+  await open(page);
+  const scale = page.locator("#scale");
+  await expect(scale).toHaveText("1 square = 42 mm");
+  await page.getByText("Print bed", { exact: true }).click();
+  await expect(scale).toHaveText("1 square = 10 mm");
 });
 
 test("undo after a link brings back the work before it", async ({ page }) => {

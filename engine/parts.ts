@@ -24,6 +24,10 @@ export interface Part {
   grew?: Vec3;
   /** As `#rrggbb`; without one it is the first filament, or the second when in place. */
   colour?: string;
+  /** The number of its filament, where one was chosen. */
+  filament?: number;
+  /** Its place in the list of all parts, once that is known. */
+  number?: number;
 }
 
 /** Each part with those that lie in place on it. */

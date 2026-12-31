@@ -4,7 +4,7 @@ import { Before, beforeAndNow } from "../kit/ui/drawings.ts";
 import { binSize, gridOf } from "../engine/bin.ts";
 import { compartmentBlocks } from "../engine/compartments.ts";
 import { movedTo, type PlacedMark } from "../engine/decor.ts";
-import { toMark, type Design } from "../engine/design.ts";
+import { filamentOf, filamentsOf, toMark, type Design } from "../engine/design.ts";
 import {
   inCells,
   markApplies,
@@ -68,6 +68,16 @@ export class MarksEditor {
 
   constructor(change: Change) {
     this.change = change;
+    this.inputs.filaments = {
+      all: () => (this.design ? filamentsOf(this.design) : []),
+      get: () => {
+        const [mark, design] = [this.marks[this.chosen], this.design];
+        return mark && design ? filamentOf(mark, design) : 1;
+      },
+      put: (i) => {
+        this.update({ filament: i + 1, colour: "" }, "mark-filament");
+      },
+    };
     this.each.addEventListener("click", () => {
       this.split();
     });

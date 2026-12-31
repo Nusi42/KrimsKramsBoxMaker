@@ -73,6 +73,11 @@ the first of the list, is no part of its own.
 The fonts are outlines, too (`kit/print/fonts.ts`), from which `kit/print/text.ts` sets
 a line of text.
 
+A text or shape of its own colour names a filament by its number. A filament that changes
+its colour along the spool gives each layer the colour that has come out by then: what the
+layer takes goes by its area (`kit/print/spool.ts`), over all parts of a bed together and
+from bed to bed. No slicer is told of it, and pictures are not split into such a filament.
+
 ### Pockets in the shape of a picture
 
 On a solid block a picture is cut in from above, as deep as the floor allows

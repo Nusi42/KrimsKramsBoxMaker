@@ -1,5 +1,4 @@
 // What the page works on, kept in the browser between visits, with undo.
-import { type Finish } from "../kit/print/colour.ts";
 import type { Store } from "../kit/work/database.ts";
 import { OpenWork } from "../kit/work/open.ts";
 import { keep, kept, keptJson } from "../kit/work/store.ts";
@@ -71,6 +70,16 @@ export function edited(before: Design, values: Partial<Design>): Design {
 type Bed = Pick<Design, "bedWidth" | "bedDepth">;
 const sameBed = (a: Bed, b: Bed) => a.bedWidth === b.bedWidth && a.bedDepth === b.bedDepth;
 
+const FILAMENTS = ["filaments", "filamentNames", "filamentFinishes", "filamentSpools"] as const;
+/** The filaments entered last: a new design starts with them. */
+type Filaments = Pick<Design, (typeof FILAMENTS)[number]>;
+const filamentsIn = ({
+  filaments,
+  filamentNames,
+  filamentFinishes,
+  filamentSpools,
+}: Filaments): Filaments => ({ filaments, filamentNames, filamentFinishes, filamentSpools });
+
 /** What has a name of its own: the work on each kind of part, and the plan. */
 type Named = Kind | "plan";
 
@@ -89,14 +98,10 @@ export interface Work {
   names: Partial<Record<Named, string>>;
 }
 
-export interface Preferences {
+export interface Preferences extends Filaments {
   unit: LengthUnit;
-  /** Walls and cabinets are shown put together, not laid out for printing. */
+  /** Parts are shown put together or on the grid, not laid out for printing. */
   assembled: boolean;
-  /** The filaments entered last: a new design starts with them. */
-  filaments: readonly string[];
-  filamentNames: readonly string[];
-  filamentFinishes: readonly Finish[];
   /** What 1 kg of filament costs, in whatever money; 0 when nobody said. */
   price: number;
 }
@@ -158,9 +163,7 @@ function storedPreferences(): Preferences {
           ? "in"
           : "mm",
     assembled: p.assembled !== false,
-    filaments: toDesign({ filaments: p.filaments }).filaments,
-    filamentNames: toDesign({ filamentNames: p.filamentNames }).filamentNames,
-    filamentFinishes: toDesign({ filamentFinishes: p.filamentFinishes }).filamentFinishes,
+    ...filamentsIn(toDesign(Object.fromEntries(FILAMENTS.map((k) => [k, p[k]])))),
     price: priceOf(p.price),
   };
   return preferences;
@@ -176,14 +179,7 @@ function earlierBed(): unknown {
 
 /** The design with the user's filaments when it names none. */
 const withFilaments = (design: Design, p: Preferences): Design =>
-  design.filaments.length > 0
-    ? design
-    : {
-        ...design,
-        filaments: p.filaments,
-        filamentNames: p.filamentNames,
-        filamentFinishes: p.filamentFinishes,
-      };
+  design.filaments.length > 0 ? design : { ...design, ...filamentsIn(p) };
 
 /** The work with every plate split for the user's print bed. */
 function onBed(work: Work, chosen: Bed | undefined): Work {
@@ -264,11 +260,8 @@ export class State {
 
   /** Whether nobody has set anything about it but what it began with. */
   private untouched(d: Design): boolean {
-    const { kind, filaments, filamentNames, filamentFinishes, bedWidth, bedDepth } = d;
-    const begun = toDesign({
-      ...{ kind, filaments, filamentNames, filamentFinishes },
-      ...{ bedWidth, bedDepth },
-    });
+    const { kind, bedWidth, bedDepth } = d;
+    const begun = toDesign({ ...{ kind, bedWidth, bedDepth }, ...filamentsIn(d) });
     return JSON.stringify({ ...d, ...unitsOf(defaults) }) === JSON.stringify(begun);
   }
 
@@ -296,9 +289,7 @@ export class State {
     if (!before) return;
     const design = edited(before, values);
     if (values.filaments) {
-      this.preferences.filaments = design.filaments;
-      this.preferences.filamentNames = design.filamentNames;
-      this.preferences.filamentFinishes = design.filamentFinishes;
+      Object.assign(this.preferences, filamentsIn(design));
       write(PREFERENCES, this.preferences);
     }
     const { plan, planning } = this.work;
@@ -377,24 +368,40 @@ export class State {
     });
   }
 
-  /** Starts what is open anew: the plan, or the part. A bin of the plan keeps its place there. */
-  reset(): void {
-    const { planning, editing, design } = this.work;
+  /**
+   * Starts what is open anew: the plan, or the part. A bin of the plan keeps its place there.
+   * False when there is nothing to take back.
+   */
+  reset(): boolean {
+    const { work } = this;
+    const { planning, editing, design, units } = work;
+    const { kind } = design;
+    const single = !planning && editing === undefined;
+    const begun = single ? this.equipped(toDesign({ kind })) : this.begun({ kind }, design);
+    const next = { ...work, ...(planning ? { plan: emptyPlan } : { design: begun }) };
+    const seen = (w: Work) => JSON.stringify([w.design, w.plan]);
+    const usualUnits = !single || JSON.stringify(units) === JSON.stringify(unitsOf(defaults));
+    if (seen(onBed(next, this.own.chosen)) === seen(work) && usualUnits && this.name === "")
+      return false;
     if (planning) this.openPlan(emptyPlan, "");
-    else if (editing === undefined)
-      this.open(this.equipped(toDesign({ kind: design.kind })), "", unitsOf(defaults));
-    else this.replace({ kind: design.kind });
+    else if (single) this.open(begun, "", unitsOf(defaults));
+    else this.set(begun);
+    return true;
+  }
+
+  /** A bin with these settings in the place of another one in the plan. */
+  private begun(values: Partial<Design> & { kind: Kind }, now: Design): Design {
+    const { width, depth, customSize, outsideWidth, outsideDepth, alignment } = now;
+    const place = { width, depth, customSize, outsideWidth, outsideDepth, alignment };
+    return { ...this.equipped(toDesign(values)), ...place };
   }
 
   /** Other settings for the part that is shown; in the plan it keeps the place it takes. */
   replace(values: Partial<Design> & { kind: Kind }, chosen?: number): void {
     const now = this.shown(chosen);
     if (!now) return;
-    const { width, depth, customSize, outsideWidth, outsideDepth, alignment } = now;
-    const place = { width, depth, customSize, outsideWidth, outsideDepth, alignment };
     const inPlan = this.work.planning || this.work.editing !== undefined;
-    const design = inPlan ? { ...this.equipped(toDesign(values)), ...place } : this.fresh(values);
-    this.set(design, "", chosen);
+    this.set(inPlan ? this.begun(values, now) : this.fresh(values), "", chosen);
   }
 
   /** Opens a bin of the plan by itself. */

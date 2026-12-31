@@ -59,7 +59,9 @@
             aria-label="3D view. Drag to turn, scroll to zoom, right-drag to move; arrow keys and plus and minus work too."
           ></canvas>
           <div id="together" class="segments words" role="radiogroup" aria-label="Show the parts">
-            <label><input type="radio" name="together" value="yes" />Assembled</label>
+            <label
+              ><input type="radio" name="together" value="yes" /><span id="together-name"></span
+            ></label>
             <label><input type="radio" name="together" value="no" />Print bed</label>
           </div>
           <p id="scale" class="scale"></p>

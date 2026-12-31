@@ -11,7 +11,10 @@ import {
   type Design,
   type Field,
   type FieldKey,
+  type Turns,
 } from "./fields.ts";
+import { BODY_COLOUR, SECOND_COLOUR } from "./spec.ts";
+import { isChanging } from "../kit/print/spool.ts";
 import { STEPS } from "./steps.ts";
 import { isFormat } from "../kit/work/saved.ts";
 
@@ -32,6 +35,8 @@ export const defaults: Design = Object.freeze({
 /** At most this many entries in a list: enough for every divider and cell there can be. */
 const MAX_LIST = 2000;
 const MAX_MARKS = 200;
+/** A filament of one colour; the length counts once it has more. */
+export const PLAIN: Turns = { cycle: [], metres: 5 };
 export const MAX_FILAMENTS = 16;
 const COLOUR = /^#[0-9a-f]{6}$/;
 /** A picture is kept as the page made it: small, and never an address elsewhere. */
@@ -95,6 +100,16 @@ function accept(field: Field, raw: unknown): unknown {
       while (all.at(-1) === "matt") all.pop();
       return all;
     }
+    case "spools": {
+      if (!Array.isArray(raw)) return field.default;
+      const all = raw.slice(0, MAX_FILAMENTS).map(toTurns);
+      while (all.length > 0 && !isChanging(all.at(-1))) all.pop();
+      return all;
+    }
+    case "filament":
+      return typeof raw === "number" && Number.isInteger(raw) && raw >= 0 && raw <= MAX_FILAMENTS
+        ? raw
+        : field.default;
     case "picture":
       return typeof raw === "string" && raw.length <= MAX_PICTURE && PICTURE.test(raw)
         ? raw
@@ -104,6 +119,33 @@ function accept(field: Field, raw: unknown): unknown {
     case "elements":
       return Array.isArray(raw) ? raw.slice(0, MAX_MARKS).map(toElement) : field.default;
   }
+}
+
+/** The filaments there are to choose from: a part and what is set off on it have one in any case. */
+export const filamentsOf = (
+  d: Design,
+): { name: string; colour: string; cycle: readonly string[] }[] =>
+  Array.from({ length: Math.max(2, d.filaments.length) }, (_, i) => ({
+    name: d.filamentNames[i] ?? "",
+    colour: d.filaments[i] ?? (i === 0 ? BODY_COLOUR : SECOND_COLOUR),
+    cycle: d.filamentSpools[i]?.cycle ?? [],
+  }));
+
+/** The number of the filament of a mark, as `filamentsOf` counts from 0; -1 for a colour of its own. */
+export function filamentOf(m: Mark, d: Design): number {
+  if (m.filament > 0) return m.filament <= filamentsOf(d).length ? m.filament - 1 : 1;
+  return m.colour === "" ? 1 : filamentsOf(d).findIndex((f) => f.colour === m.colour);
+}
+
+/** What a spool has that changes its colour, from anything. */
+function toTurns(raw: unknown): Turns {
+  const { cycle, metres } = record(raw);
+  const colours = (Array.isArray(cycle) ? cycle : [])
+    .filter((c): c is string => typeof c === "string" && COLOUR.test(c))
+    .slice(0, 12);
+  if (colours.length < 2) return PLAIN;
+  const each = typeof metres === "number" && Number.isFinite(metres) ? metres : PLAIN.metres;
+  return { cycle: colours, metres: Math.min(200, Math.max(0.05, each)) };
 }
 
 /** The values of one table from anything: unknown keys dropped, each within its limits. */
@@ -201,7 +243,7 @@ export function toHash(d: Design): string {
   const q = new URLSearchParams();
   const marks = d.marks.filter((m) => m.kind !== "picture");
   for (const [key, value] of Object.entries(changes({ ...d, marks }))) {
-    if (key === "marks" || key === "elements" || key === "filamentNames")
+    if (["marks", "elements", "filamentNames", "filamentSpools"].includes(key))
       q.set(key, JSON.stringify(value));
     else q.set(key, Array.isArray(value) ? value.join(" ") : String(value));
   }
@@ -250,6 +292,7 @@ function fromText(key: FieldKey, text: string): unknown {
     case "marks":
     case "elements":
     case "names":
+    case "spools":
       try {
         return JSON.parse(text);
       } catch {
@@ -260,6 +303,7 @@ function fromText(key: FieldKey, text: string): unknown {
     case "text":
     case "picture":
     case "colour":
+    case "filament":
       return text;
   }
 }

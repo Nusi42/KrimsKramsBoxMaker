@@ -2,7 +2,7 @@
 // it applies. The page's controls, the share links, the saved files and the
 // checks on loaded values are all made from this table.
 
-import { type Finish } from "../kit/print/colour.ts";
+import { type Finish, type Spool } from "../kit/print/colour.ts";
 import type { Element } from "./elements.ts";
 import type { Mark } from "./marks.ts";
 import { PITCH, UNIT_HEIGHT } from "./spec.ts";
@@ -92,6 +92,17 @@ interface FinishesField extends Base {
   type: "finishes";
   default: readonly Finish[];
 }
+/** How each filament changes its colour along the spool: `cycle` is empty where it does not. */
+export type Turns = Omit<Spool, "colour">;
+interface SpoolsField extends Base {
+  type: "spools";
+  default: readonly Turns[];
+}
+/** One of the filaments, counted from 1; 0 where nobody chose one. */
+interface FilamentField extends Base {
+  type: "filament";
+  default: number;
+}
 interface ColourField extends Base {
   type: "colour";
   default: string;
@@ -109,6 +120,8 @@ export type Field =
   | PictureField
   | ColoursField
   | NamesField
+  | SpoolsField
+  | FilamentField
   | ColourField;
 
 const BIN = ["bin"] as const;
@@ -923,6 +936,13 @@ export const FIELDS = table({
   filamentFinishes: {
     type: "finishes",
     label: "Finishes of the filaments",
+    kinds: EVERY,
+    default: [],
+  },
+
+  filamentSpools: {
+    type: "spools",
+    label: "Colours along the spools",
     kinds: EVERY,
     default: [],
   },
@@ -1761,7 +1781,7 @@ function jointAt(side: string) {
 }
 
 /** What a setting holds, by its type. */
-export type ValueOf<F> = F extends { type: "number" }
+export type ValueOf<F> = F extends { type: "number" | "filament" }
   ? number
   : F extends { type: "bool" }
     ? boolean
@@ -1771,15 +1791,17 @@ export type ValueOf<F> = F extends { type: "number" }
         ? readonly string[]
         : F extends { type: "finishes" }
           ? readonly Finish[]
-          : F extends { type: "lengths" }
-            ? readonly number[]
-            : F extends { type: "set" }
-              ? readonly string[]
-              : F extends { type: "marks" }
-                ? readonly Mark[]
-                : F extends { type: "elements" }
-                  ? readonly Element[]
-                  : string;
+          : F extends { type: "spools" }
+            ? readonly Turns[]
+            : F extends { type: "lengths" }
+              ? readonly number[]
+              : F extends { type: "set" }
+                ? readonly string[]
+                : F extends { type: "marks" }
+                  ? readonly Mark[]
+                  : F extends { type: "elements" }
+                    ? readonly Element[]
+                    : string;
 
 export type Design = { kind: Kind } & { [K in FieldKey]: ValueOf<(typeof FIELDS)[K]> };
 

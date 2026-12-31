@@ -1,5 +1,6 @@
 // From a design to meshes: what the page's worker and the tests call.
 import { type Finish } from "../kit/print/colour.ts";
+import { byLayer, isChanging, layerColours } from "../kit/print/spool.ts";
 import type { Bed } from "../kit/print/printers.ts";
 import { feetOf, hasHoles, holePlaces, holeTop, MIN_FOOT } from "./base.ts";
 import {
@@ -14,6 +15,7 @@ import { binSize, buildBin, deepestIn } from "./bin.ts";
 import { buildCabinet, cabinetSize } from "./cabinet.ts";
 import type { Extras, PlacedMark, Pictures } from "./decor.ts";
 import { applies, isStacked, onRim, type Design } from "./fields.ts";
+import { PLAIN } from "./design.ts";
 import { filamentChanges, printedVolume } from "../kit/print/estimate.ts";
 import { buildFitTest, type FitKey } from "./fittest.ts";
 import { loadKernel } from "../kit/print/kernel.ts";
@@ -45,6 +47,8 @@ export interface PartMesh extends Triangles {
   colour?: string;
   /** What the user calls that filament, if they said. */
   filamentName?: string;
+  /** The colour of each of its layers, printed from a filament that changes its colour. */
+  bands?: readonly string[];
   /** What its surface is like, if it is not matt. */
   finish?: Finish;
   min: [number, number, number];
@@ -125,7 +129,8 @@ export async function build(
   const s = new Shapes(await loadKernel(wasm));
   const model = cutter && applies("cutterX", d) ? cutterSolid(s, cutter) : undefined;
   const extras = { pictures, ...(model && { cutter: model }) };
-  const made = (parts: readonly Part[]) => {
+  const made = (all: readonly Part[]) => {
+    const parts = all.map((p, number) => ({ ...p, number }));
     const together = assembled ? parts.filter((p) => p.home !== undefined) : [];
     const laid = layOut(parts, bed);
     const shown =
@@ -139,13 +144,17 @@ export async function build(
               ...(p.homeGrew && { grew: p.homeGrew }),
             })),
           }
-        : laid;
+        : assembled
+          ? layOut(parts)
+          : laid;
     const seen = meshes(shown.parts, d);
-    // Counted as they are printed, not as they are shown.
+    const changing = d.filamentSpools.some(isChanging);
+    // Counted and coloured as they are printed, not as they are shown.
     const printed =
-      shown === laid || new Set(seen.map((p) => p.filament)).size < 2
+      shown === laid || (new Set(seen.map((p) => p.filament)).size < 2 && !changing)
         ? seen
         : meshes(laid.parts, d);
+    if (changing) band(d, laid.parts, printed, shown.parts, seen);
     const onBeds = Map.groupBy(printed, (p) => p.plate);
     return {
       parts: seen,
@@ -197,14 +206,46 @@ function joined(triangles: Uint32Array, from: Uint32Array, to: Uint32Array): Uin
   return triangles.map((v) => same.get(v) ?? v);
 }
 
+/** Gives what is shown the colours its layers get where the parts are printed. */
+function band(
+  d: Design,
+  laid: readonly Part[],
+  printed: readonly PartMesh[],
+  shown: readonly Part[],
+  seen: readonly PartMesh[],
+): void {
+  const each = printed.map((mesh, i) => {
+    const solid = laid[i]?.solid;
+    const takes = solid ? printedVolume(solid.volume(), solid.surfaceArea(), SHELL) : 0;
+    return {
+      laid: byLayer(mesh, takes, { layer: LAYER, vase: false }),
+      from: Math.floor(mesh.min[2] / LAYER + 1e-3),
+      filament: mesh.filament - 1,
+    };
+  });
+  const beds = [...Map.groupBy(printed.keys(), (i) => printed[i]?.plate ?? 0)]
+    .sort(([a], [b]) => a - b)
+    .map(([, on]) => on);
+  const spools = d.filaments.map((colour, i) => ({ colour, ...(d.filamentSpools[i] ?? PLAIN) }));
+  const colours = layerColours(each, beds, spools);
+  const of = new Map(laid.map(({ number }, i) => [number, colours[i]]));
+  shown.forEach(({ number }, i) => {
+    const [mesh, bands] = [seen[i], of.get(number)];
+    if (mesh && bands) mesh.bands = bands;
+  });
+}
+
 /** The meshes, each with its filament: those of the list first, then every other colour. */
 function meshes(parts: readonly (Part & { plate?: number })[], d: Design): PartMesh[] {
   const slots: (string | undefined)[] = [...d.filaments];
   while (slots.length < 2) slots.push(undefined);
   return parts.map((part) => {
     let slot = part.inPlace ? 1 : 0;
-    if (part.colour !== undefined) {
-      slot = slots.indexOf(part.colour);
+    // One that is no longer there leaves the second.
+    if (part.filament !== undefined && part.filament <= slots.length) slot = part.filament - 1;
+    else if (part.colour !== undefined) {
+      // One that changes its colour begins with this one, but is another.
+      slot = slots.findIndex((c, i) => c === part.colour && !isChanging(d.filamentSpools[i]));
       if (slot < 0) slot = slots.push(part.colour) - 1;
     }
     const colour = slots[slot];

@@ -527,6 +527,10 @@
       "type": "finishes",
       "default": []
     },
+    "filamentSpools": {
+      "type": "spools",
+      "default": []
+    },
     "wall": {
       "type": "number",
       "default": 0.95,
@@ -1159,6 +1163,10 @@
     "colour": {
       "type": "colour",
       "default": ""
+    },
+    "filament": {
+      "type": "filament",
+      "default": 0
     },
     "deep": {
       "type": "number",

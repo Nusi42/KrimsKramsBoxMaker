@@ -697,5 +697,7 @@
   "Names of the filaments": "Namen van de filamenten",
   "Finishes of the filaments": "Afwerkingen van de filamenten",
   "Open the chosen bin of the plan": "De gekozen bak van het plan openen",
-  "Remove the chosen bin of the plan": "De gekozen bak uit het plan verwijderen"
+  "Remove the chosen bin of the plan": "De gekozen bak uit het plan verwijderen",
+  "On the grid": "Op het raster",
+  "Colours along the spools": "Kleuren langs de spoelen"
 }

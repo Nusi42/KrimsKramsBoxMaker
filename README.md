@@ -81,7 +81,8 @@ raised, or as a part of its own for a second colour.
 
 Your printer changes colours by itself? Enter the filaments you have, as hex,
 RGB or CMYK, with a name if you like, and matt, silk or translucent for the
-preview. Say how many a picture may use: it is split into those that look closest, one part for each, flush with the bin or
+preview. A rainbow spool works, too: the preview shows which colour comes out in each layer.
+Texts and shapes of their own colour choose one of your filaments. Say how many a picture may use: it is split into those that look closest, one part for each, flush with the bin or
 raised. In the 3MF every part already has the number of its filament, and Bambu
 Studio reads it.
 
@@ -210,9 +211,9 @@ Português, Русский, Svenska, Türkçe, Українська, اردو, T
 繁體中文. It starts in your browser's; the “…” menu changes it. The translations were
 made by a machine, so corrections are welcome: they are in `app/lang/`.
 
-Once you have chosen your printer in the “…” menu, the parts lie on its print bed as
-they will be printed, turned and packed onto as few beds as it takes. Each bed is a 3MF
-of its own.
+**Print bed**, over the 3D view, shows the parts as they will be printed, turned and packed
+onto as few beds as it takes. Each bed is a 3MF of its own. Choose your printer in the
+“…” menu, so that its bed is the right one.
 
 Export as **3MF** or **STL** for the slicer, **STEP** for CAD programs, or
 **OBJ**; the page remembers which one you use. **Save** keeps a design to go on with later, in a

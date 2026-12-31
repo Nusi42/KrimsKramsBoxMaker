@@ -697,5 +697,7 @@
   "Names of the filaments": "필라멘트 이름",
   "Finishes of the filaments": "필라멘트의 표면 질감",
   "Open the chosen bin of the plan": "배치에서 선택한 수납함 열기",
-  "Remove the chosen bin of the plan": "선택한 수납함을 배치에서 제거"
+  "Remove the chosen bin of the plan": "선택한 수납함을 배치에서 제거",
+  "On the grid": "그리드 위",
+  "Colours along the spools": "스풀을 따라 바뀌는 색"
 }

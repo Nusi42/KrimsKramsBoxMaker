@@ -81,7 +81,7 @@ export interface Row<K> {
 
 /** A button that opens an explanation below its row. */
 export function explained(name: string, text: string, id: string) {
-  const { mark, more } = kit.explained(t(text), id, t(`Help: ${name}`));
+  const { mark, more } = kit.explained(t(text), id, t("Help: {0}", t(name)));
   return { button: mark, more };
 }
 

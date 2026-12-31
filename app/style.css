@@ -246,6 +246,19 @@ svg.plan {
 .segments {
   direction: ltr;
 }
+/* Its group has the same name: only the explanation is left of its own, beside that. */
+.row.colours {
+  position: relative;
+}
+.row.colours > .name {
+  position: absolute;
+  top: -30px;
+  inset-inline-end: 0;
+}
+.row.colours > .name > span {
+  position: absolute;
+  clip-path: inset(50%);
+}
 nav .short {
   display: none;
 }
@@ -524,14 +537,33 @@ nav .short {
   cursor: move;
   touch-action: none;
 }
-/* The icon stands for the name, so that the header stays one line in every language. */
-@media (max-width: 1480px) {
+/* The icon stands for the name where there is no room for it. */
+@media (max-width: 1270px) {
   h1 span {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+/* Lists are cut off rather than names. */
+@media (max-width: 1480px) {
+  #starts {
+    width: 110px;
+  }
+  .file .icon {
+    display: none;
+  }
+  header,
+  nav {
+    gap: 4px;
+  }
+  header button {
+    padding-inline: 7px;
+  }
+  h1 {
+    margin-inline-end: 6px;
   }
 }
 /* Short names. */

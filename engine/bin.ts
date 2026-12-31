@@ -494,7 +494,14 @@ function labelTexts(s: Shapes, d: Design, ledges: readonly Label[], out: Decor):
     const art = textArt(words[i] ?? "", d.labelFont);
     const at = art && place(art, surface.area, { size: Infinity, x: 0, y: 0, turn: 0 });
     if (!at) return;
-    const plain = { deep: TEXT_HEIGHT, grow: 0, outline: 0, mirror: false, colour: "" };
+    const plain = {
+      deep: TEXT_HEIGHT,
+      grow: 0,
+      outline: 0,
+      mirror: false,
+      colour: "",
+      filament: 0,
+    };
     decorate(s, out, surface, art, at, { ...plain, style }, "label");
   });
 }

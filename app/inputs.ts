@@ -1,11 +1,17 @@
 // One control for each type of setting: how it is typed, checked and shown.
 import { type Finish } from "../kit/print/colour.ts";
 import { BODY_COLOUR, SECOND_COLOUR } from "../engine/spec.ts";
-import { MAX_FILAMENTS } from "../engine/design.ts";
-import { ANCHORS, type Field } from "../engine/fields.ts";
+import { MAX_FILAMENTS, PLAIN } from "../engine/design.ts";
+import { ANCHORS, type Field, type Turns } from "../engine/fields.ts";
+import type { Mark } from "../engine/marks.ts";
 import { formatLength, MM_PER_INCH, parseLength, type LengthUnit } from "../engine/units.ts";
 import { colourField, number, radios, segments, typed, type Choice } from "../kit/ui/controls.ts";
-import { filamentList } from "../kit/ui/filaments.ts";
+import {
+  afterRemoval,
+  filamentChoice,
+  filamentList,
+  type FilamentChoice,
+} from "../kit/ui/filaments.ts";
 import { h } from "./dom.ts";
 import { t } from "./lang.ts";
 import { hasIcon, icon } from "./icons.ts";
@@ -94,6 +100,8 @@ const SLIDERS: Record<string, number> = {
   holeClearance: 2,
   platePlay: 0.5,
   stackGap: 0.6,
+  bedWidth: 420,
+  bedDepth: 420,
   "mark-size": 100,
   "mark-grow": 2,
 };
@@ -102,6 +110,8 @@ const SLIDERS: Record<string, number> = {
 export class Inputs {
   /** What is shown now, to step from and to read units by. */
   shown: Values = { of: {}, unit: "mm" };
+  /** What there is to choose a filament from, and which one it is now. */
+  filaments: Pick<FilamentChoice, "all" | "get" | "put"> | undefined;
   private readonly put: (key: string, value: unknown) => void;
   private readonly putAll: (values: Record<string, unknown>, name: string) => void;
 
@@ -181,9 +191,19 @@ export class Inputs {
       case "colour":
         return this.colour(key, id, described);
       case "colours":
-        return this.filaments(key, field, id);
+        return this.filamentList(key, field, id);
+      case "filament": {
+        const { filaments } = this;
+        if (!filaments) throw new Error("no filaments to choose from");
+        const { element, sync } = filamentChoice({
+          ...{ ...filaments, id, t, label: t(field.label) },
+          ...{ none: undefined, narrow: false },
+        });
+        return { control: element, fill: sync };
+      }
       case "names":
       case "finishes":
+      case "spools":
         throw new Error(`${key} are entered with the filaments`);
       case "number":
         return this.number(key, field, id, described);
@@ -283,7 +303,7 @@ export class Inputs {
         min: field.min,
         max: field.max,
         step: field.step,
-        far: SLIDERS[id.replace(/^(field|plan)-/, "")],
+        far: SLIDERS[id.replace(/^(field|plan|my)-/, "")],
         unit: () => this.shown.unit,
         get: () => this.shown.of[key] as number,
         put: (value) => {
@@ -343,55 +363,74 @@ export class Inputs {
     return { control: element(), fill: show };
   }
 
-  /** The colours of the filaments with their names and finishes, settings beside this one. */
-  private filaments(key: string, field: Simple, id: string): Control {
-    const colours = () => this.shown.of[key] as readonly string[];
-    const names = () => {
-      const given = this.shown.of.filamentNames as readonly string[] | undefined;
-      return colours().map((_, i) => given?.[i] ?? "");
+  /** The filaments: their colours, and what the settings beside this one say of each. */
+  private filamentList(key: string, field: Simple, id: string): Control {
+    const beside = <T>(name: string) => (this.shown.of[name] ?? []) as readonly T[];
+    const all = () =>
+      beside<string>(key).map((colour, i) => ({
+        colour,
+        name: beside<string>("filamentNames")[i] ?? "",
+        finish: beside<Finish>("filamentFinishes")[i] ?? ("matt" as const),
+        spool: beside<Turns>("filamentSpools")[i] ?? PLAIN,
+      }));
+    type One = ReturnType<typeof all>[number];
+    const put = (to: readonly One[], name: string, more: Record<string, unknown> = {}) => {
+      this.putAll(
+        {
+          [key]: to.map((f) => f.colour),
+          filamentNames: to.map((f) => f.name),
+          filamentFinishes: to.map((f) => f.finish),
+          filamentSpools: to.map((f) => f.spool),
+          ...more,
+        },
+        name,
+      );
     };
-    const finishes = () => {
-      const given = this.shown.of.filamentFinishes as readonly Finish[] | undefined;
-      return colours().map((_, i) => given?.[i] ?? "matt");
-    };
-    const put = (
-      filaments: readonly string[],
-      filamentNames: readonly string[],
-      filamentFinishes: readonly Finish[],
-      name: string,
-    ) => {
-      this.putAll({ [key]: filaments, filamentNames, filamentFinishes }, name);
+    const change = (i: number, to: Partial<One>, name: string) => {
+      put(
+        all().map((f, k) => (k === i ? { ...f, ...to } : f)),
+        name,
+      );
     };
     const { element, sync } = filamentList({
       id,
       label: t(field.label),
       icons: { icon },
       t,
-      all: () => colours().map((colour, i) => ({ colour, name: names()[i] ?? "" })),
-      change: (i, { colour, name }) => {
-        put(
-          colour === undefined ? colours() : colours().with(i, colour),
-          name === undefined ? names() : names().with(i, name),
-          finishes(),
-          `${key} ${i}`,
-        );
+      all,
+      change: (i, to) => {
+        change(i, to, `${key} ${i}`);
       },
       add: () => {
-        const all = colours();
-        put([...all, all.length === 0 ? BODY_COLOUR : SECOND_COLOUR], names(), finishes(), "");
+        const now = all();
+        const colour = now.length === 0 ? BODY_COLOUR : SECOND_COLOUR;
+        put([...now, { colour, name: "", finish: "matt", spool: PLAIN }], "");
       },
       remove: (i) => {
-        put(colours().toSpliced(i, 1), names().toSpliced(i, 1), finishes().toSpliced(i, 1), "");
+        const moved = (m: Mark): Mark =>
+          m.filament === 0 ? m : { ...m, filament: afterRemoval(m.filament - 1, i, -1) + 1 };
+        put(all().toSpliced(i, 1), "", { marks: beside<Mark>("marks").map(moved) });
       },
       least: 0,
       most: MAX_FILAMENTS,
       more: undefined,
       form: () => "",
-      turns: undefined,
+      turns: {
+        of: (i) => all()[i]?.spool ?? PLAIN,
+        put: (i, { colour, ...spool }: { colour?: string } & Partial<Turns>) => {
+          const now = all()[i];
+          if (!now) return;
+          change(
+            i,
+            { spool: { ...now.spool, ...spool }, ...(colour && { colour }) },
+            `${key} ${i} spool`,
+          );
+        },
+      },
       finishes: {
-        of: (i) => finishes()[i] ?? "matt",
-        put: (i, to) => {
-          put(colours(), names(), finishes().with(i, to), "");
+        of: (i) => all()[i]?.finish ?? "matt",
+        put: (i, finish) => {
+          change(i, { finish }, "");
         },
       },
     });

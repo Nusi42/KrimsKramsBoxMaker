@@ -100,7 +100,8 @@ test("a control of a text, picture or element changes nothing above it", () => {
     }
   };
   const marks = MARK_LAYOUT.flatMap((g) => g.keys);
-  assert.deepEqual(marks.toSorted(), MARK_KEYS.toSorted());
+  // `colour` is what designs up to version 1.1 have in place of `filament`.
+  assert.deepEqual([...marks, "colour"].toSorted(), MARK_KEYS.toSorted());
   look(marks, markField, (k, m) => markApplies(k, m as unknown as Mark));
   look(ELEMENT_KEYS, elementField, (k, e) => elementApplies(k, e as unknown as Element));
   assert.deepEqual([...found], []);

@@ -697,5 +697,7 @@
   "Names of the filaments": "線材的名稱",
   "Finishes of the filaments": "線材的表面質感",
   "Open the chosen bin of the plan": "開啟配置中選取的收納盒",
-  "Remove the chosen bin of the plan": "從配置中移除選取的收納盒"
+  "Remove the chosen bin of the plan": "從配置中移除選取的收納盒",
+  "On the grid": "網格上",
+  "Colours along the spools": "沿料盤變化的顏色"
 }

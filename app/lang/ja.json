@@ -697,5 +697,7 @@
   "Names of the filaments": "フィラメントの名前",
   "Finishes of the filaments": "フィラメントの表面の質感",
   "Open the chosen bin of the plan": "配置内の選んだビンを開く",
-  "Remove the chosen bin of the plan": "選んだビンを配置から削除"
+  "Remove the chosen bin of the plan": "選んだビンを配置から削除",
+  "On the grid": "グリッド上",
+  "Colours along the spools": "スプールに沿った色"
 }

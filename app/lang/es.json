@@ -697,5 +697,7 @@
   "Names of the filaments": "Nombres de los filamentos",
   "Finishes of the filaments": "Acabados de los filamentos",
   "Open the chosen bin of the plan": "Abrir el contenedor elegido del plano",
-  "Remove the chosen bin of the plan": "Quitar del plano el contenedor elegido"
+  "Remove the chosen bin of the plan": "Quitar del plano el contenedor elegido",
+  "On the grid": "En la cuadrícula",
+  "Colours along the spools": "Colores a lo largo de las bobinas"
 }

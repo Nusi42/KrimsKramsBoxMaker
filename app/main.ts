@@ -434,8 +434,7 @@ const tools = headTools(
       run: () => {
         chosen = undefined;
         layer = 0;
-        state.reset();
-        return true;
+        return state.reset();
       },
     },
     open: { tip: t("Open design file…"), run: pickDesign },
@@ -712,7 +711,7 @@ const weighing = does("Weight, time and cost", () => {
         weigh(
           jobsOf(list),
           list.map((l) => l.count),
-          state.own.chosen,
+          state.bed,
         ),
       );
       weighedFor = asked;
@@ -820,6 +819,7 @@ const looks = lookButtons(
 );
 box("model").append(looks.element);
 
+const togetherName = box("together-name");
 const together = [...box("together").querySelectorAll("input")];
 box("together").addEventListener("change", () => {
   state.prefer({ assembled: together.some((i) => i.checked && i.value === "yes") });
@@ -930,7 +930,7 @@ let wanted:
       design: Design;
       assembled: boolean;
       cutter: Triangles | undefined;
-      bed: OwnBed | undefined;
+      bed: OwnBed;
     }
   | undefined;
 let stale = false;
@@ -939,14 +939,13 @@ let result: Preview | { failed: string } | undefined;
 /** Builds the design; of the changes made meanwhile only the last one counts. */
 async function refresh(design: Design): Promise<void> {
   const { assembled } = state.preferences;
-  const bed = state.own.chosen;
+  const { bed } = state;
   const next = { design, assembled, cutter: cutter?.mesh, bed };
   if (
     wanted &&
     wanted.cutter === next.cutter &&
     wanted.assembled === next.assembled &&
-    wanted.bed === next.bed &&
-    JSON.stringify(wanted.design) === JSON.stringify(next.design)
+    JSON.stringify([wanted.bed, wanted.design]) === JSON.stringify([bed, design])
   )
     return;
   wanted = next;
@@ -983,10 +982,9 @@ function facts(): void {
   const made = result && "parts" in result && design ? result : undefined;
   const wrong = planning ? misplaced(plan).size : 0;
   const { loose, high } = planning ? standings(plan) : { loose: new Set<number>(), high: 0 };
-  const bed = state.own.chosen;
+  const { bed } = state;
   const large =
     planning &&
-    bed !== undefined &&
     plan.items.some((i) => {
       const [wide, deep] = outsideSize(i.design);
       return !fitsBed(wide, deep, bed);
@@ -1078,7 +1076,7 @@ const area = exportArea(byTag("footer"), {
       ...(cutter && { cutter: cutter.mesh }),
     }));
     const only = planning && jobs.length === 1 ? jobs[0]?.name : undefined;
-    saveFile(await working(() => save(jobs, format, only ?? fileName(), state.own.chosen)));
+    saveFile(await working(() => save(jobs, format, only ?? fileName(), state.bed)));
   },
   first: undefined,
 });
@@ -1127,8 +1125,10 @@ function render(): void {
   box("solid").hidden = !work.planning;
   box("model").hidden = work.planning && !solid;
   box("plan").hidden = !work.planning || solid;
-  box("together").hidden =
-    work.planning || (design?.kind !== "walls" && design?.kind !== "cabinet");
+  box("together").hidden = work.planning || !design;
+  togetherName.textContent = t(
+    design?.kind === "walls" || design?.kind === "cabinet" ? "Assembled" : "On the grid",
+  );
   if (work.planning && solid) void refreshDrawer();
   box("editing").hidden = work.planning || work.editing === undefined;
   if (work.planning) {

@@ -697,5 +697,7 @@
   "Names of the filaments": "Namen der Filamente",
   "Finishes of the filaments": "Oberflächen der Filamente",
   "Open the chosen bin of the plan": "Die gewählte Box des Plans öffnen",
-  "Remove the chosen bin of the plan": "Die gewählte Box aus dem Plan entfernen"
+  "Remove the chosen bin of the plan": "Die gewählte Box aus dem Plan entfernen",
+  "On the grid": "Auf dem Raster",
+  "Colours along the spools": "Farben entlang der Spulen"
 }

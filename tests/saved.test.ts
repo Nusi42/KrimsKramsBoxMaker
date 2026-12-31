@@ -45,6 +45,10 @@ function other(field: Field, nth: number): unknown {
       return ["Blue", "White"];
     case "finishes":
       return ["silk", "translucent"];
+    case "spools":
+      return [{ cycle: ["#112233", "#ddeeff", "#445566"], metres: 3 + nth }];
+    case "filament":
+      return nth;
     case "picture":
       return PIXEL;
     case "marks":

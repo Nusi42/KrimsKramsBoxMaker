@@ -697,5 +697,7 @@
   "Names of the filaments": "أسماء الخيوط",
   "Finishes of the filaments": "المظهر السطحي للخيوط",
   "Open the chosen bin of the plan": "فتح العلبة المحددة في المخطط",
-  "Remove the chosen bin of the plan": "حذف العلبة المحددة من المخطط"
+  "Remove the chosen bin of the plan": "حذف العلبة المحددة من المخطط",
+  "On the grid": "على الشبكة",
+  "Colours along the spools": "الألوان على طول البكرات"
 }

@@ -5,6 +5,7 @@ import type { Part } from "./parts.ts";
 import type { Art } from "../kit/print/outline.ts";
 import { trace, type Pixels } from "../kit/print/picture.ts";
 import { textArt } from "../kit/print/text.ts";
+import { isChanging } from "../kit/print/spool.ts";
 import { boxAround, type Region } from "./regions.ts";
 import {
   centred,
@@ -19,6 +20,9 @@ import { labelWords } from "./text.ts";
 
 /** The decoded pictures, by their `data:` address. */
 export type Pictures = ReadonlyMap<string, Pixels>;
+
+/** The filaments a picture can be split into: of one that changes, nobody knows the colour there. */
+const steadyColours = (d: Design) => d.filaments.filter((_, i) => !isChanging(d.filamentSpools[i]));
 
 /** What a design needs besides its settings. */
 export interface Extras {
@@ -126,6 +130,8 @@ export function place(
 interface Piece {
   solid: Manifold;
   colour?: string;
+  /** The number of the filament that was chosen for it. */
+  filament?: number;
 }
 
 /** What stands on z = 0, raised upwards or as the pocket below: one solid for each colour. */
@@ -196,7 +202,7 @@ export function decorate(
   surface: Surface,
   art: Art,
   at: PlacedArt,
-  o: Pick<Mark, "style" | "deep" | "grow" | "outline" | "mirror" | "colour">,
+  o: Pick<Mark, "style" | "deep" | "grow" | "outline" | "mirror" | "colour" | "filament">,
   /** What a click on it means. */
   name: string,
   body?: string,
@@ -213,16 +219,18 @@ export function decorate(
   const below = surface.put(s.box(inset(surface.area, -1), -high - 1, 0));
   for (const piece of pieces) {
     const solid = surface.put(piece.solid);
-    const colour = piece.colour ?? (o.colour === "" ? undefined : o.colour);
+    const chosen = piece.colour === undefined && o.filament > 0 ? o.filament : undefined;
+    const colour = piece.colour ?? (chosen || o.colour === "" ? undefined : o.colour);
+    const from = { ...(colour && { colour }), ...(chosen && { filament: chosen }) };
     // The bin's own filament needs no part of its own.
-    const same = colour !== undefined && colour === body;
+    const same = chosen === 1 || (colour !== undefined && colour === body);
     if (style === "engraved") out.cuts.push(solid);
     else if (style === "raised" || (style === "part" && same)) out.raised.push(solid);
-    else if (style === "part") out.parts.push({ solid, ...(colour && { colour }) });
+    else if (style === "part") out.parts.push({ solid, ...from });
     else if (!same) {
       // It fills its own pocket up to the surface.
       out.cuts.push(solid);
-      out.parts.push({ solid: solid.intersect(below), ...(colour && { colour }) });
+      out.parts.push({ solid: solid.intersect(below), ...from });
     }
   }
   const covered = inset(at.box, -Math.max(0, o.grow));
@@ -231,13 +239,18 @@ export function decorate(
   out.boxes.set(surface, [...(out.boxes.get(surface) ?? []), covered]);
 }
 
-/** The parts of their own, one for each colour, in place on the part before them. */
+/** The parts of their own, one for each filament or colour, in place on the part before them. */
 export function ownParts(s: Shapes, { parts }: Decor): Part[] {
-  return [...new Set(parts.map((p) => p.colour))].map((colour) => {
-    const solid = s.union(parts.filter((p) => p.colour === colour).map((p) => p.solid));
-    return colour === undefined
-      ? { name: "label-text", solid, inPlace: true }
-      : { name: `colour-${colour.slice(1)}`, solid, inPlace: true, colour };
+  // The second filament is that of all for which none is chosen.
+  const nameOf = ({ colour, filament = 2 }: Piece) =>
+    colour !== undefined
+      ? `colour-${colour.slice(1)}`
+      : filament === 2
+        ? "label-text"
+        : `filament-${filament}`;
+  return [...Map.groupBy(parts, nameOf)].map(([name, all]) => {
+    const { solid: _, ...from } = all[0] ?? {};
+    return { name, solid: s.union(all.map((p) => p.solid)), inPlace: true, ...from };
   });
 }
 
@@ -314,7 +327,7 @@ export function decorateAll(
       if (m.kind === "text") return textArt(word, m.font);
       const pixels = pictures.get(m.picture);
       if (!pixels) return undefined;
-      if (!traced.has(String(index))) traced.set(String(index), trace(pixels, m, d.filaments));
+      if (!traced.has(String(index))) traced.set(String(index), trace(pixels, m, steadyColours(d)));
       return traced.get(String(index));
     };
     let shown = 0;
@@ -351,7 +364,16 @@ export function decorateAll(
         crowded = true;
         return;
       }
-      decorate(s, out, surface, art, at, m, `mark:${index}`, d.filaments[0]);
+      decorate(
+        s,
+        out,
+        surface,
+        art,
+        at,
+        m,
+        `mark:${index}`,
+        isChanging(d.filamentSpools[0]) ? undefined : d.filaments[0],
+      );
       if (m.on === "block" && m.style === "engraved" && m.notch > 0) {
         const tall = at.height > at.width;
         const across = (tall ? at.width : at.height) + 2 * FINGER;

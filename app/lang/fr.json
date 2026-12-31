@@ -697,5 +697,7 @@
   "Names of the filaments": "Noms des filaments",
   "Finishes of the filaments": "Finitions des filaments",
   "Open the chosen bin of the plan": "Ouvrir le bac choisi du plan",
-  "Remove the chosen bin of the plan": "Retirer du plan le bac choisi"
+  "Remove the chosen bin of the plan": "Retirer du plan le bac choisi",
+  "On the grid": "Sur la grille",
+  "Colours along the spools": "Couleurs le long des bobines"
 }

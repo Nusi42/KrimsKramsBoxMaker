@@ -137,6 +137,13 @@ export const MARK_FIELDS = table({
     default: "",
     help: "Empty: the second filament.",
   },
+  // Up to version 1.1 it was any `colour`; that still counts until a filament is chosen.
+  filament: {
+    ...LOOK,
+    type: "filament",
+    label: "Colour of its part",
+    default: 0,
+  },
   deep: {
     ...LOOK,
     type: "number",
@@ -371,6 +378,8 @@ const limit = (m: Mark) => picture(m) && (m.convert === "shape" || m.convert ===
 const traced = (m: Mark) => picture(m) && m.convert !== "dots";
 const coloured = (m: Mark) => picture(m) && m.convert === "colours";
 
+const ownPart = (m: Mark) => (m.style === "part" || m.style === "inlay") && !coloured(m);
+
 const WHEN: Partial<Record<MarkKey, (m: Mark) => boolean>> = {
   text,
   picture,
@@ -380,7 +389,8 @@ const WHEN: Partial<Record<MarkKey, (m: Mark) => boolean>> = {
   notch: (m) => m.on === "block" && m.style === "engraved",
   lengthwise: (m) => text(m) && m.on === "floor",
   font: text,
-  colour: (m) => (m.style === "part" || m.style === "inlay") && !coloured(m),
+  colour: ownPart,
+  filament: ownPart,
   outline: (m) => !coloured(m),
   channel: (m) => !coloured(m),
   colourFrom: coloured,

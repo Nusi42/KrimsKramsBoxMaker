@@ -124,6 +124,7 @@
           "font": "rounded",
           "style": "raised",
           "colour": "#112233",
+          "filament": 1,
           "deep": 0.5,
           "notch": 1,
           "grow": 0.05,
@@ -168,6 +169,7 @@
           "font": "strokes",
           "style": "engraved",
           "colour": "",
+          "filament": 0,
           "deep": 0.4,
           "notch": 0,
           "grow": 0,
@@ -209,6 +211,16 @@
       "filamentFinishes": [
         "silk",
         "translucent"
+      ],
+      "filamentSpools": [
+        {
+          "cycle": [
+            "#112233",
+            "#ddeeff",
+            "#445566"
+          ],
+          "metres": 4
+        }
       ],
       "wall": 1,
       "wallPattern": "honeycomb",

@@ -697,5 +697,7 @@
   "Names of the filaments": "फ़िलामेंट के नाम",
   "Finishes of the filaments": "फ़िलामेंट की सतह की बनावट",
   "Open the chosen bin of the plan": "प्लान का चुना हुआ बिन खोलें",
-  "Remove the chosen bin of the plan": "प्लान से चुना हुआ बिन हटाएँ"
+  "Remove the chosen bin of the plan": "प्लान से चुना हुआ बिन हटाएँ",
+  "On the grid": "ग्रिड पर",
+  "Colours along the spools": "स्पूल के साथ बदलते रंग"
 }

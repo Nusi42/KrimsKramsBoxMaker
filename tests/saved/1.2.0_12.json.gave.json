@@ -124,6 +124,7 @@
           "font": "sans",
           "style": "part",
           "colour": "#112233",
+          "filament": 2,
           "deep": 0.6,
           "notch": 2,
           "grow": 0.1,
@@ -168,6 +169,7 @@
           "font": "strokes",
           "style": "engraved",
           "colour": "",
+          "filament": 0,
           "deep": 0.4,
           "notch": 0,
           "grow": 0,
@@ -209,6 +211,16 @@
       "filamentFinishes": [
         "silk",
         "translucent"
+      ],
+      "filamentSpools": [
+        {
+          "cycle": [
+            "#112233",
+            "#ddeeff",
+            "#445566"
+          ],
+          "metres": 5
+        }
       ],
       "wall": 1.05,
       "wallPattern": "squares",

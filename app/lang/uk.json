@@ -697,5 +697,7 @@
   "Names of the filaments": "Назви філаментів",
   "Finishes of the filaments": "Поверхні філаментів",
   "Open the chosen bin of the plan": "Відкрити вибраний контейнер плану",
-  "Remove the chosen bin of the plan": "Прибрати вибраний контейнер із плану"
+  "Remove the chosen bin of the plan": "Прибрати вибраний контейнер із плану",
+  "On the grid": "На сітці",
+  "Colours along the spools": "Кольори вздовж котушок"
 }

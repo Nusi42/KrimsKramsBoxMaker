@@ -43,7 +43,7 @@ export class Controls {
   private kind: Kind | undefined;
   private groups: Group[] = [];
   /** Follows the design with what the kit's groups say of it. */
-  private readonly follows = new Rows((name) => t(`Help: ${name}`));
+  private readonly follows = new Rows((name) => t("Help: {0}", name));
   private now: Design | undefined;
   private readonly inputs = new Inputs(
     (key, value) => {
@@ -211,8 +211,8 @@ export class Controls {
           },
         },
       ];
-    // Names and finishes stand beside the colours.
-    const own = keys.filter((k) => !["names", "finishes"].includes(fieldOf(k).type));
+    // Names, finishes and spools stand beside the colours.
+    const own = keys.filter((k) => !["names", "finishes", "spools"].includes(fieldOf(k).type));
     return rowsOf(own, fieldOf, "field", (key, field, id) => {
       if (field.type === "picture" || field.type === "marks" || field.type === "elements")
         throw new Error(`${key} is no single control`);

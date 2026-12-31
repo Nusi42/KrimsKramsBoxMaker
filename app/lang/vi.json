@@ -697,5 +697,7 @@
   "Names of the filaments": "Tên các sợi nhựa",
   "Finishes of the filaments": "Bề mặt của các sợi nhựa",
   "Open the chosen bin of the plan": "Mở khay đã chọn trong sơ đồ",
-  "Remove the chosen bin of the plan": "Xóa khay đã chọn khỏi sơ đồ"
+  "Remove the chosen bin of the plan": "Xóa khay đã chọn khỏi sơ đồ",
+  "On the grid": "Trên lưới",
+  "Colours along the spools": "Màu dọc theo cuộn nhựa"
 }

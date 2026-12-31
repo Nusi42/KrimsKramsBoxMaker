@@ -89,6 +89,7 @@
       "filaments": [],
       "filamentNames": [],
       "filamentFinishes": [],
+      "filamentSpools": [],
       "wall": 0.95,
       "wallPattern": "none",
       "patternFront": true,
