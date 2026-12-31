@@ -79,8 +79,8 @@ raised, or as a part of its own for a second colour.
 ### One picture, all your filaments
 
 Your printer changes colours by itself? Enter the filaments you have, as hex,
-RGB or CMYK, with a name if you like, and say how many a picture may use. It is
-split into those that look closest, one part for each, flush with the bin or
+RGB or CMYK, with a name if you like, and matt, silk or translucent for the
+preview. Say how many a picture may use: it is split into those that look closest, one part for each, flush with the bin or
 raised. In the 3MF every part already has the number of its filament, and Bambu
 Studio reads it.
 

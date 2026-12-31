@@ -223,6 +223,8 @@ test("colours", async ({ page }) => {
   const add = page.getByRole("button", { name: "Add a filament", includeHidden: true });
   for (const [i, colour] of ["40 90 170", "#f07818", "cmyk 0 0 0 0", "#111111"].entries()) {
     await r.click(add, 100);
+    const more = page.getByRole("button", { name: /^More about/, includeHidden: true });
+    await r.click(more.nth(i), 100);
     await r.type(page.locator(`#field-filaments-${i}`), colour, 400);
   }
   const chooser = page.waitForEvent("filechooser");

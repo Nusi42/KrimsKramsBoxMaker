@@ -11,5 +11,6 @@ export const shownIn = ({ parts, seen }: Pick<Preview, "parts" | "seen">): Shown
     ...one,
     regions: parts[i]?.regions ?? [],
     colour: parts[i]?.colour ?? (parts[i]?.inPlace ? "--part-second" : "--part"),
+    ...(parts[i]?.finish && { finish: parts[i].finish }),
     ...(parts[i]?.grew && { grew: parts[i].grew }),
   }));

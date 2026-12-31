@@ -2,6 +2,7 @@
 // it applies. The page's controls, the share links, the saved files and the
 // checks on loaded values are all made from this table.
 
+import { type Finish } from "../kit/print/colour.ts";
 import type { Element } from "./elements.ts";
 import type { Mark } from "./marks.ts";
 import { PITCH, UNIT_HEIGHT } from "./spec.ts";
@@ -86,6 +87,11 @@ interface NamesField extends Base {
   type: "names";
   default: readonly string[];
 }
+/** What the surface of the filaments is like; matt where nobody said. */
+interface FinishesField extends Base {
+  type: "finishes";
+  default: readonly Finish[];
+}
 interface ColourField extends Base {
   type: "colour";
   default: string;
@@ -97,6 +103,7 @@ export type Field =
   | TextField
   | LengthsField
   | SetField
+  | FinishesField
   | MarksField
   | ElementsField
   | PictureField
@@ -909,6 +916,13 @@ export const FIELDS = table({
   filamentNames: {
     type: "names",
     label: "Names of the filaments",
+    kinds: EVERY,
+    default: [],
+  },
+
+  filamentFinishes: {
+    type: "finishes",
+    label: "Finishes of the filaments",
     kinds: EVERY,
     default: [],
   },
@@ -1755,15 +1769,17 @@ export type ValueOf<F> = F extends { type: "number" }
       ? V
       : F extends { type: "colours" | "names" }
         ? readonly string[]
-        : F extends { type: "lengths" }
-          ? readonly number[]
-          : F extends { type: "set" }
-            ? readonly string[]
-            : F extends { type: "marks" }
-              ? readonly Mark[]
-              : F extends { type: "elements" }
-                ? readonly Element[]
-                : string;
+        : F extends { type: "finishes" }
+          ? readonly Finish[]
+          : F extends { type: "lengths" }
+            ? readonly number[]
+            : F extends { type: "set" }
+              ? readonly string[]
+              : F extends { type: "marks" }
+                ? readonly Mark[]
+                : F extends { type: "elements" }
+                  ? readonly Element[]
+                  : string;
 
 export type Design = { kind: Kind } & { [K in FieldKey]: ValueOf<(typeof FIELDS)[K]> };
 

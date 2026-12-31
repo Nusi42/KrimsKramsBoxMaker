@@ -224,6 +224,13 @@ test("the user's names of the filaments are in the 3MF, and in a link", async ()
   // One without a name at the end is none.
   assert.deepEqual(d.filamentNames, ["Sand & <sea>"]);
   assert.deepEqual(openHash(toHash(d))?.design.filamentNames, d.filamentNames);
+  // What is no finish is matt, and matt at the end is not written.
+  const filamentFinishes = ["silk", "gold", "translucent", "matt"];
+  const shiny = toDesign({ ...d, filaments: ["#d9b98a", "#161616", "#ffffff"], filamentFinishes });
+  assert.deepEqual(shiny.filamentFinishes, ["silk", "matt", "translucent"]);
+  assert.deepEqual(openHash(toHash(shiny))?.design.filamentFinishes, shiny.filamentFinishes);
+  const built = await build(wasm, shiny);
+  assert.equal(built.parts[0]?.finish, "silk");
   const { bytes } = await writeFile(await build(wasm, d), "3mf", "x");
   const model = text(unzip(bytes).get("3D/3dmodel.model") ?? new Uint8Array());
   assert.match(model, /<base name="Sand &amp; &lt;sea&gt;" displaycolor="#d9b98a/i);

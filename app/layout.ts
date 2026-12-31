@@ -167,7 +167,10 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
       ],
       instead: "Only standard feet have room for these. Change them under “Floor and feet”.",
     },
-    { name: PRINTING, keys: ["filaments", "filamentNames", "ears", "pitch", "unitHeight"] },
+    {
+      name: PRINTING,
+      keys: ["filaments", "filamentNames", "filamentFinishes", "ears", "pitch", "unitHeight"],
+    },
   ],
   walls: [
     { name: "Size", open: true, keys: ["width", "depth", "heightUnits"] },
@@ -201,7 +204,10 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
         "spareWallLength",
       ],
     },
-    { name: PRINTING, keys: ["filaments", "filamentNames", "pitch", "unitHeight"] },
+    {
+      name: PRINTING,
+      keys: ["filaments", "filamentNames", "filamentFinishes", "pitch", "unitHeight"],
+    },
   ],
   baseplate: [
     {
@@ -277,7 +283,7 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
         "@fit-jointClearance",
       ],
     },
-    { name: PRINTING, keys: ["filaments", "filamentNames", "pitch"] },
+    { name: PRINTING, keys: ["filaments", "filamentNames", "filamentFinishes", "pitch"] },
   ],
   cabinet: [
     {
@@ -294,7 +300,10 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
     },
     { name: "Cabinet", keys: ["cabinetTop", "cabinetWall", "drawerClearance"] },
     { name: "Patterns", keys: ["cabinetPattern", ...PATTERN] },
-    { name: PRINTING, keys: ["filaments", "filamentNames", "pitch", "unitHeight"] },
+    {
+      name: PRINTING,
+      keys: ["filaments", "filamentNames", "filamentFinishes", "pitch", "unitHeight"],
+    },
   ],
 };
 

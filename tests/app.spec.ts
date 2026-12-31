@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { pathToFileURL } from "node:url";
-import { loseGraphics, plainly, seenIn } from "../kit/testing/graphics.ts";
+import { drawsAll, loseGraphics, plainly, seenIn } from "../kit/testing/graphics.ts";
 import { alike } from "../kit/testing/pictures.ts";
 import { writeStl } from "../kit/print/stl.ts";
 
@@ -15,6 +15,7 @@ const ready = (page: Page) => page.waitForFunction(() => document.body.dataset.r
 async function open(page: Page, hash = ""): Promise<string[]> {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  drawsAll(page);
   await plainly(page, "KrimsKramsBoxMaker.plain");
   await page.goto(FILE + hash);
   await ready(page);
@@ -1069,7 +1070,9 @@ test("a picture is split into the filaments that were entered", async ({ page })
   await unfold(page, "Printing and grid");
   const add = page.getByRole("button", { name: "Add a filament" });
   const code = (n: number) => page.locator(`#field-filaments-${n - 1}`);
+  const more = (n: number) => page.getByRole("button", { name: /^More about/ }).nth(n - 1);
   const type = async (n: number, colour: string) => {
+    if (await code(n).isHidden()) await more(n).click();
     await code(n).fill(colour);
     await code(n).press("Enter");
   };
@@ -1082,7 +1085,8 @@ test("a picture is split into the filaments that were entered", async ({ page })
   await expect(code(2)).toHaveValue("#ff0000");
   await add.click();
   await type(3, "#0000ff");
-  // Names stay with their colours when one before them goes.
+  await page.getByRole("combobox", { name: "Finish" }).nth(2).selectOption("Silk");
+  // Names and finishes stay with their colours when one before them goes.
   const names = page.locator(".filament-name");
   for (const [i, name] of ["Night", "Cherry", "Sea & sky"].entries()) {
     await names.nth(i).fill(name);
@@ -1114,6 +1118,8 @@ test("a picture is split into the filaments that were entered", async ({ page })
   await page.getByRole("button", { name: "Delete Night" }).click();
   await expect(names).toHaveCount(2);
   await expect(names.nth(0)).toHaveValue("Cherry");
+  await expect(page.locator("#field-filaments-0-finish")).toHaveValue("matt");
+  await expect(page.locator("#field-filaments-1-finish")).toHaveValue("silk");
   await expect(code(1)).toHaveValue("#ff0000");
   expect(errors).toEqual([]);
 });

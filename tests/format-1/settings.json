@@ -523,6 +523,10 @@
       "type": "names",
       "default": []
     },
+    "filamentFinishes": {
+      "type": "finishes",
+      "default": []
+    },
     "wall": {
       "type": "number",
       "default": 0.95,

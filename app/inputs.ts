@@ -1,4 +1,5 @@
 // One control for each type of setting: how it is typed, checked and shown.
+import { type Finish } from "../kit/print/colour.ts";
 import { BODY_COLOUR, SECOND_COLOUR } from "../engine/spec.ts";
 import { MAX_FILAMENTS } from "../engine/design.ts";
 import { ANCHORS, type Field } from "../engine/fields.ts";
@@ -155,6 +156,7 @@ export class Inputs {
       case "colours":
         return this.filaments(key, field, id);
       case "names":
+      case "finishes":
         throw new Error(`${key} are entered with the filaments`);
       case "number":
         return this.number(key, field, id, described);
@@ -325,15 +327,24 @@ export class Inputs {
     return { control: element(), fill: show };
   }
 
-  /** The colours of the filaments with their names, which are a setting beside this one. */
+  /** The colours of the filaments with their names and finishes, settings beside this one. */
   private filaments(key: string, field: Simple, id: string): Control {
     const colours = () => this.shown.of[key] as readonly string[];
     const names = () => {
       const given = this.shown.of.filamentNames as readonly string[] | undefined;
       return colours().map((_, i) => given?.[i] ?? "");
     };
-    const put = (filaments: readonly string[], filamentNames: readonly string[], name: string) => {
-      this.putAll({ [key]: filaments, filamentNames }, name);
+    const finishes = () => {
+      const given = this.shown.of.filamentFinishes as readonly Finish[] | undefined;
+      return colours().map((_, i) => given?.[i] ?? "matt");
+    };
+    const put = (
+      filaments: readonly string[],
+      filamentNames: readonly string[],
+      filamentFinishes: readonly Finish[],
+      name: string,
+    ) => {
+      this.putAll({ [key]: filaments, filamentNames, filamentFinishes }, name);
     };
     const { element, sync } = filamentList({
       id,
@@ -345,21 +356,28 @@ export class Inputs {
         put(
           colour === undefined ? colours() : colours().with(i, colour),
           name === undefined ? names() : names().with(i, name),
+          finishes(),
           `${key} ${i}`,
         );
       },
       add: () => {
         const all = colours();
-        put([...all, all.length === 0 ? BODY_COLOUR : SECOND_COLOUR], names(), "");
+        put([...all, all.length === 0 ? BODY_COLOUR : SECOND_COLOUR], names(), finishes(), "");
       },
       remove: (i) => {
-        put(colours().toSpliced(i, 1), names().toSpliced(i, 1), "");
+        put(colours().toSpliced(i, 1), names().toSpliced(i, 1), finishes().toSpliced(i, 1), "");
       },
       least: 0,
       most: MAX_FILAMENTS,
       more: undefined,
       form: () => "",
       turns: undefined,
+      finishes: {
+        of: (i) => finishes()[i] ?? "matt",
+        put: (i, to) => {
+          put(colours(), names(), finishes().with(i, to), "");
+        },
+      },
     });
     return { control: element, fill: sync };
   }

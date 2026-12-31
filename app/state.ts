@@ -1,4 +1,5 @@
 // What the page works on, kept in the browser between visits, with undo.
+import { type Finish } from "../kit/print/colour.ts";
 import type { Store } from "../kit/work/database.ts";
 import { OpenWork } from "../kit/work/open.ts";
 import { keep, kept, keptJson } from "../kit/work/store.ts";
@@ -95,6 +96,7 @@ export interface Preferences {
   /** The filaments entered last: a new design starts with them. */
   filaments: readonly string[];
   filamentNames: readonly string[];
+  filamentFinishes: readonly Finish[];
   /** What 1 kg of filament costs, in whatever money; 0 when nobody said. */
   price: number;
   /**
@@ -164,6 +166,7 @@ function storedPreferences(): Preferences {
     assembled: p.assembled !== false,
     filaments: toDesign({ filaments: p.filaments }).filaments,
     filamentNames: toDesign({ filamentNames: p.filamentNames }).filamentNames,
+    filamentFinishes: toDesign({ filamentFinishes: p.filamentFinishes }).filamentFinishes,
     price: priceOf(p.price),
     printer: typeof p.printer === "string" ? p.printer : "",
   };
@@ -174,8 +177,15 @@ function storedPreferences(): Preferences {
 }
 
 /** The design with the user's filaments when it names none. */
-const withFilaments = (design: Design, { filaments, filamentNames }: Preferences): Design =>
-  design.filaments.length > 0 ? design : { ...design, filaments, filamentNames };
+const withFilaments = (design: Design, p: Preferences): Design =>
+  design.filaments.length > 0
+    ? design
+    : {
+        ...design,
+        filaments: p.filaments,
+        filamentNames: p.filamentNames,
+        filamentFinishes: p.filamentFinishes,
+      };
 
 /** The work with every plate split for the user's print bed. */
 function onBed(work: Work, { bed }: Preferences): Work {
@@ -240,8 +250,11 @@ export class State {
 
   /** Whether nobody has set anything about it but what it began with. */
   private untouched(d: Design): boolean {
-    const { filaments, filamentNames, bedWidth, bedDepth } = d;
-    const begun = toDesign({ kind: d.kind, filaments, filamentNames, bedWidth, bedDepth });
+    const { kind, filaments, filamentNames, filamentFinishes, bedWidth, bedDepth } = d;
+    const begun = toDesign({
+      ...{ kind, filaments, filamentNames, filamentFinishes },
+      ...{ bedWidth, bedDepth },
+    });
     return JSON.stringify({ ...d, ...unitsOf(defaults) }) === JSON.stringify(begun);
   }
 
@@ -286,6 +299,7 @@ export class State {
     if (values.filaments) {
       this.preferences.filaments = design.filaments;
       this.preferences.filamentNames = design.filamentNames;
+      this.preferences.filamentFinishes = design.filamentFinishes;
       write(PREFERENCES, this.preferences);
     }
     const { plan, planning } = this.work;

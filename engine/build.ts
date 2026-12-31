@@ -1,4 +1,5 @@
 // From a design to meshes: what the page's worker and the tests call.
+import { type Finish } from "../kit/print/colour.ts";
 import type { Bed } from "../kit/print/printers.ts";
 import { feetOf, hasHoles, holePlaces, holeTop, MIN_FOOT } from "./base.ts";
 import {
@@ -44,6 +45,8 @@ export interface PartMesh extends Triangles {
   colour?: string;
   /** What the user calls that filament, if they said. */
   filamentName?: string;
+  /** What its surface is like, if it is not matt. */
+  finish?: Finish;
   min: [number, number, number];
   max: [number, number, number];
   /** What its places belong to, see engine/regions.ts. */
@@ -195,12 +198,14 @@ function meshes(parts: readonly (Part & { plate?: number })[], d: Design): PartM
       if (slot < 0) slot = slots.push(part.colour) - 1;
     }
     const colour = slots[slot];
+    const finish = slot < d.filaments.length ? d.filamentFinishes[slot] : undefined;
     const filamentName = slot < d.filaments.length ? d.filamentNames[slot] : undefined;
     return {
       ...meshOf(part),
       filament: slot + 1,
       ...(colour !== undefined && { colour }),
       ...(filamentName && { filamentName }),
+      ...(finish && { finish }),
     };
   });
 }

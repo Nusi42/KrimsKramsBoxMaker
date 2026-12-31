@@ -204,8 +204,8 @@ export class Controls {
           },
         },
       ];
-    // The names stand beside the colours.
-    const own = keys.filter((k) => fieldOf(k).type !== "names");
+    // Names and finishes stand beside the colours.
+    const own = keys.filter((k) => !["names", "finishes"].includes(fieldOf(k).type));
     return rowsOf(own, fieldOf, "field", (key, field, id) => {
       if (field.type === "picture" || field.type === "marks" || field.type === "elements")
         throw new Error(`${key} is no single control`);

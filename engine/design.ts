@@ -1,5 +1,6 @@
 // A design as a value: defaults, the check of anything that comes from
 // outside (a link, a file, the browser's storage), and the text of a link.
+import { FINISHES, type Finish } from "../kit/print/colour.ts";
 import { MARK_KEYS, markChanges, markField, type Mark } from "./marks.ts";
 import { ELEMENT_KEYS, elementChanges, elementField, type Element } from "./elements.ts";
 import {
@@ -86,6 +87,14 @@ function accept(field: Field, raw: unknown): unknown {
         .map((n) => (typeof n === "string" ? n.trim().slice(0, 60) : ""));
       while (names.at(-1) === "") names.pop();
       return names;
+    }
+    case "finishes": {
+      if (!Array.isArray(raw)) return field.default;
+      const all = raw
+        .slice(0, MAX_FILAMENTS)
+        .map((f): Finish => FINISHES.find((known) => known === f) ?? "matt");
+      while (all.at(-1) === "matt") all.pop();
+      return all;
     }
     case "picture":
       return typeof raw === "string" && raw.length <= MAX_PICTURE && PICTURE.test(raw)
@@ -236,6 +245,7 @@ function fromText(key: FieldKey, text: string): unknown {
       return text.split(" ").filter(Boolean).map(Number);
     case "set":
     case "colours":
+    case "finishes":
       return text.split(" ").filter(Boolean);
     case "marks":
     case "elements":
