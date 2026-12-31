@@ -180,7 +180,6 @@
   "Only designs, STL files and pictures can be opened here.": "Här går det bara att öppna designer, STL-filer och bilder.",
   "There is no place for {0} here. Open a bin first.": "Det finns ingen plats för {0} här. Öppna en låda först.",
   "Building the parts…": "Delarna byggs …",
-  "The name of the files that Save and Export write. Left empty, it says the size.": "Namnet på filerna som Spara och Exportera skriver. Tomt anger det storleken.",
   "{0} is made smaller: there is no room for its true size.": "{0} förminskas: det finns inte plats för den verkliga storleken.",
   "A label plate does not fit everywhere: it takes 37 mm of free width and a compartment 21 mm deep.": "En etikettbricka får inte plats överallt: den kräver 37 mm fri bredd och ett fack som är 21 mm djupt.",
   "A piece is larger than the print bed. Add a split line or choose another bed.": "En del är större än byggplattan. Lägg till en delningslinje eller välj en annan byggplatta.",

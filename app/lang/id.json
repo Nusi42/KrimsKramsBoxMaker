@@ -180,7 +180,6 @@
   "Only designs, STL files and pictures can be opened here.": "Hanya desain, file STL, dan gambar yang bisa dibuka di sini.",
   "There is no place for {0} here. Open a bin first.": "Tidak ada tempat untuk {0} di sini. Buka wadah dulu.",
   "Building the parts…": "Membuat bagian…",
-  "The name of the files that Save and Export write. Left empty, it says the size.": "Nama file yang ditulis oleh Simpan dan Ekspor. Jika kosong, namanya menyebut ukuran.",
   "{0} is made smaller: there is no room for its true size.": "{0} diperkecil: tidak ada ruang untuk ukuran sebenarnya.",
   "A label plate does not fit everywhere: it takes 37 mm of free width and a compartment 21 mm deep.": "Pelat label tidak muat di semua tempat: perlu lebar kosong 37 mm dan kompartemen sedalam 21 mm.",
   "A piece is larger than the print bed. Add a split line or choose another bed.": "Ada potongan yang lebih besar dari meja cetak. Tambahkan garis bagi atau pilih meja lain.",

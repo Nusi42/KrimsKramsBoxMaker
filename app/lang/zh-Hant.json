@@ -180,7 +180,6 @@
   "Only designs, STL files and pictures can be opened here.": "這裡只能開啟設計、STL 檔案和圖片。",
   "There is no place for {0} here. Open a bin first.": "這裡沒有放置 {0} 的位置。請先開啟一個收納盒。",
   "Building the parts…": "正在產生零件…",
-  "The name of the files that Save and Export write. Left empty, it says the size.": "儲存和匯出所寫檔案的名稱。留空則以尺寸命名。",
   "{0} is made smaller: there is no room for its true size.": "{0}已縮小：空間不足，放不下實際尺寸。",
   "A label plate does not fit everywhere: it takes 37 mm of free width and a compartment 21 mm deep.": "有些位置放不下標籤片：需要 37 mm 的空餘寬度和 21 mm 深的隔間。",
   "A piece is larger than the print bed. Add a split line or choose another bed.": "有一片大於列印床。請新增分割線，或選擇其他列印床。",

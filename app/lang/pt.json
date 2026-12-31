@@ -180,7 +180,6 @@
   "Only designs, STL files and pictures can be opened here.": "Aqui só é possível abrir projetos, arquivos STL e imagens.",
   "There is no place for {0} here. Open a bin first.": "Não há lugar para {0} aqui. Abra uma caixa primeiro.",
   "Building the parts…": "Criando as peças…",
-  "The name of the files that Save and Export write. Left empty, it says the size.": "O nome dos arquivos que Salvar e Exportar gravam. Vazio, indica o tamanho.",
   "{0} is made smaller: there is no room for its true size.": "{0}: tamanho reduzido, pois não há espaço para o tamanho real.",
   "A label plate does not fit everywhere: it takes 37 mm of free width and a compartment 21 mm deep.": "A plaquinha de etiqueta não cabe em todos os lugares: ela exige 37 mm de largura livre e um compartimento com 21 mm de profundidade.",
   "A piece is larger than the print bed. Add a split line or choose another bed.": "Uma peça é maior que a mesa de impressão. Adicione uma linha de divisão ou escolha outra mesa.",

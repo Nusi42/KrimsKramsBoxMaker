@@ -180,7 +180,6 @@
   "Only designs, STL files and pictures can be opened here.": "یہاں صرف ڈیزائن، STL فائلیں اور تصویریں کھل سکتی ہیں۔",
   "There is no place for {0} here. Open a bin first.": "یہاں {0} کے لیے جگہ نہیں۔ پہلے ایک ڈبہ کھولیں۔",
   "Building the parts…": "حصے بن رہے ہیں…",
-  "The name of the files that Save and Export write. Left empty, it says the size.": "محفوظ کرنے اور ایکسپورٹ سے بننے والی فائلوں کا نام۔ خالی ہو تو نام میں سائز ہوتا ہے۔",
   "{0} is made smaller: there is no room for its true size.": "{0}: چھوٹا کر دیا گیا، اصل سائز کی گنجائش نہیں۔",
   "A label plate does not fit everywhere: it takes 37 mm of free width and a compartment 21 mm deep.": "لیبل پلیٹ ہر جگہ نہیں سماتی: اس کے لیے 37 mm خالی چوڑائی اور 21 mm گہرا خانہ چاہیے۔",
   "A piece is larger than the print bed. Add a split line or choose another bed.": "ایک ٹکڑا پرنٹ بیڈ سے بڑا ہے۔ تقسیم کی لکیر شامل کریں یا دوسرا بیڈ چنیں۔",

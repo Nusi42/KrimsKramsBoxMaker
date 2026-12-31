@@ -2125,7 +2125,19 @@ test("the header is one line on a desk and two on a phone, in German too", async
   await open(page);
   const high = async () => (await page.locator("header").boundingBox())?.height ?? 0;
   await expect(page.locator("h1 img")).toBeVisible();
-  expect(await high()).toBeLessThan(60);
+  // The name and the words of the tools stay on every desk, on small ones in two lines.
+  for (const [width, most] of [
+    [1280, 60],
+    [1100, 60],
+    [1024, 60],
+    [1000, 100],
+  ] as const) {
+    await page.setViewportSize({ width, height: 740 });
+    expect(await high()).toBeLessThan(most);
+    expect((await page.locator("h1 span").boundingBox())?.width).toBeGreaterThan(100);
+    await expect(page.locator("#open .icon")).toBeVisible();
+    await expect(page.locator("#open span")).toBeVisible();
+  }
   await page.setViewportSize({ width: 390, height: 780 });
   await expect(page.locator("h1 img")).toBeVisible();
   await expect(page.locator("#settings > #starts")).toBeVisible();

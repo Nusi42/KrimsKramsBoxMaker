@@ -1067,7 +1067,6 @@ const area = exportArea(byTag("footer"), {
       state.rename(name);
     },
     usual: ownName,
-    tip: t("The name of the files that Save and Export write. Left empty, it says the size."),
   },
   act,
   run: async (format) => {

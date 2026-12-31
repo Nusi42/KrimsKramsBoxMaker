@@ -180,7 +180,6 @@
   "Only designs, STL files and pictures can be opened here.": "Ở đây chỉ mở được thiết kế, tệp STL và hình ảnh.",
   "There is no place for {0} here. Open a bin first.": "Không có chỗ cho {0} ở đây. Hãy mở một khay trước.",
   "Building the parts…": "Đang tạo các phần…",
-  "The name of the files that Save and Export write. Left empty, it says the size.": "Tên của các tệp do Lưu và Xuất ghi ra. Để trống thì tên là kích thước.",
   "{0} is made smaller: there is no room for its true size.": "{0} bị thu nhỏ: không đủ chỗ cho kích thước thật.",
   "A label plate does not fit everywhere: it takes 37 mm of free width and a compartment 21 mm deep.": "Không phải chỗ nào cũng lắp được thẻ nhãn: cần chiều rộng trống 37 mm và ngăn sâu 21 mm.",
   "A piece is larger than the print bed. Add a split line or choose another bed.": "Có mảnh lớn hơn bàn in. Hãy thêm đường chia hoặc chọn bàn in khác.",

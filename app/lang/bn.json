@@ -180,7 +180,6 @@
   "Only designs, STL files and pictures can be opened here.": "এখানে শুধু ডিজাইন, STL ফাইল ও ছবি খোলা যায়।",
   "There is no place for {0} here. Open a bin first.": "এখানে {0} এর জায়গা নেই। আগে একটি বিন খুলুন।",
   "Building the parts…": "অংশ তৈরি হচ্ছে…",
-  "The name of the files that Save and Export write. Left empty, it says the size.": "সংরক্ষণ ও এক্সপোর্টে তৈরি ফাইলের নাম। খালি থাকলে নামে মাপ থাকে।",
   "{0} is made smaller: there is no room for its true size.": "{0} ছোট করা হয়েছে: আসল মাপের জন্য জায়গা নেই।",
   "A label plate does not fit everywhere: it takes 37 mm of free width and a compartment 21 mm deep.": "লেবেল প্লেট সব জায়গায় আঁটে না: এর জন্য 37 mm খালি প্রস্থ ও 21 mm গভীর খোপ লাগে।",
   "A piece is larger than the print bed. Add a split line or choose another bed.": "একটি টুকরো প্রিন্ট বেডের চেয়ে বড়। একটি বিভাজন রেখা যোগ করুন বা অন্য বেড বেছে নিন।",

@@ -180,7 +180,6 @@
   "Only designs, STL files and pictures can be opened here.": "يمكن هنا فتح التصاميم وملفات STL والصور فقط.",
   "There is no place for {0} here. Open a bin first.": "لا مكان هنا لـ {0}. افتح علبة أولًا.",
   "Building the parts…": "يجري إنشاء الأجزاء…",
-  "The name of the files that Save and Export write. Left empty, it says the size.": "اسم الملفات التي يكتبها الحفظ والتصدير. إذا تُرك فارغًا فهو المقاس.",
   "{0} is made smaller: there is no room for its true size.": "{0}: تم التصغير، فلا متسع للحجم الحقيقي.",
   "A label plate does not fit everywhere: it takes 37 mm of free width and a compartment 21 mm deep.": "لا تتسع كل المواضع للوحة ملصق: فهي تحتاج إلى عرض فارغ قدره 37 mm وحجرة بعمق 21 mm.",
   "A piece is larger than the print bed. Add a split line or choose another bed.": "إحدى القطع أكبر من سطح الطباعة. أضف خط تقسيم أو اختر سطحًا آخر.",

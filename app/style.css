@@ -537,26 +537,15 @@ nav .short {
   cursor: move;
   touch-action: none;
 }
-/* The icon stands for the name where there is no room for it. */
-@media (max-width: 1270px) {
-  h1 span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-}
-/* Lists are cut off rather than names. */
+/* Everything closer together, so that the name and all words stay in one line. */
 @media (max-width: 1480px) {
   #starts {
-    width: 110px;
-  }
-  .file .icon {
-    display: none;
+    width: 96px;
+    padding-inline: 4px;
   }
   header,
-  nav {
+  header nav,
+  .tools {
     gap: 4px;
   }
   header button {
@@ -566,19 +555,36 @@ nav .short {
     margin-inline-end: 6px;
   }
 }
-/* Short names. */
-@media (max-width: 1240px) {
+/* Short names of the kinds. */
+@media (max-width: 1270px) {
   nav .long {
     display: none;
   }
   nav .short {
     display: inline;
   }
+}
+@media (max-width: 1099px) {
   #starts {
-    max-width: 130px;
+    width: 88px;
+    padding-inline: 1px;
   }
-  .file .icon {
-    display: none;
+  header button {
+    padding-inline: 5px;
+  }
+  h1 {
+    font-size: 15px;
+  }
+}
+/* Two lines: the kinds and the templates below the name and the tools. */
+@media (max-width: 1023px) and (min-height: 501px) {
+  nav {
+    order: 1;
+    flex: 1 0 calc(100% - 160px);
+  }
+  #starts {
+    order: 1;
+    width: 150px;
   }
 }
 /* A phone held sideways: every line counts. */
@@ -586,9 +592,6 @@ nav .short {
   header {
     gap: 6px;
     padding: 4px 10px;
-  }
-  .file .icon {
-    display: block;
   }
   #starts {
     max-width: 110px;
@@ -602,9 +605,6 @@ nav .short {
 }
 /* A phone: the preview on top, the settings below it. */
 @media (max-width: 760px) {
-  .file .icon {
-    display: block;
-  }
   header {
     gap: 6px;
     padding: 6px 10px;

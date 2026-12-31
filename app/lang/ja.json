@@ -180,7 +180,6 @@
   "Only designs, STL files and pictures can be opened here.": "ここで開けるのはデザイン、STLファイル、画像だけです。",
   "There is no place for {0} here. Open a bin first.": "{0} を置く場所がありません。先にビンを開いてください。",
   "Building the parts…": "パーツを作成中…",
-  "The name of the files that Save and Export write. Left empty, it says the size.": "保存と書き出しで作られるファイルの名前。空欄ならサイズが名前になります。",
   "{0} is made smaller: there is no room for its true size.": "{0}を縮小しました。実寸で置ける場所がありません。",
   "A label plate does not fit everywhere: it takes 37 mm of free width and a compartment 21 mm deep.": "ラベルプレートが入らない場所があります。空き幅 37 mm と、奥行き 21 mm の区画が必要です。",
   "A piece is larger than the print bed. Add a split line or choose another bed.": "プリントベッドより大きいピースがあります。分割線を追加するか、別のベッドを選んでください。",

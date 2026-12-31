@@ -180,7 +180,6 @@
   "Only designs, STL files and pictures can be opened here.": "Здесь открываются только проекты, файлы STL и картинки.",
   "There is no place for {0} here. Open a bin first.": "Для {0} здесь нет места. Сначала откройте контейнер.",
   "Building the parts…": "Создаются детали…",
-  "The name of the files that Save and Export write. Left empty, it says the size.": "Имя файлов, которые записывают «Сохранить» и «Экспорт». Пустое поле — имя по размеру.",
   "{0} is made smaller: there is no room for its true size.": "{0}: размер уменьшен, для настоящего нет места.",
   "A label plate does not fit everywhere: it takes 37 mm of free width and a compartment 21 mm deep.": "Сменная табличка помещается не везде: ей нужно 37 мм свободной ширины и отделение глубиной 21 мм.",
   "A piece is larger than the print bed. Add a split line or choose another bed.": "Одна из частей больше стола принтера. Добавьте линию разреза или выберите другой стол.",

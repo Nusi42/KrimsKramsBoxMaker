@@ -180,7 +180,6 @@
   "Only designs, STL files and pictures can be opened here.": "Zde lze otevřít jen návrhy, soubory STL a obrázky.",
   "There is no place for {0} here. Open a bin first.": "Pro {0} tu není místo. Nejprve otevřete krabičku.",
   "Building the parts…": "Vytvářejí se díly…",
-  "The name of the files that Save and Export write. Left empty, it says the size.": "Název souborů, které zapisují Uložit a Exportovat. Prázdný udává velikost.",
   "{0} is made smaller: there is no room for its true size.": "{0}: zmenšeno, na skutečnou velikost tu není místo.",
   "A label plate does not fit everywhere: it takes 37 mm of free width and a compartment 21 mm deep.": "Výměnná destička se nevejde všude: potřebuje 37 mm volné šířky a přihrádku hlubokou 21 mm.",
   "A piece is larger than the print bed. Add a split line or choose another bed.": "Jeden díl je větší než tisková podložka. Přidejte dělicí čáru nebo zvolte jinou podložku.",

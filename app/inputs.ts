@@ -401,10 +401,9 @@ export class Inputs {
       change: (i, to) => {
         change(i, to, `${key} ${i}`);
       },
-      add: () => {
-        const now = all();
-        const colour = now.length === 0 ? BODY_COLOUR : SECOND_COLOUR;
-        put([...now, { colour, name: "", finish: "matt", spool: PLAIN }], "");
+      bare: BODY_COLOUR,
+      added: (colour) => {
+        put([...all(), { colour, name: "", finish: "matt", spool: PLAIN }], "");
       },
       remove: (i) => {
         const moved = (m: Mark): Mark =>
