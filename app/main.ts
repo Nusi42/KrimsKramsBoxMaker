@@ -2,7 +2,7 @@
 import manifoldLicense from "../node_modules/manifold-3d/LICENSE?raw";
 import ownLicense from "../LICENSE?raw";
 import aboutPicture from "../docs/media/about.png?inline";
-import { outsideSize, TOO_LARGE } from "../engine/build.ts";
+import { FLOW, outsideSize, TOO_LARGE } from "../engine/build.ts";
 import { fitsBed } from "../kit/print/plates.ts";
 import { openHash, toDesign, toHash, type Design } from "../engine/design.ts";
 import { reachOf } from "../engine/base.ts";
@@ -995,7 +995,7 @@ function facts(): void {
   const count = made ? `, ${t(`${made.count} ${made.count === 1 ? "part" : "parts"}`)}` : "";
   const beds = onBeds(made?.prints ?? 1, t);
   const weight = made
-    ? takenText(estimate(made.printed, made.prints), state.preferences.price, t)
+    ? takenText(estimate(made.printed, made.prints, FLOW), state.preferences.price, t)
     : "";
   line.replaceChildren(
     `${t(`Outside ${size} ${unit}`)}${count}${beds && `, ${beds}`}`,

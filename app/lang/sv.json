@@ -47,9 +47,6 @@
   "{0}: more": "{0}: mer",
   "{0}: pick": "{0}: välj",
   "Colour": "Färg",
-  "Add a filament": "Lägg till filament",
-  "Filament {0}": "Filament {0}",
-  "Remove filament {0}": "Ta bort filament {0}",
   "On these walls": "På dessa väggar",
   "Finger cutouts": "Greppurtag",
   "Handle holes": "Handtagshål",
@@ -718,5 +715,6 @@
   "Stacked plates have no rim.": "Staplade plattor har ingen uppstående kant.",
   "The inside is filled down to the feet.": "Insidan är fylld ner till fötterna.",
   "With half feet it is the same on either side.": "Med halva fötter är det likadant på båda sidor.",
-  "The plate is one piece: it fits on the bed of the printer.": "Plattan är i ett stycke: den får plats på skrivarens bädd."
+  "The plate is one piece: it fits on the bed of the printer.": "Plattan är i ett stycke: den får plats på skrivarens bädd.",
+  "Names of the filaments": "Filamentens namn"
 }

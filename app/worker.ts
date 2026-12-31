@@ -1,6 +1,6 @@
 // Builds and writes files off the page's thread, so the page never stops.
 import wasmUrl from "manifold-3d/manifold.wasm?url";
-import { build, buildTest, type Built, type PartMesh } from "../engine/build.ts";
+import { build, buildTest, FLOW, type Built, type PartMesh } from "../engine/build.ts";
 import type { Design } from "../engine/design.ts";
 import { readyForView, type Ready } from "../kit/view/ready.ts";
 import { estimate, type Estimate } from "../kit/print/estimate.ts";
@@ -188,7 +188,7 @@ async function weigh(jobs: Job[], copies: number[], bed?: Bed): Promise<Estimate
     printed += made.printed * (copies[i] ?? 1);
     prints += made.prints;
   }
-  return estimate(printed, prints);
+  return estimate(printed, prints, FLOW);
 }
 
 async function answer(r: Request): Promise<Reply> {

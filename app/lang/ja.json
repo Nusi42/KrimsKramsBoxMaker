@@ -47,9 +47,6 @@
   "{0}: more": "{0}：増やす",
   "{0}: pick": "{0}：選ぶ",
   "Colour": "色",
-  "Add a filament": "フィラメントを追加",
-  "Filament {0}": "フィラメント {0}",
-  "Remove filament {0}": "フィラメント {0} を削除",
   "On these walls": "対象の壁",
   "Finger cutouts": "指用の切り欠き",
   "Handle holes": "持ち手穴",
@@ -718,5 +715,6 @@
   "Stacked plates have no rim.": "重ねて印刷するプレートにはリムが付きません。",
   "The inside is filled down to the feet.": "内側は足まで埋まっています。",
   "With half feet it is the same on either side.": "ハーフの足ではどちら側でも同じです。",
-  "The plate is one piece: it fits on the bed of the printer.": "プレートは1枚です。プリンターのベッドに収まります。"
+  "The plate is one piece: it fits on the bed of the printer.": "プレートは1枚です。プリンターのベッドに収まります。",
+  "Names of the filaments": "フィラメントの名前"
 }

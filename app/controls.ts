@@ -45,9 +45,14 @@ export class Controls {
   private groups: Group[] = [];
   /** Groups the user opened or closed, by kind and name. */
   private readonly open = new Map<string, boolean>();
-  private readonly inputs = new Inputs((key, value) => {
-    this.set({ [key]: value }, key);
-  });
+  private readonly inputs = new Inputs(
+    (key, value) => {
+      this.set({ [key]: value }, key);
+    },
+    (values, name) => {
+      this.set(values, name);
+    },
+  );
   private readonly marks = new MarksEditor((marks, name) => {
     this.set({ marks }, name);
   });
@@ -199,7 +204,9 @@ export class Controls {
           },
         },
       ];
-    return rowsOf(keys, fieldOf, "field", (key, field, id) => {
+    // The names stand beside the colours.
+    const own = keys.filter((k) => fieldOf(k).type !== "names");
+    return rowsOf(own, fieldOf, "field", (key, field, id) => {
       if (field.type === "picture" || field.type === "marks" || field.type === "elements")
         throw new Error(`${key} is no single control`);
       return field.type === "set" ? this.drawing(key, field) : this.inputs.make(key, field, id);

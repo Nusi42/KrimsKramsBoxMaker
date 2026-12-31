@@ -47,9 +47,6 @@
   "{0}: more": "{0}: più",
   "{0}: pick": "{0}: scegli",
   "Colour": "Colore",
-  "Add a filament": "Aggiungi un filamento",
-  "Filament {0}": "Filamento {0}",
-  "Remove filament {0}": "Rimuovi il filamento {0}",
   "On these walls": "Su queste pareti",
   "Finger cutouts": "Incavi per le dita",
   "Handle holes": "Fori di presa",
@@ -718,5 +715,6 @@
   "Stacked plates have no rim.": "Le piastre impilate non hanno bordo rialzato.",
   "The inside is filled down to the feet.": "L'interno è pieno fino ai piedini.",
   "With half feet it is the same on either side.": "Con mezzi piedini è uguale su entrambi i lati.",
-  "The plate is one piece: it fits on the bed of the printer.": "La piastra è un pezzo unico: sta sul piano della stampante."
+  "The plate is one piece: it fits on the bed of the printer.": "La piastra è un pezzo unico: sta sul piano della stampante.",
+  "Names of the filaments": "Nomi dei filamenti"
 }

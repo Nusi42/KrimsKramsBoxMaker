@@ -1068,29 +1068,31 @@ test("a picture is split into the filaments that were entered", async ({ page })
   const errors = await open(page, "#kind=bin");
   await unfold(page, "Printing and grid");
   const add = page.getByRole("button", { name: "Add a filament" });
+  const code = (n: number) => page.locator(`#field-filaments-${n - 1}`);
   const type = async (n: number, colour: string) => {
-    const box = page.getByRole("textbox", { name: `Filament ${n}`, exact: true });
-    await box.fill(colour);
-    await box.press("Enter");
+    await code(n).fill(colour);
+    await code(n).press("Enter");
   };
   await add.click();
   await type(1, "20 20 20");
   await add.click();
   await type(2, "nonsense");
-  await expect(page.getByRole("textbox", { name: "Filament 2", exact: true })).toHaveAttribute(
-    "aria-invalid",
-  );
+  await expect(code(2)).toHaveAttribute("aria-invalid");
   await type(2, "cmyk 0 100 100 0");
-  await expect(page.getByRole("textbox", { name: "Filament 2", exact: true })).toHaveValue(
-    "#ff0000",
-  );
+  await expect(code(2)).toHaveValue("#ff0000");
   await add.click();
   await type(3, "#0000ff");
+  // Names stay with their colours when one before them goes.
+  const names = page.locator(".filament-name");
+  for (const [i, name] of ["Night", "Cherry", "Sea & sky"].entries()) {
+    await names.nth(i).fill(name);
+    await names.nth(i).press("Enter");
+  }
   await add.click();
-  await expect(page.getByRole("textbox", { name: "Filament 4", exact: true })).toBeVisible();
-  // Emptied, it goes.
-  await type(4, "");
-  await expect(page.getByRole("textbox", { name: "Filament 4", exact: true })).toHaveCount(0);
+  await expect(names).toHaveCount(4);
+  await page.getByRole("button", { name: "Delete Filament 4" }).click();
+  await expect(names).toHaveCount(3);
+  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
 
   await page.locator("summary", { hasText: "Texts and pictures" }).click();
   const [chooser] = await Promise.all([
@@ -1107,9 +1109,12 @@ test("a picture is split into the filaments that were entered", async ({ page })
   expect(bytes.includes("Metadata/model_settings.config")).toBe(true);
   // A new design starts with the same filaments.
   await page.getByRole("button", { name: "Reset to standard settings" }).click();
-  await expect(page.getByRole("textbox", { name: "Filament 3", exact: true })).toHaveValue(
-    "#0000ff",
-  );
+  await expect(code(3)).toHaveValue("#0000ff");
+  await expect(names.nth(2)).toHaveValue("Sea & sky");
+  await page.getByRole("button", { name: "Delete Night" }).click();
+  await expect(names).toHaveCount(2);
+  await expect(names.nth(0)).toHaveValue("Cherry");
+  await expect(code(1)).toHaveValue("#ff0000");
   expect(errors).toEqual([]);
 });
 
@@ -1820,7 +1825,7 @@ test("every text of the page can be translated", async ({ page }) => {
     "#kind=bin&columns=2&rows=2&label=full&scoop=true&magnets=glue&screws=true&floor=0.4",
     `#kind=bin&customSize=true&columns=2&marks=${marks}&elements=${elements}`,
     "#kind=bin&wallPattern=slats&patternCell=50&floorPattern=circles&cutFront=true&wall=0.4",
-    "#kind=bin&lip=none&lid=flat&heightUnits=1&insertSlots=2",
+    "#kind=bin&lip=none&lid=flat&heightUnits=1&insertSlots=2&filaments=%23ff0000",
     "#kind=bin&interior=holes&holeSize=200",
     "#kind=bin&interior=holes&width=20&depth=20&holeSize=1&holeSpacing=0.5",
     "#kind=bin&interior=solid",

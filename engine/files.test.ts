@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { inflateRawSync } from "node:zlib";
 import { build, type PartMesh } from "./build.ts";
+import { openHash, toDesign, toHash } from "./design.ts";
 import { FORMATS, nameOf, writeFile } from "./files.ts";
 import { flatFaces } from "./step.ts";
 import { readStl, writeStl, type Triangles } from "../kit/print/stl.ts";
@@ -212,4 +213,18 @@ test("a model that is not closed is refused in plain words", async () => {
     build(wasm, design({ interior: "solid" }), { cutter: open }),
     /cannot be cut out/,
   );
+});
+
+test("the user's names of the filaments are in the 3MF, and in a link", async () => {
+  const d = toDesign({
+    kind: "bin",
+    filaments: ["#d9b98a", "#161616"],
+    filamentNames: ["Sand & <sea>", ""],
+  });
+  // One without a name at the end is none.
+  assert.deepEqual(d.filamentNames, ["Sand & <sea>"]);
+  assert.deepEqual(openHash(toHash(d))?.design.filamentNames, d.filamentNames);
+  const { bytes } = await writeFile(await build(wasm, d), "3mf", "x");
+  const model = text(unzip(bytes).get("3D/3dmodel.model") ?? new Uint8Array());
+  assert.match(model, /<base name="Sand &amp; &lt;sea&gt;" displaycolor="#d9b98a/i);
 });

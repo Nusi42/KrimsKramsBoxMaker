@@ -47,9 +47,6 @@
   "{0}: more": "{0}: meer",
   "{0}: pick": "{0}: kiezen",
   "Colour": "Kleur",
-  "Add a filament": "Filament toevoegen",
-  "Filament {0}": "Filament {0}",
-  "Remove filament {0}": "Filament {0} verwijderen",
   "On these walls": "Op deze wanden",
   "Finger cutouts": "Vingeruitsparingen",
   "Handle holes": "Handgaten",
@@ -718,5 +715,6 @@
   "Stacked plates have no rim.": "Gestapelde platen hebben geen opstaande rand.",
   "The inside is filled down to the feet.": "De binnenkant is gevuld tot aan de voeten.",
   "With half feet it is the same on either side.": "Met halve voeten is het aan beide kanten hetzelfde.",
-  "The plate is one piece: it fits on the bed of the printer.": "De plaat is één stuk: hij past op het printbed."
+  "The plate is one piece: it fits on the bed of the printer.": "De plaat is één stuk: hij past op het printbed.",
+  "Names of the filaments": "Namen van de filamenten"
 }

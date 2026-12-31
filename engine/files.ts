@@ -63,7 +63,7 @@ function threemf(
     title,
     filaments: slots.map((number) => ({
       number,
-      name: `Filament ${number}`,
+      name: parts.find((p) => p.filament === number)?.filamentName ?? `Filament ${number}`,
       colour:
         parts.find((p) => p.filament === number)?.colour ??
         (number === 1 ? BODY_COLOUR : SECOND_COLOUR),

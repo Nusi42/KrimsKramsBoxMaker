@@ -47,9 +47,6 @@
   "{0}: more": "{0}: বাড়ান",
   "{0}: pick": "{0}: বেছে নিন",
   "Colour": "রং",
-  "Add a filament": "ফিলামেন্ট যোগ করুন",
-  "Filament {0}": "ফিলামেন্ট {0}",
-  "Remove filament {0}": "ফিলামেন্ট {0} সরান",
   "On these walls": "এই দেয়ালগুলোতে",
   "Finger cutouts": "ফিঙ্গার কাটআউট",
   "Handle holes": "হাতলের ফাঁক",
@@ -718,5 +715,6 @@
   "Stacked plates have no rim.": "একটির ওপর একটি ছাপা প্লেটে উঁচু কিনারা থাকে না।",
   "The inside is filled down to the feet.": "ভেতরটা পা পর্যন্ত ভরাট।",
   "With half feet it is the same on either side.": "অর্ধেক পায়ে দুই পাশেই একই।",
-  "The plate is one piece: it fits on the bed of the printer.": "প্লেটটি এক টুকরো: এটি প্রিন্টারের বেডে ধরে।"
+  "The plate is one piece: it fits on the bed of the printer.": "প্লেটটি এক টুকরো: এটি প্রিন্টারের বেডে ধরে।",
+  "Names of the filaments": "ফিলামেন্টের নাম"
 }

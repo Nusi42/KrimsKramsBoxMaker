@@ -25,6 +25,13 @@ import { GAP, KEPT } from "./spec.ts";
 import type { Triangles } from "../kit/print/stl.ts";
 import { buildWalls, MOST_PIECES, pieceCount, wallPlan, wallTop } from "./walls.ts";
 
+/**
+ * How deep below its surface a part is solid, in mm, and how many mm³ a printer lays down
+ * a second: with these the estimate came nearest to a slicer, see docs/geometry.md.
+ */
+const SHELL = 0.7;
+export const FLOW = 9;
+
 /** One part, ready to show and to save. */
 export interface PartMesh extends Triangles {
   name: string;
@@ -35,6 +42,8 @@ export interface PartMesh extends Triangles {
   /** The printer's slot it is printed from, counted from 1, and its colour where it has one. */
   filament: number;
   colour?: string;
+  /** What the user calls that filament, if they said. */
+  filamentName?: string;
   min: [number, number, number];
   max: [number, number, number];
   /** What its places belong to, see engine/regions.ts. */
@@ -133,7 +142,7 @@ export async function build(
       count: parts.length,
       prints: Math.max(1, laid.beds.length),
       printed: parts.reduce(
-        (sum, p) => sum + printedVolume(p.solid.volume(), p.solid.surfaceArea()),
+        (sum, p) => sum + printedVolume(p.solid.volume(), p.solid.surfaceArea(), SHELL),
         0,
       ),
     };
@@ -186,7 +195,13 @@ function meshes(parts: readonly (Part & { plate?: number })[], d: Design): PartM
       if (slot < 0) slot = slots.push(part.colour) - 1;
     }
     const colour = slots[slot];
-    return { ...meshOf(part), filament: slot + 1, ...(colour !== undefined && { colour }) };
+    const filamentName = slot < d.filaments.length ? d.filamentNames[slot] : undefined;
+    return {
+      ...meshOf(part),
+      filament: slot + 1,
+      ...(colour !== undefined && { colour }),
+      ...(filamentName && { filamentName }),
+    };
   });
 }
 

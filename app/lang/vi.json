@@ -47,9 +47,6 @@
   "{0}: more": "{0}: tăng",
   "{0}: pick": "{0}: chọn",
   "Colour": "Màu",
-  "Add a filament": "Thêm sợi nhựa",
-  "Filament {0}": "Sợi nhựa {0}",
-  "Remove filament {0}": "Xóa sợi nhựa {0}",
   "On these walls": "Trên các thành này",
   "Finger cutouts": "Hõm ngón tay",
   "Handle holes": "Lỗ tay cầm",
@@ -718,5 +715,6 @@
   "Stacked plates have no rim.": "Các tấm xếp chồng không có gờ.",
   "The inside is filled down to the feet.": "Bên trong được lấp đầy đến tận chân.",
   "With half feet it is the same on either side.": "Với chân nửa ô, bên nào cũng như nhau.",
-  "The plate is one piece: it fits on the bed of the printer.": "Tấm đế là một mảnh: vừa với bàn in."
+  "The plate is one piece: it fits on the bed of the printer.": "Tấm đế là một mảnh: vừa với bàn in.",
+  "Names of the filaments": "Tên các sợi nhựa"
 }

@@ -47,9 +47,6 @@
   "{0}: more": "{0}: více",
   "{0}: pick": "{0}: vybrat",
   "Colour": "Barva",
-  "Add a filament": "Přidat filament",
-  "Filament {0}": "Filament {0}",
-  "Remove filament {0}": "Odebrat filament {0}",
   "On these walls": "Na těchto stěnách",
   "Finger cutouts": "Výřezy pro prsty",
   "Handle holes": "Úchopové otvory",
@@ -718,5 +715,6 @@
   "Stacked plates have no rim.": "Desky na sobě nemají zvýšený okraj.",
   "The inside is filled down to the feet.": "Vnitřek je vyplněný až k nožkám.",
   "With half feet it is the same on either side.": "S polovičními nožkami je to na obou stranách stejné.",
-  "The plate is one piece: it fits on the bed of the printer.": "Deska je z jednoho kusu: vejde se na podložku tiskárny."
+  "The plate is one piece: it fits on the bed of the printer.": "Deska je z jednoho kusu: vejde se na podložku tiskárny.",
+  "Names of the filaments": "Názvy filamentů"
 }

@@ -47,9 +47,6 @@
   "{0}: more": "{0}: artır",
   "{0}: pick": "{0}: seç",
   "Colour": "Renk",
-  "Add a filament": "Filament ekle",
-  "Filament {0}": "Filament {0}",
-  "Remove filament {0}": "Filamenti kaldır: {0}",
   "On these walls": "Bu duvarlarda",
   "Finger cutouts": "Parmak oyukları",
   "Handle holes": "Tutma delikleri",
@@ -718,5 +715,6 @@
   "Stacked plates have no rim.": "Üst üste basılan plakaların yükselen kenarı olmaz.",
   "The inside is filled down to the feet.": "İçi ayaklara kadar dolu.",
   "With half feet it is the same on either side.": "Yarım ayaklarla iki tarafta da aynıdır.",
-  "The plate is one piece: it fits on the bed of the printer.": "Plaka tek parça: yazıcının tablasına sığıyor."
+  "The plate is one piece: it fits on the bed of the printer.": "Plaka tek parça: yazıcının tablasına sığıyor.",
+  "Names of the filaments": "Filamentlerin adları"
 }

@@ -47,9 +47,6 @@
   "{0}: more": "{0}: 늘리기",
   "{0}: pick": "{0}: 고르기",
   "Colour": "색",
-  "Add a filament": "필라멘트 추가",
-  "Filament {0}": "필라멘트 {0}",
-  "Remove filament {0}": "필라멘트 {0} 제거",
   "On these walls": "적용할 벽",
   "Finger cutouts": "손가락 홈",
   "Handle holes": "손잡이 구멍",
@@ -718,5 +715,6 @@
   "Stacked plates have no rim.": "겹쳐 인쇄하는 판에는 테두리가 없습니다.",
   "The inside is filled down to the feet.": "안쪽이 발까지 채워져 있습니다.",
   "With half feet it is the same on either side.": "반 칸 발에서는 어느 쪽이든 같습니다.",
-  "The plate is one piece: it fits on the bed of the printer.": "판이 한 조각입니다. 프린터 베드에 들어갑니다."
+  "The plate is one piece: it fits on the bed of the printer.": "판이 한 조각입니다. 프린터 베드에 들어갑니다.",
+  "Names of the filaments": "필라멘트 이름"
 }

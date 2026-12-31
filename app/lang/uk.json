@@ -47,9 +47,6 @@
   "{0}: more": "{0}: більше",
   "{0}: pick": "{0}: вибрати",
   "Colour": "Колір",
-  "Add a filament": "Додати філамент",
-  "Filament {0}": "Філамент {0}",
-  "Remove filament {0}": "Вилучити філамент {0}",
   "On these walls": "На цих стінках",
   "Finger cutouts": "Вирізи для пальців",
   "Handle holes": "Ручки-прорізи",
@@ -718,5 +715,6 @@
   "Stacked plates have no rim.": "Пластини в стосі не мають бортика.",
   "The inside is filled down to the feet.": "Усередині все заповнено до самих ніжок.",
   "With half feet it is the same on either side.": "З половинними ніжками з обох боків однаково.",
-  "The plate is one piece: it fits on the bed of the printer.": "Плита суцільна: вона вміщується на стіл принтера."
+  "The plate is one piece: it fits on the bed of the printer.": "Плита суцільна: вона вміщується на стіл принтера.",
+  "Names of the filaments": "Назви філаментів"
 }

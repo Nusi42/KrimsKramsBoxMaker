@@ -81,6 +81,11 @@ interface ColoursField extends Base {
   type: "colours";
   default: readonly string[];
 }
+/** What the colours of the setting before it are called, "" where nobody said. */
+interface NamesField extends Base {
+  type: "names";
+  default: readonly string[];
+}
 interface ColourField extends Base {
   type: "colour";
   default: string;
@@ -96,6 +101,7 @@ export type Field =
   | ElementsField
   | PictureField
   | ColoursField
+  | NamesField
   | ColourField;
 
 const BIN = ["bin"] as const;
@@ -897,6 +903,14 @@ export const FIELDS = table({
     kinds: EVERY,
     default: [],
     help: "In the order of the printer's slots; the first is what the part itself is made of. Pictures can be split into these colours. Write them as #e8743b, as RGB (232 116 59) or as CMYK in per cent (0 50 75 9), which is only close: it depends on the ink.",
+  },
+
+  // Is entered beside the colours, in one list.
+  filamentNames: {
+    type: "names",
+    label: "Names of the filaments",
+    kinds: EVERY,
+    default: [],
   },
 
   // ---- walls ----------------------------------------------------------------
@@ -1739,7 +1753,7 @@ export type ValueOf<F> = F extends { type: "number" }
     ? boolean
     : F extends { type: "choice"; options: readonly { value: infer V }[] }
       ? V
-      : F extends { type: "colours" }
+      : F extends { type: "colours" | "names" }
         ? readonly string[]
         : F extends { type: "lengths" }
           ? readonly number[]

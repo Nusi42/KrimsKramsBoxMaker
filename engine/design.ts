@@ -79,6 +79,14 @@ function accept(field: Field, raw: unknown): unknown {
             .filter((c): c is string => typeof c === "string" && COLOUR.test(c))
             .slice(0, MAX_FILAMENTS)
         : field.default;
+    case "names": {
+      if (!Array.isArray(raw)) return field.default;
+      const names = raw
+        .slice(0, MAX_FILAMENTS)
+        .map((n) => (typeof n === "string" ? n.trim().slice(0, 60) : ""));
+      while (names.at(-1) === "") names.pop();
+      return names;
+    }
     case "picture":
       return typeof raw === "string" && raw.length <= MAX_PICTURE && PICTURE.test(raw)
         ? raw
@@ -185,7 +193,8 @@ export function toHash(d: Design): string {
   const q = new URLSearchParams();
   const marks = d.marks.filter((m) => m.kind !== "picture");
   for (const [key, value] of Object.entries(changes({ ...d, marks }))) {
-    if (key === "marks" || key === "elements") q.set(key, JSON.stringify(value));
+    if (key === "marks" || key === "elements" || key === "filamentNames")
+      q.set(key, JSON.stringify(value));
     else q.set(key, Array.isArray(value) ? value.join(" ") : String(value));
   }
   return q.toString();
@@ -230,6 +239,7 @@ function fromText(key: FieldKey, text: string): unknown {
       return text.split(" ").filter(Boolean);
     case "marks":
     case "elements":
+    case "names":
       try {
         return JSON.parse(text);
       } catch {

@@ -519,6 +519,10 @@
       "type": "colours",
       "default": []
     },
+    "filamentNames": {
+      "type": "names",
+      "default": []
+    },
     "wall": {
       "type": "number",
       "default": 0.95,

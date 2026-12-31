@@ -47,9 +47,6 @@
   "{0}: more": "{0}: tambah",
   "{0}: pick": "{0}: pilih",
   "Colour": "Warna",
-  "Add a filament": "Tambah filamen",
-  "Filament {0}": "Filamen {0}",
-  "Remove filament {0}": "Hapus filamen {0}",
   "On these walls": "Pada dinding ini",
   "Finger cutouts": "Coakan jari",
   "Handle holes": "Lubang pegangan",
@@ -718,5 +715,6 @@
   "Stacked plates have no rim.": "Pelat bertumpuk tidak punya bibir tepi.",
   "The inside is filled down to the feet.": "Bagian dalam terisi penuh sampai ke kaki.",
   "With half feet it is the same on either side.": "Dengan kaki setengah, kedua sisi sama saja.",
-  "The plate is one piece: it fits on the bed of the printer.": "Pelat ini satu bagian: muat di alas printer."
+  "The plate is one piece: it fits on the bed of the printer.": "Pelat ini satu bagian: muat di alas printer.",
+  "Names of the filaments": "Nama filamen"
 }

@@ -1,10 +1,18 @@
 // One control for each type of setting: how it is typed, checked and shown.
 import { BODY_COLOUR, SECOND_COLOUR } from "../engine/spec.ts";
-import { parseColour } from "../kit/print/colour.ts";
 import { MAX_FILAMENTS } from "../engine/design.ts";
 import { ANCHORS, type Field } from "../engine/fields.ts";
 import { formatLength, MM_PER_INCH, parseLength, type LengthUnit } from "../engine/units.ts";
-import { number, radios, readNumber, segments, typed, type Choice } from "../kit/ui/controls.ts";
+import {
+  colourField,
+  number,
+  radios,
+  readNumber,
+  segments,
+  typed,
+  type Choice,
+} from "../kit/ui/controls.ts";
+import { filamentList } from "../kit/ui/filaments.ts";
 import { h } from "./dom.ts";
 import { t } from "./lang.ts";
 import { hasIcon, icon } from "./icons.ts";
@@ -67,9 +75,17 @@ export class Inputs {
   /** What is shown now, to step from and to read units by. */
   shown: Values = { of: {}, unit: "mm" };
   private readonly put: (key: string, value: unknown) => void;
+  private readonly putAll: (values: Record<string, unknown>, name: string) => void;
 
-  constructor(put: (key: string, value: unknown) => void) {
+  /** `putAll` changes several at once, which only the filaments need. */
+  constructor(
+    put: (key: string, value: unknown) => void,
+    putAll: (values: Record<string, unknown>, name: string) => void = () => {
+      throw new Error("no filaments here");
+    },
+  ) {
     this.put = put;
+    this.putAll = putAll;
   }
 
   make(key: string, field: Simple, id: string): Control {
@@ -137,7 +153,9 @@ export class Inputs {
       case "colour":
         return this.colour(key, id, described);
       case "colours":
-        return this.colours(key, field, id);
+        return this.filaments(key, field, id);
+      case "names":
+        throw new Error(`${key} are entered with the filaments`);
       case "number":
         return this.number(key, field, id, described);
     }
@@ -292,96 +310,57 @@ export class Inputs {
     };
   }
 
-  /** A colour typed as text or picked; `now` is the one set, `take` gets the new one. "" is none. */
-  private swatch(
-    id: string,
-    label: string | undefined,
-    described: string | undefined,
-    now: () => string,
-    take: (colour: string) => void,
-  ) {
-    const text = this.typed(id, described, {
-      text: now,
-      read: (t) => (t.trim() === "" ? "" : parseColour(t)),
-      put: (value) => {
-        take(String(value));
-      },
-    });
-    text.control.inputMode = "text";
-    if (label !== undefined) text.control.setAttribute("aria-label", t(label));
-    const picker = h("input", { type: "color", "aria-label": `${label ?? "Colour"}: pick` });
-    picker.addEventListener("change", () => {
-      take(picker.value);
-    });
-    return {
-      control: h("span", { class: "swatch" }, picker, text.control),
-      fill: () => {
-        text.fill(this.shown);
-        picker.value = now() || SECOND_COLOUR;
-      },
-    };
-  }
-
   private colour(key: string, id: string, described: string | undefined): Control {
-    return this.swatch(
+    const now = () => String(this.shown.of[key]);
+    const { element, show } = colourField({
       id,
-      undefined,
       described,
-      () => String(this.shown.of[key]),
-      (colour) => {
+      names: () => ({ pick: t("Colour: pick"), text: t("Colour") }),
+      now,
+      none: SECOND_COLOUR,
+      put: (colour) => {
         this.put(key, colour);
       },
-    );
+    });
+    return { control: element(), fill: show };
   }
 
-  /** A list of colours to add to, change and take from. */
-  private colours(key: string, field: Simple, id: string): Control {
-    const list = h("ol", { class: "colours" });
-    const now = () => this.shown.of[key] as readonly string[];
-    const add = h("button", { type: "button", id }, "Add a filament");
-    add.addEventListener("click", () => {
-      const all = now();
-      this.put(key, [...all, all.length === 0 ? BODY_COLOUR : SECOND_COLOUR]);
-      list.querySelector<HTMLInputElement>("li:last-child input[type=text]")?.focus();
-    });
-    return {
-      control: h(
-        "div",
-        { class: "filaments", role: "group", "aria-label": field.label },
-        list,
-        add,
-      ),
-      fill: (v) => {
-        const all = v.of[key] as readonly string[];
-        add.disabled = all.length >= MAX_FILAMENTS;
-        const rows = [...list.children].map((row) => (row as HTMLElement).dataset.colour);
-        if (rows.join() === all.join()) return;
-        list.replaceChildren(
-          ...all.map((colour, i) => {
-            const name = `Filament ${i + 1}`;
-            const { control, fill } = this.swatch(
-              `${id}-${i}`,
-              name,
-              undefined,
-              () => now()[i] ?? "",
-              (to) => {
-                // Emptied, it goes.
-                this.put(key, to === "" ? now().toSpliced(i, 1) : now().toSpliced(i, 1, to));
-              },
-            );
-            fill();
-            const remove = h(
-              "button",
-              { type: "button", "aria-label": `Remove filament ${i + 1}` },
-              "×",
-            );
-            remove.addEventListener("click", () => {
-              this.put(key, now().toSpliced(i, 1));
-            });
-            return h("li", { "data-colour": colour }, control, remove);
-          }),
+  /** The colours of the filaments with their names, which are a setting beside this one. */
+  private filaments(key: string, field: Simple, id: string): Control {
+    const colours = () => this.shown.of[key] as readonly string[];
+    const names = () => {
+      const given = this.shown.of.filamentNames as readonly string[] | undefined;
+      return colours().map((_, i) => given?.[i] ?? "");
+    };
+    const put = (filaments: readonly string[], filamentNames: readonly string[], name: string) => {
+      this.putAll({ [key]: filaments, filamentNames }, name);
+    };
+    const { element, sync } = filamentList({
+      id,
+      label: t(field.label),
+      icons: { icon },
+      t,
+      all: () => colours().map((colour, i) => ({ colour, name: names()[i] ?? "" })),
+      change: (i, { colour, name }) => {
+        put(
+          colour === undefined ? colours() : colours().with(i, colour),
+          name === undefined ? names() : names().with(i, name),
+          `${key} ${i}`,
         );
       },
-    };
+      add: () => {
+        const all = colours();
+        put([...all, all.length === 0 ? BODY_COLOUR : SECOND_COLOUR], names(), "");
+      },
+      remove: (i) => {
+        put(colours().toSpliced(i, 1), names().toSpliced(i, 1), "");
+      },
+      least: 0,
+      most: MAX_FILAMENTS,
+      more: undefined,
+      form: () => "",
+      cycle: () => [],
+    });
+    return { control: element, fill: sync };
   }
 }

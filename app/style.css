@@ -257,31 +257,6 @@ svg.plan {
 .mark circle.handle {
   cursor: grab;
 }
-.filaments {
-  display: grid;
-  gap: 6px;
-}
-ol.colours {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding-inline-start: 22px;
-}
-ol.colours:empty {
-  display: none;
-}
-ol.colours li {
-  align-items: center;
-}
-ol.colours li::marker {
-  color: var(--soft);
-}
-ol.colours li > .swatch {
-  display: inline-flex;
-  width: calc(100% - 40px);
-  margin-inline-end: 6px;
-  vertical-align: middle;
-}
 /* The same setting for every side, like the bin from above. */
 /* Left is left in every language. */
 .around,

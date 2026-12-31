@@ -47,9 +47,6 @@
   "{0}: more": "{0}: زيادة",
   "{0}: pick": "{0}: اختيار",
   "Colour": "اللون",
-  "Add a filament": "إضافة خيط",
-  "Filament {0}": "الخيط {0}",
-  "Remove filament {0}": "إزالة الخيط {0}",
   "On these walls": "على هذه الجدران",
   "Finger cutouts": "فتحات الأصابع",
   "Handle holes": "فتحات الحمل",
@@ -718,5 +715,6 @@
   "Stacked plates have no rim.": "الألواح المكدسة ليس لها حافة بارزة.",
   "The inside is filled down to the feet.": "الداخل ممتلئ حتى الأقدام.",
   "With half feet it is the same on either side.": "مع أنصاف الأقدام لا فرق بين الجانبين.",
-  "The plate is one piece: it fits on the bed of the printer.": "اللوحة قطعة واحدة: تتسع لها منصة الطابعة."
+  "The plate is one piece: it fits on the bed of the printer.": "اللوحة قطعة واحدة: تتسع لها منصة الطابعة.",
+  "Names of the filaments": "أسماء الخيوط"
 }

@@ -47,9 +47,6 @@
   "{0}: more": "{0}: बढ़ाएँ",
   "{0}: pick": "{0}: चुनें",
   "Colour": "रंग",
-  "Add a filament": "फ़िलामेंट जोड़ें",
-  "Filament {0}": "फ़िलामेंट {0}",
-  "Remove filament {0}": "फ़िलामेंट {0} हटाएँ",
   "On these walls": "इन दीवारों पर",
   "Finger cutouts": "फिंगर कटआउट",
   "Handle holes": "हैंडल के छेद",
@@ -718,5 +715,6 @@
   "Stacked plates have no rim.": "एक के ऊपर एक छपी प्लेटों में उभरा किनारा नहीं होता।",
   "The inside is filled down to the feet.": "अंदर का हिस्सा पैरों तक भरा है।",
   "With half feet it is the same on either side.": "आधे पैरों के साथ दोनों ओर एक जैसा है।",
-  "The plate is one piece: it fits on the bed of the printer.": "प्लेट एक ही टुकड़ा है: यह प्रिंटर के बेड पर आ जाती है।"
+  "The plate is one piece: it fits on the bed of the printer.": "प्लेट एक ही टुकड़ा है: यह प्रिंटर के बेड पर आ जाती है।",
+  "Names of the filaments": "फ़िलामेंट के नाम"
 }

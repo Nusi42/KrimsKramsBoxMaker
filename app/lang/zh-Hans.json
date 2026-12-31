@@ -47,9 +47,6 @@
   "{0}: more": "{0}：增加",
   "{0}: pick": "{0}：选取",
   "Colour": "颜色",
-  "Add a filament": "添加耗材",
-  "Filament {0}": "耗材 {0}",
-  "Remove filament {0}": "移除耗材 {0}",
   "On these walls": "应用于这些壁",
   "Finger cutouts": "取物缺口",
   "Handle holes": "提手孔",
@@ -718,5 +715,6 @@
   "Stacked plates have no rim.": "叠放打印的底板没有凸边。",
   "The inside is filled down to the feet.": "内部一直填充到底脚。",
   "With half feet it is the same on either side.": "使用半格底脚时，两侧都一样。",
-  "The plate is one piece: it fits on the bed of the printer.": "底板是一整块：打印机热床放得下。"
+  "The plate is one piece: it fits on the bed of the printer.": "底板是一整块：打印机热床放得下。",
+  "Names of the filaments": "耗材的名称"
 }
