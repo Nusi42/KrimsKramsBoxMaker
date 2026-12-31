@@ -14,6 +14,7 @@ import {
 } from "../kit/ui/filaments.ts";
 import { h } from "./dom.ts";
 import { t } from "./lang.ts";
+import { GRID_KEYS } from "./plan-model.ts";
 import { hasIcon, icon } from "./icons.ts";
 
 /** Settings of any kind by their names, and the unit lengths are shown in. */
@@ -21,6 +22,8 @@ export interface Values {
   of: Readonly<Record<string, unknown>>;
   /** It is a part of the drawer plan. */
   inPlan?: boolean;
+  /** Its grid follows from its place there. */
+  automatic?: boolean;
   unit: LengthUnit;
 }
 type NumberField = Field & { type: "number" };
@@ -30,6 +33,12 @@ export interface Control {
   fill: (v: Values) => void;
 }
 export type Simple = Exclude<Field, { type: "set" | "marks" | "picture" | "elements" }>;
+
+/** In the drawer plan these settings can follow from the place, too. */
+export const AUTOMATIC = { value: "auto", label: "Automatic" };
+const canFollow = (key: string) => (GRID_KEYS as readonly string[]).includes(key);
+const given = (key: string, v: Values) =>
+  canFollow(key) && v.automatic ? AUTOMATIC.value : String(v.of[key]);
 
 /** A coarser step with Shift. */
 function stepOf(field: NumberField, unit: LengthUnit, e: KeyboardEvent): number {
@@ -147,15 +156,23 @@ export class Inputs {
         if (field.options === ANCHORS) return this.pad(key, field, id, described);
         if (field.options.every((o) => hasIcon(`${key}-${o.value}`)))
           return this.segments(key, field, id, described);
+        const own = canFollow(key) && h("option", { value: AUTOMATIC.value }, AUTOMATIC.label);
         const input = h(
           "select",
           { id, "aria-describedby": described },
+          ...(own ? [own] : []),
           ...field.options.map((o) => h("option", { value: o.value }, o.label)),
         );
         input.addEventListener("change", () => {
           this.put(key, input.value);
         });
-        return { control: input, fill: (v) => (input.value = String(v.of[key])) };
+        return {
+          control: input,
+          fill: (v) => {
+            if (own) own.hidden = own.disabled = v.inPlan !== true;
+            input.value = given(key, v);
+          },
+        };
       }
       case "text": {
         const input = h("input", {
@@ -227,17 +244,20 @@ export class Inputs {
     id: string,
     described: string | undefined,
   ): Control {
+    const options = canFollow(key) ? [AUTOMATIC, ...field.options] : field.options;
     const { element, show } = segments(
       { id, label: t(field.label), described },
-      this.choices(key, field),
+      this.choices(key, { ...field, options }),
       (value) => {
         this.put(key, value);
       },
     );
+    const automatic = canFollow(key) && element.querySelector("label");
     return {
       control: element,
       fill: (v) => {
-        show(String(v.of[key]));
+        if (automatic) automatic.hidden = v.inPlan !== true;
+        show(given(key, v));
       },
     };
   }

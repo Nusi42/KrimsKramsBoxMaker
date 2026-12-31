@@ -109,6 +109,8 @@
   "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.": "1. kat taban plakasının, 2. kat 1. kattaki kutuların üzerinde durur ve böyle devam eder. Bir kutunun altının tamamında aynı yükseklikte, istifleme kenarlı kutular olmalıdır.",
   "Fill free cells with bins": "Boş hücreleri kutularla doldur",
   "No cell is free.": "Boş hücre yok.",
+  "Only half cells are free.": "Yalnızca yarım hücreler boş.",
+  "Some printed parts need another grid now. Print them again.": "Basılmış bazı parçalar artık başka bir ızgara gerektiriyor. Onları yeniden basın.",
   "Extend edge bins to the drawer's sides": "Kenardaki kutuları çekmecenin yanlarına kadar uzat",
   "No bin at the edge has room to grow.": "Kenardaki hiçbir kutunun büyüyecek yeri yok.",
   "Tick what is printed. The export leaves it out.": "Yazdırılanları işaretleyin. Dışa aktarma bunları atlar.",
@@ -117,8 +119,7 @@
   "{0} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.": "{0} kutu sağlam durmuyor: her birinin altının tamamında aynı yükseklikte, istifleme kenarlı kutular olmalı.",
   "Too high for the drawer: the bins reach up to {0}.": "Çekmece için fazla yüksek: kutuların ulaştığı yükseklik {0}.",
   "Drawer: radius of a rounded joint": "Çekmece: yuvarlak iç köşe yarıçapı",
-  "Half units": "Yarım birimler",
-  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.": "Yeni kutu için boş hücrelerde sürükleyin. Ayarlar için kutuya tıklayın, taşımak için sürükleyin, kaldırmak için Delete tuşuna basın.",
+  "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.": "Yeni kutu için boş hücrelerde sürükleyin. Ayarları ve tutamaçları için kutuya tıklayın, taşımak için sürükleyin. Kenarlar tam hücrelere, ortaya yakınsa yarım hücreye oturur.",
   "Pull over the grid to put a bin there.": "Kutu yerleştirmek için ızgara üzerinde sürükleyin.",
   "Drawer": "Çekmece",
   "Back to the drawer": "Çekmeceye dön",
@@ -708,7 +709,11 @@
   "{0} areas of bin walls": "{0} kutu duvarı alanı",
   "Walls with this many parts are not shown in the drawer.": "Bu kadar çok parçalı duvarlar çekmecede gösterilmez.",
   "In a drawer there is no room around the plate.": "Çekmecede plakanın çevresinde yer yoktur.",
-  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "Planın 1 parçası iki hücrenin arasında veya yarım hücrelerin üzerinde duruyor. Onun için “Yarım ızgara” seçin veya yerini değiştirin.",
-  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "Planın {0} parçası iki hücrenin arasında veya yarım hücrelerin üzerinde duruyor. Onlar için “Yarım ızgara” seçin veya yerlerini değiştirin.",
-  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Yarım ızgaradaki duvarların altında taban plakasının yarım hücreleri vardır. Bu duvarların yerini değiştirirseniz plakayı orada yeniden basın."
+  "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it.": "Planın 1 parçası iki hücrenin arasında veya yarım hücrelerin üzerinde duruyor. Onun için “Otomatik” seçin veya yerini değiştirin.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.": "Planın {0} parçası iki hücrenin arasında veya yarım hücrelerin üzerinde duruyor. Onlar için “Otomatik” seçin veya yerlerini değiştirin.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Yarım ızgaradaki duvarların altında taban plakasının yarım hücreleri vardır. Bu duvarların yerini değiştirirseniz plakayı orada yeniden basın.",
+  "Automatic": "Otomatik",
+  "The chosen bin": "Seçilen kutu",
+  "Move the chosen bin by half a cell": "Seçilen kutuyu yarım hücre taşı",
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“Otomatik”, uyduğu yerde tam ızgarayı, gerektiği yerde yarım ızgarayı kullanır. Sonradan taşımak istedikleriniz için daha ince bir ızgara seçin."
 }

@@ -17,7 +17,7 @@ import { formatLength, parseLength, roughLength } from "../engine/units.ts";
 import { Controls } from "./controls.ts";
 import * as page from "../kit/ui/page.ts";
 import { byId, h } from "./dom.ts";
-import { Inputs } from "./inputs.ts";
+import { AUTOMATIC, Inputs } from "./inputs.ts";
 import { does, icon, icons, type IconName } from "./icons.ts";
 import { changeLanguage, language, t, translatePage } from "./lang.ts";
 import { save, saveDrawerTest, saveTest, show, showDrawer, weigh } from "./maker.ts";
@@ -30,8 +30,9 @@ import { CREATOR } from "../kit/ui/creator.ts";
 import {
   drawerParts,
   fillings,
-  footed,
   freePlace,
+  hasFreeHalves,
+  GRID_KEYS,
   halvedCells,
   grown,
   layerOf,
@@ -42,7 +43,7 @@ import {
   PLATE_KEYS,
   plateOf,
   printList,
-  replated,
+  settled,
   roomOf,
   standings,
   toPlan,
@@ -166,7 +167,13 @@ let layer = 0;
 /** Changes the settings of what is shown: the design, or the chosen bin of the plan. */
 const set = (values: Partial<Design>, name = "") => {
   const which = state.work.planning ? chosen : undefined;
-  state.set(values, name && `${name} ${which ?? ""}`, which);
+  const by = name && `${name} ${which ?? ""}`;
+  const key = GRID_KEYS.find((k) => k === name);
+  if (!key) state.set(values, by, which);
+  // What follows from its place has no value of its own.
+  else if ((values[key] as string | undefined) === AUTOMATIC.value)
+    state.set({}, by, which, "automatic");
+  else state.set(values, by, which, "by the user");
 };
 
 // ---- Rows that are no setting -------------------------------------------------
@@ -449,6 +456,7 @@ const tools = headTools(
       [
         ["Enter", t("Open the chosen bin of the plan")],
         ["Del", t("Remove the chosen bin of the plan")],
+        ["Shift+←", t("Move the chosen bin by half a cell")],
       ],
     ],
     say: announce,
@@ -492,9 +500,17 @@ starts.addEventListener("change", () => {
 });
 // ---- The plan -------------------------------------------------------------------
 
-const changePlan = (plan: Partial<Plan>, name = "") => {
+/** Changes the plan; true if that took a tick from what is printed, which it then says. */
+const changePlan = (plan: Partial<Plan>, name = ""): boolean => {
   const before = state.work.plan;
-  state.change({ plan: replated(before, { ...before, ...plan }) }, name);
+  const wanted = { ...before, ...plan };
+  const after = settled(before, wanted);
+  state.change({ plan: after }, name);
+  const again =
+    (wanted.platePrinted && !after.platePrinted) ||
+    wanted.items.some((item, i) => item.printed && !after.items[i]?.printed);
+  if (again) toast("Some printed parts need another grid now. Print them again.");
+  return again;
 };
 const shown = () => state.shown(chosen);
 const openItem = (index: number) => {
@@ -502,7 +518,8 @@ const openItem = (index: number) => {
 };
 const removeItem = (index: number) => {
   chosen = undefined;
-  changePlan({ items: state.work.plan.items.filter((_, i) => i !== index) });
+  if (!changePlan({ items: state.work.plan.items.filter((_, i) => i !== index) }))
+    toast("Undo brings it back.");
 };
 const FULL = `A drawer holds at most ${MOST_ITEMS} bins.`;
 /** Where a new bin goes: nothing to say on the drawer's floor. */
@@ -516,7 +533,7 @@ const alike = (kind: Kind) => {
   return one?.design.kind === kind ? one : items.findLast((i) => i.design.kind === kind);
 };
 /** A new bin of the plan: like the chosen one, or like the last. */
-const newBin = (width: number, depth: number, x: number, y: number): Design => {
+const newBin = (width: number, depth: number): Design => {
   const like = alike("bin");
   const design = toDesign({
     ...(like?.design ?? {}),
@@ -525,13 +542,32 @@ const newBin = (width: number, depth: number, x: number, y: number): Design => {
     width,
     depth,
   });
-  return state.equipped(footed(state.work.plan, design, x, y, layer));
+  return state.equipped({ ...design, feet: "1" });
 };
 /** Walls need the plate below them. */
 const newItem = (width: number, depth: number, x: number, y: number): Design =>
   making === "walls" && layer === 0
     ? state.equipped(newWalls(alike("walls")?.design, width, depth, x, y))
-    : newBin(width, depth, x, y);
+    : newBin(width, depth);
+const copyItem = (index: number) => {
+  const { plan } = state.work;
+  const item = plan.items[index];
+  if (!item) return;
+  if (plan.items.length >= MOST_ITEMS) {
+    toast(FULL);
+    return;
+  }
+  const place = freePlace(plan, item, layer);
+  if (!place) {
+    toast("There is no free place of this size in the drawer.");
+    return;
+  }
+  const { design, fixed } = item;
+  chosen = plan.items.length;
+  changePlan({
+    items: [...plan.items, { ...place, design, ...onLayer(), ...(fixed && { fixed }) }],
+  });
+};
 const planView = new PlanView(box("plan"), {
   room: (width, depth, x, y) => roomOf(newItem(width, depth, x, y)),
   refuse: () => {
@@ -550,6 +586,9 @@ const planView = new PlanView(box("plan"), {
   move: (index, x, y) => {
     chosen = index;
     changePlan({ items: state.work.plan.items.map((i, n) => (n === index ? { ...i, x, y } : i)) });
+  },
+  resize: (index, item) => {
+    changePlan({ items: state.work.plan.items.with(index, item) });
   },
   choose: (index) => {
     choose(index);
@@ -591,10 +630,6 @@ const planWidth = planLength("plan-width", "Drawer: inside width", "width", 800)
 const planDepth = planLength("plan-depth", "Drawer: inside depth", "depth", 800);
 const planHeight = planLength("plan-height", "Drawer: inside height", "height", 200);
 const planCove = planLength("plan-cove", "Drawer: radius of a rounded joint", "cove", 30);
-const planHalf = h("input", { type: "checkbox", id: "plan-half", role: "switch" });
-planHalf.addEventListener("change", () => {
-  changePlan({ half: planHalf.checked, platePrinted: false });
-});
 /** The settings of the drawer's baseplate, as a baseplate by itself has them. */
 const plateInputs = new Inputs((key, value) => {
   const plan = toPlan({ ...state.work.plan, platePrinted: false, [key]: value });
@@ -626,12 +661,31 @@ const onChosen = (text: string, as: IconName, run: (index: number) => void) =>
     },
     as,
   );
+// For the drawing and for 3D.
+const bar = box("chosen");
+bar.append(
+  onChosen("Copy the chosen bin", "copy", copyItem),
+  onChosen("Remove the chosen bin", "remove", removeItem),
+);
 const choose = (index: number | undefined) => {
   chosen = index;
   const kind = index === undefined ? undefined : state.work.plan.items[index]?.design.kind;
   if (kind === "bin" || kind === "walls") making = kind;
   render();
 };
+// Wherever the focus is, but for what is written into.
+const written = (e: EventTarget | null) =>
+  e instanceof HTMLTextAreaElement ||
+  e instanceof HTMLSelectElement ||
+  (e instanceof HTMLInputElement && !["radio", "checkbox"].includes(e.type));
+document.addEventListener("keydown", (e) => {
+  if ((e.key !== "Delete" && e.key !== "Backspace") || e.defaultPrevented) return;
+  if (!state.work.planning || chosen === undefined || document.querySelector("dialog[open]"))
+    return;
+  if (written(e.target)) return;
+  e.preventDefault();
+  removeItem(chosen);
+});
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || !state.work.planning || chosen === undefined) return;
   if (tools.isMenuOpen() || about.open) return;
@@ -651,23 +705,6 @@ box("plan-bin").append(
   backToDrawer,
   binName,
   onChosen("Show the chosen bin in 3D", "cube", openItem),
-  onChosen("Copy the chosen bin", "copy", (index) => {
-    const { plan } = state.work;
-    const item = plan.items[index];
-    if (!item) return;
-    const place = freePlace(plan, roomOf(item.design), layer);
-    if (plan.items.length >= MOST_ITEMS) {
-      toast(FULL);
-      return;
-    }
-    if (!place) {
-      toast("There is no free place of this size in the drawer.");
-      return;
-    }
-    chosen = plan.items.length;
-    changePlan({ items: [...plan.items, { ...place, design: item.design, ...onLayer() }] });
-  }),
-  onChosen("Remove the chosen bin", "remove", removeItem),
 );
 /** The layer that is drawn, with a step down and up. */
 const layerName = h("output", { id: "layer" });
@@ -690,15 +727,16 @@ const layerHelp = explained(
 );
 const fill = does("Fill free cells with bins", () => {
   const { plan } = state.work;
-  const like = alike("bin")?.design ?? newBin(1, 1, 0, 0);
+  const like = alike("bin")?.design ?? newBin(1, 1);
   const size = like.customSize ? { width: 1, depth: 1 } : like;
   const added = fillings(plan, size, layer).map(({ x, y, width, depth }) => ({
     x,
     y,
-    design: newBin(width, depth, x, y),
+    design: newBin(width, depth),
     ...onLayer(),
   }));
-  if (added.length === 0) toast("No cell is free.");
+  if (added.length === 0)
+    toast(hasFreeHalves(plan, layer) ? "Only half cells are free." : "No cell is free.");
   else changePlan({ items: [...plan.items, ...added] });
 });
 const grow = does("Extend edge bins to the drawer's sides", () => {
@@ -809,11 +847,10 @@ box("plan-settings").append(
     planHeight.row,
     planCove.row,
     ...drawerRows,
-    h("div", { class: "row" }, h("label", { for: "plan-half" }, "Half units"), planHalf),
     h(
       "p",
       { class: "help" },
-      "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.",
+      "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.",
     ),
   ),
   h(
@@ -1116,8 +1153,8 @@ function facts(): void {
     between === 0
       ? ""
       : between === 1
-        ? "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it."
-        : `${between} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.`,
+        ? "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it."
+        : `${between} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.`,
     ...said,
   ];
   area.notes([
@@ -1254,6 +1291,7 @@ function renderAll(): void {
   box("plan-settings").hidden = !work.planning || design !== undefined;
   box("plan-bin").hidden = !work.planning || design === undefined;
   box("solid").hidden = !work.planning;
+  bar.hidden = !work.planning || design === undefined;
   box("model").hidden = work.planning && !solid;
   box("plan").hidden = !work.planning || solid;
   box("together").hidden = work.planning || !design;
@@ -1270,7 +1308,6 @@ function renderAll(): void {
     layerName.textContent = String(layer + 1);
     layerDown.disabled = layer === 0;
     layerUp.disabled = layer === MOST_LAYERS - 1;
-    planHalf.checked = work.plan.half;
     for (const m of makes) {
       m.checked = m.value === (layer === 0 ? making : "bin");
       m.disabled = layer > 0 && m.value === "walls";
@@ -1300,7 +1337,12 @@ function renderAll(): void {
   for (const o of starts.querySelectorAll<HTMLElement>("optgroup"))
     o.hidden = bound && o.dataset.kind !== (design?.kind ?? "bin");
   if (design) {
-    controls.show({ design, unit: preferences.unit, inPlan: bound });
+    controls.show({
+      design,
+      unit: preferences.unit,
+      inPlan: bound,
+      automatic: state.isAutomatic(chosen),
+    });
     inset.show();
     if (work.planning) binName.textContent = binTitle(design);
     for (const i of together) i.checked = (i.value === "yes") === preferences.assembled;

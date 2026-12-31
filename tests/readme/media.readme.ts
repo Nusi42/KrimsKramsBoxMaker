@@ -98,7 +98,17 @@ test("plan", async ({ page }) => {
   await pull("2.0", "2.2");
   await pull("3.0", "6.0");
   await pull("3.1", "4.2");
-  await pull("0.2", "0.4");
+  // Pulled open too small, and made larger by its handle.
+  await pull("0.2", "0.3");
+  const grip = await page.locator("#plan [data-sides='0,-1']").boundingBox();
+  if (!grip) throw new Error("no handle");
+  const from = { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 };
+  await r.drag(
+    from,
+    { x: from.x, y: from.y + (await centre(0, 4)).y - (await centre(0, 3)).y },
+    7,
+    500,
+  );
   // One cell: a mere click would only let go of the bin that is chosen.
   const { x, y } = await centre(1, 2);
   await r.drag({ x: x - 8, y: y + 6 }, { x: x + 8, y: y - 6 }, 4, 350);

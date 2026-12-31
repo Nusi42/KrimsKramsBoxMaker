@@ -109,6 +109,8 @@
   "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.": "Niveau 1 staat op de grondplaat, niveau 2 op de bakken van niveau 1, enzovoort. Een bak heeft onder zijn hele oppervlak bakken van dezelfde hoogte met een stapelrand nodig.",
   "Fill free cells with bins": "Vrije cellen met bakken vullen",
   "No cell is free.": "Er is geen cel vrij.",
+  "Only half cells are free.": "Alleen halve cellen zijn vrij.",
+  "Some printed parts need another grid now. Print them again.": "Sommige geprinte delen hebben nu een ander raster nodig. Print ze opnieuw.",
   "Extend edge bins to the drawer's sides": "Bakken aan de rand doortrekken tot de ladewand",
   "No bin at the edge has room to grow.": "Geen enkele bak aan de rand heeft ruimte om te groeien.",
   "Tick what is printed. The export leaves it out.": "Vink aan wat geprint is. De export laat het weg.",
@@ -117,8 +119,7 @@
   "{0} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.": "{0} bakken staan niet stevig: onder het hele oppervlak van elke bak moeten bakken van dezelfde hoogte met een stapelrand staan.",
   "Too high for the drawer: the bins reach up to {0}.": "Te hoog voor de lade: de bakken komen tot {0}.",
   "Drawer: radius of a rounded joint": "Lade: straal van de holle naad",
-  "Half units": "Halve eenheden",
-  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.": "Sleep over vrije cellen voor een nieuwe bak. Klik op een bak voor de instellingen, sleep om te verplaatsen, druk op Delete om te verwijderen.",
+  "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.": "Sleep over vrije cellen voor een nieuwe bak. Klik op een bak voor de instellingen en de grepen, sleep om te verplaatsen. Randen klikken vast op hele cellen, en bij het midden op een halve.",
   "Pull over the grid to put a bin there.": "Sleep over het raster om daar een bak te plaatsen.",
   "Drawer": "Lade",
   "Back to the drawer": "Terug naar de lade",
@@ -708,7 +709,11 @@
   "{0} areas of bin walls": "{0} vlakken met bakwanden",
   "Walls with this many parts are not shown in the drawer.": "Wanden met zoveel onderdelen worden niet in de lade getoond.",
   "In a drawer there is no room around the plate.": "In een lade is er geen ruimte rond de plaat.",
-  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 deel van het plan staat tussen twee cellen of op halve cellen. Kies er “Half raster” voor of verplaats het.",
-  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "{0} delen van het plan staan tussen twee cellen of op halve cellen. Kies er “Half raster” voor of verplaats ze.",
-  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Onder wanden op het halve raster heeft de grondplaat halve cellen. Verplaats je deze wanden, print de plaat daar dan opnieuw."
+  "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it.": "1 deel van het plan staat tussen twee cellen of op halve cellen. Kies er “Automatisch” voor of verplaats het.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.": "{0} delen van het plan staan tussen twee cellen of op halve cellen. Kies er “Automatisch” voor of verplaats ze.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Onder wanden op het halve raster heeft de grondplaat halve cellen. Verplaats je deze wanden, print de plaat daar dan opnieuw.",
+  "Automatic": "Automatisch",
+  "The chosen bin": "De gekozen bak",
+  "Move the chosen bin by half a cell": "De gekozen bak een halve cel verplaatsen",
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“Automatisch” neemt het hele raster waar het past en het halve waar het nodig is. Kies een fijner raster voor wat je later wilt verplaatsen."
 }

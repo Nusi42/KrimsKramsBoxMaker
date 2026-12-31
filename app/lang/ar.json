@@ -109,6 +109,8 @@
   "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.": "يقف الطابق 1 على لوحة القاعدة، والطابق 2 على علب الطابق 1، وهكذا. تحتاج كل علبة إلى علب متساوية الارتفاع ذات حافة تكديس تحت كامل مساحتها.",
   "Fill free cells with bins": "ملء الخلايا الفارغة بعلب",
   "No cell is free.": "لا توجد خلية فارغة.",
+  "Only half cells are free.": "لا توجد إلا أنصاف خلايا فارغة.",
+  "Some printed parts need another grid now. Print them again.": "بعض الأجزاء المطبوعة تحتاج الآن إلى شبكة أخرى. اطبعها من جديد.",
   "Extend edge bins to the drawer's sides": "توسيع علب الأطراف حتى جوانب الدرج",
   "No bin at the edge has room to grow.": "لا متسع لتكبير أي علبة عند الأطراف.",
   "Tick what is printed. The export leaves it out.": "ضع علامة على ما تمت طباعته. يستبعده التصدير.",
@@ -117,8 +119,7 @@
   "{0} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.": "عدد العلب التي لا تقف بثبات: {0}. يجب أن تكون تحت كامل مساحة كل منها علب متساوية الارتفاع ذات حافة تكديس.",
   "Too high for the drawer: the bins reach up to {0}.": "الارتفاع أكبر من الدرج: تصل العلب إلى {0}.",
   "Drawer: radius of a rounded joint": "الدرج: نصف قطر الزاوية المدوّرة",
-  "Half units": "أنصاف الوحدات",
-  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.": "اسحب فوق الخلايا الفارغة لإنشاء علبة جديدة. انقر على علبة لإعداداتها، واسحبها لنقلها، واضغط Delete لإزالتها.",
+  "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.": "اسحب فوق الخلايا الفارغة لإنشاء علبة جديدة. انقر على علبة لإظهار إعداداتها ومقابضها، واسحبها لنقلها. تنجذب الحواف إلى الخلايا الكاملة، وإلى نصف خلية قرب منتصفها.",
   "Pull over the grid to put a bin there.": "اسحب فوق الشبكة لوضع علبة هناك.",
   "Drawer": "الدرج",
   "Back to the drawer": "العودة إلى الدرج",
@@ -708,7 +709,11 @@
   "{0} areas of bin walls": "مساحات من جدران العلب: {0}",
   "Walls with this many parts are not shown in the drawer.": "الجدران المكونة من هذا العدد من الأجزاء لا تُعرض في الدرج.",
   "In a drawer there is no room around the plate.": "لا يوجد في الدرج متسع حول اللوحة.",
-  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "جزء واحد من المخطط يقف بين خليتين أو على أنصاف خلايا. اختر له «نصف شبكة» أو انقله.",
-  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "أجزاء من المخطط تقف بين خليتين أو على أنصاف خلايا: {0}. اختر لها «نصف شبكة» أو انقلها.",
-  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "تحت الجدران على نصف الشبكة تكون في لوحة القاعدة أنصاف خلايا. إذا نقلت هذه الجدران، فاطبع اللوحة من جديد هناك."
+  "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it.": "جزء واحد من المخطط يقف بين خليتين أو على أنصاف خلايا. اختر له «تلقائي» أو انقله.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.": "أجزاء من المخطط تقف بين خليتين أو على أنصاف خلايا: {0}. اختر لها «تلقائي» أو انقلها.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "تحت الجدران على نصف الشبكة تكون في لوحة القاعدة أنصاف خلايا. إذا نقلت هذه الجدران، فاطبع اللوحة من جديد هناك.",
+  "Automatic": "تلقائي",
+  "The chosen bin": "العلبة المختارة",
+  "Move the chosen bin by half a cell": "نقل العلبة المختارة بمقدار نصف خلية",
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "يأخذ «تلقائي» الشبكة الكاملة حيث تناسب، ونصف الشبكة حيث تلزم. اختر شبكة أدق لما تريد نقله لاحقًا."
 }

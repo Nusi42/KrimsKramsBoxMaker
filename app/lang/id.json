@@ -109,6 +109,8 @@
   "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.": "Tingkat 1 berdiri di atas pelat dasar, tingkat 2 di atas wadah tingkat 1, dan seterusnya. Seluruh bagian bawah wadah harus ditopang wadah yang sama tinggi dan memiliki bibir susun.",
   "Fill free cells with bins": "Isi petak kosong dengan wadah",
   "No cell is free.": "Tidak ada petak kosong.",
+  "Only half cells are free.": "Hanya setengah sel yang kosong.",
+  "Some printed parts need another grid now. Print them again.": "Beberapa bagian yang sudah dicetak kini perlu grid lain. Cetak lagi.",
   "Extend edge bins to the drawer's sides": "Perluas wadah tepi sampai ke sisi laci",
   "No bin at the edge has room to grow.": "Tidak ada wadah di tepi yang masih bisa diperluas.",
   "Tick what is printed. The export leaves it out.": "Centang yang sudah dicetak. Bagian itu tidak ikut diekspor.",
@@ -117,8 +119,7 @@
   "{0} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.": "{0} wadah tidak berdiri kokoh: seluruh bagian bawah masing-masing harus ditopang wadah yang sama tinggi dan memiliki bibir susun.",
   "Too high for the drawer: the bins reach up to {0}.": "Terlalu tinggi untuk laci: wadah mencapai {0}.",
   "Drawer: radius of a rounded joint": "Laci: radius sudut lengkung",
-  "Half units": "Setengah unit",
-  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.": "Tarik di sel kosong untuk wadah baru. Klik wadah untuk pengaturannya, seret untuk memindahkan, tekan Delete untuk menghapus.",
+  "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.": "Tarik di sel kosong untuk wadah baru. Klik wadah untuk pengaturan dan gagangnya, seret untuk memindahkan. Tepi menempel pada sel penuh, dan pada setengah sel di dekat tengahnya.",
   "Pull over the grid to put a bin there.": "Tarik melintasi grid untuk menaruh wadah di sana.",
   "Drawer": "Laci",
   "Back to the drawer": "Kembali ke laci",
@@ -708,7 +709,11 @@
   "{0} areas of bin walls": "{0} area dinding wadah",
   "Walls with this many parts are not shown in the drawer.": "Dinding dengan bagian sebanyak ini tidak ditampilkan di laci.",
   "In a drawer there is no room around the plate.": "Di dalam laci tidak ada ruang di sekeliling pelat.",
-  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 bagian denah berada di antara dua sel atau di atas setengah sel. Pilih “Setengah grid” untuknya, atau pindahkan.",
-  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "{0} bagian denah berada di antara dua sel atau di atas setengah sel. Pilih “Setengah grid” untuk semuanya, atau pindahkan.",
-  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Di bawah dinding pada setengah grid, pelat dasar punya setengah sel. Jika dinding ini dipindahkan, cetak lagi pelatnya di sana."
+  "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it.": "1 bagian denah berada di antara dua sel atau di atas setengah sel. Pilih “Otomatis” untuknya, atau pindahkan.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.": "{0} bagian denah berada di antara dua sel atau di atas setengah sel. Pilih “Otomatis” untuk semuanya, atau pindahkan.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Di bawah dinding pada setengah grid, pelat dasar punya setengah sel. Jika dinding ini dipindahkan, cetak lagi pelatnya di sana.",
+  "Automatic": "Otomatis",
+  "The chosen bin": "Wadah yang dipilih",
+  "Move the chosen bin by half a cell": "Pindahkan wadah yang dipilih setengah sel",
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“Otomatis” memakai grid penuh di tempat yang pas dan setengah grid di tempat yang memerlukannya. Pilih yang lebih halus untuk yang ingin dipindahkan nanti."
 }

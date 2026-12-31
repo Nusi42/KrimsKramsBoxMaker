@@ -109,6 +109,8 @@
   "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.": "স্তর 1 বেসপ্লেটের ওপর দাঁড়ায়, স্তর 2 দাঁড়ায় স্তর 1-এর বিনের ওপর, এভাবে চলতে থাকে। প্রতিটি বিনের পুরোটার নিচে একই উচ্চতার, স্ট্যাকিং লিপওয়ালা বিন থাকতে হবে।",
   "Fill free cells with bins": "খালি ঘর বিন দিয়ে ভরুন",
   "No cell is free.": "কোনো ঘর খালি নেই।",
+  "Only half cells are free.": "শুধু অর্ধেক ঘর খালি আছে।",
+  "Some printed parts need another grid now. Print them again.": "ছাপা কিছু অংশের এখন অন্য গ্রিড দরকার। সেগুলো আবার প্রিন্ট করুন।",
   "Extend edge bins to the drawer's sides": "ধারের বিন ড্রয়ারের দেয়াল পর্যন্ত বাড়ান",
   "No bin at the edge has room to grow.": "ধারের কোনো বিনের বাড়ার জায়গা নেই।",
   "Tick what is printed. The export leaves it out.": "যা প্রিন্ট হয়ে গেছে তাতে টিক দিন। এক্সপোর্টে সেটি বাদ যায়।",
@@ -117,8 +119,7 @@
   "{0} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.": "{0}টি বিন শক্তভাবে দাঁড়ায় না: প্রতিটির পুরোটার নিচে একই উচ্চতার, স্ট্যাকিং লিপওয়ালা বিন থাকতে হবে।",
   "Too high for the drawer: the bins reach up to {0}.": "ড্রয়ারের তুলনায় বেশি উঁচু: বিনগুলো {0} পর্যন্ত ওঠে।",
   "Drawer: radius of a rounded joint": "ড্রয়ার: গোল জোড়ের ব্যাসার্ধ",
-  "Half units": "অর্ধেক ইউনিট",
-  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.": "নতুন বিনের জন্য খালি ঘরের ওপর টানুন। সেটিংসের জন্য বিনে ক্লিক করুন, সরাতে টানুন, মুছতে Delete চাপুন।",
+  "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.": "নতুন বিনের জন্য খালি ঘরের ওপর টানুন। সেটিংস ও হাতলের জন্য বিনে ক্লিক করুন, সরাতে টানুন। কিনারা পুরো ঘরে বসে, আর ঘরের মাঝামাঝি হলে অর্ধেক ঘরে।",
   "Pull over the grid to put a bin there.": "বিন বসাতে গ্রিডের ওপর টানুন।",
   "Drawer": "ড্রয়ার",
   "Back to the drawer": "ড্রয়ারে ফিরে যান",
@@ -708,7 +709,11 @@
   "{0} areas of bin walls": "বিনের দেয়ালের {0}টি এলাকা",
   "Walls with this many parts are not shown in the drawer.": "এত বেশি অংশের দেয়াল ড্রয়ারে দেখানো হয় না।",
   "In a drawer there is no room around the plate.": "ড্রয়ারে প্লেটের চারপাশে কোনো জায়গা নেই।",
-  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "প্ল্যানের 1টি অংশ দুই ঘরের মাঝখানে বা অর্ধেক ঘরের ওপর আছে। এর জন্য “অর্ধেক গ্রিড” বেছে নিন, অথবা এটি সরান।",
-  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "প্ল্যানের {0}টি অংশ দুই ঘরের মাঝখানে বা অর্ধেক ঘরের ওপর আছে। এগুলোর জন্য “অর্ধেক গ্রিড” বেছে নিন, অথবা এগুলো সরান।",
-  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "অর্ধেক গ্রিডের দেয়ালের নিচে বেসপ্লেটে অর্ধেক ঘর থাকে। এই দেয়ালগুলো সরালে সেখানে বেসপ্লেট আবার প্রিন্ট করুন।"
+  "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it.": "প্ল্যানের 1টি অংশ দুই ঘরের মাঝখানে বা অর্ধেক ঘরের ওপর আছে। এর জন্য “স্বয়ংক্রিয়” বেছে নিন, অথবা এটি সরান।",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.": "প্ল্যানের {0}টি অংশ দুই ঘরের মাঝখানে বা অর্ধেক ঘরের ওপর আছে। এগুলোর জন্য “স্বয়ংক্রিয়” বেছে নিন, অথবা এগুলো সরান।",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "অর্ধেক গ্রিডের দেয়ালের নিচে বেসপ্লেটে অর্ধেক ঘর থাকে। এই দেয়ালগুলো সরালে সেখানে বেসপ্লেট আবার প্রিন্ট করুন।",
+  "Automatic": "স্বয়ংক্রিয়",
+  "The chosen bin": "বেছে নেওয়া বিন",
+  "Move the chosen bin by half a cell": "বেছে নেওয়া বিন অর্ধেক ঘর সরান",
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“স্বয়ংক্রিয়” যেখানে মেলে সেখানে পূর্ণ গ্রিড নেয়, আর যেখানে দরকার সেখানে অর্ধেক গ্রিড। পরে যা সরাতে চান তার জন্য আরও সূক্ষ্ম গ্রিড বেছে নিন।"
 }

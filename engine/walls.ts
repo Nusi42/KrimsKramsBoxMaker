@@ -163,6 +163,28 @@ export function movedLayout(d: Design, after: Design): Pick<Design, "wallsTurned
   };
 }
 
+/**
+ * The same places after the left and front edges of the area moved: it has so many steps more
+ * there than before, or fewer below 0.
+ */
+export function shiftedLayout(
+  d: Design,
+  left: number,
+  front: number,
+): Pick<Design, "wallsTurned" | "floorsOut"> {
+  const wallsTurned = d.wallsTurned.flatMap((name) => {
+    const { way, inner, upright, line, lane } = readName(name);
+    const [across, along] = upright ? [left, front] : [front, left];
+    const to = { line: inner ? line + across : line, lane: lane + along };
+    return to.lane < 0 || (inner && to.line < 1) ? [] : [`${way}${to.line}.${to.lane}`];
+  });
+  const floorsOut = d.floorsOut.flatMap((name) => {
+    const [c = 0, r = 0] = name.split(".").map(Number);
+    return c + left < 0 || r + front < 0 ? [] : [`${c + left}.${r + front}`];
+  });
+  return { wallsTurned, floorsOut };
+}
+
 /** Where walls can cross, and where they end, along both sides of the cells they take. */
 function crossings(d: Design): { cols: number; rows: number; xs: number[]; ys: number[] } {
   const step = stepOf(d);

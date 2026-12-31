@@ -109,6 +109,8 @@
   "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.": "Ярус 1 стоит на базовой плите, ярус 2 — на контейнерах яруса 1 и так далее. Под всем контейнером должны стоять контейнеры одной высоты с бортиком для штабелирования.",
   "Fill free cells with bins": "Заполнить свободные ячейки контейнерами",
   "No cell is free.": "Свободных ячеек нет.",
+  "Only half cells are free.": "Свободны только половинные ячейки.",
+  "Some printed parts need another grid now. Print them again.": "Некоторым напечатанным деталям теперь нужна другая сетка. Напечатайте их заново.",
   "Extend edge bins to the drawer's sides": "Расширить крайние контейнеры до стенок ящика",
   "No bin at the edge has room to grow.": "Крайним контейнерам некуда расширяться.",
   "Tick what is printed. The export leaves it out.": "Отметьте, что уже напечатано. В экспорт это не попадёт.",
@@ -117,8 +119,7 @@
   "{0} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.": "Неустойчиво стоят контейнеры: {0}. Под каждым из них целиком должны быть контейнеры одной высоты с бортиком для штабелирования.",
   "Too high for the drawer: the bins reach up to {0}.": "Слишком высоко для ящика: контейнеры достигают {0}.",
   "Drawer: radius of a rounded joint": "Ящик: радиус скругления у дна",
-  "Half units": "Половинные модули",
-  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.": "Протяните по свободным ячейкам, чтобы создать контейнер. Щёлкните по нему для настроек, перетащите, чтобы передвинуть, Delete — удалить.",
+  "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.": "Протяните по свободным ячейкам, чтобы создать контейнер. Щёлкните по нему, чтобы увидеть настройки и маркеры, перетащите, чтобы передвинуть. Края прилипают к целым ячейкам, а возле середины — к половине.",
   "Pull over the grid to put a bin there.": "Протяните по сетке, чтобы поставить туда контейнер.",
   "Drawer": "Ящик",
   "Back to the drawer": "Назад к ящику",
@@ -708,7 +709,11 @@
   "{0} areas of bin walls": "Участков сборных стенок: {0}",
   "Walls with this many parts are not shown in the drawer.": "Стенки с таким числом деталей в ящике не показываются.",
   "In a drawer there is no room around the plate.": "В ящике нет места вокруг плиты.",
-  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 часть плана стоит между двумя ячейками или на половинных ячейках. Выберите для неё «Половинная сетка» или переместите её.",
-  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "Частей плана между двумя ячейками или на половинных ячейках: {0}. Выберите для них «Половинная сетка» или переместите их.",
-  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Под стенками на половинной сетке у базовой плиты половинные ячейки. Если переместить эти стенки, плиту там нужно напечатать заново."
+  "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it.": "1 часть плана стоит между двумя ячейками или на половинных ячейках. Выберите для неё «Автоматически» или переместите её.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.": "Частей плана между двумя ячейками или на половинных ячейках: {0}. Выберите для них «Автоматически» или переместите их.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Под стенками на половинной сетке у базовой плиты половинные ячейки. Если переместить эти стенки, плиту там нужно напечатать заново.",
+  "Automatic": "Автоматически",
+  "The chosen bin": "Выбранный контейнер",
+  "Move the chosen bin by half a cell": "Передвинуть выбранный контейнер на половину ячейки",
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "«Автоматически» берёт полную сетку там, где она подходит, и половинную там, где она нужна. Более мелкую выберите для того, что захотите переставлять позже."
 }

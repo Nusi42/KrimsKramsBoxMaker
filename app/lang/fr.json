@@ -109,6 +109,8 @@
   "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.": "Le niveau 1 repose sur la plaque de base, le niveau 2 sur les bacs du niveau 1, et ainsi de suite. Sous toute sa surface, un bac a besoin de bacs de même hauteur avec une lèvre d'empilage.",
   "Fill free cells with bins": "Remplir les cases libres de bacs",
   "No cell is free.": "Aucune case n'est libre.",
+  "Only half cells are free.": "Seules des demi-cellules sont libres.",
+  "Some printed parts need another grid now. Print them again.": "Certaines pièces imprimées ont maintenant besoin d'une autre grille. Réimprimez-les.",
   "Extend edge bins to the drawer's sides": "Étendre les bacs du bord jusqu'aux côtés du tiroir",
   "No bin at the edge has room to grow.": "Aucun bac du bord n'a la place de s'agrandir.",
   "Tick what is printed. The export leaves it out.": "Cochez ce qui est imprimé. L'export l'ignore.",
@@ -117,8 +119,7 @@
   "{0} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.": "{0} bacs ne sont pas stables : sous toute la surface de chacun, il faut des bacs de même hauteur avec une lèvre d'empilage.",
   "Too high for the drawer: the bins reach up to {0}.": "Trop haut pour le tiroir : les bacs montent jusqu'à {0}.",
   "Drawer: radius of a rounded joint": "Tiroir : rayon d'un joint arrondi",
-  "Half units": "Demi-unités",
-  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.": "Glissez sur des cases libres pour créer un bac. Cliquez sur un bac pour le régler, glissez-le pour le déplacer, Suppr pour l'enlever.",
+  "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.": "Glissez sur des cases libres pour créer un bac. Cliquez sur un bac pour voir ses réglages et ses poignées, glissez-le pour le déplacer. Les bords s'alignent sur les cases entières et, près du milieu, sur une demi-case.",
   "Pull over the grid to put a bin there.": "Faites glisser sur la grille pour y placer un bac.",
   "Drawer": "Tiroir",
   "Back to the drawer": "Retour au tiroir",
@@ -708,7 +709,11 @@
   "{0} areas of bin walls": "{0} zones de parois modulaires",
   "Walls with this many parts are not shown in the drawer.": "Les parois comptant autant de pièces ne sont pas montrées dans le tiroir.",
   "In a drawer there is no room around the plate.": "Dans un tiroir, il n'y a pas de place autour de la plaque.",
-  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 élément du plan se trouve entre deux cellules ou sur des demi-cellules. Choisissez « Demi-grille » pour lui, ou déplacez-le.",
-  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "{0} éléments du plan se trouvent entre deux cellules ou sur des demi-cellules. Choisissez « Demi-grille » pour eux, ou déplacez-les.",
-  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Sous les parois en demi-grille, la plaque de base a des demi-cellules. Si vous déplacez ces parois, réimprimez-la à cet endroit."
+  "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it.": "1 élément du plan se trouve entre deux cellules ou sur des demi-cellules. Choisissez « Automatique » pour lui, ou déplacez-le.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.": "{0} éléments du plan se trouvent entre deux cellules ou sur des demi-cellules. Choisissez « Automatique » pour eux, ou déplacez-les.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Sous les parois en demi-grille, la plaque de base a des demi-cellules. Si vous déplacez ces parois, réimprimez-la à cet endroit.",
+  "Automatic": "Automatique",
+  "The chosen bin": "Le bac choisi",
+  "Move the chosen bin by half a cell": "Déplacer le bac choisi d'une demi-case",
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "« Automatique » prend la grille entière là où elle convient et la demi-grille là où il la faut. Choisissez-en une plus fine pour ce que vous voudrez déplacer plus tard."
 }

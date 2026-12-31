@@ -1,6 +1,7 @@
-// The drawer plan as a drawing: pull open a bin, move it, choose it.
+// The drawer plan as a drawing: pull open a bin, move it, resize it, choose it.
 import type { Design } from "../engine/design.ts";
 import { PITCH, PLATE_RADIUS } from "../engine/spec.ts";
+import { handles, type Box, type Pulled } from "../kit/ui/chosen.ts";
 import { arrowWay, follow, h, placeIn, svg } from "./dom.ts";
 import { wallPlan } from "../engine/walls.ts";
 import {
@@ -9,11 +10,16 @@ import {
   isFree,
   layerOf,
   misplaced,
+  mostGrid,
   planGrid,
+  resized,
   roomOf,
+  snappedWithin,
   standings,
+  stepFor,
   unfooted,
   type Plan,
+  type PlanItem,
   type Room,
 } from "./plan-model.ts";
 
@@ -24,6 +30,8 @@ export interface PlanActions {
   refuse: () => void;
   add: (x: number, y: number, width: number, depth: number) => void;
   move: (index: number, x: number, y: number) => void;
+  /** Its sides were pulled: this is what it is now. */
+  resize: (index: number, item: PlanItem) => void;
   choose: (index: number | undefined) => void;
   open: (index: number) => void;
   remove: (index: number) => void;
@@ -55,6 +63,22 @@ function standing(design: Design): SVGElement[] {
     });
 }
 
+const sizeOf = (d: Design) =>
+  d.customSize
+    ? `${Math.round(d.outsideWidth)}×${Math.round(d.outsideDepth)} mm`
+    : `${d.width}×${d.depth}`;
+
+/** How finely a pull is taken, across and to the back, from the first choice on. */
+const STEPS = [
+  [1, 1],
+  [0.5, 1],
+  [1, 0.5],
+  [0.5, 0.5],
+] as const;
+interface Span {
+  from: number;
+  to: number;
+}
 /** In ms. */
 const DOUBLE_CLICK = 500;
 
@@ -63,9 +87,36 @@ export class PlanView {
   private readonly act: PlanActions;
   private last = { index: -1, at: 0 };
 
+  private drawing: Element | undefined;
+  private hint: Element | undefined;
+  private readonly grips = handles((sides, e, handle) => this.pull?.(sides, e, handle));
+  /** What a handle does to the chosen one. */
+  private pull: ((sides: Pulled, e: PointerEvent, handle: HTMLElement) => void) | undefined;
+  /** The next drawing gives the chosen one the focus. */
+  private focusChosen = false;
+  /** The chosen one in the drawing. */
+  private held: SVGElement | undefined;
+
   constructor(box: HTMLElement, act: PlanActions) {
     this.box = box;
     this.act = act;
+    box.append(this.grips.element);
+    new ResizeObserver(() => {
+      this.surround();
+    }).observe(box);
+  }
+
+  /** Puts the handles around the chosen one. */
+  private surround(): void {
+    const { box, held } = this;
+    const shape = box.clientWidth > 0 ? held?.querySelector("rect") : undefined;
+    let seen: Box | undefined;
+    if (shape) {
+      const [all, one] = [box.getBoundingClientRect(), shape.getBoundingClientRect()];
+      const { width, height } = one;
+      seen = { x: one.x - all.x, y: one.y - all.y, width, height };
+    }
+    this.grips.place(seen, { width: box.clientWidth, height: box.clientHeight });
   }
 
   /** Chooses a bin, or opens it with the second click. Choosing draws the plan
@@ -81,6 +132,7 @@ export class PlanView {
   /** Draws one layer of the drawer; of the one below only its outlines. */
   show(plan: Plan, chosen: number | undefined, layer: number): void {
     const { cols, rows } = planGrid(plan);
+    const most = mostGrid(plan);
     const wrong = new Set([...misplaced(plan), ...unfooted(plan), ...standings(plan).loose]);
     const width = Math.max(plan.width, cols * PITCH);
     const depth = Math.max(plan.depth, rows * PITCH);
@@ -110,6 +162,18 @@ export class PlanView {
         );
       }
     }
+    // Where the drawer has room for half cells, and nothing has needed them yet.
+    const spare = (x0: number, y0: number, x1: number, y1: number) =>
+      svg("rect", {
+        class: "spare",
+        x: x0 + 1,
+        y: y0 + 1,
+        width: x1 - x0 - 2,
+        height: y1 - y0 - 2,
+      });
+    const [wide, deep] = [cols * PITCH, rows * PITCH];
+    if (most.cols > cols) root.append(spare(wide, 0, left + width, deep));
+    if (most.rows > rows) root.append(spare(0, back, wide, 0));
     for (const cell of halvedCells(plan)) {
       const [x = 0, y = 0] = cell.split(".").map(Number);
       const [w, d] = [Math.min(1, cols - x), Math.min(1, rows - y)];
@@ -145,7 +209,6 @@ export class PlanView {
         }),
       );
     }
-    const step = plan.half ? 0.5 : 1;
     const place = (e: PointerEvent) => {
       const p = placeIn(root, e);
       return p ? { x: p.x / PITCH, y: rows - p.y / PITCH } : { x: 0, y: 0 };
@@ -155,24 +218,39 @@ export class PlanView {
     root.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || (e.target instanceof Element && e.target.closest(".item"))) return;
       const start = place(e);
-      if (start.x < 0 || start.y < 0 || start.x >= cols || start.y >= rows) return;
+      if (start.x < 0 || start.y < 0) return;
+      const [right, behind] = [(left + width) / PITCH, rows - back / PITCH];
+      if (start.x >= right || start.y >= behind) return;
+      if (start.x >= most.cols || start.y >= most.rows) return;
       const ghost = svg("rect", { class: "ghost", rx: PLATE_RADIUS });
       root.append(ghost);
-      const area = (now: { x: number; y: number }) => {
-        const low = (a: number, b: number) => Math.max(0, Math.floor(Math.min(a, b) / step) * step);
-        const high = (a: number, b: number, most: number) =>
-          Math.min(most, Math.max(step, Math.ceil(Math.max(a, b) / step) * step));
-        const x = low(start.x, now.x);
-        const y = low(start.y, now.y);
-        return { x, y, w: high(start.x, now.x, cols) - x, d: high(start.y, now.y, rows) - y };
+      /** The half cells at the edge count when it begins or ends on them, not anywhere beyond. */
+      const end = (a: number, b: number, own: number, all: number, drawer: number) =>
+        [a, b].some((at) => at >= own && at < drawer) ? all : own;
+      const covered = (
+        now: { x: number; y: number },
+        [across, deep]: readonly [number, number],
+      ) => {
+        const along = (a: number, b: number, step: number, last: number) => {
+          const from = Math.max(0, Math.floor(Math.min(a, b) / step) * step);
+          const to = Math.min(last, Math.max(step, Math.ceil(Math.max(a, b) / step) * step));
+          return [from, to - from] as const;
+        };
+        const lastX = end(start.x, now.x, cols, most.cols, right);
+        const lastY = end(start.y, now.y, rows, most.rows, behind);
+        const [x, w] = along(start.x, now.x, across, lastX);
+        const [y, d] = along(start.y, now.y, deep, lastY);
+        return { x, y, w, d };
       };
+      const fits = ({ x, y, w, d }: ReturnType<typeof covered>) =>
+        w > 0 && d > 0 && isFree(plan, x, y, this.act.room(w, d, x, y), { layer });
+      /** Whole cells; halves, one way or both, where something else has a part of them. */
+      const area = (now: { x: number; y: number }) =>
+        STEPS.map((steps) => covered(now, steps)).find(fits) ?? covered(now, [1, 1]);
       let last = area(start);
       let pulled = false;
       const paint = () => {
-        const free = isFree(plan, last.x, last.y, this.act.room(last.w, last.d, last.x, last.y), {
-          layer,
-        });
-        ghost.classList.toggle("wrong", !free);
+        ghost.classList.toggle("wrong", !fits(last));
         for (const [k, v] of Object.entries({
           x: last.x * PITCH,
           y: top(last.y, last.d),
@@ -192,12 +270,11 @@ export class PlanView {
         ghost.remove();
         // A mere click lets go of the chosen bin first.
         if (letGo && !pulled && chosen !== undefined) this.act.choose(undefined);
-        else if (
-          letGo &&
-          isFree(plan, last.x, last.y, this.act.room(last.w, last.d, last.x, last.y), { layer })
-        )
+        else if (letGo && fits(last)) {
+          // The new one is moved and removed by keys at once.
+          this.focusChosen = true;
           this.act.add(last.x, last.y, last.w, last.d);
-        else if (letGo) this.act.refuse();
+        } else if (letGo) this.act.refuse();
       });
     });
 
@@ -205,13 +282,12 @@ export class PlanView {
     plan.items.forEach((item, i) => {
       if (layerOf(item) !== layer) return;
       const others = { but: i, layer };
+      const step = stepFor(item);
       const room = roomOf(item.design);
       const [w, d] = [room.x.to - room.x.from, room.y.to - room.y.from];
       const lies = (x: number, y: number) =>
         `translate(${(x + room.x.from) * PITCH} ${top(y + room.y.from, d)})`;
-      const size = item.design.customSize
-        ? `${Math.round(item.design.outsideWidth)}×${Math.round(item.design.outsideDepth)} mm`
-        : `${item.design.width}×${item.design.depth}`;
+      const size = sizeOf(item.design);
       const walls = item.design.kind === "walls";
       const high =
         walls || item.design.heightMode === "units"
@@ -245,23 +321,27 @@ export class PlanView {
         const start = place(e);
         let to = { x: item.x, y: item.y };
         const paint = () => {
+          this.away();
           g.setAttribute("transform", lies(to.x, to.y));
           g.classList.toggle("wrong", !isFree(plan, to.x, to.y, room, others));
         };
         const move = (m: PointerEvent) => {
           const now = place(m);
-          const snap = (at: number, by: number, most: number) =>
-            Math.min(most, Math.max(0, at + Math.round(by / step) * step));
-          to = {
-            x: snap(item.x, now.x - start.x, cols - room.x.high),
-            y: snap(item.y, now.y - start.y, rows - room.y.high),
+          const snap = (at: number, by: number, own: number, all: number, high: number) =>
+            Math.max(0, snappedWithin(at + by + high, own, all, step, high) - high);
+          const next = {
+            x: snap(item.x, now.x - start.x, cols, most.cols, room.x.high),
+            y: snap(item.y, now.y - start.y, rows, most.rows, room.y.high),
           };
+          if (next.x === to.x && next.y === to.y) return;
+          to = next;
           paint();
         };
         follow(g, e, move, (letGo) => {
           if (!letGo) {
             to = { x: item.x, y: item.y };
             paint();
+            this.surround();
           } else if (to.x === item.x && to.y === item.y) this.click(i);
           else if (isFree(plan, to.x, to.y, room, others)) this.act.move(i, to.x, to.y);
           else {
@@ -271,7 +351,7 @@ export class PlanView {
         });
       });
       g.addEventListener("keydown", (e) => {
-        const way = arrowWay(e.key, step);
+        const way = arrowWay(e.key, e.shiftKey ? 0.5 : 1);
         if (way) {
           const [x, y] = [item.x + way[0], item.y + way[1]];
           if (isFree(plan, x, y, room, others)) this.act.move(i, x, y);
@@ -285,11 +365,92 @@ export class PlanView {
       root.append(g);
       shapes[i] = g;
     });
-    const held = this.box.contains(document.activeElement);
-    this.box.replaceChildren(root);
+    this.held = chosen === undefined ? undefined : shapes[chosen];
+    const one = chosen === undefined ? undefined : plan.items[chosen];
+    this.pull = (sides, e, handle) => {
+      const { held } = this;
+      if (chosen === undefined || !one || !held) return;
+      const [across, down] = sides;
+      const step = stepFor(one);
+      const start = place(e);
+      const room = roomOf(one.design);
+      // One of a free size keeps what it has beyond whole units.
+      const free = one.design.kind === "bin" && one.design.customSize;
+      const by = (edge: number, moved: number, own: number, all: number, drawer: Span) => {
+        if (!free) return Math.max(0, snappedWithin(edge + moved, own, all, step)) - edge;
+        // As far as the drawer goes, in steps from where it was.
+        const least = Math.ceil((drawer.from - edge) * 2 - 1e-6) / 2;
+        const farthest = Math.floor((drawer.to - edge) * 2 + 1e-6) / 2;
+        return Math.min(farthest, Math.max(least, Math.round(moved * 2) / 2));
+      };
+      const inX = { from: left / PITCH, to: (left + width) / PITCH };
+      const inY = { from: rows - (back + depth) / PITCH, to: rows - back / PITCH };
+      let to: PlanItem | undefined = one;
+      const fits = () =>
+        to !== undefined &&
+        isFree(plan, to.x, to.y, roomOf(to.design), { but: chosen, layer: layerOf(to) });
+      const move = (m: PointerEvent) => {
+        const now = place(m);
+        const [dx, dy] = [now.x - start.x, now.y - start.y];
+        const next = resized(one, {
+          left: across < 0 ? by(one.x + room.x.from, dx, cols, most.cols, inX) : 0,
+          right: across > 0 ? by(one.x + room.x.to, dx, cols, most.cols, inX) : 0,
+          // Down on the screen is towards the front.
+          front: down > 0 ? by(one.y + room.y.from, dy, rows, most.rows, inY) : 0,
+          back: down < 0 ? by(one.y + room.y.to, dy, rows, most.rows, inY) : 0,
+        });
+        // Past what it can be, it stays as it was last.
+        if (!next) return;
+        to = next;
+        const { x, y } = roomOf(to.design);
+        const [w, d] = [x.to - x.from, y.to - y.from];
+        held.setAttribute(
+          "transform",
+          `translate(${(to.x + x.from) * PITCH} ${top(to.y + y.from, d)})`,
+        );
+        held.classList.add("pulled");
+        held.classList.toggle("wrong", !fits());
+        const shape = held.querySelector("rect");
+        shape?.setAttribute("width", String(w * PITCH - 2));
+        shape?.setAttribute("height", String(d * PITCH - 2));
+        const text = held.querySelector("text");
+        if (text) {
+          text.textContent = sizeOf(to.design);
+          text.setAttribute("x", String((w * PITCH) / 2));
+          text.setAttribute("y", String((d * PITCH) / 2));
+        }
+        this.surround();
+      };
+      follow(handle, e, move, (letGo) => {
+        if (letGo && to && to !== one && fits()) {
+          this.act.resize(chosen, to);
+          return;
+        }
+        if (letGo && !fits()) this.act.refuse();
+        // As it was.
+        this.show(plan, chosen, layer);
+      });
+    };
+    const held = this.focusChosen || this.drawing?.contains(document.activeElement) === true;
+    // The pointer made it: the frame that shows where keys go would only be in the way.
+    root.classList.toggle("by-pointer", this.focusChosen);
+    this.focusChosen = false;
+    // Only the drawing: what lies over it keeps the focus.
+    if (this.drawing) this.drawing.replaceWith(root);
+    else this.box.prepend(root);
+    this.drawing = root;
     if (held && chosen !== undefined) shapes[chosen]?.focus();
+    this.hint?.remove();
+    this.hint = undefined;
     if (plan.items.length === 0) {
-      this.box.append(h("p", { class: "hint" }, "Pull over the grid to put a bin there."));
+      this.hint = h("p", { class: "hint" }, "Pull over the grid to put a bin there.");
+      this.box.append(this.hint);
     }
+    this.surround();
+  }
+
+  /** Takes away what lies around the chosen one while something is moved. */
+  private away(): void {
+    this.grips.place(undefined, { width: 0, height: 0 });
   }
 }

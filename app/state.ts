@@ -11,7 +11,7 @@ import type { LengthUnit } from "../engine/units.ts";
 import { UserBed, type OwnBed } from "../kit/work/bed.ts";
 import { priceOf } from "../kit/ui/filament.ts";
 import { envelope, toName } from "./design-file.ts";
-import { emptyPlan, forPlan, planChanges, replated, toPlan, type Plan } from "./plan-model.ts";
+import { emptyPlan, forPlan, planChanges, settled, toPlan, type Plan } from "./plan-model.ts";
 
 /** The size a design has, for the other way to give it: so nothing jumps when that changes. */
 export function sameSize(d: Design, custom: boolean): Partial<Design> {
@@ -283,13 +283,21 @@ export class State {
     return chosen === undefined ? undefined : plan.items[chosen]?.design;
   }
 
-  /** Changes settings of the design that is shown, in the plan too when it belongs there. */
-  set(values: Partial<Design>, name = "", chosen?: number): void {
+  /**
+   * Changes settings of the design that is shown, in the plan too when it belongs there.
+   * `grid` says who chooses the grid of its feet or clamps there from now on.
+   */
+  set(
+    values: Partial<Design>,
+    name = "",
+    chosen?: number,
+    grid?: "automatic" | "by the user",
+  ): void {
     const before = this.shown(chosen);
     if (!before) return;
     const inPlan = this.work.planning || this.work.editing !== undefined;
     const after = edited(before, values);
-    const design = inPlan ? forPlan(after) : after;
+    let design = inPlan ? forPlan(after) : after;
     if (values.filaments) {
       Object.assign(this.preferences, filamentsIn(design));
       write(PREFERENCES, this.preferences);
@@ -302,18 +310,22 @@ export class State {
         : plan.items.map((i, n) => {
             if (n !== editing) return i;
             // It has to be printed again.
-            const { printed: _, ...rest } = i;
-            return { ...rest, design };
+            const { printed: _, fixed, ...rest } = i;
+            const own = grid === undefined ? fixed : grid === "by the user";
+            return { ...rest, design, ...(own && { fixed: true as const }) };
           });
+    const next = settled(plan, { ...plan, items });
+    // Its feet may have followed.
+    if (editing !== undefined) design = next.items[editing]?.design ?? design;
     // The plan has a grid of its own.
     const units =
       editing === undefined
         ? { ...this.work.units, ...unitsFor(design.kind, values) }
         : this.work.units;
-    const next = planning
+    const own = planning
       ? {}
       : { units, design, ...(design.kind !== before.kind && { others: this.kept() }) };
-    this.change({ ...next, plan: replated(plan, { ...plan, items }) }, name);
+    this.change({ ...own, plan: next }, name);
   }
 
   /** The other designs with the present one among them; a bin of the plan is kept there. */
@@ -387,7 +399,7 @@ export class State {
       return false;
     if (planning) this.openPlan(emptyPlan, "");
     else if (single) this.open(begun, "", unitsOf(defaults));
-    else this.set(begun);
+    else this.set(begun, "", undefined, "automatic");
     return true;
   }
 
@@ -403,7 +415,14 @@ export class State {
     const now = this.shown(chosen);
     if (!now) return;
     const inPlan = this.work.planning || this.work.editing !== undefined;
-    this.set(inPlan ? this.begun(values, now) : this.fresh(values), "", chosen);
+    this.set(inPlan ? this.begun(values, now) : this.fresh(values), "", chosen, "automatic");
+  }
+
+  /** Whether the grid of what is shown follows from its place in the plan. */
+  isAutomatic(chosen: number | undefined): boolean {
+    const { planning, plan, editing } = this.work;
+    const item = plan.items[(planning ? chosen : editing) ?? -1];
+    return item !== undefined && !item.fixed;
   }
 
   /** Opens a bin of the plan by itself. */

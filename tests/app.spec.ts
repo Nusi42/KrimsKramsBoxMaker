@@ -1,5 +1,5 @@
 // The built page, opened from disk like the offline file.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -944,52 +944,187 @@ test("an area of walls is pulled open in the drawer plan, beside a bin", async (
   expect(download.suggestedFilename()).toMatch(/^drawer-plan/);
 });
 
-test("walls on the half grid halve the cells below them in the drawer plan", async ({ page }) => {
+/** Pulls from the middle of one thing by a share of a cell of the plan. */
+async function pullBy(page: Page, from: Locator, across: number, up: number): Promise<void> {
+  const a = await from.boundingBox();
+  const cell = await page.locator(".plan .socket").first().boundingBox();
+  if (!a || !cell) throw new Error("nothing to pull");
+  const unit = (cell.width * 42) / 40;
+  const [x, y] = [a.x + a.width / 2, a.y + a.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + across * unit, y - up * unit, { steps: 5 });
+  await page.mouse.up();
+}
+/** The handle that pulls these sides, as "1,0" for the right one. */
+const handleOf = (page: Page, sides: string) => page.locator(`#plan [data-sides="${sides}"]`);
+
+test("a bin of the plan is resized, copied and deleted right there", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Drawer plan" }).click();
-  await page.locator("#plan-half").check();
-  const cells = page.locator(".plan .socket");
-  /** Pulls over cells from the front left, eight in a row, `share` into the first and last one. */
-  const pull = async (from: number, to: number, share: [number, number]) => {
-    const a = await cells.nth(from).boundingBox();
-    const b = await cells.nth(to).boundingBox();
-    if (!a || !b) throw new Error("no cell");
-    await page.mouse.move(a.x + a.width * share[0], a.y + a.height * 0.9);
-    await page.mouse.down();
-    await page.mouse.move(b.x + b.width * share[1], b.y + b.height * 0.1, { steps: 4 });
-    await page.mouse.up();
-  };
-  const back = page.getByRole("button", { name: "Back to the drawer" });
+  await page.locator(".plan .socket").first().click();
+  const bar = page.getByRole("toolbar", { name: "The chosen bin" });
+  await expect(bar).toBeVisible();
+  await pullBy(page, handleOf(page, "1,-1"), 2, 1);
+  await expect(page.getByRole("button", { name: "Bin 3×2×6 at column 1, row 1" })).toBeVisible();
+  await expect(page.locator("#field-width")).toHaveValue("3");
+  // One step for undo, and never into something else.
+  await page.locator("#undo").click();
+  await expect(page.getByRole("button", { name: "Bin 1×1×6 at column 1, row 1" })).toBeVisible();
+  await bar.getByRole("button", { name: "Copy the chosen bin" }).click();
+  await expect(page.locator(".plan .item")).toHaveCount(2);
+  await page.locator(".plan .item").first().click();
+  await pullBy(page, handleOf(page, "0,-1"), 0, 5);
+  await expect(page.getByRole("alert")).toContainText("would overlap another bin");
+  await expect(page.getByRole("button", { name: "Bin 1×1×6 at column 1, row 1" })).toBeVisible();
+  await expect(bar).toBeVisible();
+  await bar.getByRole("button", { name: "Remove the chosen bin" }).click();
+  await expect(page.locator(".plan .item")).toHaveCount(1);
+  await expect(bar).toBeHidden();
+  await expect(page.locator("#plan .handles")).toBeHidden();
+});
+
+test("half a cell needs no switch: feet, walls and plate follow the place", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
   await page.locator("#making").getByText("Bin walls").click();
-  await pull(0, 9, [0.1, 0.3]);
-  const walls = page.getByRole("button", { name: "Walls 1.5×2×6 at column 1, row 1" });
-  await expect(walls).toBeVisible();
-  await expect(page.locator("#field-wallFeet")).toHaveValue("2");
-  await expect(page.locator(".plan .halved")).toHaveCount(4);
+  await page.locator(".plan .socket").first().click();
+  await pullBy(page, handleOf(page, "1,0"), 0.5, 0);
+  await expect(
+    page.getByRole("button", { name: "Walls 1.5×1×6 at column 1, row 1" }),
+  ).toBeVisible();
+  const walls = page.locator("#field-wallFeet");
+  await expect(walls).toHaveValue("auto");
+  await expect(page.locator(".row[data-key='wallFeet'] .used")).toHaveText("Half grid");
+  await expect(page.locator(".plan .halved")).toHaveCount(2);
   const notes = page.locator("#notes");
   await expect(notes).toContainText("the baseplate has half cells");
-  await back.click();
-  // A new bin in the other half gets feet for it.
+  await page.getByRole("button", { name: "Back to the drawer" }).click();
+  // A click into the half that is left beside them makes a bin for just that.
   await page.locator("#making").getByText("Bin", { exact: true }).click();
-  await pull(1, 9, [0.7, 0.9]);
+  const second = await page.locator(".plan .socket").nth(1).boundingBox();
+  if (!second) throw new Error("no cell");
+  await page.mouse.click(second.x + second.width * 0.75, second.y + second.height / 2);
+  await expect(
+    page.getByRole("button", { name: "Bin 0.5×1×6 at column 2.5, row 1" }),
+  ).toBeVisible();
   const feet = page.locator("#field-feet");
-  await expect(feet.locator("input[value='2']")).toBeChecked();
+  const used = page.locator(".row[data-key='feet'] .used");
+  await unfold(page, "Floor and feet");
+  await expect(feet.locator("input[value='auto']")).toBeChecked();
+  await expect(used).toHaveText("Half grid");
+  // Moved to whole cells it needs none; one that was chosen stays.
+  await feet.locator("label", { has: page.locator("input[value='4']") }).click();
+  await expect(used).toHaveText("");
+  await page.keyboard.press("Escape");
+  await page.locator(".plan .item").last().click();
+  await pullBy(page, page.locator(".plan .item").last(), 1.5, 0);
+  await expect(feet.locator("input[value='4']")).toBeChecked();
+  await feet.locator("label", { has: page.locator("input[value='auto']") }).click();
+  await pullBy(page, handleOf(page, "1,0"), 0.5, 0);
+  await expect(page.getByRole("button", { name: "Bin 1×1×6 at column 4, row 1" })).toBeVisible();
+  await expect(used).toHaveText("Full grid");
   await expect(page.locator(".plan .wrong")).toHaveCount(0);
-  // The next one on whole cells does not.
-  await back.click();
-  await pull(3, 11, [0.2, 0.8]);
-  await expect(feet.locator("input[value='1']")).toBeChecked();
-  await page.getByRole("button", { name: "Bin 0.5×2×6 at column 2.5, row 1" }).click();
-  await expect(feet.locator("input[value='2']")).toBeChecked();
-  // With large ones it is told.
-  await feet.locator("label", { has: page.locator("input[value='1']") }).dispatchEvent("click");
-  await expect(page.locator(".plan .wrong")).toHaveCount(1);
+  // Chosen for the full grid it is told where it does not fit.
+  await feet.locator("label", { has: page.locator("input[value='1']") }).click();
+  await page.locator("#field-width").fill("1.5");
+  await page.locator("#field-width").press("Enter");
+  await page.locator(".plan .item").last().focus();
+  await page.keyboard.press("Shift+ArrowRight");
   await expect(notes).toContainText("1 part of the plan stands between two cells or on half cells");
-  await feet.locator("label", { has: page.locator("input[value='2']") }).dispatchEvent("click");
-  await expect(page.locator(".plan .wrong")).toHaveCount(0);
-  await back.click();
-  await page.locator("#solid").getByText("In 3D").click();
-  await expect(page.locator("#view")).toHaveAttribute("data-drawn", "true");
+  // By itself a bin has no place to follow.
+  await page.getByRole("button", { name: "Bin", exact: true }).click();
+  await expect(feet.locator("label").first()).toBeHidden();
+});
+
+test("the plate gets half cells at its edge when something is pulled there", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  // 12 mm are left on each side, less than a third of a cell.
+  await page.locator("#plan-width").fill("192");
+  await page.locator("#plan-width").press("Enter");
+  const cells = page.locator(".plan .socket");
+  const before = await cells.count();
+  await expect(page.locator(".plan .spare")).toHaveCount(1);
+  await cells.nth(3).click();
+  await page.getByRole("button", { name: "Back to the drawer" }).click();
+  await page
+    .locator("#plan-settings")
+    .getByRole("button", { name: /^Fill free/ })
+    .click();
+  await expect(page.locator(".plan .item")).not.toHaveCount(1);
+  await page
+    .locator("#plan-settings")
+    .getByRole("button", { name: /^Fill free/ })
+    .click();
+  await expect(page.getByRole("alert")).toHaveText("Only half cells are free.");
+  await page.locator("#undo").click();
+  await page.locator(".plan .item").first().click();
+  // Wherever it is let go beyond the last cell, on the strip or outside of the drawer.
+  for (const far of [0.2, 3]) {
+    await pullBy(page, handleOf(page, "1,0"), far, 0);
+    await expect(
+      page.getByRole("button", { name: "Bin 1.5×1×6 at column 4, row 1" }),
+    ).toBeVisible();
+    if (far < 1) await page.locator("#undo").click();
+  }
+  expect(await cells.count()).toBeGreaterThan(before);
+  await expect(page.locator(".plan .spare")).toHaveCount(0);
+  await page.getByRole("button", { name: "Remove the chosen bin" }).click();
+  await expect(cells).toHaveCount(before);
+});
+
+test("a bin of the drawer is deleted in 3D, by its button or the key", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  await page.locator(".plan .socket").nth(0).click();
+  await page.keyboard.press("Escape");
+  await page.locator(".plan .socket").nth(4).click();
+  await page.getByRole("radio", { name: "In 3D" }).check();
+  await ready(page);
+  const bar = page.getByRole("toolbar", { name: "The chosen bin" });
+  await expect(bar).toBeVisible();
+  await bar.getByRole("button", { name: "Remove the chosen bin" }).click();
+  await expect(bar).toBeHidden();
+  await expect(facts(page)).toContainText("1 bin and a baseplate");
+  await expect(page.getByRole("alert")).toHaveText("Undo brings it back.");
+  await page.locator("#undo").click();
+  await expect(facts(page)).toContainText("2 bins and a baseplate");
+  // The key works right after switching the view, too.
+  await page.getByRole("radio", { name: "Plan", exact: true }).check();
+  await page.locator(".plan .item").first().click();
+  await page.getByRole("radio", { name: "In 3D" }).check();
+  await page.keyboard.press("Delete");
+  await expect(facts(page)).toContainText("1 bin and a baseplate");
+});
+
+test("a finger resizes a bin of the plan by one large handle", async ({ browser }) => {
+  const context = await browser.newContext({
+    ...{ hasTouch: true, isMobile: true, viewport: { width: 390, height: 780 } },
+  });
+  const page = await context.newPage();
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).tap();
+  const bar = page.getByRole("toolbar", { name: "The chosen bin" });
+  // In the front row, too, nothing lies over what deletes it.
+  await page.locator(".plan .socket").first().tap();
+  await bar.getByRole("button", { name: "Remove the chosen bin" }).tap();
+  await expect(page.locator(".plan .item")).toHaveCount(0);
+  await page.locator(".plan .socket").first().tap();
+  const handle = page.locator("#plan [data-sides]:visible");
+  await expect(handle).toHaveCount(1);
+  const [grip, item] = [
+    await handle.boundingBox(),
+    await page.locator(".plan .item").boundingBox(),
+  ];
+  if (!grip || !item) throw new Error("nothing there");
+  expect(grip.width).toBeGreaterThanOrEqual(44);
+  // Its middle lies outside, on the side where there is room to pull it to.
+  expect(grip.x + grip.width / 2).toBeGreaterThan(item.x + item.width);
+  expect(grip.y + grip.height / 2).toBeLessThan(item.y);
+  await pullBy(page, handle, 1, 1);
+  await expect(page.locator(".plan .item")).toHaveAttribute("aria-label", /^Bin 2×2×6/);
+  await context.close();
 });
 
 test("the drawer plan saves a quick print to try whether all of it fits", async ({ page }) => {
@@ -1048,7 +1183,7 @@ test("a drawer is filled to its sides and in layers, and what is printed is tick
   await fill.click();
   await expect(items).toHaveCount(8);
   await fill.click();
-  await expect(page.getByText("No cell is free.")).toBeVisible();
+  await expect(page.getByText("Only half cells are free.")).toBeVisible();
   await page.getByRole("button", { name: "Extend edge bins to the drawer's sides" }).click();
   await expect(items.first()).toHaveClass(/item/);
   await expect(page.locator("#plan-list")).toContainText("52x49mm");

@@ -109,6 +109,8 @@
   "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.": "Ebene 1 steht auf der Grundplatte, Ebene 2 auf den Boxen von Ebene 1 und so weiter. Eine Box braucht unter ihrer ganzen Fläche gleich hohe Boxen mit Stapellippe.",
   "Fill free cells with bins": "Freie Felder mit Boxen füllen",
   "No cell is free.": "Kein Feld ist frei.",
+  "Only half cells are free.": "Nur halbe Zellen sind frei.",
+  "Some printed parts need another grid now. Print them again.": "Einige gedruckte Teile brauchen jetzt ein anderes Raster. Sie müssen neu gedruckt werden.",
   "Extend edge bins to the drawer's sides": "Randboxen bis an die Schubladenwände verlängern",
   "No bin at the edge has room to grow.": "Keine Box am Rand hat Platz zum Wachsen.",
   "Tick what is printed. The export leaves it out.": "Abhaken, was gedruckt ist. Der Export lässt es weg.",
@@ -117,8 +119,7 @@
   "{0} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.": "{0} Boxen stehen nicht sicher: Unter der ganzen Fläche jeder Box müssen gleich hohe Boxen mit Stapellippe stehen.",
   "Too high for the drawer: the bins reach up to {0}.": "Zu hoch für die Schublade: Die Boxen reichen bis {0}.",
   "Drawer: radius of a rounded joint": "Schublade: Radius der Hohlkehle",
-  "Half units": "Halbe Einheiten",
-  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.": "Über freie Felder ziehen legt eine neue Box an. Ein Klick auf eine Box zeigt ihre Einstellungen, Ziehen verschiebt sie, Entf entfernt sie.",
+  "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.": "Über freie Felder ziehen legt eine neue Box an. Ein Klick auf eine Box zeigt ihre Einstellungen und Griffe, Ziehen verschiebt sie. Kanten rasten auf ganzen Feldern ein, nahe der Mitte auf einem halben.",
   "Pull over the grid to put a bin there.": "Über das Raster ziehen, um dort eine Box anzulegen.",
   "Drawer": "Schublade",
   "Back to the drawer": "Zurück zur Schublade",
@@ -708,7 +709,11 @@
   "{0} areas of bin walls": "{0} Flächen mit Boxwänden",
   "Walls with this many parts are not shown in the drawer.": "Wände aus so vielen Teilen werden in der Schublade nicht gezeigt.",
   "In a drawer there is no room around the plate.": "In einer Schublade ist um die Platte herum kein Platz.",
-  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 Teil des Plans steht zwischen zwei Zellen oder auf halben Zellen. Dafür „Halbes Raster“ wählen oder das Teil verschieben.",
-  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "{0} Teile des Plans stehen zwischen zwei Zellen oder auf halben Zellen. Dafür „Halbes Raster“ wählen oder die Teile verschieben.",
-  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Unter Wänden auf dem halben Raster hat die Grundplatte halbe Zellen. Werden diese Wände verschoben, muss sie dort neu gedruckt werden."
+  "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it.": "1 Teil des Plans steht zwischen zwei Zellen oder auf halben Zellen. Dafür „Automatisch“ wählen oder das Teil verschieben.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.": "{0} Teile des Plans stehen zwischen zwei Zellen oder auf halben Zellen. Dafür „Automatisch“ wählen oder die Teile verschieben.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Unter Wänden auf dem halben Raster hat die Grundplatte halbe Zellen. Werden diese Wände verschoben, muss sie dort neu gedruckt werden.",
+  "Automatic": "Automatisch",
+  "The chosen bin": "Die gewählte Box",
+  "Move the chosen bin by half a cell": "Gewählte Box um eine halbe Zelle verschieben",
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "„Automatisch“ nimmt das ganze Raster, wo es passt, und das halbe, wo es nötig ist. Ein feineres ist für das, was man später verschieben möchte."
 }

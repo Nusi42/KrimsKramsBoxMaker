@@ -42,15 +42,18 @@
           <span>This bin belongs to the drawer plan.</span>
           <button type="button" id="back">Back to the plan</button>
         </div>
-        <div
-          id="solid"
-          class="segments words"
-          role="radiogroup"
-          aria-label="Show the drawer"
-          hidden
-        >
-          <label><input type="radio" name="solid" value="no" checked />Plan</label>
-          <label><input type="radio" name="solid" value="yes" />In 3D</label>
+        <div id="over-drawer">
+          <div
+            id="solid"
+            class="segments words"
+            role="radiogroup"
+            aria-label="Show the drawer"
+            hidden
+          >
+            <label><input type="radio" name="solid" value="no" checked />Plan</label>
+            <label><input type="radio" name="solid" value="yes" />In 3D</label>
+          </div>
+          <div id="chosen" role="toolbar" aria-label="The chosen bin" hidden></div>
         </div>
         <div id="model" class="model">
           <canvas

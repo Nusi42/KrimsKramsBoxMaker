@@ -109,6 +109,8 @@
   "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.": "منزل 1 بیس پلیٹ پر کھڑی ہوتی ہے، منزل 2 منزل 1 کے ڈبوں پر، اور اسی طرح آگے۔ ہر ڈبے کے پورے حصے کے نیچے ایک ہی اونچائی کے، اسٹیکنگ کنارے والے ڈبے ہونے چاہییں۔",
   "Fill free cells with bins": "خالی سیل ڈبوں سے بھریں",
   "No cell is free.": "کوئی سیل خالی نہیں۔",
+  "Only half cells are free.": "صرف آدھے خانے خالی ہیں۔",
+  "Some printed parts need another grid now. Print them again.": "چھپے ہوئے کچھ حصوں کو اب دوسرا گرڈ چاہیے۔ انہیں دوبارہ پرنٹ کریں۔",
   "Extend edge bins to the drawer's sides": "کنارے کے ڈبے دراز کی دیواروں تک بڑھائیں",
   "No bin at the edge has room to grow.": "کنارے کے کسی ڈبے کے بڑھنے کی گنجائش نہیں۔",
   "Tick what is printed. The export leaves it out.": "جو پرنٹ ہو چکا ہے اس پر نشان لگائیں۔ ایکسپورٹ میں وہ چھوڑ دیا جاتا ہے۔",
@@ -117,8 +119,7 @@
   "{0} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.": "{0} ڈبے مضبوطی سے کھڑے نہیں ہوتے: ہر ایک کے پورے حصے کے نیچے ایک ہی اونچائی کے، اسٹیکنگ کنارے والے ڈبے ہونے چاہییں۔",
   "Too high for the drawer: the bins reach up to {0}.": "دراز کے لیے بہت اونچا: ڈبے {0} تک پہنچتے ہیں۔",
   "Drawer: radius of a rounded joint": "دراز: گول کونے کا رداس",
-  "Half units": "آدھے یونٹ",
-  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.": "نیا ڈبہ بنانے کے لیے خالی سیلوں پر گھسیٹیں۔ ترتیبات کے لیے ڈبے پر کلک کریں، منتقل کرنے کے لیے گھسیٹیں، ہٹانے کے لیے Delete دبائیں۔",
+  "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.": "نیا ڈبہ بنانے کے لیے خالی سیلوں پر گھسیٹیں۔ ترتیبات اور ہینڈلوں کے لیے ڈبے پر کلک کریں، منتقل کرنے کے لیے گھسیٹیں۔ کنارے پورے سیلوں پر جمتے ہیں، اور بیچ کے قریب آدھے سیل پر۔",
   "Pull over the grid to put a bin there.": "گرڈ پر گھسیٹ کر وہاں ڈبہ رکھیں۔",
   "Drawer": "دراز",
   "Back to the drawer": "دراز پر واپس",
@@ -708,7 +709,11 @@
   "{0} areas of bin walls": "ڈبوں کی دیواروں کے {0} حصے",
   "Walls with this many parts are not shown in the drawer.": "اتنے زیادہ پرزوں والی دیواریں دراز میں نہیں دکھائی جاتیں۔",
   "In a drawer there is no room around the plate.": "دراز میں پلیٹ کے گرد جگہ نہیں ہوتی۔",
-  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "نقشے کا 1 حصہ دو خانوں کے درمیان یا آدھے خانوں پر ہے۔ اس کے لیے ”آدھا گرڈ“ چنیں یا اسے ہٹائیں۔",
-  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "نقشے کے {0} حصے دو خانوں کے درمیان یا آدھے خانوں پر ہیں۔ ان کے لیے ”آدھا گرڈ“ چنیں یا انہیں ہٹائیں۔",
-  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "آدھے گرڈ کی دیواروں کے نیچے بیس پلیٹ میں آدھے خانے ہوتے ہیں۔ یہ دیواریں ہٹانے پر وہاں پلیٹ دوبارہ پرنٹ کریں۔"
+  "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it.": "نقشے کا 1 حصہ دو خانوں کے درمیان یا آدھے خانوں پر ہے۔ اس کے لیے ”خودکار“ چنیں یا اسے ہٹائیں۔",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.": "نقشے کے {0} حصے دو خانوں کے درمیان یا آدھے خانوں پر ہیں۔ ان کے لیے ”خودکار“ چنیں یا انہیں ہٹائیں۔",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "آدھے گرڈ کی دیواروں کے نیچے بیس پلیٹ میں آدھے خانے ہوتے ہیں۔ یہ دیواریں ہٹانے پر وہاں پلیٹ دوبارہ پرنٹ کریں۔",
+  "Automatic": "خودکار",
+  "The chosen bin": "منتخب ڈبہ",
+  "Move the chosen bin by half a cell": "منتخب ڈبے کو آدھا خانہ ہٹائیں",
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "”خودکار“ جہاں پورا گرڈ ٹھیک بیٹھے وہاں پورا، اور جہاں ضرورت ہو وہاں آدھا گرڈ لیتا ہے۔ جسے بعد میں ہٹانا ہو اس کے لیے باریک گرڈ چنیں۔"
 }

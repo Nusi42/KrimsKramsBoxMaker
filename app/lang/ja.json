@@ -109,6 +109,8 @@
   "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.": "1段目はベースプレートの上、2段目は1段目のビンの上、というように重なります。ビンの下全体に、高さがそろったスタッキングリップ付きのビンが必要です。",
   "Fill free cells with bins": "空きマスをビンで埋める",
   "No cell is free.": "空いているマスがありません。",
+  "Only half cells are free.": "空いているのはハーフセルだけです。",
+  "Some printed parts need another grid now. Print them again.": "印刷済みの一部の部品に、別のグリッドが必要になりました。印刷し直してください。",
   "Extend edge bins to the drawer's sides": "端のビンを引き出しの側面まで広げる",
   "No bin at the edge has room to grow.": "広げる余地のあるビンが端にありません。",
   "Tick what is printed. The export leaves it out.": "印刷済みのものにチェックを入れてください。書き出しから除かれます。",
@@ -117,8 +119,7 @@
   "{0} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.": "安定して載っていないビンが{0}個あります。それぞれの下全体に、高さがそろったスタッキングリップ付きのビンが必要です。",
   "Too high for the drawer: the bins reach up to {0}.": "引き出しに対して高すぎます。ビンの高さは{0}に達します。",
   "Drawer: radius of a rounded joint": "引き出し：隅の丸みの半径",
-  "Half units": "ハーフユニット",
-  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.": "空いているマスをドラッグすると新しいビンができます。ビンをクリックすると設定、ドラッグで移動、Deleteキーで削除できます。",
+  "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.": "空いているマスをドラッグすると新しいビンができます。ビンをクリックすると設定とハンドルが表示され、ドラッグで移動できます。端はマス単位に、マスの中央付近では半マスに吸着します。",
   "Pull over the grid to put a bin there.": "グリッド上をドラッグしてビンを置きます。",
   "Drawer": "引き出し",
   "Back to the drawer": "引き出しに戻る",
@@ -708,7 +709,11 @@
   "{0} areas of bin walls": "組み立て式の壁のエリア{0}か所",
   "Walls with this many parts are not shown in the drawer.": "部品がこれほど多い壁は引き出しに表示されません。",
   "In a drawer there is no room around the plate.": "引き出しの中ではプレートの周りに余裕がありません。",
-  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "配置の1個が2つのセルの間、またはハーフセルの上にあります。「ハーフグリッド」を選ぶか、移動してください。",
-  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "配置の{0}個が2つのセルの間、またはハーフセルの上にあります。「ハーフグリッド」を選ぶか、移動してください。",
-  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "ハーフグリッドの壁の下では、ベースプレートがハーフセルになります。この壁を動かしたら、その部分を印刷し直してください。"
+  "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it.": "配置の1個が2つのセルの間、またはハーフセルの上にあります。「自動」を選ぶか、移動してください。",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.": "配置の{0}個が2つのセルの間、またはハーフセルの上にあります。「自動」を選ぶか、移動してください。",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "ハーフグリッドの壁の下では、ベースプレートがハーフセルになります。この壁を動かしたら、その部分を印刷し直してください。",
+  "Automatic": "自動",
+  "The chosen bin": "選択中のビン",
+  "Move the chosen bin by half a cell": "選択中のビンを半マス動かす",
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "「自動」は、合う場所ではフルグリッド、必要な場所ではハーフグリッドになります。後で動かしたいものには、より細かいグリッドを選んでください。"
 }

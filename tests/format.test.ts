@@ -25,8 +25,12 @@ for (const name of readdirSync(folder).filter((n) => n.endsWith(".json") && n !=
     const raw = json(name);
     const opened = fromFile(raw);
     assert.deepEqual(opened.lost, []);
-    if ("plan" in opened) assert.deepEqual(planChanges(opened.plan), raw.plan);
-    else assert.deepEqual(changes(opened.design), raw.design);
+    if ("plan" in opened) {
+      const plan = planChanges(opened.plan);
+      // Added in version 1.4: what does not follow from its place says so.
+      const items = plan.items.map(({ fixed: _, ...item }) => item);
+      assert.deepEqual({ ...plan, items }, raw.plan);
+    } else assert.deepEqual(changes(opened.design), raw.design);
   });
 
 test("links of format 1 are read whole", () => {

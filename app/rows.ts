@@ -8,6 +8,7 @@ import { h } from "./dom.ts";
 import { t } from "./lang.ts";
 import type { Control, Values } from "./inputs.ts";
 import { HELD, heldBy } from "./layout.ts";
+import { GRID_KEYS } from "./plan-model.ts";
 import type { Design } from "../engine/design.ts";
 import { formatLength } from "../engine/units.ts";
 import { isLimited, usedInstead } from "../engine/used.ts";
@@ -23,6 +24,10 @@ type Place =
   | "top-right"
   | "bottom-left"
   | "bottom-right";
+
+/** What is said of the grid of feet or clamps in the drawer plan. */
+export const GRID_HELP =
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.";
 
 /** Explanations that stay in sight: without them nobody would know what to do. */
 const SHOWN = new Set<AnyKey>([
@@ -90,7 +95,8 @@ function single<K extends AnyKey>(key: K, field: Field, id: string, c: Control):
   const shown = SHOWN.has(key);
   /** Of a design, a control below may rule it out. */
   const mine = id === `field-${key}` && key in HELD ? (key as FieldKey) : undefined;
-  const explains = help !== undefined || mine !== undefined;
+  const follows = GRID_KEYS.find((k) => id === `field-${k}`);
+  const explains = help !== undefined || mine !== undefined || follows !== undefined;
   const { button, more } = explained(field.label, help ?? "", `${id}-help`);
   if (shown) more.hidden = false;
   const label = MANY.has(field.type)
@@ -98,7 +104,7 @@ function single<K extends AnyKey>(key: K, field: Field, id: string, c: Control):
     : h("label", { for: id }, field.label);
   /** What is used of a number that is cut off; its line is always there. */
   const limited = id === `field-${key}` && isLimited(key) ? key : undefined;
-  const really = limited && h("output", { class: "used", for: id });
+  const really = (limited ?? follows) && h("output", { class: "used", for: id });
   const element = h(
     "div",
     {
@@ -130,6 +136,14 @@ function single<K extends AnyKey>(key: K, field: Field, id: string, c: Control):
       element.hidden = !applies(key);
       if (element.hidden) return;
       c.fill(mine ? hold(mine, v) : v);
+      if (follows && really) {
+        const now = field.type === "choice" && field.options.find((o) => o.value === v.of[key]);
+        really.hidden = v.inPlan !== true;
+        really.textContent = v.automatic && now ? t(now.label) : "";
+        more.textContent = button.title = t(v.inPlan ? GRID_HELP : (help ?? ""));
+        button.hidden = !v.inPlan && help === undefined;
+        if (button.hidden) more.hidden = true;
+      }
       if (!limited || !really) return;
       const used = usedInstead(limited, v.of as unknown as Design);
       const length = field.type === "number" && field.unit === "length";

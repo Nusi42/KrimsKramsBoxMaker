@@ -109,6 +109,8 @@
   "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.": "Tầng 1 đứng trên tấm đế, tầng 2 đứng trên các khay của tầng 1, và cứ thế tiếp tục. Toàn bộ phần dưới khay phải là các khay cao bằng nhau và có gờ xếp chồng.",
   "Fill free cells with bins": "Lấp các ô trống bằng khay",
   "No cell is free.": "Không còn ô trống.",
+  "Only half cells are free.": "Chỉ còn nửa ô trống.",
+  "Some printed parts need another grid now. Print them again.": "Một số phần đã in nay cần lưới khác. Hãy in lại chúng.",
   "Extend edge bins to the drawer's sides": "Mở rộng khay ở mép đến thành ngăn kéo",
   "No bin at the edge has room to grow.": "Không có khay nào ở mép còn chỗ để mở rộng.",
   "Tick what is printed. The export leaves it out.": "Đánh dấu những gì đã in. Chúng sẽ được bỏ qua khi xuất tệp.",
@@ -117,8 +119,7 @@
   "{0} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.": "{0} khay đứng không vững: toàn bộ phần dưới mỗi khay phải là các khay cao bằng nhau và có gờ xếp chồng.",
   "Too high for the drawer: the bins reach up to {0}.": "Quá cao so với ngăn kéo: các khay cao tới {0}.",
   "Drawer: radius of a rounded joint": "Ngăn kéo: bán kính góc bo",
-  "Half units": "Nửa đơn vị",
-  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.": "Kéo trên các ô trống để tạo khay mới. Nhấp khay để cài đặt, kéo để di chuyển, nhấn Delete để xóa.",
+  "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.": "Kéo trên các ô trống để tạo khay mới. Nhấp khay để xem cài đặt và tay nắm, kéo để di chuyển. Các cạnh bám vào ô nguyên, và vào nửa ô khi ở gần giữa ô.",
   "Pull over the grid to put a bin there.": "Kéo trên lưới để đặt khay vào đó.",
   "Drawer": "Ngăn kéo",
   "Back to the drawer": "Về ngăn kéo",
@@ -708,7 +709,11 @@
   "{0} areas of bin walls": "{0} vùng vách khay",
   "Walls with this many parts are not shown in the drawer.": "Vách có nhiều chi tiết như vậy không được hiển thị trong ngăn kéo.",
   "In a drawer there is no room around the plate.": "Trong ngăn kéo không có chỗ quanh tấm đế.",
-  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 phần của sơ đồ nằm giữa hai ô hoặc trên nửa ô. Hãy chọn “Nửa lưới” cho phần đó hoặc di chuyển nó.",
-  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "{0} phần của sơ đồ nằm giữa hai ô hoặc trên nửa ô. Hãy chọn “Nửa lưới” cho các phần đó hoặc di chuyển chúng.",
-  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Bên dưới các vách trên nửa lưới, tấm đế có nửa ô. Nếu di chuyển các vách này, hãy in lại tấm đế ở chỗ đó."
+  "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it.": "1 phần của sơ đồ nằm giữa hai ô hoặc trên nửa ô. Hãy chọn “Tự động” cho phần đó hoặc di chuyển nó.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.": "{0} phần của sơ đồ nằm giữa hai ô hoặc trên nửa ô. Hãy chọn “Tự động” cho các phần đó hoặc di chuyển chúng.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Bên dưới các vách trên nửa lưới, tấm đế có nửa ô. Nếu di chuyển các vách này, hãy in lại tấm đế ở chỗ đó.",
+  "Automatic": "Tự động",
+  "The chosen bin": "Khay đã chọn",
+  "Move the chosen bin by half a cell": "Di chuyển khay đã chọn nửa ô",
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“Tự động” dùng lưới đầy đủ ở nơi vừa và nửa lưới ở nơi cần. Hãy chọn lưới mịn hơn cho những gì bạn muốn di chuyển sau này."
 }

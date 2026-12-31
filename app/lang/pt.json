@@ -109,6 +109,8 @@
   "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.": "O andar 1 fica sobre a placa de base, o andar 2 sobre as caixas do andar 1, e assim por diante. Uma caixa precisa ter, sob toda a sua base, caixas da mesma altura com borda de empilhamento.",
   "Fill free cells with bins": "Preencher células livres com caixas",
   "No cell is free.": "Nenhuma célula está livre.",
+  "Only half cells are free.": "Só há meias células livres.",
+  "Some printed parts need another grid now. Print them again.": "Algumas peças impressas precisam agora de outra grade. Imprima-as de novo.",
   "Extend edge bins to the drawer's sides": "Estender as caixas da beira até as laterais da gaveta",
   "No bin at the edge has room to grow.": "Nenhuma caixa da beira tem espaço para crescer.",
   "Tick what is printed. The export leaves it out.": "Marque o que já foi impresso. A exportação deixa de fora.",
@@ -117,8 +119,7 @@
   "{0} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.": "{0} caixas não ficam firmes: sob toda a base de cada uma precisa haver caixas da mesma altura com borda de empilhamento.",
   "Too high for the drawer: the bins reach up to {0}.": "Alto demais para a gaveta: as caixas chegam a {0}.",
   "Drawer: radius of a rounded joint": "Gaveta: raio da curva do fundo",
-  "Half units": "Meias unidades",
-  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.": "Arraste sobre células livres para criar uma caixa. Clique numa caixa para ajustar, arraste para mover, tecle Delete para remover.",
+  "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.": "Arraste sobre células livres para criar uma caixa. Clique numa caixa para ver os ajustes e as alças, arraste para mover. As bordas se encaixam em células inteiras e, perto do meio, em meia célula.",
   "Pull over the grid to put a bin there.": "Arraste sobre a grade para colocar uma caixa.",
   "Drawer": "Gaveta",
   "Back to the drawer": "Voltar à gaveta",
@@ -708,7 +709,11 @@
   "{0} areas of bin walls": "{0} áreas de paredes modulares",
   "Walls with this many parts are not shown in the drawer.": "Paredes com tantas peças não são mostradas na gaveta.",
   "In a drawer there is no room around the plate.": "Numa gaveta não há espaço em volta da placa.",
-  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 parte da planta está entre duas células ou sobre meias células. Escolha “Meia grade” para ela ou mova-a.",
-  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "{0} partes da planta estão entre duas células ou sobre meias células. Escolha “Meia grade” para elas ou mova-as.",
-  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Embaixo das paredes na meia grade, a placa de base tem meias células. Se mover essas paredes, imprima-a de novo ali."
+  "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it.": "1 parte da planta está entre duas células ou sobre meias células. Escolha “Automático” para ela ou mova-a.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.": "{0} partes da planta estão entre duas células ou sobre meias células. Escolha “Automático” para elas ou mova-as.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Embaixo das paredes na meia grade, a placa de base tem meias células. Se mover essas paredes, imprima-a de novo ali.",
+  "Automatic": "Automático",
+  "The chosen bin": "A caixa escolhida",
+  "Move the chosen bin by half a cell": "Mover a caixa escolhida meia célula",
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“Automático” usa a grade inteira onde ela serve e a meia grade onde é necessária. Escolha uma mais fina para o que quiser mover depois."
 }

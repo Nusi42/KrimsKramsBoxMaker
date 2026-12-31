@@ -109,6 +109,8 @@
   "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.": "Ярус 1 стоїть на базовій плиті, ярус 2 — на контейнерах ярусу 1 і так далі. Під усім контейнером мають стояти контейнери однієї висоти з бортиком для складання в стос.",
   "Fill free cells with bins": "Заповнити вільні комірки контейнерами",
   "No cell is free.": "Вільних комірок немає.",
+  "Only half cells are free.": "Вільні лише половинні комірки.",
+  "Some printed parts need another grid now. Print them again.": "Деяким надрукованим деталям тепер потрібна інша сітка. Надрукуйте їх знову.",
   "Extend edge bins to the drawer's sides": "Розширити крайні контейнери до стінок шухляди",
   "No bin at the edge has room to grow.": "Крайнім контейнерам нікуди розширюватися.",
   "Tick what is printed. The export leaves it out.": "Позначте, що вже надруковано. До експорту це не потрапить.",
@@ -117,8 +119,7 @@
   "{0} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.": "Нестійко стоять контейнери: {0}. Під кожним із них по всій площі мають бути контейнери однієї висоти з бортиком для складання в стос.",
   "Too high for the drawer: the bins reach up to {0}.": "Зависоко для шухляди: контейнери сягають {0}.",
   "Drawer: radius of a rounded joint": "Шухляда: радіус заокруглення біля дна",
-  "Half units": "Половинні модулі",
-  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.": "Протягніть по вільних комірках, щоб створити контейнер. Клацніть його для налаштувань, перетягніть, щоб пересунути, Delete — прибрати.",
+  "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.": "Протягніть по вільних комірках, щоб створити контейнер. Клацніть його, щоб побачити налаштування й маркери, перетягніть, щоб пересунути. Краї прилипають до цілих комірок, а біля середини — до половини.",
   "Pull over the grid to put a bin there.": "Протягніть по сітці, щоб поставити туди контейнер.",
   "Drawer": "Шухляда",
   "Back to the drawer": "Назад до шухляди",
@@ -708,7 +709,11 @@
   "{0} areas of bin walls": "Ділянок збірних стінок: {0}",
   "Walls with this many parts are not shown in the drawer.": "Стінки з такою кількістю деталей у шухляді не показуються.",
   "In a drawer there is no room around the plate.": "У шухляді немає місця навколо плити.",
-  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 частина плану стоїть між двома комірками або на половинних комірках. Виберіть для неї «Половинна сітка» або перемістіть її.",
-  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "Частин плану між двома комірками або на половинних комірках: {0}. Виберіть для них «Половинна сітка» або перемістіть їх.",
-  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Під стінками на половинній сітці базова плита має половинні комірки. Якщо перемістити ці стінки, плиту там треба надрукувати знову."
+  "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it.": "1 частина плану стоїть між двома комірками або на половинних комірках. Виберіть для неї «Автоматично» або перемістіть її.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.": "Частин плану між двома комірками або на половинних комірках: {0}. Виберіть для них «Автоматично» або перемістіть їх.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Під стінками на половинній сітці базова плита має половинні комірки. Якщо перемістити ці стінки, плиту там треба надрукувати знову.",
+  "Automatic": "Автоматично",
+  "The chosen bin": "Вибраний контейнер",
+  "Move the chosen bin by half a cell": "Пересунути вибраний контейнер на половину комірки",
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "«Автоматично» бере повну сітку там, де вона підходить, і половинну там, де вона потрібна. Дрібнішу виберіть для того, що захочете переставляти пізніше."
 }

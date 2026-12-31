@@ -109,6 +109,8 @@
   "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.": "第 1 层放在底板上，第 2 层放在第 1 层的收纳盒上，依此类推。收纳盒的整个底部下方都必须是高度相同且带堆叠唇边的收纳盒。",
   "Fill free cells with bins": "用收纳盒填满空格",
   "No cell is free.": "没有空格了。",
+  "Only half cells are free.": "只有半格空着。",
+  "Some printed parts need another grid now. Print them again.": "部分已打印的部件现在需要另一种网格。请重新打印。",
   "Extend edge bins to the drawer's sides": "将边缘收纳盒延伸到抽屉侧边",
   "No bin at the edge has room to grow.": "边缘没有可以加大的收纳盒。",
   "Tick what is printed. The export leaves it out.": "勾选已打印的部件，导出时会将其略过。",
@@ -117,8 +119,7 @@
   "{0} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.": "有 {0} 个收纳盒放不稳：每个的整个底部下方都必须是高度相同且带堆叠唇边的收纳盒。",
   "Too high for the drawer: the bins reach up to {0}.": "超出抽屉高度：收纳盒高达 {0}。",
   "Drawer: radius of a rounded joint": "抽屉：内侧圆角半径",
-  "Half units": "半单位",
-  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.": "在空格上拖动可新建收纳盒。点击收纳盒可打开其设置，拖动可移动，按 Delete 键可移除。",
+  "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.": "在空格上拖动可新建收纳盒。点击收纳盒可显示其设置和手柄，拖动可移动。边缘会对齐整格，靠近格子中间时对齐半格。",
   "Pull over the grid to put a bin there.": "在网格上拖动即可放置收纳盒。",
   "Drawer": "抽屉",
   "Back to the drawer": "返回抽屉",
@@ -708,7 +709,11 @@
   "{0} areas of bin walls": "{0} 个拼装墙板区域",
   "Walls with this many parts are not shown in the drawer.": "零件数量这么多的墙板不会显示在抽屉中。",
   "In a drawer there is no room around the plate.": "抽屉里底板四周没有空间。",
-  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "布局中有 1 个部分位于两格之间或半格之上。请为它选择“半网格”，或移动它。",
-  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "布局中有 {0} 个部分位于两格之间或半格之上。请为它们选择“半网格”，或移动它们。",
-  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "使用半网格的墙板下方，底板为半格。移动这些墙板后，请重新打印那里的底板。"
+  "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it.": "布局中有 1 个部分位于两格之间或半格之上。请为它选择“自动”，或移动它。",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.": "布局中有 {0} 个部分位于两格之间或半格之上。请为它们选择“自动”，或移动它们。",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "使用半网格的墙板下方，底板为半格。移动这些墙板后，请重新打印那里的底板。",
+  "Automatic": "自动",
+  "The chosen bin": "所选收纳盒",
+  "Move the chosen bin by half a cell": "将所选收纳盒移动半格",
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“自动”在合适的位置使用全网格，在需要的位置使用半网格。以后想移动的部分，请选择更细的网格。"
 }

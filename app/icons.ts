@@ -35,6 +35,7 @@ export const icons = iconSet({
   "borderY-center": { d: PLATE, fill: "M3 8h18v8H3Z" },
   "borderY-start": { d: PLATE, fill: "M3 11h18v9H3Z" },
   "borderY-end": { d: PLATE, fill: "M3 4h18v9H3Z" },
+  "feet-auto": { d: "M4 4h16v16H4ZM8.5 16.5L12 7.5l3.5 9M9.7 13.5h4.6" },
   "feet-1": { d: "M4 4h16v16H4Z" },
   "feet-2": { d: "M4 4h16v16H4ZM12 4v16M4 12h16" },
   "feet-4": { d: "M4 4h16v16H4ZM8 4v16M12 4v16M16 4v16M4 8h16M4 12h16M4 16h16" },

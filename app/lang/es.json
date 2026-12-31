@@ -109,6 +109,8 @@
   "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.": "El nivel 1 se apoya en la placa base, el nivel 2 en los contenedores del nivel 1, y así sucesivamente. Un contenedor necesita debajo de toda su superficie contenedores de igual altura con labio de apilado.",
   "Fill free cells with bins": "Llenar celdas libres con contenedores",
   "No cell is free.": "No hay ninguna celda libre.",
+  "Only half cells are free.": "Solo hay medias celdas libres.",
+  "Some printed parts need another grid now. Print them again.": "Algunas piezas impresas necesitan ahora otra cuadrícula. Imprímelas de nuevo.",
   "Extend edge bins to the drawer's sides": "Extender los contenedores del borde hasta los lados del cajón",
   "No bin at the edge has room to grow.": "Ningún contenedor del borde tiene sitio para crecer.",
   "Tick what is printed. The export leaves it out.": "Marca lo que ya está impreso. La exportación lo omite.",
@@ -117,8 +119,7 @@
   "{0} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.": "{0} contenedores no quedan firmes: debajo de toda la superficie de cada uno debe haber contenedores de igual altura con labio de apilado.",
   "Too high for the drawer: the bins reach up to {0}.": "Demasiado alto para el cajón: los contenedores llegan hasta {0}.",
   "Drawer: radius of a rounded joint": "Cajón: radio de una junta redondeada",
-  "Half units": "Medias unidades",
-  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.": "Arrastra sobre celdas libres para crear un contenedor. Haz clic en uno para ajustarlo, arrástralo para moverlo, pulsa Supr para quitarlo.",
+  "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.": "Arrastra sobre celdas libres para crear un contenedor. Haz clic en uno para ver sus ajustes y tiradores, arrástralo para moverlo. Los bordes se ajustan a celdas enteras y, cerca del centro, a media celda.",
   "Pull over the grid to put a bin there.": "Arrastra sobre la cuadrícula para poner un contenedor.",
   "Drawer": "Cajón",
   "Back to the drawer": "Volver al cajón",
@@ -708,7 +709,11 @@
   "{0} areas of bin walls": "{0} zonas de paredes modulares",
   "Walls with this many parts are not shown in the drawer.": "Las paredes con tantas piezas no se muestran en el cajón.",
   "In a drawer there is no room around the plate.": "En un cajón no hay sitio alrededor de la placa.",
-  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 parte del plano está entre dos celdas o sobre medias celdas. Elige «Media cuadrícula» para ella o muévela.",
-  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "{0} partes del plano están entre dos celdas o sobre medias celdas. Elige «Media cuadrícula» para ellas o muévelas.",
-  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Debajo de las paredes en media cuadrícula, la placa base tiene medias celdas. Si mueves estas paredes, imprímela de nuevo ahí."
+  "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it.": "1 parte del plano está entre dos celdas o sobre medias celdas. Elige «Automático» para ella o muévela.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.": "{0} partes del plano están entre dos celdas o sobre medias celdas. Elige «Automático» para ellas o muévelas.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Debajo de las paredes en media cuadrícula, la placa base tiene medias celdas. Si mueves estas paredes, imprímela de nuevo ahí.",
+  "Automatic": "Automático",
+  "The chosen bin": "El contenedor elegido",
+  "Move the chosen bin by half a cell": "Mover el contenedor elegido media celda",
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "«Automático» usa la cuadrícula completa donde encaja y la media donde hace falta. Elige una más fina para lo que quieras mover más adelante."
 }

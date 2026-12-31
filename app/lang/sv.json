@@ -109,6 +109,8 @@
   "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.": "Våning 1 står på bottenplattan, våning 2 på boxarna i våning 1 och så vidare. En box behöver lika höga boxar med staplingskant under hela sin yta.",
   "Fill free cells with bins": "Fyll lediga rutor med boxar",
   "No cell is free.": "Ingen ruta är ledig.",
+  "Only half cells are free.": "Bara halva celler är lediga.",
+  "Some printed parts need another grid now. Print them again.": "Några utskrivna delar behöver nu ett annat rutnät. Skriv ut dem på nytt.",
   "Extend edge bins to the drawer's sides": "Förläng kantboxar till lådans sidor",
   "No bin at the edge has room to grow.": "Ingen box vid kanten har plats att växa.",
   "Tick what is printed. The export leaves it out.": "Bocka av det som är utskrivet. Exporten utelämnar det.",
@@ -117,8 +119,7 @@
   "{0} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.": "{0} boxar står inte stadigt: under hela ytan av var och en måste det stå lika höga boxar med staplingskant.",
   "Too high for the drawer: the bins reach up to {0}.": "För högt för lådan: boxarna når upp till {0}.",
   "Drawer: radius of a rounded joint": "Låda: hålkälens radie",
-  "Half units": "Halva enheter",
-  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.": "Dra över lediga rutor för en ny box. Klicka på en box för inställningar, dra för att flytta den, tryck på Delete för att ta bort den.",
+  "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.": "Dra över lediga rutor för en ny box. Klicka på en box för inställningar och handtag, dra för att flytta den. Kanterna fäster vid hela rutor och nära mitten vid en halv.",
   "Pull over the grid to put a bin there.": "Dra över rutnätet för att placera en box där.",
   "Drawer": "Låda",
   "Back to the drawer": "Tillbaka till lådan",
@@ -708,7 +709,11 @@
   "{0} areas of bin walls": "{0} ytor med boxväggar",
   "Walls with this many parts are not shown in the drawer.": "Väggar med så här många delar visas inte i lådan.",
   "In a drawer there is no room around the plate.": "I en låda finns ingen plats runt plattan.",
-  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 del av planen står mellan två celler eller på halva celler. Välj ”Halvt rutnät” för den eller flytta den.",
-  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "{0} delar av planen står mellan två celler eller på halva celler. Välj ”Halvt rutnät” för dem eller flytta dem.",
-  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Under väggar på det halva rutnätet har bottenplattan halva celler. Om du flyttar väggarna behöver den skrivas ut på nytt där."
+  "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it.": "1 del av planen står mellan två celler eller på halva celler. Välj ”Automatiskt” för den eller flytta den.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.": "{0} delar av planen står mellan två celler eller på halva celler. Välj ”Automatiskt” för dem eller flytta dem.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Under väggar på det halva rutnätet har bottenplattan halva celler. Om du flyttar väggarna behöver den skrivas ut på nytt där.",
+  "Automatic": "Automatiskt",
+  "The chosen bin": "Den valda boxen",
+  "Move the chosen bin by half a cell": "Flytta den valda boxen en halv ruta",
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "”Automatiskt” tar det hela rutnätet där det passar och det halva där det behövs. Välj ett finare för det du vill flytta senare."
 }

@@ -66,7 +66,9 @@ const unusual = (kind: Kind, nth: number): Design =>
 const plan = toPlan({
   ...others(FIELD_KEYS, fieldOf, 1),
   ...{ width: 300, depth: 260, cove: 5, half: true, height: 90, platePrinted: true },
-  items: [{ x: 1, y: 0.5, layer: 1, printed: true, design: { kind: "bin", columns: 3 } }],
+  items: [
+    { x: 1, y: 0.5, layer: 1, printed: true, fixed: true, design: { kind: "bin", columns: 3 } },
+  ],
 });
 
 const samples: Samples<Opened> = {
@@ -87,7 +89,7 @@ const samples: Samples<Opened> = {
   usual: {
     name: "",
     design: { ...defaults, marks: [newMark], elements: [newElement] },
-    plan: { ...emptyPlan, items: [{ x: 0, y: 0, layer: 0, printed: false }] },
+    plan: { ...emptyPlan, items: [{ x: 0, y: 0, layer: 0, printed: false, fixed: false }] },
   },
   without: {},
 };

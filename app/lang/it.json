@@ -109,6 +109,8 @@
   "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.": "Il livello 1 poggia sulla piastra base, il livello 2 sui contenitori del livello 1 e così via. Un contenitore ha bisogno, sotto tutta la sua superficie, di contenitori della stessa altezza con labbro di impilamento.",
   "Fill free cells with bins": "Riempi le celle libere di contenitori",
   "No cell is free.": "Nessuna cella è libera.",
+  "Only half cells are free.": "Sono libere solo mezze celle.",
+  "Some printed parts need another grid now. Print them again.": "Alcuni pezzi già stampati ora richiedono un'altra griglia. Ristampali.",
   "Extend edge bins to the drawer's sides": "Estendi i contenitori al bordo fino ai lati del cassetto",
   "No bin at the edge has room to grow.": "Nessun contenitore al bordo ha spazio per crescere.",
   "Tick what is printed. The export leaves it out.": "Spunta ciò che è già stampato. L'esportazione lo esclude.",
@@ -117,8 +119,7 @@
   "{0} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.": "{0} contenitori non sono stabili: sotto tutta la superficie di ognuno devono esserci contenitori della stessa altezza con labbro di impilamento.",
   "Too high for the drawer: the bins reach up to {0}.": "Troppo alto per il cassetto: i contenitori arrivano fino a {0}.",
   "Drawer: radius of a rounded joint": "Cassetto: raggio di un raccordo arrotondato",
-  "Half units": "Mezze unità",
-  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.": "Trascina su celle libere per un nuovo contenitore. Clicca un contenitore per le impostazioni, trascinalo per spostarlo, Canc per rimuoverlo.",
+  "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.": "Trascina su celle libere per un nuovo contenitore. Clicca un contenitore per le impostazioni e le maniglie, trascinalo per spostarlo. I bordi si agganciano alle celle intere e, vicino al centro, a mezza cella.",
   "Pull over the grid to put a bin there.": "Trascina sulla griglia per mettere un contenitore.",
   "Drawer": "Cassetto",
   "Back to the drawer": "Torna al cassetto",
@@ -708,7 +709,11 @@
   "{0} areas of bin walls": "{0} aree di pareti componibili",
   "Walls with this many parts are not shown in the drawer.": "Le pareti con così tanti pezzi non vengono mostrate nel cassetto.",
   "In a drawer there is no room around the plate.": "In un cassetto non c'è spazio intorno alla piastra.",
-  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 elemento della pianta sta tra due celle o su mezze celle. Scegli «Mezza griglia» per questo elemento, oppure spostalo.",
-  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "{0} elementi della pianta stanno tra due celle o su mezze celle. Scegli «Mezza griglia» per questi elementi, oppure spostali.",
-  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Sotto le pareti sulla mezza griglia la piastra base ha mezze celle. Se sposti queste pareti, ristampala in quel punto."
+  "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it.": "1 elemento della pianta sta tra due celle o su mezze celle. Scegli «Automatico» per questo elemento, oppure spostalo.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.": "{0} elementi della pianta stanno tra due celle o su mezze celle. Scegli «Automatico» per questi elementi, oppure spostali.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Sotto le pareti sulla mezza griglia la piastra base ha mezze celle. Se sposti queste pareti, ristampala in quel punto.",
+  "Automatic": "Automatico",
+  "The chosen bin": "Il contenitore scelto",
+  "Move the chosen bin by half a cell": "Sposta il contenitore scelto di mezza cella",
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "«Automatico» usa la griglia intera dove va bene e la mezza griglia dove serve. Scegline una più fine per ciò che vuoi spostare in seguito."
 }

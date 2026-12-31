@@ -322,7 +322,13 @@ stand on walls.
 Below walls on the half grid, and only there, the cells of the plate are halved each way.
 Everything else keeps whole cells. A foot or clamp for a whole cell fits neither into a halved cell
 nor across the line between two cells: what stands like that in a plan is marked. Half
-a cell beside such walls takes a bin with feet for the half grid. A plate that is ticked off as
+a cell beside such walls takes a bin with feet for the half grid.
+
+The grid of feet and clamps follows from the place, unless the user chose one: the full grid
+where every foot has a whole cell, else the half one. Walls come first, as they halve cells.
+Where the drawer has room for another half cell in a row or column, the plate gets it once
+something stands there. Pulled edges snap to whole cells, and to half a one within a sixth of
+a cell from its middle; on half cells at the plate's edge, wherever they lie on them. A plate that is ticked off as
 printed is needed again when other cells are halved.
 
 ### Walls with feet, caps and floors

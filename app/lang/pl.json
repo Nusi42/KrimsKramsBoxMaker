@@ -109,6 +109,8 @@
   "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.": "Poziom 1 stoi na płycie bazowej, poziom 2 na pojemnikach poziomu 1 i tak dalej. Pod całym pojemnikiem muszą stać pojemniki jednej wysokości z rantem do piętrowania.",
   "Fill free cells with bins": "Wypełnij wolne pola pojemnikami",
   "No cell is free.": "Żadne pole nie jest wolne.",
+  "Only half cells are free.": "Wolne są tylko pola połówkowe.",
+  "Some printed parts need another grid now. Print them again.": "Niektóre wydrukowane części wymagają teraz innej siatki. Wydrukuj je ponownie.",
   "Extend edge bins to the drawer's sides": "Poszerz skrajne pojemniki do boków szuflady",
   "No bin at the edge has room to grow.": "Żaden skrajny pojemnik nie ma miejsca, by się powiększyć.",
   "Tick what is printed. The export leaves it out.": "Zaznacz, co już wydrukowane. Eksport to pominie.",
@@ -117,8 +119,7 @@
   "{0} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.": "Pojemniki, które nie stoją stabilnie: {0}. Pod całym każdym z nich muszą być pojemniki jednej wysokości z rantem do piętrowania.",
   "Too high for the drawer: the bins reach up to {0}.": "Za wysoko do tej szuflady: pojemniki sięgają {0}.",
   "Drawer: radius of a rounded joint": "Szuflada: promień zaokrąglenia przy dnie",
-  "Half units": "Połówki jednostek",
-  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.": "Przeciągnij po wolnych polach, aby dodać pojemnik. Kliknij go, aby zmienić ustawienia, przeciągnij, aby przesunąć, klawisz Delete usuwa.",
+  "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.": "Przeciągnij po wolnych polach, aby dodać pojemnik. Kliknij go, aby zobaczyć ustawienia i uchwyty, przeciągnij, aby przesunąć. Krawędzie przyciągają się do całych pól, a blisko środka do połowy pola.",
   "Pull over the grid to put a bin there.": "Przeciągnij po siatce, aby umieścić tam pojemnik.",
   "Drawer": "Szuflada",
   "Back to the drawer": "Wróć do szuflady",
@@ -708,7 +709,11 @@
   "{0} areas of bin walls": "Obszary ścianek składanych: {0}",
   "Walls with this many parts are not shown in the drawer.": "Ścianki z tyloma częściami nie są pokazywane w szufladzie.",
   "In a drawer there is no room around the plate.": "W szufladzie nie ma miejsca wokół płyty.",
-  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 element planu stoi między dwoma polami albo na polach połówkowych. Wybierz dla niego „Siatka połówkowa” albo go przesuń.",
-  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "Elementy planu, które stoją między dwoma polami albo na polach połówkowych: {0}. Wybierz dla nich „Siatka połówkowa” albo je przesuń.",
-  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Pod ściankami na siatce połówkowej płyta bazowa ma połówkowe pola. Po przesunięciu tych ścianek wydrukuj ją tam ponownie."
+  "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it.": "1 element planu stoi między dwoma polami albo na polach połówkowych. Wybierz dla niego „Automatycznie” albo go przesuń.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.": "Elementy planu, które stoją między dwoma polami albo na polach połówkowych: {0}. Wybierz dla nich „Automatycznie” albo je przesuń.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Pod ściankami na siatce połówkowej płyta bazowa ma połówkowe pola. Po przesunięciu tych ścianek wydrukuj ją tam ponownie.",
+  "Automatic": "Automatycznie",
+  "The chosen bin": "Wybrany pojemnik",
+  "Move the chosen bin by half a cell": "Przesuń wybrany pojemnik o pół pola",
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "„Automatycznie” bierze pełną siatkę tam, gdzie pasuje, a połówkową tam, gdzie jest potrzebna. Gęstszą wybierz dla tego, co chcesz później przestawiać."
 }

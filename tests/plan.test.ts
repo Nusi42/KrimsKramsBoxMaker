@@ -6,7 +6,7 @@ import {
   drawerParts,
   emptyPlan,
   fillings,
-  footed,
+  mostGrid,
   freePlace,
   grown,
   halvedCells,
@@ -19,7 +19,11 @@ import {
   lostInPlan,
   standings,
   newWalls,
-  replated,
+  resized,
+  settled,
+  snapped,
+  snappedWithin,
+  stepFor,
   roomOf,
   toPlan,
   unfooted,
@@ -88,8 +92,8 @@ test("bins get only free places", () => {
   assert.ok(!isFree(p, 1, 0, roomFor(2, 1)));
   assert.ok(isFree(p, 1, 0, roomFor(1, 1), { but: 0 }));
   assert.ok(!isFree(p, 3, 0, roomFor(2, 1)));
-  assert.deepEqual(freePlace(p, roomFor(2, 1)), { x: 2, y: 0 });
-  assert.equal(freePlace(p, roomFor(2, 2)), undefined);
+  assert.deepEqual(freePlace(p, bin(0, 0, 2, 1)), { x: 2, y: 0 });
+  assert.equal(freePlace(p, bin(0, 0, 2, 2)), undefined);
   assert.deepEqual(
     [...misplaced({ ...p, items: [...p.items, bin(1, 1, 1, 1), bin(4, 0, 1, 1)] })].sort(
       (a, b) => a - b,
@@ -180,9 +184,13 @@ test("a bin of a free size fills the drawer's border, but not its neighbour", ()
     );
   assert.ok(isFree(p, 2, 0, custom("left", 61)));
   assert.ok(!isFree(p, 2, 0, custom("left", 63)), "wider than the border");
-  assert.ok(!isFree(p, 2, 0, custom("left", 61, { restFeet: true })), "feet on the border");
+  // Feet there get half a cell of the plate, where the drawer has room for it.
+  assert.ok(isFree(p, 2, 0, custom("left", 61, { restFeet: true })));
+  const narrow = { ...p, width: 146 };
+  assert.ok(!isFree(narrow, 2, 0, custom("left", 51, { restFeet: true })), "feet on the border");
   assert.ok(isFree(p, 0, 0, custom("right", 61)));
-  assert.ok(!isFree(p, 1, 0, roomFor(2.5, 1)));
+  assert.ok(isFree(p, 1, 0, roomFor(2.5, 1)));
+  assert.ok(!isFree(p, 1, 0, roomFor(3, 1)));
   const beside = { ...p, items: [bin(1, 0, 1, 1)] };
   assert.ok(!isFree(beside, 0, 0, custom("left", 61)));
   assert.ok(isFree(beside, 0, 0, custom("right", 61)));
@@ -349,17 +357,9 @@ test("large feet and clamps need whole cells", () => {
   const free = { customSize: true, outsideWidth: 60, outsideDepth: 41.5, alignment: "left" };
   assert.equal(wrong(bin(0, 0, 1, 1, free), []), false);
   assert.equal(wrong(bin(0.5, 0, 1, 1, free), []), true);
-  // What is made new there gets smaller feet, a copy another place.
+  // A copy goes to whole cells while there are some.
   const p = { ...plan, half: true, items: [walls] };
-  assert.equal(footed(p, bin(0, 0, 0.5, 1).design, 1.5, 0, 0).feet, "2");
-  assert.equal(footed(p, bin(0, 0, 1, 1).design, 2, 0, 0).feet, "1");
-  // It does not matter what the bin or the walls had that they are made like.
-  const half = bin(0, 0, 1, 1, { feet: "2" }).design;
-  assert.equal(footed(p, half, 2, 0, 0).feet, "1");
-  assert.equal(footed(p, half, 2.5, 0, 0).feet, "2");
-  assert.equal(footed(p, { ...half, feet: "4" }, 2, 0, 0).feet, "4");
-  assert.equal(newWalls({ wallFeet: "2" }, 2, 1, 1, 0).wallFeet, "1");
-  assert.equal((freePlace(p, roomOf(bin(0, 0, 1, 1).design))?.x ?? NaN) % 1, 0);
+  assert.equal((freePlace(p, bin(0, 0, 1, 1))?.x ?? NaN) % 1, 0);
 });
 
 test("a plate with other half cells has to be printed again", () => {
@@ -367,13 +367,13 @@ test("a plate with other half cells has to be printed again", () => {
     ...plan,
     half: true,
     platePrinted: true,
-    items: [area(0, 0, 1, 1, { wallFeet: "2" })],
+    items: [{ ...area(0, 0, 1, 1, { wallFeet: "2" }), fixed: true as const }],
   };
   const moved = (x: number) =>
-    replated(p, { ...p, items: [{ ...area(0, 0, 1, 1), ...p.items[0], x }] });
+    settled(p, { ...p, items: [{ ...area(0, 0, 1, 1), ...p.items[0], x }] });
   assert.equal(moved(0).platePrinted, true);
   assert.equal(moved(1).platePrinted, false);
-  assert.equal(replated(p, { ...p, items: [...p.items, bin(2, 0, 1, 1)] }).platePrinted, true);
+  assert.equal(settled(p, { ...p, items: [...p.items, bin(2, 0, 1, 1)] }).platePrinted, true);
 });
 
 test("walls stand on the plate only, and carry nothing", () => {
@@ -405,4 +405,117 @@ test("walls of a plan are kept in its file, as they can be in a drawer", () => {
       [-42, -21],
     ],
   );
+});
+
+test("feet and clamps get the grid that their place needs", () => {
+  const p = {
+    ...plan,
+    items: [area(0, 0, 1.5, 1), bin(1.5, 0, 0.5, 1), bin(2, 0, 1, 1), bin(2.5, 1, 1, 1)],
+  };
+  const grids = (of: typeof p) =>
+    settled(plan, of).items.map(({ design: d }) => (d.kind === "walls" ? d.wallFeet : d.feet));
+  assert.deepEqual(grids(p), ["2", "2", "1", "2"]);
+  assert.equal(unfooted(settled(plan, p)).size, 0);
+  // Beside whole walls the same bin has a cell for itself, whatever it had before.
+  const moved = settled(plan, p).items.map((i, n) => (n === 0 ? area(0, 0, 1, 1) : i));
+  assert.deepEqual(grids({ ...p, items: moved.with(1, { ...bin(1, 0, 1, 1, { feet: "2" }) }) }), [
+    ...["1", "1", "1", "2"],
+  ]);
+  // What the user chose stays, and what is printed with other feet has to be printed again.
+  const fixed = { ...bin(0, 0, 1, 1, { feet: "4" }), fixed: true as const, printed: true as const };
+  const kept = settled(plan, { ...plan, items: [fixed, { ...fixed, x: 1 }] });
+  assert.deepEqual(kept.items, [fixed, { ...fixed, x: 1 }]);
+  const { fixed: _, ...free } = fixed;
+  assert.ok(!("printed" in (settled(plan, { ...plan, items: [free] }).items[0] ?? {})));
+});
+
+test("a file from before this keeps every grid as it was", () => {
+  const items = [bin(0, 0, 1, 1), bin(1, 0, 1, 1, { feet: "2" }), bin(2.5, 0, 1, 1, { feet: "2" })];
+  const opened = toPlan({ ...plan, items });
+  assert.deepEqual(
+    opened.items.map((i) => [i.design.feet, i.fixed === true]),
+    [
+      ["1", false],
+      ["2", true],
+      ["2", false],
+    ],
+  );
+  assert.deepEqual(settled(opened, opened).items, opened.items);
+  assert.deepEqual(toPlan(planChanges(opened)), opened);
+  assert.deepEqual(lostInPlan(planChanges(opened)), []);
+});
+
+test("the plate gets half cells at its edge once something stands there", () => {
+  const p = { ...plan, width: 189, platePrinted: true };
+  assert.deepEqual([planGrid(p).cols, mostGrid(p).cols], [4, 4.5]);
+  assert.ok(isFree(p, 4, 0, roomFor(0.5, 1)));
+  assert.ok(!isFree(p, 4, 0, roomFor(1, 1)));
+  const next = settled(p, { ...p, items: [bin(3.5, 0, 1, 1)] });
+  assert.equal(planGrid(next).cols, 4.5);
+  assert.equal(next.platePrinted, false);
+  assert.equal(next.items[0]?.design.feet, "2");
+  assert.equal(misplaced(next).size, 0);
+  assert.equal(planGrid({ ...next, items: [] }).cols, 4);
+  // The half cells at the edge are never filled by themselves.
+  assert.equal(fillings(p, { width: 1, depth: 1 }).length, 8);
+  assert.equal(fillings({ ...p, items: [bin(4, 0, 0.5, 1)] }, { width: 1, depth: 1 }).length, 8);
+});
+
+test("sides snap to whole cells, and to half a one near its middle", () => {
+  assert.deepEqual(
+    [2.1, 2.3, 2.4, 2.5, 2.6, 2.7].map((n) => snapped(n, 0.5)),
+    [2, 2, 2.5, 2.5, 2.5, 3],
+  );
+  assert.equal(snapped(2.4, 1), 2);
+  assert.equal(stepFor(bin(0, 0, 1, 1)), 0.5);
+  assert.equal(stepFor({ ...bin(0, 0, 1, 1), fixed: true }), 1);
+});
+
+test("a side is pulled, and the others stay", () => {
+  const still = { left: 0, right: 0, front: 0, back: 0 };
+  const from = { ...bin(1, 1, 2, 1), printed: true as const };
+  const wider = resized(from, { ...still, left: -0.5, back: 1 });
+  assert.deepEqual([wider?.x, wider?.y], [0.5, 1]);
+  assert.deepEqual([wider?.design.width, wider?.design.depth], [2.5, 2]);
+  assert.ok(wider && !("printed" in wider));
+  assert.equal(resized(from, { ...still, right: -2 }), undefined);
+  assert.equal(resized(from, { ...still, left: -2 }), undefined);
+  // One in millimetres keeps what it has beyond whole units.
+  const free = bin(1, 0, 1, 1, { customSize: true, outsideWidth: 50, outsideDepth: 45 });
+  const larger = resized(free, { ...still, left: -1 });
+  assert.equal(larger?.design.outsideWidth, 92);
+  const right = (i: PlanItem) => i.x + roomOf(i.design).x.to;
+  assert.ok(larger && Math.abs(right(larger) - right(free)) < 1e-6);
+});
+
+test("walls stay where they are when a side of their area is pulled", () => {
+  const still = { left: 0, right: 0, front: 0, back: 0 };
+  const walls = area(1, 1, 3, 2, { wallsTurned: ["v1.0", "b0.2"], floorsOut: ["0.1"] });
+  const wider = resized(walls, { ...still, left: -1, front: -1 });
+  assert.deepEqual(wider?.design.wallsTurned, ["v2.1", "b0.3"]);
+  assert.deepEqual(wider.design.floorsOut, ["1.2"]);
+  // Half a cell more needs the half grid, where each piece is two.
+  const half = resized(walls, { ...still, left: -0.5 });
+  assert.equal(half?.design.wallFeet, "2");
+  assert.deepEqual([...half.design.wallsTurned].sort(), ["b0.5", "b0.6", "v3.0", "v3.1"]);
+  // What is pulled away is gone, the rest stays.
+  assert.deepEqual(resized(walls, { ...still, left: 1 })?.design.wallsTurned, ["b0.1"]);
+});
+
+test("a copy on a layer goes where something carries it", () => {
+  const p = { ...plan, items: [bin(3, 0, 1, 1), { ...bin(3, 0, 1, 1), layer: 1 }] };
+  const one = p.items[1];
+  assert.ok(one);
+  // Nothing else is carried: then it is any free place.
+  assert.ok(freePlace(p, one, 1));
+  const more = { ...p, items: [...p.items, bin(1, 0, 1, 1)] };
+  assert.deepEqual(freePlace(more, one, 1), { x: 1, y: 0 });
+});
+
+test("half a cell at the edge counts wherever an edge lies on it", () => {
+  assert.equal(snappedWithin(4.2, 4, 4.5, 0.5), 4.5);
+  assert.equal(snappedWithin(4.05, 4, 4.5, 0.5), 4);
+  assert.equal(snappedWithin(9, 4, 4.5, 0.5), 4.5);
+  assert.equal(snappedWithin(9, 4, 4, 0.5), 4);
+  assert.equal(snappedWithin(4.2, 4, 4.5, 1), 4);
 });

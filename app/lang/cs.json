@@ -109,6 +109,8 @@
   "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.": "Patro 1 stojí na základní desce, patro 2 na krabičkách patra 1 a tak dále. Pod celou krabičkou musí stát krabičky jedné výšky se stohovacím lemem.",
   "Fill free cells with bins": "Vyplnit volná políčka krabičkami",
   "No cell is free.": "Žádné políčko není volné.",
+  "Only half cells are free.": "Volné jsou jen poloviční buňky.",
+  "Some printed parts need another grid now. Print them again.": "Některé vytištěné díly teď potřebují jinou mřížku. Vytiskněte je znovu.",
   "Extend edge bins to the drawer's sides": "Rozšířit krajní krabičky ke stěnám zásuvky",
   "No bin at the edge has room to grow.": "Žádná krajní krabička nemá kam růst.",
   "Tick what is printed. The export leaves it out.": "Zaškrtněte, co je vytištěné. Export to vynechá.",
@@ -117,8 +119,7 @@
   "{0} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.": "Krabičky, které nestojí pevně: {0}. Pod každou z nich musí být po celé ploše krabičky jedné výšky se stohovacím lemem.",
   "Too high for the drawer: the bins reach up to {0}.": "Na tuto zásuvku příliš vysoké: krabičky sahají do výšky {0}.",
   "Drawer: radius of a rounded joint": "Zásuvka: poloměr zaoblení u dna",
-  "Half units": "Poloviční jednotky",
-  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.": "Tažením přes volná políčka vytvoříte krabičku. Kliknutím otevřete její nastavení, přetažením ji přesunete, klávesou Delete ji odeberete.",
+  "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.": "Tažením přes volná políčka vytvoříte krabičku. Kliknutím zobrazíte její nastavení a úchyty, přetažením ji přesunete. Okraje přiskočí na celá políčka a poblíž středu na půl políčka.",
   "Pull over the grid to put a bin there.": "Tažením přes mřížku tam umístíte krabičku.",
   "Drawer": "Zásuvka",
   "Back to the drawer": "Zpět k zásuvce",
@@ -708,7 +709,11 @@
   "{0} areas of bin walls": "Plochy skládacích stěn: {0}",
   "Walls with this many parts are not shown in the drawer.": "Stěny s tolika díly se v zásuvce nezobrazují.",
   "In a drawer there is no room around the plate.": "V zásuvce není kolem desky místo.",
-  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 část plánu stojí mezi dvěma buňkami nebo na polovičních buňkách. Zvolte pro ni „Poloviční mřížka“, nebo ji přesuňte.",
-  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "Části plánu, které stojí mezi dvěma buňkami nebo na polovičních buňkách: {0}. Zvolte pro ně „Poloviční mřížka“, nebo je přesuňte.",
-  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Pod stěnami na poloviční mřížce má základní deska poloviční buňky. Když tyto stěny přesunete, vytiskněte ji tam znovu."
+  "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it.": "1 část plánu stojí mezi dvěma buňkami nebo na polovičních buňkách. Zvolte pro ni „Automaticky“, nebo ji přesuňte.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.": "Části plánu, které stojí mezi dvěma buňkami nebo na polovičních buňkách: {0}. Zvolte pro ně „Automaticky“, nebo je přesuňte.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Pod stěnami na poloviční mřížce má základní deska poloviční buňky. Když tyto stěny přesunete, vytiskněte ji tam znovu.",
+  "Automatic": "Automaticky",
+  "The chosen bin": "Vybraná krabička",
+  "Move the chosen bin by half a cell": "Posunout vybranou krabičku o půl buňky",
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "„Automaticky“ použije celou mřížku, kde se hodí, a poloviční tam, kde je potřeba. Jemnější zvolte pro to, co chcete později přesouvat."
 }

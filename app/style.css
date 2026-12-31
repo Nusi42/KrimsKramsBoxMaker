@@ -139,6 +139,15 @@ svg.plan {
   stroke: var(--panel);
   stroke-width: 2;
 }
+.plan .spare {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.plan .item.pulled .stands {
+  display: none;
+}
 .plan .closed {
   fill: var(--panel);
 }
@@ -500,11 +509,23 @@ nav .short {
   border-inline-start: 2px solid var(--line);
 }
 #together,
-#solid {
+#over-drawer {
   position: absolute;
   top: 10px;
   inset-inline-start: 10px;
   z-index: 1;
+}
+.plan.by-pointer .item:focus-visible {
+  outline: none;
+}
+/* What can be done to the chosen bin has a fixed place, where it covers no other one. */
+#over-drawer,
+#chosen {
+  display: flex;
+  gap: 6px;
+}
+#chosen[hidden] {
+  display: none;
 }
 /* Only as wide as its words. */
 #making {
@@ -731,7 +752,7 @@ nav .short {
   stroke: var(--text);
   stroke-width: 1.2;
 }
-[dir="rtl"] :is(#together, #solid) {
+[dir="rtl"] #together {
   /* Itself it reads from the left, like all of these switches. */
   inset-inline: auto 10px;
 }

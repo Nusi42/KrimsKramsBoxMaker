@@ -109,6 +109,8 @@
   "Layer 1 stands on the baseplate, layer 2 on the bins of layer 1, and so on. A bin needs bins of one height with a stacking lip below all of it.": "स्तर 1 बेसप्लेट पर खड़ा होता है, स्तर 2 स्तर 1 के बिनों पर, और इसी तरह आगे। हर बिन के पूरे हिस्से के नीचे एक ही ऊँचाई के, स्टैकिंग लिप वाले बिन होने चाहिए।",
   "Fill free cells with bins": "खाली सेल बिनों से भरें",
   "No cell is free.": "कोई सेल खाली नहीं है।",
+  "Only half cells are free.": "सिर्फ़ आधे खाने खाली हैं।",
+  "Some printed parts need another grid now. Print them again.": "प्रिंट हो चुके कुछ हिस्सों को अब दूसरा ग्रिड चाहिए। उन्हें फिर से प्रिंट करें।",
   "Extend edge bins to the drawer's sides": "किनारे के बिन दराज़ की दीवारों तक बढ़ाएँ",
   "No bin at the edge has room to grow.": "किनारे के किसी बिन के पास बढ़ने की जगह नहीं है।",
   "Tick what is printed. The export leaves it out.": "जो प्रिंट हो चुका है, उस पर सही का निशान लगाएँ। एक्सपोर्ट में वह छोड़ दिया जाता है।",
@@ -117,8 +119,7 @@
   "{0} bins do not stand firmly: below all of each there have to be bins of one height with a stacking lip.": "{0} बिन मज़बूती से नहीं टिकते: हर एक के पूरे हिस्से के नीचे एक ही ऊँचाई के, स्टैकिंग लिप वाले बिन होने चाहिए।",
   "Too high for the drawer: the bins reach up to {0}.": "दराज़ के लिए बहुत ऊँचा: बिन {0} तक पहुँचते हैं।",
   "Drawer: radius of a rounded joint": "दराज़: गोल जोड़ का रेडियस",
-  "Half units": "आधी यूनिट",
-  "Pull over free cells for a new bin. Click a bin for its settings, drag it to move it, press Delete to remove it.": "नया बिन बनाने के लिए खाली सेलों पर खींचें। सेटिंग्स के लिए बिन पर क्लिक करें, खिसकाने के लिए खींचें, हटाने के लिए Delete दबाएँ।",
+  "Pull over free cells for a new bin. Click a bin for its settings and its handles, drag it to move it. Edges snap to whole cells, and to half a cell near its middle.": "नया बिन बनाने के लिए खाली सेलों पर खींचें। सेटिंग्स और हैंडल के लिए बिन पर क्लिक करें, खिसकाने के लिए खींचें। किनारे पूरे सेलों पर टिकते हैं, और बीच के पास आधे सेल पर।",
   "Pull over the grid to put a bin there.": "बिन रखने के लिए ग्रिड पर खींचें।",
   "Drawer": "दराज़",
   "Back to the drawer": "दराज़ पर वापस",
@@ -708,7 +709,11 @@
   "{0} areas of bin walls": "बिन की दीवारों के {0} क्षेत्र",
   "Walls with this many parts are not shown in the drawer.": "इतने अधिक हिस्सों वाली दीवारें दराज़ में नहीं दिखाई जातीं।",
   "In a drawer there is no room around the plate.": "दराज़ में प्लेट के चारों ओर जगह नहीं होती।",
-  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "प्लान का 1 हिस्सा दो खानों के बीच या आधे खानों पर है। इसके लिए “आधा ग्रिड” चुनें, या इसे खिसकाएँ।",
-  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "प्लान के {0} हिस्से दो खानों के बीच या आधे खानों पर हैं। इनके लिए “आधा ग्रिड” चुनें, या इन्हें खिसकाएँ।",
-  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "आधे ग्रिड वाली दीवारों के नीचे बेसप्लेट में आधे खाने होते हैं। इन दीवारों को खिसकाने पर वहाँ बेसप्लेट फिर से प्रिंट करें।"
+  "1 part of the plan stands between two cells or on half cells. Choose “Automatic” for it, or move it.": "प्लान का 1 हिस्सा दो खानों के बीच या आधे खानों पर है। इसके लिए “स्वचालित” चुनें, या इसे खिसकाएँ।",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Automatic” for them, or move them.": "प्लान के {0} हिस्से दो खानों के बीच या आधे खानों पर हैं। इनके लिए “स्वचालित” चुनें, या इन्हें खिसकाएँ।",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "आधे ग्रिड वाली दीवारों के नीचे बेसप्लेट में आधे खाने होते हैं। इन दीवारों को खिसकाने पर वहाँ बेसप्लेट फिर से प्रिंट करें।",
+  "Automatic": "स्वचालित",
+  "The chosen bin": "चुना हुआ बिन",
+  "Move the chosen bin by half a cell": "चुने हुए बिन को आधा सेल खिसकाएँ",
+  "Automatic takes the full grid where it fits and the half grid where it is needed. Choose a finer one for what you want to move later.": "“स्वचालित” जहाँ बैठता है वहाँ पूरा ग्रिड लेता है और जहाँ ज़रूरी हो वहाँ आधा ग्रिड। जिसे बाद में खिसकाना है उसके लिए बारीक ग्रिड चुनें।"
 }

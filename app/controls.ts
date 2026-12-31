@@ -28,6 +28,8 @@ export interface Shown {
   unit: LengthUnit;
   /** It is a part of the drawer plan. */
   inPlan: boolean;
+  /** Its grid follows from its place there. */
+  automatic: boolean;
 }
 type Set = (values: Partial<Design>, name?: string) => void;
 
@@ -72,7 +74,7 @@ export class Controls {
   }
 
   show(s: Shown): void {
-    const shown = { of: s.design, unit: s.unit, inPlan: s.inPlan };
+    const shown = { of: s.design, unit: s.unit, inPlan: s.inPlan, automatic: s.automatic };
     this.inputs.shown = shown;
     if (s.design.kind !== this.kind) this.make(s.design.kind);
     this.now = s.design;
