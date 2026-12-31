@@ -757,7 +757,7 @@ box("plan-settings").append(
 
 // ---- The preview ------------------------------------------------------------------
 
-box("model").append(lookButtons({ icons, t }, box("view"), (from) => viewer?.look(from)));
+box("model").append(lookButtons({ icons, t }, box("view"), "digits", (from) => viewer?.look(from)));
 
 const together = [...box("together").querySelectorAll("input")];
 box("together").addEventListener("change", () => {

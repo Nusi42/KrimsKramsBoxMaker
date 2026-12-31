@@ -1625,6 +1625,18 @@ test("work of version 1.1 is found, and large pictures and models are kept", asy
   await expect(page.getByText("pyramid.stl")).toHaveCount(0);
 });
 
+test("on a phone nothing over the 3D view lies on something else", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.addInitScript(() => {
+    localStorage.setItem("KrimsKramsBoxMaker.language", "de");
+  });
+  await open(page, "#kind=cabinet");
+  const [a, b] = await Promise.all(
+    ["#together", ".looks"].map((s) => page.locator(s).boundingBox()),
+  );
+  expect((a?.x ?? NaN) + (a?.width ?? NaN)).toBeLessThan(b?.x ?? NaN);
+});
+
 test("the colours follow the choice", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Menu" }).click();
