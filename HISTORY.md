@@ -1,6 +1,18 @@
 # KrimsKramsBoxMaker Release History
 DISCLAIMER: These release notes are AI generated and might contain incorrect statements.
 
+## v1.4.0 — 2026-12-31
+
+- **New: Resize bins and bin walls right in the Drawer plan.** Click one and pull its handles, with a mouse or a finger. Edges snap to whole cells, and to half a cell near its middle.
+- **Improved: Copy and remove the chosen bin beside Plan and In 3D.** The two buttons work in both views, and the Delete key removes it, too.
+- **Improved: Half units now work without a switch.** The Half units switch is gone. Just put bins or walls where you want them: Grid under bin walls, and Feet for bins, offer Automatic, which takes the half grid only where it is needed. The baseplate gets half cells at its edge once something stands there. Plans you saved before keep their grids.
+- **Improved: The arrow keys move the chosen bin by a whole cell,** and with Shift by half a cell.
+- **Improved: Know when to print again.** The page tells you when a change means that printed parts need another grid, and unticks them. After removing a bin, it reminds you that Undo brings it back.
+- **Improved: Fill free cells with bins and Copy look for whole cells first.** Half cells are used only where needed.
+- **Fixed: After one bin stood between two cells, every new bin in the Drawer plan got feet for the half grid.** Now only those that need them do. The same goes for new bin walls.
+
+🎬 "Size matters not." — The Empire Strikes Back (1980)
+
 ## v1.3.0 — 2026-12-31
 
 - **New: Put Bin walls into a Drawer plan.** Under Pull open, choose Bin walls and pull open an area on the grid, beside your bins or over the whole drawer. Click single walls in or out to shape the compartments.
