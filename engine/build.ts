@@ -20,7 +20,7 @@ import { filamentChanges, printedVolume } from "../kit/print/estimate.ts";
 import { buildFitTest, type FitKey } from "./fittest.ts";
 import { loadKernel } from "../kit/print/kernel.ts";
 import { fitsBed } from "../kit/print/plates.ts";
-import { layOut, type BedPlace, type Part } from "./parts.ts";
+import { layOut, type BedPlace, type PrintBed, type Part } from "./parts.ts";
 import type { Region } from "./regions.ts";
 import { clampOutside } from "./rim.ts";
 import { Shapes, type Manifold } from "./shapes.ts";
@@ -123,14 +123,14 @@ export async function build(
     /** To look at: the parts where they belong, not next to each other for printing. */
     assembled?: boolean;
     /** The user's print bed, when it is known. */
-    bed?: Bed;
+    bed?: PrintBed;
   } = {},
 ): Promise<Built> {
   const s = new Shapes(await loadKernel(wasm));
   const model = cutter && applies("cutterX", d) ? cutterSolid(s, cutter) : undefined;
   const extras = { pictures, ...(model && { cutter: model }) };
   const made = (all: readonly Part[]) => {
-    const parts = all.map((p, number) => ({ ...p, number }));
+    const { parts, colours } = withFilaments(all, d);
     const together = assembled ? parts.filter((p) => p.home !== undefined) : [];
     const laid = layOut(parts, bed);
     const shown =
@@ -147,13 +147,13 @@ export async function build(
         : assembled
           ? layOut(parts)
           : laid;
-    const seen = meshes(shown.parts, d);
+    const seen = meshes(shown.parts, d, colours);
     const changing = d.filamentSpools.some(isChanging);
     // Counted and coloured as they are printed, not as they are shown.
     const printed =
       shown === laid || (new Set(seen.map((p) => p.filament)).size < 2 && !changing)
         ? seen
-        : meshes(laid.parts, d);
+        : meshes(laid.parts, d, colours);
     if (changing) band(d, laid.parts, printed, shown.parts, seen);
     const onBeds = Map.groupBy(printed, (p) => p.plate);
     return {
@@ -196,8 +196,13 @@ const tooLarge = (parts: readonly Part[], d: Design, bed: Bed | undefined): stri
     : [];
 
 /** A small print to find the best value of a setting. */
-export const buildTest = async (wasm: Uint8Array, d: Design, key: FitKey): Promise<PartMesh[]> =>
-  meshes(layOut(buildFitTest(new Shapes(await loadKernel(wasm)), d, key)).parts, d);
+export async function buildTest(wasm: Uint8Array, d: Design, key: FitKey): Promise<PartMesh[]> {
+  const { parts, colours } = withFilaments(
+    buildFitTest(new Shapes(await loadKernel(wasm)), d, key),
+    d,
+  );
+  return meshes(layOut(parts).parts, d, colours);
+}
 
 /** Corners the kernel keeps apart although they are one point, made one again. */
 function joined(triangles: Uint32Array, from: Uint32Array, to: Uint32Array): Uint32Array {
@@ -235,25 +240,43 @@ function band(
   });
 }
 
-/** The meshes, each with its filament: those of the list first, then every other colour. */
-function meshes(parts: readonly (Part & { plate?: number })[], d: Design): PartMesh[] {
-  const slots: (string | undefined)[] = [...d.filaments];
-  while (slots.length < 2) slots.push(undefined);
-  return parts.map((part) => {
-    let slot = part.inPlace ? 1 : 0;
+/**
+ * The parts, each with the number of its filament, and the colours of all: those of the
+ * list first, then every other colour.
+ */
+function withFilaments(parts: readonly Part[], d: Design) {
+  const colours: (string | undefined)[] = [...d.filaments];
+  while (colours.length < 2) colours.push(undefined);
+  const slotOf = (part: Part): number => {
     // One that is no longer there leaves the second.
-    if (part.filament !== undefined && part.filament <= slots.length) slot = part.filament - 1;
-    else if (part.colour !== undefined) {
-      // One that changes its colour begins with this one, but is another.
-      slot = slots.findIndex((c, i) => c === part.colour && !isChanging(d.filamentSpools[i]));
-      if (slot < 0) slot = slots.push(part.colour) - 1;
-    }
-    const colour = slots[slot];
+    if (part.filament !== undefined && part.filament <= colours.length) return part.filament - 1;
+    if (part.colour === undefined) return part.inPlace ? 1 : 0;
+    // One that changes its colour begins with this one, but is another.
+    const found = colours.findIndex(
+      (c, i) => c === part.colour && !isChanging(d.filamentSpools[i]),
+    );
+    return found < 0 ? colours.push(part.colour) - 1 : found;
+  };
+  return {
+    parts: parts.map((p, number) => ({ ...p, number, filament: slotOf(p) + 1 })),
+    colours,
+  };
+}
+
+function meshes(
+  parts: readonly (Part & { plate?: number })[],
+  d: Design,
+  colours: readonly (string | undefined)[],
+): PartMesh[] {
+  return parts.map((part) => {
+    const { filament = 1 } = part;
+    const slot = filament - 1;
+    const colour = colours[slot];
     const finish = slot < d.filaments.length ? d.filamentFinishes[slot] : undefined;
     const filamentName = slot < d.filaments.length ? d.filamentNames[slot] : undefined;
     return {
       ...meshOf(part),
-      filament: slot + 1,
+      filament,
       ...(colour !== undefined && { colour }),
       ...(filamentName && { filamentName }),
       ...(finish && { finish }),

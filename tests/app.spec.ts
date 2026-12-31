@@ -1569,6 +1569,25 @@ test("reset does nothing where nothing was changed", async ({ page }) => {
   await expect(page.locator("#field-width")).toHaveValue("5");
 });
 
+test("each filament on a print bed of its own is chosen in the menu, and kept", async ({
+  page,
+}) => {
+  const marks = encodeURIComponent('[{"text":"A;;","on":"front","style":"part","size":8}]');
+  await open(page, `#kind=cabinet&marks=${marks}`);
+  await ready(page);
+  const facts = page.locator("#facts");
+  const few = Number(/on (\d+) print beds/.exec((await facts.textContent()) ?? "")?.[1] ?? 1);
+  await page.getByRole("button", { name: "Menu" }).click();
+  const apart = page.getByRole("switch", { name: "A print bed for each filament" });
+  await apart.check();
+  await expect(facts).toContainText(`on ${few + 1} print beds`);
+  await page.reload();
+  await ready(page);
+  await expect(facts).toContainText(`on ${few + 1} print beds`);
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(apart).toBeChecked();
+});
+
 test("a bin is seen on the grid and on the print bed", async ({ page }) => {
   await open(page);
   const scale = page.locator("#scale");

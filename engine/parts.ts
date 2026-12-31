@@ -72,17 +72,23 @@ export interface LaidOut {
   beds: BedPlace[];
 }
 
+/** The user's print bed; with `oneFilament` each filament gets one of its own. */
+export type PrintBed = Bed & { oneFilament?: boolean };
+
 /**
  * The parts next to each other, all standing on z = 0: on as few of the user's print beds
  * as it takes, or as long as those are not known about square around 0, 0.
  */
-export function layOut(parts: readonly Part[], bed?: Bed): LaidOut {
+export function layOut(parts: readonly Part[], bed?: PrintBed): LaidOut {
   const groups = grouped(parts).flatMap((group) => {
     const first = group[0];
     return first && !first.solid.isEmpty() ? [{ group, box: first.solid.boundingBox() }] : [];
   });
   const layout = plates.layOut(
-    groups.map(({ box: { min, max } }) => ({ low: [min[0], min[1]], high: [max[0], max[1]] })),
+    groups.map(({ group, box: { min, max } }) => ({
+      ...{ low: [min[0], min[1]], high: [max[0], max[1]] },
+      ...(bed?.oneFilament && { sort: plates.sortOf(group.map((p) => p.filament ?? 1)) }),
+    })),
     bed,
   );
   const beds = plates.bedsOf(layout);

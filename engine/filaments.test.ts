@@ -65,3 +65,20 @@ test("a link keeps such a filament, and what is none is refused", () => {
     { cycle: ["#000000", "#ffffff"], metres: 0.05 },
   ]);
 });
+
+test("each filament gets a print bed of its own, where that is wanted", async () => {
+  const d = toDesign({ kind: "cabinet", marks: [{ ...text, on: "front", text: "A;;" }] });
+  const beds = async (oneFilament: boolean) => {
+    const bed = { bedWidth: 330, bedDepth: 320, oneFilament };
+    const { parts, changes, prints } = await build(wasm, d, { bed });
+    const on = Map.groupBy(parts, (p) => p.plate).values();
+    return { prints, changes, sets: Array.from(on, (all) => all.map((p) => p.filament)) };
+  };
+  const together = await beds(false);
+  assert.equal(together.prints, 1);
+  const apart = await beds(true);
+  // What has a text in the other filament is one piece with it.
+  assert.equal(apart.prints, 2);
+  assert.ok(apart.sets.some((s) => s.every((f) => f === 1)));
+  assert.ok(apart.sets.some((s) => s.includes(1) && s.includes(2)));
+});

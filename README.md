@@ -213,7 +213,8 @@ made by a machine, so corrections are welcome: they are in `app/lang/`.
 
 **Print bed**, over the 3D view, shows the parts as they will be printed, turned and packed
 onto as few beds as it takes. Each bed is a 3MF of its own. Choose your printer in the
-“…” menu, so that its bed is the right one.
+“…” menu, so that its bed is the right one. If it does not change the filament by itself,
+ask there for **A print bed for each filament**.
 
 Export as **3MF** or **STL** for the slicer, **STEP** for CAD programs, or
 **OBJ**; the page remembers which one you use. **Save** keeps a design to go on with later, in a

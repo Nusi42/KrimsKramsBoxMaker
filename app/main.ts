@@ -25,7 +25,7 @@ import { save, saveTest, show, showDrawer, weigh } from "./maker.ts";
 import { browserStore } from "../kit/work/database.ts";
 import { messageOf } from "../kit/work/message.ts";
 import { aboutBox, linkOut } from "../kit/ui/about.ts";
-import { headTools, lookButtons, printerList } from "../kit/ui/tools.ts";
+import { filamentBeds, headTools, lookButtons, printerList } from "../kit/ui/tools.ts";
 import { CREATOR } from "../kit/ui/creator.ts";
 import {
   drawerParts,
@@ -220,9 +220,16 @@ const bedRows = rowsOf(OWN, fieldOf, "my", (key, field, id) => {
   if (field.type !== "number") throw new Error(`${key} is no number`);
   return bedInputs.make(key, field, id);
 });
+const oneFilament = filamentBeds(t, {
+  get: () => state.bed.oneFilament,
+  put: (to) => {
+    state.own.change({ oneFilament: to }, state.bed);
+  },
+});
 box("printing").append(
   h("div", { class: "row" }, h("label", { for: "printer" }, "Printer"), printers),
   ...bedRows.map((r) => r.element),
+  oneFilament.element,
 );
 
 /** Rows that say which printer something is split for, and lead to it in the menu. */
@@ -1105,6 +1112,7 @@ function render(): void {
   printers.value = state.bed.printer;
   bedInputs.shown = { of: { ...state.bed }, unit: preferences.unit };
   for (const row of bedRows) row.show(bedInputs.shown, () => true);
+  oneFilament.sync();
   price.show(preferences.price);
   area.field.hidden = work.editing !== undefined;
   named(state.name);

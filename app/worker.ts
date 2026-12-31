@@ -8,7 +8,7 @@ import type { FitKey } from "../engine/fittest.ts";
 import { writeAll, writeFile, type Format, type ToSave } from "../engine/files.ts";
 import type { Pixels } from "../kit/print/picture.ts";
 import { grouped } from "../engine/parts.ts";
-import type { Bed } from "../kit/print/printers.ts";
+import type { PrintBed } from "../engine/parts.ts";
 import type { Triangles } from "../kit/print/stl.ts";
 import type { ZipEntry } from "../kit/print/zip.ts";
 import type { Reply } from "../kit/work/desk.ts";
@@ -43,9 +43,9 @@ export interface DrawerPart {
 
 export type Request =
   | { do: "drawer"; all: DrawerPart[]; cutter?: Triangles; model: number }
-  | { do: "show"; design: Design; assembled: boolean; cutter?: Triangles; bed?: Bed }
-  | { do: "save"; jobs: Job[]; format: Format; name: string; bed?: Bed }
-  | { do: "weigh"; jobs: Job[]; copies: number[]; bed?: Bed }
+  | { do: "show"; design: Design; assembled: boolean; cutter?: Triangles; bed?: PrintBed }
+  | { do: "save"; jobs: Job[]; format: Format; name: string; bed?: PrintBed }
+  | { do: "weigh"; jobs: Job[]; copies: number[]; bed?: PrintBed }
   | { do: "fit"; design: Design; key: FitKey; format: Format };
 /** What is answered to each. */
 export interface Answers {
@@ -82,7 +82,7 @@ async function picturesOf(design: Design): Promise<Map<string, Pixels>> {
   return (decoded = found);
 }
 
-const make = async (design: Design, cutter?: Triangles, assembled = false, bed?: Bed) =>
+const make = async (design: Design, cutter?: Triangles, assembled = false, bed?: PrintBed) =>
   build(await wasm, design, {
     assembled,
     pictures: await picturesOf(design),
@@ -94,7 +94,7 @@ async function show(
   design: Design,
   assembled: boolean,
   cutter?: Triangles,
-  bed?: Bed,
+  bed?: PrintBed,
 ): Promise<Preview> {
   const built = await make(design, cutter, assembled, bed);
   return { ...built, seen: built.parts.map(readyForView) };
@@ -168,7 +168,7 @@ async function drawer(all: DrawerPart[], model: number, cutter?: Triangles): Pro
   return out;
 }
 
-async function save(jobs: Job[], format: Format, name: string, bed?: Bed): Promise<ZipEntry> {
+async function save(jobs: Job[], format: Format, name: string, bed?: PrintBed): Promise<ZipEntry> {
   const made: (ToSave & { name: string })[] = [];
   for (const job of jobs) {
     const { parts, beds } = await make(job.design, job.cutter, false, bed);
@@ -181,7 +181,7 @@ async function save(jobs: Job[], format: Format, name: string, bed?: Bed): Promi
 }
 
 /** What all of it takes together, each design as often as it is needed. */
-async function weigh(jobs: Job[], copies: number[], bed?: Bed): Promise<Answers["weigh"]> {
+async function weigh(jobs: Job[], copies: number[], bed?: PrintBed): Promise<Answers["weigh"]> {
   let changes = 0;
   let printed = 0;
   let prints = 0;

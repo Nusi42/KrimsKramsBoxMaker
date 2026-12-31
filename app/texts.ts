@@ -15,6 +15,8 @@ const PAGE = [
   "What to make",
   "Drawer plan",
   "Printer",
+  "A print bed for each filament",
+  "For printers that do not change the filament by themselves. A piece of several filaments still needs the change.",
   "Not in the list",
   "Cabinet",
   "Plan",
