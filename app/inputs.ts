@@ -359,7 +359,7 @@ export class Inputs {
       most: MAX_FILAMENTS,
       more: undefined,
       form: () => "",
-      cycle: () => [],
+      turns: undefined,
     });
     return { control: element, fill: sync };
   }
