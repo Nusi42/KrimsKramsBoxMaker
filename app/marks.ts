@@ -1,5 +1,6 @@
 // The texts and pictures in the settings: a list of them, a drawing of the
 // surface to move and turn them on, and the settings of the chosen one.
+import { Before, beforeAndNow } from "../kit/ui/drawings.ts";
 import { binSize, gridOf } from "../engine/bin.ts";
 import { compartmentBlocks } from "../engine/compartments.ts";
 import { movedTo, type PlacedMark } from "../engine/decor.ts";
@@ -63,7 +64,7 @@ export class MarksEditor {
   private chosen = 0;
   private lying: readonly PlacedMark[] = [];
   /** How the chosen one was when a setting came into use. */
-  private before: PlacedMark | undefined;
+  private readonly before = new Before<PlacedMark | undefined>();
 
   constructor(change: Change) {
     this.change = change;
@@ -233,31 +234,15 @@ export class MarksEditor {
     const known = markField(key).group === "Conversion" || key === "grow" || key === "outline";
     if (!known || this.marks[this.chosen]?.kind !== "picture") return undefined;
     const now = this.lying.find((p) => p.mark === this.chosen);
-    if (first || this.before?.mark !== this.chosen) this.before = now;
-    const was = this.before;
+    const was = this.before.was(String(this.chosen), first, now);
     if (!was) return undefined;
     const drawn = (p: PlacedMark | undefined) => JSON.stringify(p && [p.paths, p.width]);
-    const both = drawn(was) !== drawn(now);
-    const most = (side: "width" | "height") => Math.max(was[side], now?.[side] ?? 0);
-    const fit = (wide: number, high: number) =>
-      Math.min(wide / most("width"), high / most("height"));
-    // Beside each other or, where that is larger, below each other.
-    const beside = fit(110, 136) >= fit(244, 60);
-    const scale = !both ? fit(244, 136) : beside ? fit(110, 136) : fit(244, 60);
-    const picture = (p: PlacedMark | undefined, x: number, y: number) =>
-      svg("g", { transform: `translate(${x} ${y}) scale(${scale})` }, ...(p ? outlines(p) : []));
-    const arrow = beside ? "M123 75h14m-5 -5 5 5 -5 5" : "M130 68v14m-5 -5 5 5 5 -5";
-    return svg(
-      "svg",
-      { viewBox: "0 0 260 150", "aria-hidden": "true" },
-      ...(!both
-        ? [picture(was, 130, 75)]
-        : [
-            beside ? picture(was, 62, 75) : picture(was, 130, 35),
-            svg("path", { class: "dim", d: arrow }),
-            beside ? picture(now, 198, 75) : picture(now, 130, 115),
-          ]),
-    );
+    const look = (p: PlacedMark) => ({
+      width: p.width,
+      height: p.height,
+      shapes: () => outlines(p),
+    });
+    return beforeAndNow(look(was), now && look(now), drawn(was) !== drawn(now));
   }
 
   private replace(marks: readonly Mark[], choose = this.chosen): void {

@@ -10,34 +10,22 @@ import { MM_PER_INCH, type LengthUnit } from "../engine/units.ts";
 import { usedInstead } from "../engine/used.ts";
 import { wallPlan } from "../engine/walls.ts";
 import { svg } from "./dom.ts";
+import {
+  across,
+  between,
+  drawing,
+  HIGH,
+  path,
+  rect,
+  upright,
+  WIDE,
+  word,
+  type Kind,
+} from "../kit/ui/drawings.ts";
 import { insideOf } from "./editors.ts";
 
-/** The size of every figure in its own units. */
-const [WIDE, HIGH] = [260, 150];
 type Shape = SVGElement;
 type Draw = (d: Design, say: (mm: number) => string) => Shape[];
-
-const path = (kind: string, d: string) => svg("path", { class: kind, d });
-const rect = (kind: string, x: number, y: number, width: number, height: number) =>
-  svg("rect", { class: kind, x, y, width: Math.max(0, width), height: Math.max(0, height) });
-const word = (x: number, y: number, text: string, anchor: "start" | "middle" | "end" = "middle") =>
-  svg("text", { x, y, "text-anchor": anchor }, text);
-const between = (least: number, value: number, most: number) =>
-  Math.min(most, Math.max(least, value));
-
-/** A line between two places with a stroke at each end, and what it measures. */
-function across(x1: number, x2: number, y: number, text: string, below = false): Shape[] {
-  return [
-    path("dim", `M${x1} ${y}H${x2}M${x1} ${y - 5}v10M${x2} ${y - 5}v10`),
-    word(between(28, (x1 + x2) / 2, WIDE - 28), below ? y + 19 : y - 8, text),
-  ];
-}
-function upright(y1: number, y2: number, x: number, text: string, left = false): Shape[] {
-  return [
-    path("dim", `M${x} ${y1}V${y2}M${x - 5} ${y1}h10M${x - 5} ${y2}h10`),
-    word(left ? x - 9 : x + 9, (y1 + y2) / 2 + 5, text, left ? "end" : "start"),
-  ];
-}
 
 /** A bin cut through from the side, its front on the left. */
 function section(of: Design) {
@@ -182,7 +170,7 @@ const foot =
     const scale = 9;
     const under = 128;
     const depth = (mm: number) => between(8, mm * scale, 84);
-    const hole = (x: number, wide: number, deep: number, kind: string) =>
+    const hole = (x: number, wide: number, deep: number, kind: Kind) =>
       rect(kind, x - wide / 2, under - deep, wide, deep);
     const magnet = d.magnets !== "none" ? depth(d.magnetDepth) : 0;
     const lit = which === "screw" ? depth(d.screwDepth) : magnet;
@@ -390,7 +378,7 @@ const hole: Draw = (d, say) => {
   const more = between(6, d.holeClearance * 10, 20);
   return [
     svg("circle", { class: "lit", cx, cy, r: r + more / 2 }),
-    svg("circle", { class: "thing", cx, cy, r }),
+    svg("circle", { class: "other", cx, cy, r }),
     ...across(cx - r, cx + r, cy, say(d.holeSize)),
     word(160, 66, `${say(d.holeSize)} +`, "start"),
     word(160, 86, `${say(d.holeClearance)} =`, "start"),
@@ -526,7 +514,7 @@ const lids: Draw = (d) => {
         rect("body", 50, 34, 14, 20),
         rect("body", 196, 34, 14, 20),
         rect("lit", 40, 20, 180, 13),
-        ...[48, 196].flatMap((x) => [rect("thing", x, 25, 16, 8), rect("thing", x, 34, 16, 8)]),
+        ...[48, 196].flatMap((x) => [rect("other", x, 25, 16, 8), rect("other", x, 34, 16, 8)]),
       ];
     case "hinged":
       return [
@@ -746,5 +734,5 @@ export function figureOf(key: FieldKey, d: Design, unit: LengthUnit): SVGSVGElem
     unit === "mm" ? `${Number(mm.toFixed(2))} mm` : `${Number((mm / MM_PER_INCH).toFixed(3))} in`,
   );
   if (shapes.length === 0) return undefined;
-  return svg("svg", { viewBox: `0 0 ${WIDE} ${HIGH}`, "aria-hidden": "true" }, ...shapes);
+  return drawing(...shapes);
 }
