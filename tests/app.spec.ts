@@ -975,6 +975,12 @@ test("walls on the half grid halve the cells below them in the drawer plan", asy
   const feet = page.locator("#field-feet");
   await expect(feet.locator("input[value='2']")).toBeChecked();
   await expect(page.locator(".plan .wrong")).toHaveCount(0);
+  // The next one on whole cells does not.
+  await back.click();
+  await pull(3, 11, [0.2, 0.8]);
+  await expect(feet.locator("input[value='1']")).toBeChecked();
+  await page.getByRole("button", { name: "Bin 0.5×2×6 at column 2.5, row 1" }).click();
+  await expect(feet.locator("input[value='2']")).toBeChecked();
   // With large ones it is told.
   await feet.locator("label", { has: page.locator("input[value='1']") }).dispatchEvent("click");
   await expect(page.locator(".plan .wrong")).toHaveCount(1);

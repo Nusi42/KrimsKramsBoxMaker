@@ -34,7 +34,7 @@ export const forPlan = (d: Design): Design =>
   d.kind === "walls" ? { ...d, rimAround: false } : d.kind === "bin" ? d : { ...d, kind: "bin" };
 /**
  * New walls in a drawer: clamped onto the plate, so that every compartment is of whole cells.
- * Where their place or size, all in `numbers`, has half units they get the half grid.
+ * They get the half grid only where their place or size, all in `numbers`, has half units.
  */
 export const newWalls = (
   like: Partial<Design> | undefined,
@@ -48,7 +48,7 @@ export const newWalls = (
       floorsOut: [],
       width: numbers[0],
       depth: numbers[1],
-      ...(numbers.some((n = 0) => n % 1 !== 0) && { wallFeet: "2" }),
+      wallFeet: numbers.some((n = 0) => n % 1 !== 0) ? "2" : "1",
     }),
   );
 
@@ -257,8 +257,12 @@ export function unfooted(p: Plan): Set<number> {
   );
 }
 
-/** Feet for a new bin that is pulled open at a place: those of the half grid where others do not fit. */
-export function footed(p: Plan, d: Design, x: number, y: number, layer: number): Design {
+/**
+ * Feet for a new bin that is pulled open at a place: those of the half grid only where others do
+ * not fit, whatever the bin has that it is made like.
+ */
+export function footed(p: Plan, like: Design, x: number, y: number, layer: number): Design {
+  const d: Design = like.feet === "2" ? { ...like, feet: "1" } : like;
   const fits = layer > 0 || hasCells(roomOf(d), x, y, new Set(halvedCells(p)));
   return fits ? d : { ...d, feet: "2" };
 }

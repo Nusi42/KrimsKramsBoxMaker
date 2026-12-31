@@ -353,6 +353,12 @@ test("large feet and clamps need whole cells", () => {
   const p = { ...plan, half: true, items: [walls] };
   assert.equal(footed(p, bin(0, 0, 0.5, 1).design, 1.5, 0, 0).feet, "2");
   assert.equal(footed(p, bin(0, 0, 1, 1).design, 2, 0, 0).feet, "1");
+  // It does not matter what the bin or the walls had that they are made like.
+  const half = bin(0, 0, 1, 1, { feet: "2" }).design;
+  assert.equal(footed(p, half, 2, 0, 0).feet, "1");
+  assert.equal(footed(p, half, 2.5, 0, 0).feet, "2");
+  assert.equal(footed(p, { ...half, feet: "4" }, 2, 0, 0).feet, "4");
+  assert.equal(newWalls({ wallFeet: "2" }, 2, 1, 1, 0).wallFeet, "1");
   assert.equal((freePlace(p, roomOf(bin(0, 0, 1, 1).design))?.x ?? NaN) % 1, 0);
 });
 
