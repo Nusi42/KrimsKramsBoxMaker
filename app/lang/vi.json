@@ -708,5 +708,7 @@
   "{0} areas of bin walls": "{0} vùng vách khay",
   "Walls with this many parts are not shown in the drawer.": "Vách có nhiều chi tiết như vậy không được hiển thị trong ngăn kéo.",
   "In a drawer there is no room around the plate.": "Trong ngăn kéo không có chỗ quanh tấm đế.",
-  "The baseplate of a drawer plan has no half cells.": "Tấm đế của sơ đồ ngăn kéo không có nửa ô."
+  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 phần của sơ đồ nằm giữa hai ô hoặc trên nửa ô. Hãy chọn “Nửa lưới” cho phần đó hoặc di chuyển nó.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "{0} phần của sơ đồ nằm giữa hai ô hoặc trên nửa ô. Hãy chọn “Nửa lưới” cho các phần đó hoặc di chuyển chúng.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Bên dưới các vách trên nửa lưới, tấm đế có nửa ô. Nếu di chuyển các vách này, hãy in lại tấm đế ở chỗ đó."
 }

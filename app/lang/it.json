@@ -708,5 +708,7 @@
   "{0} areas of bin walls": "{0} aree di pareti componibili",
   "Walls with this many parts are not shown in the drawer.": "Le pareti con così tanti pezzi non vengono mostrate nel cassetto.",
   "In a drawer there is no room around the plate.": "In un cassetto non c'è spazio intorno alla piastra.",
-  "The baseplate of a drawer plan has no half cells.": "La piastra base di una pianta del cassetto non ha mezze celle."
+  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 elemento della pianta sta tra due celle o su mezze celle. Scegli «Mezza griglia» per questo elemento, oppure spostalo.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "{0} elementi della pianta stanno tra due celle o su mezze celle. Scegli «Mezza griglia» per questi elementi, oppure spostali.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Sotto le pareti sulla mezza griglia la piastra base ha mezze celle. Se sposti queste pareti, ristampala in quel punto."
 }

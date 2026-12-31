@@ -195,3 +195,39 @@ test("in a drawer walls touch neither the plate nor the bins and walls beside th
     assert.ok(shared(here, plate) < 1, `${name} and the plate: ${shared(here, plate)}`);
   }
 });
+
+test("walls on the half grid stand on halved cells, beside bins on whole ones", async () => {
+  const s = await freshShapes();
+  const size = { kind: "baseplate", width: 4, depth: 2, plateStyle: "frame" } as const;
+  const halved = ["0.0", "0.1", "1.0", "1.1"];
+  const plate = make(s, size, { halved })[0]?.solid;
+  assert.ok(plate);
+  const at = (solid: Manifold, x: number, y: number) => solid.translate([x, y, 0]);
+  const whole = at(part(s, "bin", { width: 2, depth: 2 }), 42, 0);
+  const narrow = at(part(s, "bin", { width: 0.5, depth: 2, feet: "2" }), -10.5, 0);
+  for (const bin of [whole, narrow]) assert.ok(shared(bin, plate) < 0.01);
+  // A foot for a whole cell does not go into halves.
+  const large = at(part(s, "bin", { width: 0.5, depth: 2 }), -10.5, 0);
+  assert.ok(shared(large, plate) > 10);
+  const ways: Partial<Design>[] = [
+    { wallStands: "rim" },
+    { wallStands: "rim", floorStyle: "flat" },
+    { wallStands: "feet", wallsAt: "lines", floorStyle: "tiles" },
+    { wallStands: "joints" },
+  ];
+  for (const way of ways) {
+    const name = JSON.stringify(way);
+    const over = { width: 1.5, depth: 1.5, wallFeet: "2", wallStart: "all" } as const;
+    const all = s.union(
+      make(s, { kind: "walls", ...over, rimAround: false, ...way }).flatMap((p) =>
+        p.home ? [p.home] : [],
+      ),
+    );
+    const here = at(all, -52.5, -10.5);
+    assert.ok(!here.isEmpty(), name);
+    // On the rim they press a little, as they do on a plate of their own.
+    assert.ok(shared(here, plate) < 1.5, `${name} and the plate: ${shared(here, plate)}`);
+    for (const bin of [whole, narrow])
+      assert.ok(shared(here, bin) < 0.01, `${name} and a bin: ${shared(here, bin)}`);
+  }
+});

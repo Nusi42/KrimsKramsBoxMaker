@@ -708,5 +708,7 @@
   "{0} areas of bin walls": "बिन की दीवारों के {0} क्षेत्र",
   "Walls with this many parts are not shown in the drawer.": "इतने अधिक हिस्सों वाली दीवारें दराज़ में नहीं दिखाई जातीं।",
   "In a drawer there is no room around the plate.": "दराज़ में प्लेट के चारों ओर जगह नहीं होती।",
-  "The baseplate of a drawer plan has no half cells.": "दराज़ के प्लान की बेसप्लेट में आधे खाने नहीं होते।"
+  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "प्लान का 1 हिस्सा दो खानों के बीच या आधे खानों पर है। इसके लिए “आधा ग्रिड” चुनें, या इसे खिसकाएँ।",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "प्लान के {0} हिस्से दो खानों के बीच या आधे खानों पर हैं। इनके लिए “आधा ग्रिड” चुनें, या इन्हें खिसकाएँ।",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "आधे ग्रिड वाली दीवारों के नीचे बेसप्लेट में आधे खाने होते हैं। इन दीवारों को खिसकाने पर वहाँ बेसप्लेट फिर से प्रिंट करें।"
 }

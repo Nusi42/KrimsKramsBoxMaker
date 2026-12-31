@@ -923,7 +923,6 @@ test("an area of walls is pulled open in the drawer plan, beside a bin", async (
   const walls = page.getByRole("button", { name: "Walls 3×2×6 at column 3, row 1" });
   await expect(walls).toBeVisible();
   await expect(walls.locator(".stands")).toHaveCount(10);
-  await expect(page.locator("#field-wallFeet")).toBeDisabled();
   await expect(page.locator("#field-rimAround")).toBeDisabled();
   await page.getByRole("checkbox", { name: "Wall right of column 1, piece 1" }).click();
   await expect(walls.locator(".stands")).toHaveCount(11);
@@ -943,6 +942,48 @@ test("an area of walls is pulled open in the drawer plan, beside a bin", async (
     page.getByRole("button", { name: "Export drawer" }).click(),
   ]);
   expect(download.suggestedFilename()).toMatch(/^drawer-plan/);
+});
+
+test("walls on the half grid halve the cells below them in the drawer plan", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  await page.locator("#plan-half").check();
+  const cells = page.locator(".plan .socket");
+  /** Pulls over cells from the front left, eight in a row, `share` into the first and last one. */
+  const pull = async (from: number, to: number, share: [number, number]) => {
+    const a = await cells.nth(from).boundingBox();
+    const b = await cells.nth(to).boundingBox();
+    if (!a || !b) throw new Error("no cell");
+    await page.mouse.move(a.x + a.width * share[0], a.y + a.height * 0.9);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width * share[1], b.y + b.height * 0.1, { steps: 4 });
+    await page.mouse.up();
+  };
+  const back = page.getByRole("button", { name: "Back to the drawer" });
+  await page.locator("#making").getByText("Bin walls").click();
+  await pull(0, 9, [0.1, 0.3]);
+  const walls = page.getByRole("button", { name: "Walls 1.5×2×6 at column 1, row 1" });
+  await expect(walls).toBeVisible();
+  await expect(page.locator("#field-wallFeet")).toHaveValue("2");
+  await expect(page.locator(".plan .halved")).toHaveCount(4);
+  const notes = page.locator("#notes");
+  await expect(notes).toContainText("the baseplate has half cells");
+  await back.click();
+  // A new bin in the other half gets feet for it.
+  await page.locator("#making").getByText("Bin", { exact: true }).click();
+  await pull(1, 9, [0.7, 0.9]);
+  const feet = page.locator("#field-feet");
+  await expect(feet.locator("input[value='2']")).toBeChecked();
+  await expect(page.locator(".plan .wrong")).toHaveCount(0);
+  // With large ones it is told.
+  await feet.locator("label", { has: page.locator("input[value='1']") }).dispatchEvent("click");
+  await expect(page.locator(".plan .wrong")).toHaveCount(1);
+  await expect(notes).toContainText("1 part of the plan stands between two cells or on half cells");
+  await feet.locator("label", { has: page.locator("input[value='2']") }).dispatchEvent("click");
+  await expect(page.locator(".plan .wrong")).toHaveCount(0);
+  await back.click();
+  await page.locator("#solid").getByText("In 3D").click();
+  await expect(page.locator("#view")).toHaveAttribute("data-drawn", "true");
 });
 
 test("the drawer plan saves a quick print to try whether all of it fits", async ({ page }) => {

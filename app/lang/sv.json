@@ -708,5 +708,7 @@
   "{0} areas of bin walls": "{0} ytor med boxväggar",
   "Walls with this many parts are not shown in the drawer.": "Väggar med så här många delar visas inte i lådan.",
   "In a drawer there is no room around the plate.": "I en låda finns ingen plats runt plattan.",
-  "The baseplate of a drawer plan has no half cells.": "Bottenplattan i en lådplan har inga halva celler."
+  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 del av planen står mellan två celler eller på halva celler. Välj ”Halvt rutnät” för den eller flytta den.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "{0} delar av planen står mellan två celler eller på halva celler. Välj ”Halvt rutnät” för dem eller flytta dem.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Under väggar på det halva rutnätet har bottenplattan halva celler. Om du flyttar väggarna behöver den skrivas ut på nytt där."
 }

@@ -708,5 +708,7 @@
   "{0} areas of bin walls": "組み立て式の壁のエリア{0}か所",
   "Walls with this many parts are not shown in the drawer.": "部品がこれほど多い壁は引き出しに表示されません。",
   "In a drawer there is no room around the plate.": "引き出しの中ではプレートの周りに余裕がありません。",
-  "The baseplate of a drawer plan has no half cells.": "引き出しの配置のベースプレートにはハーフセルがありません。"
+  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "配置の1個が2つのセルの間、またはハーフセルの上にあります。「ハーフグリッド」を選ぶか、移動してください。",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "配置の{0}個が2つのセルの間、またはハーフセルの上にあります。「ハーフグリッド」を選ぶか、移動してください。",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "ハーフグリッドの壁の下では、ベースプレートがハーフセルになります。この壁を動かしたら、その部分を印刷し直してください。"
 }

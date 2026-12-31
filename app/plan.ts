@@ -5,19 +5,21 @@ import { arrowWay, follow, h, placeIn, svg } from "./dom.ts";
 import { wallPlan } from "../engine/walls.ts";
 import {
   closedIn,
+  halvedCells,
   isFree,
   layerOf,
   misplaced,
   planGrid,
   roomOf,
   standings,
+  unfooted,
   type Plan,
   type Room,
 } from "./plan-model.ts";
 
 export interface PlanActions {
   /** What a new bin or area of walls of this many units would take up. */
-  room: (width: number, depth: number) => Room;
+  room: (width: number, depth: number, x: number, y: number) => Room;
   /** Something was let go where it cannot be. */
   refuse: () => void;
   add: (x: number, y: number, width: number, depth: number) => void;
@@ -79,7 +81,7 @@ export class PlanView {
   /** Draws one layer of the drawer; of the one below only its outlines. */
   show(plan: Plan, chosen: number | undefined, layer: number): void {
     const { cols, rows } = planGrid(plan);
-    const wrong = new Set([...misplaced(plan), ...standings(plan).loose]);
+    const wrong = new Set([...misplaced(plan), ...unfooted(plan), ...standings(plan).loose]);
     const width = Math.max(plan.width, cols * PITCH);
     const depth = Math.max(plan.depth, rows * PITCH);
     const left = (cols * PITCH - width) / 2;
@@ -107,6 +109,16 @@ export class PlanView {
           }),
         );
       }
+    }
+    for (const cell of halvedCells(plan)) {
+      const [x = 0, y = 0] = cell.split(".").map(Number);
+      const [w, d] = [Math.min(1, cols - x), Math.min(1, rows - y)];
+      const [left, high] = [x * PITCH, top(y, d)];
+      const lines = [
+        ...(w > 0.5 ? [`M${left + PITCH / 2} ${high}v${d * PITCH}`] : []),
+        ...(d > 0.5 ? [`M${left} ${top(y, 0.5)}h${w * PITCH}`] : []),
+      ];
+      root.append(svg("path", { class: "halved", d: lines.join("") }));
     }
     for (const { x, y } of closedIn(plan))
       root.append(
@@ -157,7 +169,7 @@ export class PlanView {
       let last = area(start);
       let pulled = false;
       const paint = () => {
-        const free = isFree(plan, last.x, last.y, this.act.room(last.w, last.d), {
+        const free = isFree(plan, last.x, last.y, this.act.room(last.w, last.d, last.x, last.y), {
           layer,
         });
         ghost.classList.toggle("wrong", !free);
@@ -180,7 +192,10 @@ export class PlanView {
         ghost.remove();
         // A mere click lets go of the chosen bin first.
         if (letGo && !pulled && chosen !== undefined) this.act.choose(undefined);
-        else if (letGo && isFree(plan, last.x, last.y, this.act.room(last.w, last.d), { layer }))
+        else if (
+          letGo &&
+          isFree(plan, last.x, last.y, this.act.room(last.w, last.d, last.x, last.y), { layer })
+        )
           this.act.add(last.x, last.y, last.w, last.d);
         else if (letGo) this.act.refuse();
       });

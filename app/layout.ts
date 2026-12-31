@@ -384,11 +384,6 @@ export const HELD: Partial<Record<FieldKey, Hold>> = {
     why: "In a drawer there is no room around the plate.",
     value: () => false,
   },
-  wallFeet: {
-    when: (_, inPlan) => inPlan,
-    why: "The baseplate of a drawer plan has no half cells.",
-    value: () => "1",
-  },
   edgeHeight: { when: (d) => isStacked(d), why: "Stacked plates have no rim.", value: () => 0 },
 };
 /** What holds a setting of this design, if anything does. */

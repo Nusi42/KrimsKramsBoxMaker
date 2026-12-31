@@ -708,5 +708,7 @@
   "{0} areas of bin walls": "Plochy skládacích stěn: {0}",
   "Walls with this many parts are not shown in the drawer.": "Stěny s tolika díly se v zásuvce nezobrazují.",
   "In a drawer there is no room around the plate.": "V zásuvce není kolem desky místo.",
-  "The baseplate of a drawer plan has no half cells.": "Základní deska v plánu zásuvky nemá poloviční buňky."
+  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 část plánu stojí mezi dvěma buňkami nebo na polovičních buňkách. Zvolte pro ni „Poloviční mřížka“, nebo ji přesuňte.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "Části plánu, které stojí mezi dvěma buňkami nebo na polovičních buňkách: {0}. Zvolte pro ně „Poloviční mřížka“, nebo je přesuňte.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Pod stěnami na poloviční mřížce má základní deska poloviční buňky. Když tyto stěny přesunete, vytiskněte ji tam znovu."
 }

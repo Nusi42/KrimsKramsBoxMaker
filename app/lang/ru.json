@@ -708,5 +708,7 @@
   "{0} areas of bin walls": "Участков сборных стенок: {0}",
   "Walls with this many parts are not shown in the drawer.": "Стенки с таким числом деталей в ящике не показываются.",
   "In a drawer there is no room around the plate.": "В ящике нет места вокруг плиты.",
-  "The baseplate of a drawer plan has no half cells.": "У базовой плиты в плане ящика нет половинных ячеек."
+  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 часть плана стоит между двумя ячейками или на половинных ячейках. Выберите для неё «Половинная сетка» или переместите её.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "Частей плана между двумя ячейками или на половинных ячейках: {0}. Выберите для них «Половинная сетка» или переместите их.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Под стенками на половинной сетке у базовой плиты половинные ячейки. Если переместить эти стенки, плиту там нужно напечатать заново."
 }

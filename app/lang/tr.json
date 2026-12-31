@@ -708,5 +708,7 @@
   "{0} areas of bin walls": "{0} kutu duvarı alanı",
   "Walls with this many parts are not shown in the drawer.": "Bu kadar çok parçalı duvarlar çekmecede gösterilmez.",
   "In a drawer there is no room around the plate.": "Çekmecede plakanın çevresinde yer yoktur.",
-  "The baseplate of a drawer plan has no half cells.": "Çekmece planının taban plakasında yarım hücre yoktur."
+  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "Planın 1 parçası iki hücrenin arasında veya yarım hücrelerin üzerinde duruyor. Onun için “Yarım ızgara” seçin veya yerini değiştirin.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "Planın {0} parçası iki hücrenin arasında veya yarım hücrelerin üzerinde duruyor. Onlar için “Yarım ızgara” seçin veya yerlerini değiştirin.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Yarım ızgaradaki duvarların altında taban plakasının yarım hücreleri vardır. Bu duvarların yerini değiştirirseniz plakayı orada yeniden basın."
 }

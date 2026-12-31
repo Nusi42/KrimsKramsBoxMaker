@@ -708,5 +708,7 @@
   "{0} areas of bin walls": "{0} zones de parois modulaires",
   "Walls with this many parts are not shown in the drawer.": "Les parois comptant autant de pièces ne sont pas montrées dans le tiroir.",
   "In a drawer there is no room around the plate.": "Dans un tiroir, il n'y a pas de place autour de la plaque.",
-  "The baseplate of a drawer plan has no half cells.": "La plaque de base d'un plan de tiroir n'a pas de demi-cellules."
+  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 élément du plan se trouve entre deux cellules ou sur des demi-cellules. Choisissez « Demi-grille » pour lui, ou déplacez-le.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "{0} éléments du plan se trouvent entre deux cellules ou sur des demi-cellules. Choisissez « Demi-grille » pour eux, ou déplacez-les.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Sous les parois en demi-grille, la plaque de base a des demi-cellules. Si vous déplacez ces parois, réimprimez-la à cet endroit."
 }

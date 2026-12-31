@@ -708,5 +708,7 @@
   "{0} areas of bin walls": "{0} zonas de paredes modulares",
   "Walls with this many parts are not shown in the drawer.": "Las paredes con tantas piezas no se muestran en el cajón.",
   "In a drawer there is no room around the plate.": "En un cajón no hay sitio alrededor de la placa.",
-  "The baseplate of a drawer plan has no half cells.": "La placa base de un plano de cajón no tiene medias celdas."
+  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 parte del plano está entre dos celdas o sobre medias celdas. Elige «Media cuadrícula» para ella o muévela.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "{0} partes del plano están entre dos celdas o sobre medias celdas. Elige «Media cuadrícula» para ellas o muévelas.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Debajo de las paredes en media cuadrícula, la placa base tiene medias celdas. Si mueves estas paredes, imprímela de nuevo ahí."
 }

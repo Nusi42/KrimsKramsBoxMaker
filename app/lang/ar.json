@@ -708,5 +708,7 @@
   "{0} areas of bin walls": "مساحات من جدران العلب: {0}",
   "Walls with this many parts are not shown in the drawer.": "الجدران المكونة من هذا العدد من الأجزاء لا تُعرض في الدرج.",
   "In a drawer there is no room around the plate.": "لا يوجد في الدرج متسع حول اللوحة.",
-  "The baseplate of a drawer plan has no half cells.": "لوحة القاعدة في مخطط الدرج ليس فيها أنصاف خلايا."
+  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "جزء واحد من المخطط يقف بين خليتين أو على أنصاف خلايا. اختر له «نصف شبكة» أو انقله.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "أجزاء من المخطط تقف بين خليتين أو على أنصاف خلايا: {0}. اختر لها «نصف شبكة» أو انقلها.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "تحت الجدران على نصف الشبكة تكون في لوحة القاعدة أنصاف خلايا. إذا نقلت هذه الجدران، فاطبع اللوحة من جديد هناك."
 }

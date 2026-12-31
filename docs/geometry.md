@@ -314,10 +314,16 @@ holds it down: it lifts out by hand, and falls out when the plate is turned over
 
 ### Walls in a drawer plan
 
-An area of walls takes whole cells of the drawer's plate, and nothing of it reaches out of
-them: the outer walls stand 2.8 inside, as at the edge of a plate. So bins and other areas can stand
-right beside it. As the plate ends at the drawer's sides, nothing clamps around its
-edge there. Bins do not stand on walls.
+An area of walls keeps to its cells of the drawer's plate: the outer walls stand 2.8
+inside, as at the edge of a plate. So bins and other areas can stand right beside it. As the
+plate ends at the drawer's sides, nothing clamps around its edge there. Bins do not
+stand on walls.
+
+Below walls on the half grid, and only there, the cells of the plate are halved each way.
+Everything else keeps whole cells. A foot or clamp for a whole cell fits neither into a halved cell
+nor across the line between two cells: what stands like that in a plan is marked. Half
+a cell beside such walls takes a bin with feet for the half grid. A plate that is ticked off as
+printed is needed again when other cells are halved.
 
 ### Walls with feet, caps and floors
 

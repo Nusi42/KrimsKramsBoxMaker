@@ -11,7 +11,7 @@ import type { LengthUnit } from "../engine/units.ts";
 import { UserBed, type OwnBed } from "../kit/work/bed.ts";
 import { priceOf } from "../kit/ui/filament.ts";
 import { envelope, toName } from "./design-file.ts";
-import { emptyPlan, forPlan, planChanges, toPlan, type Plan } from "./plan-model.ts";
+import { emptyPlan, forPlan, planChanges, replated, toPlan, type Plan } from "./plan-model.ts";
 
 /** The size a design has, for the other way to give it: so nothing jumps when that changes. */
 export function sameSize(d: Design, custom: boolean): Partial<Design> {
@@ -313,7 +313,7 @@ export class State {
     const next = planning
       ? {}
       : { units, design, ...(design.kind !== before.kind && { others: this.kept() }) };
-    this.change({ ...next, plan: { ...plan, items } }, name);
+    this.change({ ...next, plan: replated(plan, { ...plan, items }) }, name);
   }
 
   /** The other designs with the present one among them; a bin of the plan is kept there. */

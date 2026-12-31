@@ -122,7 +122,7 @@ const HELD_BY = {
   edgeHeight: { kind: "baseplate", stackPlates: true },
 } as unknown as Record<FieldKey, object>;
 /** What only the drawer plan rules out. */
-const HELD_IN_PLAN = ["rimAround", "wallFeet"] as const;
+const HELD_IN_PLAN = ["rimAround"] as const;
 /** With it the plate is cut, and with the feet of a whole unit the half counts. */
 const FREE = { baseplate: { width: 9 }, bin: { width: 1.5 } };
 
@@ -149,7 +149,7 @@ test("what is held is there, and changes nothing in the parts", async () => {
 });
 
 test("what the drawer plan rules out has the value there that is shown", () => {
-  const d = toDesign({ kind: "walls", wallStands: "rim", rimAround: true, wallFeet: "2" });
+  const d = toDesign({ kind: "walls", wallStands: "rim", rimAround: true });
   for (const key of HELD_IN_PLAN) {
     assert.equal(heldBy(key, d, false), undefined, key);
     assert.ok(there(key, d, true), key);

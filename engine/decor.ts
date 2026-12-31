@@ -29,6 +29,8 @@ export interface Extras {
   /** The user's own model, cut out of a solid block. */
   cutter?: Manifold;
   pictures?: Pictures;
+  /** Cells of a baseplate, as "column.row", that are halved each way although the others are not. */
+  halved?: readonly string[];
 }
 
 /** Beside a pocket there is this much room for a finger. */

@@ -708,5 +708,7 @@
   "{0} areas of bin walls": "{0} area dinding wadah",
   "Walls with this many parts are not shown in the drawer.": "Dinding dengan bagian sebanyak ini tidak ditampilkan di laci.",
   "In a drawer there is no room around the plate.": "Di dalam laci tidak ada ruang di sekeliling pelat.",
-  "The baseplate of a drawer plan has no half cells.": "Pelat dasar pada denah laci tidak punya setengah sel."
+  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 bagian denah berada di antara dua sel atau di atas setengah sel. Pilih “Setengah grid” untuknya, atau pindahkan.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "{0} bagian denah berada di antara dua sel atau di atas setengah sel. Pilih “Setengah grid” untuk semuanya, atau pindahkan.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Di bawah dinding pada setengah grid, pelat dasar punya setengah sel. Jika dinding ini dipindahkan, cetak lagi pelatnya di sana."
 }

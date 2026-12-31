@@ -708,5 +708,7 @@
   "{0} areas of bin walls": "{0} áreas de paredes modulares",
   "Walls with this many parts are not shown in the drawer.": "Paredes com tantas peças não são mostradas na gaveta.",
   "In a drawer there is no room around the plate.": "Numa gaveta não há espaço em volta da placa.",
-  "The baseplate of a drawer plan has no half cells.": "A placa de base de uma planta da gaveta não tem meias células."
+  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 parte da planta está entre duas células ou sobre meias células. Escolha “Meia grade” para ela ou mova-a.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "{0} partes da planta estão entre duas células ou sobre meias células. Escolha “Meia grade” para elas ou mova-as.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Embaixo das paredes na meia grade, a placa de base tem meias células. Se mover essas paredes, imprima-a de novo ali."
 }

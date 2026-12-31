@@ -30,9 +30,14 @@ export interface Preview extends Built {
   owners?: number[];
 }
 
-export interface Job {
+/** What is needed to build something besides its settings. */
+export interface More {
+  cutter?: Triangles | undefined;
+  /** See `Extras` in the engine. */
+  halved?: readonly string[] | undefined;
+}
+export interface Job extends More {
   design: Design;
-  cutter?: Triangles;
   /** Without an ending. */
   name: string;
 }
@@ -40,6 +45,7 @@ export interface Job {
 /** A part of a drawer: the middle of a bin from the middle of the grid, in mm. */
 export interface DrawerPart {
   design: Design;
+  halved?: readonly string[];
   x: number;
   y: number;
   /** Its bottom; missing for the drawer's floor. */
@@ -101,21 +107,22 @@ async function picturesOf(design: Design): Promise<Map<string, Pixels>> {
   return (decoded = found);
 }
 
-const make = async (design: Design, cutter?: Triangles, assembled = false, bed?: PrintBed) =>
+const make = async (design: Design, { cutter, halved }: More, assembled = false, bed?: PrintBed) =>
   build(await wasm, design, {
     assembled,
     pictures: await picturesOf(design),
     ...(cutter && { cutter }),
+    ...(halved && { halved }),
     ...(bed && { bed }),
   });
 
 async function show(
   design: Design,
   assembled: boolean,
-  cutter?: Triangles,
+  more: More,
   bed?: PrintBed,
 ): Promise<Preview> {
-  const built = await make(design, cutter, assembled, bed);
+  const built = await make(design, more, assembled, bed);
   return { ...built, seen: built.parts.map(readyForView) };
 }
 
@@ -140,13 +147,13 @@ async function drawer(all: DrawerPart[], model: number, cutter?: Triangles): Pro
     changes: 0,
   };
   const used: typeof known = new Map();
-  for (const [owner, { design, x, y, z = 0, colour }] of all.entries()) {
-    const key = `${model} ${JSON.stringify(design)}`;
+  for (const [owner, { design, halved, x, y, z = 0, colour }] of all.entries()) {
+    const key = `${model} ${JSON.stringify([design, halved])}`;
     let one = used.get(key) ?? known.get(key);
     if (!one) {
       try {
         // Walls are many parts: where they stand, not next to each other.
-        one = await show(design, design.kind === "walls", cutter);
+        one = await show(design, design.kind === "walls", { cutter, halved });
       } catch (e) {
         one = { ...out, parts: [], seen: [], notes: [messageOf(e)] };
       }
@@ -201,7 +208,7 @@ async function drawer(all: DrawerPart[], model: number, cutter?: Triangles): Pro
 async function save(jobs: Job[], format: Format, name: string, bed?: PrintBed): Promise<ZipEntry> {
   const made: (ToSave & { name: string })[] = [];
   for (const job of jobs) {
-    const { parts, beds } = await make(job.design, job.cutter, false, bed);
+    const { parts, beds } = await make(job.design, job, false, bed);
     made.push({ name: job.name, parts, beds });
   }
   const [only] = made;
@@ -216,7 +223,7 @@ async function weigh(jobs: Job[], copies: number[], bed?: PrintBed): Promise<Ans
   let printed = 0;
   let prints = 0;
   for (const [i, job] of jobs.entries()) {
-    const made = await make(job.design, job.cutter, false, bed);
+    const made = await make(job.design, job, false, bed);
     printed += made.printed * (copies[i] ?? 1);
     prints += made.prints;
     changes += made.changes * (copies[i] ?? 1);
@@ -234,7 +241,7 @@ async function answer(r: Request): Promise<Reply> {
   try {
     const ok =
       r.do === "show"
-        ? await show(r.design, r.assembled, r.cutter, r.bed)
+        ? await show(r.design, r.assembled, r, r.bed)
         : r.do === "drawer"
           ? await drawer(r.all, r.model, r.cutter)
           : r.do === "weigh"

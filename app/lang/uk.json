@@ -708,5 +708,7 @@
   "{0} areas of bin walls": "Ділянок збірних стінок: {0}",
   "Walls with this many parts are not shown in the drawer.": "Стінки з такою кількістю деталей у шухляді не показуються.",
   "In a drawer there is no room around the plate.": "У шухляді немає місця навколо плити.",
-  "The baseplate of a drawer plan has no half cells.": "Базова плита в плані шухляди не має половинних комірок."
+  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 частина плану стоїть між двома комірками або на половинних комірках. Виберіть для неї «Половинна сітка» або перемістіть її.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "Частин плану між двома комірками або на половинних комірках: {0}. Виберіть для них «Половинна сітка» або перемістіть їх.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Під стінками на половинній сітці базова плита має половинні комірки. Якщо перемістити ці стінки, плиту там треба надрукувати знову."
 }

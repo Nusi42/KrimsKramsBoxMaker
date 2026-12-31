@@ -1,5 +1,6 @@
 // Baseplates: a slab with a socket in every cell, cut into pieces that fit
 // the printer.
+import type { Extras } from "./decor.ts";
 import { holesAlong, subdivide, unitBox, unitsAlong, type Unit } from "./base.ts";
 import { cornerCuts, hitsCorner } from "./corners.ts";
 import { isStacked, type Design } from "./fields.ts";
@@ -399,7 +400,7 @@ function clicking(s: Shapes, kind: TabKind, play?: number): Manifold {
   );
 }
 
-export function buildBaseplate(s: Shapes, d: Design): Part[] {
+export function buildBaseplate(s: Shapes, d: Design, { halved = [] }: Extras = {}): Part[] {
   const layout = plateLayout(d);
   const { xs, ys, outline } = layout;
   const parts = Number(d.plateGrid);
@@ -479,8 +480,10 @@ export function buildBaseplate(s: Shapes, d: Design): Part[] {
       missing.has(`${c}.${r}`) || closed.has(`${c}.${r}`) ? [] : [{ x, y, c, r }],
     ),
   );
-  for (const { x, y } of present) {
-    cuts.push(...sockets(s, subdivide([x], d.pitch, parts), subdivide([y], d.pitch, parts), floor));
+  const inHalves = new Set(halved);
+  for (const { x, y, c, r } of present) {
+    const n = inHalves.has(`${c}.${r}`) ? Math.max(2, parts) : parts;
+    cuts.push(...sockets(s, subdivide([x], d.pitch, n), subdivide([y], d.pitch, n), floor));
   }
 
   // The corners of every cell: magnets, and what is left of a skeleton's floor.

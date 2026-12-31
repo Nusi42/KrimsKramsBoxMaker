@@ -708,5 +708,7 @@
   "{0} areas of bin walls": "조립식 벽 영역 {0}곳",
   "Walls with this many parts are not shown in the drawer.": "부품이 이렇게 많은 벽은 서랍에 표시되지 않습니다.",
   "In a drawer there is no room around the plate.": "서랍 안에는 플레이트 둘레에 공간이 없습니다.",
-  "The baseplate of a drawer plan has no half cells.": "서랍 배치의 베이스플레이트에는 반 칸이 없습니다."
+  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "배치의 1개가 두 칸 사이나 반 칸 위에 있습니다. “하프 그리드”를 선택하거나 옮기세요.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "배치의 {0}개가 두 칸 사이나 반 칸 위에 있습니다. “하프 그리드”를 선택하거나 옮기세요.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "하프 그리드의 벽 아래에서는 베이스플레이트가 반 칸으로 나뉩니다. 이 벽을 옮기면 그 부분을 다시 출력하세요."
 }

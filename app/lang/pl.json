@@ -708,5 +708,7 @@
   "{0} areas of bin walls": "Obszary ścianek składanych: {0}",
   "Walls with this many parts are not shown in the drawer.": "Ścianki z tyloma częściami nie są pokazywane w szufladzie.",
   "In a drawer there is no room around the plate.": "W szufladzie nie ma miejsca wokół płyty.",
-  "The baseplate of a drawer plan has no half cells.": "Płyta bazowa planu szuflady nie ma połówkowych pól."
+  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 element planu stoi między dwoma polami albo na polach połówkowych. Wybierz dla niego „Siatka połówkowa” albo go przesuń.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "Elementy planu, które stoją między dwoma polami albo na polach połówkowych: {0}. Wybierz dla nich „Siatka połówkowa” albo je przesuń.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Pod ściankami na siatce połówkowej płyta bazowa ma połówkowe pola. Po przesunięciu tych ścianek wydrukuj ją tam ponownie."
 }

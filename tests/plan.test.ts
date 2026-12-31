@@ -6,8 +6,10 @@ import {
   drawerParts,
   emptyPlan,
   fillings,
+  footed,
   freePlace,
   grown,
+  halvedCells,
   isFree,
   misplaced,
   planChanges,
@@ -17,8 +19,10 @@ import {
   lostInPlan,
   standings,
   newWalls,
+  replated,
   roomOf,
   toPlan,
+  unfooted,
   type PlanItem,
 } from "../app/plan-model.ts";
 import { bedOf, PRINTERS } from "../kit/print/printers.ts";
@@ -301,16 +305,69 @@ const area = (x: number, y: number, width: number, depth: number, more = {}): Pl
   design: { ...newWalls(undefined, width, depth), ...more },
 });
 
-test("walls stand in a drawer beside bins, on whole cells of the plate", () => {
+test("walls stand in a drawer beside bins", () => {
   const both = { ...plan, items: [area(0, 0, 2, 2), bin(2, 0, 2, 2)] };
   assert.deepEqual([...misplaced(both)], []);
   assert.deepEqual([...misplaced({ ...both, items: [area(1, 0, 2, 2), bin(2, 0, 2, 2)] })], [0, 1]);
-  const half = { ...plan, half: true, width: 189 };
-  assert.equal(isFree(half, 0.5, 0, roomOf(area(0, 0, 1, 1).design)), false);
-  assert.equal(isFree(half, 1, 0, roomOf(area(0, 0, 1, 1).design)), true);
-  // Pulled over a cell and a half, it takes the whole one.
-  assert.equal(newWalls(undefined, 1.5, 0.5).width, 1);
-  assert.equal(newWalls(undefined, 1.5, 0.5).depth, 1);
+});
+
+test("below walls on the half grid the plate has half cells", () => {
+  // Pulled over a cell and a half, or from the middle of one on, walls get that grid.
+  assert.equal(newWalls(undefined, 2, 1).wallFeet, "1");
+  assert.equal(newWalls(undefined, 1.5, 1).wallFeet, "2");
+  assert.equal(newWalls(undefined, 1, 1, 0.5, 0).wallFeet, "2");
+  const p = { ...plan, half: true, items: [area(0.5, 0, 2, 1.5, { wallFeet: "2" })] };
+  assert.deepEqual(halvedCells(p), ["0.0", "0.1", "1.0", "1.1", "2.0", "2.1"]);
+  assert.deepEqual([misplaced(p).size, unfooted(p).size], [0, 0]);
+  assert.deepEqual(roomOf(p.items[0]?.design ?? toDesign({})).y.to, 1.5);
+  assert.deepEqual(printList(p)[0]?.halved, halvedCells(p));
+  assert.deepEqual(drawerParts(p)[0]?.halved, halvedCells(p));
+  // With a plate of whole cells nothing is said about them.
+  const whole = { ...plan, items: [area(0, 0, 2, 2)] };
+  assert.deepEqual(halvedCells(whole), []);
+  assert.ok(!("halved" in (printList(whole)[0] ?? {})));
+});
+
+test("large feet and clamps need whole cells", () => {
+  const walls = area(0, 0, 1.5, 1, { wallFeet: "2" });
+  const wrong = (item: PlanItem, more: PlanItem[] = [walls]) =>
+    unfooted({ ...plan, half: true, items: [...more, item] }).has(more.length);
+  // Beside the walls in a cell that is halved: half a cell is wide enough for a part of a foot only.
+  assert.equal(wrong(bin(1.5, 0, 0.5, 1)), true);
+  assert.equal(wrong(bin(1.5, 0, 0.5, 0.5)), false);
+  assert.equal(wrong(bin(1.5, 0, 0.5, 1, { feet: "2" })), false);
+  assert.equal(wrong(bin(1.5, 0, 0.5, 1, { base: "flat" })), false);
+  assert.equal(wrong(bin(2, 0, 1, 1)), false);
+  // Across the line between two cells.
+  assert.equal(wrong(bin(0.5, 0, 1, 1), []), true);
+  assert.equal(wrong(bin(0.5, 0, 1, 1, { feet: "2" }), []), false);
+  assert.equal(wrong(bin(0.5, 0, 1.5, 1, { halfAt: "start" }), []), false);
+  assert.equal(wrong(area(0.5, 0, 1, 1), []), true);
+  // On other bins there is no plate.
+  assert.equal(wrong({ ...bin(0.5, 0, 1, 1), layer: 1 }, []), false);
+  // One of a free size that hangs over at one side.
+  const free = { customSize: true, outsideWidth: 60, outsideDepth: 41.5, alignment: "left" };
+  assert.equal(wrong(bin(0, 0, 1, 1, free), []), false);
+  assert.equal(wrong(bin(0.5, 0, 1, 1, free), []), true);
+  // What is made new there gets smaller feet, a copy another place.
+  const p = { ...plan, half: true, items: [walls] };
+  assert.equal(footed(p, bin(0, 0, 0.5, 1).design, 1.5, 0, 0).feet, "2");
+  assert.equal(footed(p, bin(0, 0, 1, 1).design, 2, 0, 0).feet, "1");
+  assert.equal((freePlace(p, roomOf(bin(0, 0, 1, 1).design))?.x ?? NaN) % 1, 0);
+});
+
+test("a plate with other half cells has to be printed again", () => {
+  const p = {
+    ...plan,
+    half: true,
+    platePrinted: true,
+    items: [area(0, 0, 1, 1, { wallFeet: "2" })],
+  };
+  const moved = (x: number) =>
+    replated(p, { ...p, items: [{ ...area(0, 0, 1, 1), ...p.items[0], x }] });
+  assert.equal(moved(0).platePrinted, true);
+  assert.equal(moved(1).platePrinted, false);
+  assert.equal(replated(p, { ...p, items: [...p.items, bin(2, 0, 1, 1)] }).platePrinted, true);
 });
 
 test("walls stand on the plate only, and carry nothing", () => {
@@ -330,7 +387,7 @@ test("walls of a plan are kept in its file, as they can be in a drawer", () => {
   assert.deepEqual(lostInPlan(planChanges(p)), []);
   const raw = { ...area(0, 0, 2, 1).design, rimAround: true, wallFeet: "2" };
   const { design } = toPlan({ items: [{ x: 0, y: 0, design: raw }] }).items[0] ?? {};
-  assert.deepEqual([design?.rimAround, design?.wallFeet], [false, "1"]);
+  assert.deepEqual([design?.rimAround, design?.wallFeet], [false, "2"]);
   assert.deepEqual(
     printList(p).map(({ name }) => name),
     ["1x-baseplate", "1x-walls-2x1x6"],

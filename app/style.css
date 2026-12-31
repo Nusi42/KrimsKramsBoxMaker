@@ -134,6 +134,11 @@ svg.plan {
 .plan .socket {
   fill: var(--field);
 }
+.plan .halved {
+  fill: none;
+  stroke: var(--panel);
+  stroke-width: 2;
+}
 .plan .closed {
   fill: var(--panel);
 }

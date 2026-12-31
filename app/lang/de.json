@@ -708,5 +708,7 @@
   "{0} areas of bin walls": "{0} Flächen mit Boxwänden",
   "Walls with this many parts are not shown in the drawer.": "Wände aus so vielen Teilen werden in der Schublade nicht gezeigt.",
   "In a drawer there is no room around the plate.": "In einer Schublade ist um die Platte herum kein Platz.",
-  "The baseplate of a drawer plan has no half cells.": "Die Grundplatte eines Schubladenplans hat keine halben Zellen."
+  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 Teil des Plans steht zwischen zwei Zellen oder auf halben Zellen. Dafür „Halbes Raster“ wählen oder das Teil verschieben.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "{0} Teile des Plans stehen zwischen zwei Zellen oder auf halben Zellen. Dafür „Halbes Raster“ wählen oder die Teile verschieben.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Unter Wänden auf dem halben Raster hat die Grundplatte halbe Zellen. Werden diese Wände verschoben, muss sie dort neu gedruckt werden."
 }

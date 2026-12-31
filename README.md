@@ -111,7 +111,8 @@ whole drawer in 3D, and a click on a bin there opens its settings.
 One click fills the free cells, another one extends the bins at the edge to the
 drawer's sides. A second layer stacks bins on bins, and the page tells you when
 it gets too high for the drawer. Instead of bins you can pull open an area of single walls and
-click its compartments together, beside the bins or over the whole drawer. Tick what is printed; the next export leaves it out.
+click its compartments together, beside the bins or over the whole drawer. On
+the half grid they stand every 21 mm, and only the cells below them are halved in the baseplate. Tick what is printed; the next export leaves it out.
 
 <img src="docs/media/plan.gif" alt="Bins of different sizes and an area of single walls are pulled open on the grid of a drawer until it is full; then all of it is shown in 3D." width="100%">
 

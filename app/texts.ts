@@ -232,7 +232,9 @@ const PAGE = [
   "{0} areas of bin walls",
   "Walls with this many parts are not shown in the drawer.",
   "In a drawer there is no room around the plate.",
-  "The baseplate of a drawer plan has no half cells.",
+  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.",
   // The preview and the files.
   "Preview",
   "3D view. Drag to turn, scroll to zoom, right-drag to move; arrow keys and plus and minus work too.",

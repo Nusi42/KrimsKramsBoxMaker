@@ -708,5 +708,7 @@
   "{0} areas of bin walls": "{0} vlakken met bakwanden",
   "Walls with this many parts are not shown in the drawer.": "Wanden met zoveel onderdelen worden niet in de lade getoond.",
   "In a drawer there is no room around the plate.": "In een lade is er geen ruimte rond de plaat.",
-  "The baseplate of a drawer plan has no half cells.": "De grondplaat van een ladeplan heeft geen halve cellen."
+  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "1 deel van het plan staat tussen twee cellen of op halve cellen. Kies er “Half raster” voor of verplaats het.",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "{0} delen van het plan staan tussen twee cellen of op halve cellen. Kies er “Half raster” voor of verplaats ze.",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "Onder wanden op het halve raster heeft de grondplaat halve cellen. Verplaats je deze wanden, print de plaat daar dan opnieuw."
 }

@@ -1,7 +1,7 @@
 // The drawer plan: a drawer's inside, and the bins and areas of walls put into it. No page in here.
 import { fitsBed } from "../kit/print/plates.ts";
 import { changes, defaults, lostIn, record, toDesign, type Design } from "../engine/design.ts";
-import { reachOf, type Reach } from "../engine/base.ts";
+import { reachOf, unitsOf, type Reach } from "../engine/base.ts";
 import { closedCells, drawerUnits, plateLayout } from "../engine/baseplate.ts";
 import { binSize } from "../engine/bin.ts";
 import { FIELDS, type FieldKey } from "../engine/fields.ts";
@@ -9,7 +9,7 @@ import { nameOf } from "../engine/files.ts";
 import { counted, distinctNames } from "../engine/parts.ts";
 import { capTop } from "../engine/footed.ts";
 import { FOOT_HEIGHT, GAP, PITCH, SOCKET_HEIGHT } from "../engine/spec.ts";
-import { stepsIn } from "../engine/walls.ts";
+import { stepOf, stepsIn } from "../engine/walls.ts";
 import type { DrawerPart, Job } from "./worker.ts";
 
 export interface PlanItem {
@@ -28,24 +28,27 @@ export const MOST_LAYERS = 10;
 
 /**
  * A design as it can be in a drawer: a bin or walls. The plate there ends at the drawer's
- * sides, so nothing goes around its edge, and it has no half cells.
+ * sides, so nothing goes around its edge.
  */
 export const forPlan = (d: Design): Design =>
-  d.kind === "walls"
-    ? { ...d, rimAround: false, wallFeet: "1" }
-    : d.kind === "bin"
-      ? d
-      : { ...d, kind: "bin" };
-/** New walls in a drawer: clamped onto the plate, so that every compartment is of whole cells. */
-export const newWalls = (like: Partial<Design> | undefined, width: number, depth: number): Design =>
+  d.kind === "walls" ? { ...d, rimAround: false } : d.kind === "bin" ? d : { ...d, kind: "bin" };
+/**
+ * New walls in a drawer: clamped onto the plate, so that every compartment is of whole cells.
+ * Where their place or size, all in `numbers`, has half units they get the half grid.
+ */
+export const newWalls = (
+  like: Partial<Design> | undefined,
+  ...numbers: [width: number, depth: number, x?: number, y?: number]
+): Design =>
   forPlan(
     toDesign({
       ...(like ?? { wallStands: "rim" }),
       kind: "walls",
       wallsTurned: [],
       floorsOut: [],
-      width: Math.max(1, Math.floor(width)),
-      depth: Math.max(1, Math.floor(depth)),
+      width: numbers[0],
+      depth: numbers[1],
+      ...(numbers.some((n = 0) => n % 1 !== 0) && { wallFeet: "2" }),
     }),
   );
 
@@ -177,22 +180,94 @@ export const plateOf = (p: Plan): Design => ({
 export const planGrid = (p: Plan): { cols: number; rows: number } => drawerUnits(plateOf(p));
 
 export interface Room extends ReturnType<typeof reachOf> {
-  /** It stands on whole cells of the plate only, not on the bar between two halves. */
-  whole?: true;
+  /** It needs the plate below it. */
+  onPlate?: true;
+  /** Its feet along both axes, from its place on, where some are too large for a half cell. */
+  feet?: { x: Foot[]; y: Foot[] };
 }
+type Foot = Pick<Reach, "from" | "to">;
+
 /** What a bin or an area of walls takes up. */
-export const roomOf = (d: Design): Room =>
-  d.kind === "walls"
-    ? {
-        ...reachOf({
-          ...d,
-          customSize: false,
-          width: stepsIn(d, d.width),
-          depth: stepsIn(d, d.depth),
-        }),
-        whole: true,
-      }
-    : reachOf(d);
+export function roomOf(d: Design): Room {
+  if (d.kind === "walls") {
+    const [width, depth] = [d.width, d.depth].map((n) => (stepsIn(d, n) * stepOf(d)) / d.pitch) as [
+      number,
+      number,
+    ];
+    const cells = (count: number) =>
+      Array.from({ length: count }, (_, i): Foot => ({ from: i, to: i + 1 }));
+    return {
+      ...reachOf({ ...d, customSize: false, width, depth }),
+      onPlate: true,
+      ...(d.wallFeet === "1" && { feet: { x: cells(width), y: cells(depth) } }),
+    };
+  }
+  const reach = reachOf(d);
+  if (d.feet !== "1" || d.base === "flat" || d.pitch !== PITCH) return reach;
+  const units = unitsOf(d);
+  const feet = (own: typeof units.x, low: number) =>
+    own.map((u): Foot => {
+      const from = low + (u.from - (own[0]?.from ?? 0)) / PITCH;
+      return { from, to: from + u.size / PITCH };
+    });
+  return { ...reach, feet: { x: feet(units.x, reach.x.low), y: feet(units.y, reach.y.low) } };
+}
+
+/** The cells of the plate, as "column.row", that are halved for walls on the half grid. */
+export function halvedCells(p: Plan): string[] {
+  const { cols, rows } = planGrid(p);
+  const found = new Set<string>();
+  for (const i of p.items) {
+    if (i.design.kind !== "walls" || i.design.wallFeet !== "2" || layerOf(i) > 0) continue;
+    const { x, y } = roomOf(i.design);
+    for (let c = Math.floor(i.x); c < Math.min(cols, i.x + x.to); c++)
+      for (let r = Math.floor(i.y); r < Math.min(rows, i.y + y.to); r++) found.add(`${c}.${r}`);
+  }
+  return [...found].sort();
+}
+
+/** Whether all feet have a cell to go into: a large one needs a whole cell that is not halved. */
+function hasCells(room: Room, x: number, y: number, halved: ReadonlySet<string>): boolean {
+  const { feet } = room;
+  if (!feet) return true;
+  const along = (at: number, own: readonly Foot[]) =>
+    own.map(({ from, to }) => ({
+      cell: Math.floor(at + from + TOUCH),
+      last: Math.ceil(at + to - TOUCH) - 1,
+      large: to - from > 0.5 + TOUCH,
+    }));
+  const ys = along(y, feet.y);
+  return along(x, feet.x).every((a) =>
+    ys.every(
+      (b) =>
+        (!a.large || a.cell === a.last) &&
+        (!b.large || b.cell === b.last) &&
+        !((a.large || b.large) && halved.has(`${a.cell}.${b.cell}`)),
+    ),
+  );
+}
+
+/** What stands between two cells or on halved ones, and has feet or clamps for whole ones. */
+export function unfooted(p: Plan): Set<number> {
+  const halved = new Set(halvedCells(p));
+  return new Set(
+    p.items.flatMap((i, n) =>
+      layerOf(i) > 0 || hasCells(roomOf(i.design), i.x, i.y, halved) ? [] : [n],
+    ),
+  );
+}
+
+/** Feet for a new bin that is pulled open at a place: those of the half grid where others do not fit. */
+export function footed(p: Plan, d: Design, x: number, y: number, layer: number): Design {
+  const fits = layer > 0 || hasCells(roomOf(d), x, y, new Set(halvedCells(p)));
+  return fits ? d : { ...d, feet: "2" };
+}
+
+/** The plan after a change: a plate with other halved cells has to be printed again. */
+export const replated = (before: Plan, after: Plan): Plan =>
+  after.platePrinted && halvedCells(before).join() !== halvedCells(after).join()
+    ? { ...after, platePrinted: false }
+    : after;
 
 /** Less than this in units is no overlap. */
 const TOUCH = 1e-4;
@@ -258,7 +333,7 @@ export function isFree(
   const { cols, rows } = planGrid(p);
   const flat = (r: Reach): Reach => ({ ...r, low: r.from, high: r.to });
   return (
-    !(room.whole && (x % 1 !== 0 || y % 1 !== 0 || layer > 0)) &&
+    !(room.onPlate && layer > 0) &&
     inside(x, room.x, cols, p.width) &&
     inside(y, room.y, rows, p.depth) &&
     !p.items.some((b, i) => {
@@ -278,9 +353,11 @@ export function isFree(
 export function freePlace(p: Plan, room: Room, layer = 0): { x: number; y: number } | undefined {
   const { cols, rows } = planGrid(p);
   const step = p.half ? 0.5 : 1;
+  const halved = new Set(halvedCells(p));
   for (let y = rows; y >= 0; y -= step) {
     for (let x = 0; x <= cols; x += step) {
-      if (isFree(p, x, y, room, { layer })) return { x, y };
+      if (isFree(p, x, y, room, { layer }) && (layer > 0 || hasCells(room, x, y, halved)))
+        return { x, y };
     }
   }
   return undefined;
@@ -456,10 +533,17 @@ export function fillings(
 export function drawerParts(p: Plan): DrawerPart[] {
   const { cols, rows } = planGrid(p);
   const { z } = standings(p);
+  const halved = halvedCells(p);
   const middle = (at: number, r: Reach, cells: number) =>
     (at + (r.from + r.to) / 2 - cells / 2) * PITCH;
   return [
-    { design: { ...plateOf(p), split: false }, x: 0, y: 0, colour: "--part-plate" },
+    {
+      design: { ...plateOf(p), split: false },
+      ...(halved.length > 0 && { halved }),
+      x: 0,
+      y: 0,
+      colour: "--part-plate",
+    },
     ...p.items.map(({ x, y, design }, i) => {
       const room = roomOf(design);
       const up = z[i] ?? 0;
@@ -485,5 +569,13 @@ export function printList(p: Plan): (Job & { count: number; printed: boolean })[
     printed: !open.has(key(one)),
     name: `${count}x-${named(nameOf(one.design))}`,
   }));
-  return [{ design: plateOf(p), count: 1, printed: p.platePrinted, name: "1x-baseplate" }, ...bins];
+  const halved = halvedCells(p);
+  const plate = {
+    design: plateOf(p),
+    ...(halved.length > 0 && { halved }),
+    count: 1,
+    printed: p.platePrinted,
+    name: "1x-baseplate",
+  };
+  return [plate, ...bins];
 }

@@ -86,7 +86,7 @@ export function buildParts(s: Shapes, d: Design, extras: Extras = {}): Part[] {
     case "bin":
       return buildBin(s, d, extras).parts;
     case "baseplate":
-      return buildBaseplate(s, d);
+      return buildBaseplate(s, d, extras);
     case "cabinet":
       return buildCabinet(s, d, extras).parts;
     case "walls":
@@ -116,11 +116,13 @@ export async function build(
   {
     cutter,
     pictures = new Map(),
+    halved = [],
     assembled = false,
     bed,
   }: {
     cutter?: Triangles;
     pictures?: Pictures;
+    halved?: Extras["halved"];
     /** To look at: the parts where they belong, not next to each other for printing. */
     assembled?: boolean;
     /** The user's print bed, when it is known. */
@@ -129,7 +131,7 @@ export async function build(
 ): Promise<Built> {
   const s = new Shapes(await loadKernel(wasm));
   const model = cutter && applies("cutterX", d) ? cutterSolid(s, cutter) : undefined;
-  const extras = { pictures, ...(model && { cutter: model }) };
+  const extras = { pictures, halved, ...(model && { cutter: model }) };
   const made = (all: readonly Part[]) => {
     const { parts, colours } = withFilaments(all, d);
     const together = assembled ? parts.filter((p) => p.home !== undefined) : [];

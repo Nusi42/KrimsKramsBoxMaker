@@ -708,5 +708,7 @@
   "{0} areas of bin walls": "{0} 个拼装墙板区域",
   "Walls with this many parts are not shown in the drawer.": "零件数量这么多的墙板不会显示在抽屉中。",
   "In a drawer there is no room around the plate.": "抽屉里底板四周没有空间。",
-  "The baseplate of a drawer plan has no half cells.": "抽屉布局的底板没有半格。"
+  "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it.": "布局中有 1 个部分位于两格之间或半格之上。请为它选择“半网格”，或移动它。",
+  "{0} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.": "布局中有 {0} 个部分位于两格之间或半格之上。请为它们选择“半网格”，或移动它们。",
+  "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.": "使用半网格的墙板下方，底板为半格。移动这些墙板后，请重新打印那里的底板。"
 }

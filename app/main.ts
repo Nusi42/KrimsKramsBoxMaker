@@ -30,7 +30,9 @@ import { CREATOR } from "../kit/ui/creator.ts";
 import {
   drawerParts,
   fillings,
+  footed,
   freePlace,
+  halvedCells,
   grown,
   layerOf,
   misplaced,
@@ -40,10 +42,12 @@ import {
   PLATE_KEYS,
   plateOf,
   printList,
+  replated,
   roomOf,
   standings,
   toPlan,
   type Plan,
+  unfooted,
 } from "./plan-model.ts";
 import { FONT_LICENSES } from "../kit/print/font-licenses.ts";
 import { brand } from "../kit/ui/brand.ts";
@@ -64,7 +68,7 @@ import { State, THEME } from "./state.ts";
 import { SolidsView, type Hit } from "../kit/view/solids.ts";
 import { shownIn } from "./on-view.ts";
 import appIcon from "./public/icon.svg?inline";
-import type { Preview } from "./worker.ts";
+import type { Job, Preview } from "./worker.ts";
 
 const SOURCE = "https://github.com/Nusi42/KrimsKramsBoxMaker";
 
@@ -489,7 +493,8 @@ starts.addEventListener("change", () => {
 // ---- The plan -------------------------------------------------------------------
 
 const changePlan = (plan: Partial<Plan>, name = "") => {
-  state.change({ plan: { ...state.work.plan, ...plan } }, name);
+  const before = state.work.plan;
+  state.change({ plan: replated(before, { ...before, ...plan }) }, name);
 };
 const shown = () => state.shown(chosen);
 const openItem = (index: number) => {
@@ -511,19 +516,24 @@ const alike = (kind: Kind) => {
   return one?.design.kind === kind ? one : items.findLast((i) => i.design.kind === kind);
 };
 /** A new bin of the plan: like the chosen one, or like the last. */
-const newBin = (width: number, depth: number): Design => {
+const newBin = (width: number, depth: number, x: number, y: number): Design => {
   const like = alike("bin");
-  return state.equipped(
-    toDesign({ ...(like?.design ?? {}), kind: "bin", customSize: false, width, depth }),
-  );
+  const design = toDesign({
+    ...(like?.design ?? {}),
+    kind: "bin",
+    customSize: false,
+    width,
+    depth,
+  });
+  return state.equipped(footed(state.work.plan, design, x, y, layer));
 };
 /** Walls need the plate below them. */
-const newItem = (width: number, depth: number): Design =>
+const newItem = (width: number, depth: number, x: number, y: number): Design =>
   making === "walls" && layer === 0
-    ? state.equipped(newWalls(alike("walls")?.design, width, depth))
-    : newBin(width, depth);
+    ? state.equipped(newWalls(alike("walls")?.design, width, depth, x, y))
+    : newBin(width, depth, x, y);
 const planView = new PlanView(box("plan"), {
-  room: (width, depth) => roomOf(newItem(width, depth)),
+  room: (width, depth, x, y) => roomOf(newItem(width, depth, x, y)),
   refuse: () => {
     toast("There it would overlap another bin or stick out of the drawer.");
   },
@@ -533,7 +543,7 @@ const planView = new PlanView(box("plan"), {
       toast(FULL);
       return;
     }
-    const design = newItem(width, depth);
+    const design = newItem(width, depth, x, y);
     chosen = old.length;
     changePlan({ items: [...old, { x, y, design, ...onLayer() }] });
   },
@@ -680,12 +690,12 @@ const layerHelp = explained(
 );
 const fill = does("Fill free cells with bins", () => {
   const { plan } = state.work;
-  const like = alike("bin")?.design ?? newBin(1, 1);
+  const like = alike("bin")?.design ?? newBin(1, 1, 0, 0);
   const size = like.customSize ? { width: 1, depth: 1 } : like;
   const added = fillings(plan, size, layer).map(({ x, y, width, depth }) => ({
     x,
     y,
-    design: newBin(width, depth),
+    design: newBin(width, depth, x, y),
     ...onLayer(),
   }));
   if (added.length === 0) toast("No cell is free.");
@@ -728,11 +738,11 @@ const weighed = h("p", { class: "help", id: "weighed", role: "status" });
 /** The list that was weighed: with another one the numbers are old. */
 let weighedFor = "";
 const jobsOf = (list: ReturnType<typeof printList>) =>
-  list.map(({ design, name }) => ({ design, name, ...(cutter && { cutter: cutter.mesh }) }));
+  list.map(({ count: _, printed: __, ...job }) => ({ ...job, cutter: cutter?.mesh }));
 const weighing = does("Weight, time and cost", () => {
   act(async () => {
     const list = printList(state.work.plan);
-    const asked = JSON.stringify(list.map((l) => [l.count, l.design]));
+    const asked = JSON.stringify(list.map((l) => [l.count, l.design, l.halved]));
     weighing.disabled = true;
     try {
       const all = await working(() =>
@@ -1068,6 +1078,8 @@ function facts(): void {
   const failed = result && "failed" in result && design ? result.failed : "";
   const made = result && "parts" in result && design ? result : undefined;
   const wrong = planning ? misplaced(plan).size : 0;
+  const between = planning ? unfooted(plan).size : 0;
+  const halved = planning && halvedCells(plan).length > 0;
   const { loose, high } = planning ? standings(plan) : { loose: new Set<number>(), high: 0 };
   const { bed } = state;
   const large =
@@ -1101,12 +1113,27 @@ function facts(): void {
       : wrong === 1
         ? "1 bin sticks out of the drawer. Move it or make it smaller."
         : `${wrong} bins overlap or stick out. Move them or make them smaller.`,
+    between === 0
+      ? ""
+      : between === 1
+        ? "1 part of the plan stands between two cells or on half cells. Choose “Half grid” for it, or move it."
+        : `${between} parts of the plan stand between two cells or on half cells. Choose “Half grid” for them, or move them.`,
     ...said,
   ];
   area.notes([
     ...wrongs.filter((s) => s !== "").map((s) => ({ text: t(s), wrong: true })),
     ...(large || hints.includes(TOO_LARGE) ? [tooLarge(t, tools.toPrinter)] : []),
     ...hints.filter((s) => s !== TOO_LARGE).map((s) => ({ text: t(s), wrong: false })),
+    ...(halved
+      ? [
+          {
+            text: t(
+              "Below walls on the half grid the baseplate has half cells. When you move these walls, print it again there.",
+            ),
+            wrong: false,
+          },
+        ]
+      : []),
   ]);
   const { unit } = state.preferences;
   const size = design
@@ -1162,10 +1189,11 @@ const area = exportArea(byTag("footer"), {
     const open = list.filter((p) => !p.printed);
     const wanted = planning ? (open.length > 0 ? open : list) : [{ design, name: fileName() }];
     // The model is cut out of the solid bins of a plan too, as their preview shows it.
-    const jobs = wanted.map(({ design, name }) => ({
-      design,
-      name,
-      ...(cutter && { cutter: cutter.mesh }),
+    const jobs: Job[] = wanted.map((job) => ({
+      design: job.design,
+      name: job.name,
+      halved: "halved" in job ? job.halved : undefined,
+      cutter: cutter?.mesh,
     }));
     const only = planning && jobs.length === 1 ? jobs[0]?.name : undefined;
     saveFile(await working(() => save(jobs, format, only ?? fileName(), state.bed)));
@@ -1262,7 +1290,7 @@ function renderAll(): void {
         return h("li", {}, h("label", {}, tick, ` ${p.count} × ${p.name.replace(/^\d+x-/, "")}`));
       }),
     );
-    weighed.hidden = weighedFor !== JSON.stringify(list.map((l) => [l.count, l.design]));
+    weighed.hidden = weighedFor !== JSON.stringify(list.map((l) => [l.count, l.design, l.halved]));
     planView.show(work.plan, chosen, layer);
   }
   const bound = work.planning || work.editing !== undefined;
