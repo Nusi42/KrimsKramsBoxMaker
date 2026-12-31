@@ -698,5 +698,15 @@
   "Colours along the spools": "Цвета вдоль катушек",
   "Drawer test": "Проба ящика",
   "Save drawer test": "Сохранить пробу ящика",
-  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Быстрая печать в несколько слоёв, чтобы увидеть, всё ли подходит, прежде чем печатать по-настоящему: край базовой плиты полосками, контур каждого контейнера с перегородками или отверстиями и полоска длиной с высоту контейнеров. Разложите их в ящике и поставьте сверху свои вещи."
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Быстрая печать в несколько слоёв, чтобы увидеть, всё ли подходит, прежде чем печатать по-настоящему: край базовой плиты полосками, контур каждого контейнера с перегородками или отверстиями и полоска длиной с высоту контейнеров. Разложите их в ящике и поставьте сверху свои вещи.",
+  "Pull open": "Протягивание создаёт",
+  "Bins, or an area of single walls on the baseplate. In its settings you click each wall in or out, so its compartments can have any shape. Walls need the baseplate below them, so they are for layer 1 only.": "Контейнеры или участок отдельных стенок на базовой плите. В его настройках каждая стенка ставится или убирается щелчком, поэтому отделения могут быть любой формы. Стенкам нужна базовая плита под ними, поэтому они только для яруса 1.",
+  "Walls {0}": "Стенки {0}",
+  "Walls {0} at column {1}, row {2}": "Стенки {0}, столбец {1}, ряд {2}",
+  "Walls {0} at column {1}, row {2}, does not fit here": "Стенки {0}, столбец {1}, ряд {2}: сюда не помещаются",
+  "1 area of bin walls": "1 участок сборных стенок",
+  "{0} areas of bin walls": "Участков сборных стенок: {0}",
+  "Walls with this many parts are not shown in the drawer.": "Стенки с таким числом деталей в ящике не показываются.",
+  "In a drawer there is no room around the plate.": "В ящике нет места вокруг плиты.",
+  "The baseplate of a drawer plan has no half cells.": "У базовой плиты в плане ящика нет половинных ячеек."
 }

@@ -698,5 +698,15 @@
   "Colours along the spools": "Màu dọc theo cuộn nhựa",
   "Drawer test": "Thử ngăn kéo",
   "Save drawer test": "Lưu bản thử ngăn kéo",
-  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Bản in nhanh chỉ vài lớp để xem mọi thứ có vừa không trước khi in thật: viền tấm đế thành các dải, đường bao của từng khay với vách ngăn hoặc lỗ, và một dải dài bằng chiều cao của các khay. Đặt chúng vào ngăn kéo rồi để đồ của bạn lên trên."
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Bản in nhanh chỉ vài lớp để xem mọi thứ có vừa không trước khi in thật: viền tấm đế thành các dải, đường bao của từng khay với vách ngăn hoặc lỗ, và một dải dài bằng chiều cao của các khay. Đặt chúng vào ngăn kéo rồi để đồ của bạn lên trên.",
+  "Pull open": "Kéo để tạo",
+  "Bins, or an area of single walls on the baseplate. In its settings you click each wall in or out, so its compartments can have any shape. Walls need the baseplate below them, so they are for layer 1 only.": "Khay, hoặc một vùng vách rời trên tấm đế. Trong phần cài đặt của vùng, bạn nhấp để thêm hoặc bỏ từng vách, nên các ngăn có thể có hình dạng bất kỳ. Vách cần tấm đế bên dưới, vì vậy chỉ dùng cho tầng 1.",
+  "Walls {0}": "Vách {0}",
+  "Walls {0} at column {1}, row {2}": "Vách {0} ở cột {1}, hàng {2}",
+  "Walls {0} at column {1}, row {2}, does not fit here": "Vách {0} ở cột {1}, hàng {2}, không vừa chỗ này",
+  "1 area of bin walls": "1 vùng vách khay",
+  "{0} areas of bin walls": "{0} vùng vách khay",
+  "Walls with this many parts are not shown in the drawer.": "Vách có nhiều chi tiết như vậy không được hiển thị trong ngăn kéo.",
+  "In a drawer there is no room around the plate.": "Trong ngăn kéo không có chỗ quanh tấm đế.",
+  "The baseplate of a drawer plan has no half cells.": "Tấm đế của sơ đồ ngăn kéo không có nửa ô."
 }

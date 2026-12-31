@@ -1,5 +1,6 @@
 // The order of the settings on the page: none is forgotten and none is there twice.
 import assert from "node:assert/strict";
+import { forPlan } from "../app/plan-model.ts";
 import { test } from "node:test";
 import { HELD, heldBy, isExtra, LAYOUT, MARK_LAYOUT, OWN, there } from "../app/layout.ts";
 import { edited } from "../app/state.ts";
@@ -64,13 +65,13 @@ for (const { value: kind } of KINDS)
         keys.filter(() => random() < 0.35).map((k) => [k, of(values(fieldOf(k)))]),
       );
       const before = toDesign({ ...start, kind });
-      const was = new Set(order.filter((k) => there(k, before)));
+      const was = new Set(order.filter((k) => there(k, before, false)));
       for (const key of keys) {
-        if (!was.has(key) || heldBy(key, before)) continue;
+        if (!was.has(key) || heldBy(key, before, false)) continue;
         for (const value of values(fieldOf(key))) {
           const after = edited(before, { [key]: value });
           for (const fault of above(order, key, (k) => {
-            if (was.has(k) !== there(k, after)) return true;
+            if (was.has(k) !== there(k, after, false)) return true;
             return (
               !isExtra(k) && was.has(k) && JSON.stringify(before[k]) !== JSON.stringify(after[k])
             );
@@ -120,16 +121,21 @@ const HELD_BY = {
   jointClearance: { kind: "baseplate" },
   edgeHeight: { kind: "baseplate", stackPlates: true },
 } as unknown as Record<FieldKey, object>;
+/** What only the drawer plan rules out. */
+const HELD_IN_PLAN = ["rimAround", "wallFeet"] as const;
 /** With it the plate is cut, and with the feet of a whole unit the half counts. */
 const FREE = { baseplate: { width: 9 }, bin: { width: 1.5 } };
 
 test("what is held is there, and changes nothing in the parts", async () => {
-  assert.deepEqual(Object.keys(HELD).toSorted(), Object.keys(HELD_BY).toSorted());
+  assert.deepEqual(
+    Object.keys(HELD).toSorted(),
+    [...Object.keys(HELD_BY), ...HELD_IN_PLAN].toSorted(),
+  );
   for (const [key, design] of Object.entries(HELD_BY) as [FieldKey, object][]) {
     const d = toDesign(design);
-    assert.ok(heldBy(key, d) && there(key, d), key);
+    assert.ok(heldBy(key, d, false) && there(key, d, false), key);
     const free = d.kind === "baseplate" ? FREE.baseplate : FREE.bin;
-    assert.equal(heldBy(key, toDesign({ kind: d.kind, ...free })), undefined, key);
+    assert.equal(heldBy(key, toDesign({ kind: d.kind, ...free }), false), undefined, key);
     const { parts } = await build(wasm, d);
     for (const value of values(fieldOf(key))) {
       const other = await build(wasm, toDesign({ ...design, [key]: value }));
@@ -139,6 +145,15 @@ test("what is held is there, and changes nothing in the parts", async () => {
         key,
       );
     }
+  }
+});
+
+test("what the drawer plan rules out has the value there that is shown", () => {
+  const d = toDesign({ kind: "walls", wallStands: "rim", rimAround: true, wallFeet: "2" });
+  for (const key of HELD_IN_PLAN) {
+    assert.equal(heldBy(key, d, false), undefined, key);
+    assert.ok(there(key, d, true), key);
+    assert.equal(heldBy(key, d, true)?.value(d), forPlan(d)[key], key);
   }
 });
 

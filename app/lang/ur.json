@@ -698,5 +698,15 @@
   "Colours along the spools": "سپول کے ساتھ ساتھ رنگ",
   "Drawer test": "دراز ٹیسٹ",
   "Save drawer test": "دراز ٹیسٹ محفوظ کریں",
-  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "چند تہوں کا فوری پرنٹ، تاکہ اصل پرنٹ سے پہلے معلوم ہو کہ سب کچھ فٹ آتا ہے یا نہیں: پٹیوں میں بیس پلیٹ کا کنارہ، ہر ڈبے کا خاکہ اس کے ڈیوائیڈرز یا سوراخوں کے ساتھ، اور ڈبوں کی اونچائی جتنی لمبی ایک پٹی۔ انہیں دراز میں رکھیں اور اپنی چیزیں ان پر رکھ کر دیکھیں۔"
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "چند تہوں کا فوری پرنٹ، تاکہ اصل پرنٹ سے پہلے معلوم ہو کہ سب کچھ فٹ آتا ہے یا نہیں: پٹیوں میں بیس پلیٹ کا کنارہ، ہر ڈبے کا خاکہ اس کے ڈیوائیڈرز یا سوراخوں کے ساتھ، اور ڈبوں کی اونچائی جتنی لمبی ایک پٹی۔ انہیں دراز میں رکھیں اور اپنی چیزیں ان پر رکھ کر دیکھیں۔",
+  "Pull open": "کھینچنے سے بنے",
+  "Bins, or an area of single walls on the baseplate. In its settings you click each wall in or out, so its compartments can have any shape. Walls need the baseplate below them, so they are for layer 1 only.": "ڈبے، یا بیس پلیٹ پر الگ الگ دیواروں کا ایک حصہ۔ اس کی ترتیبات میں ہر دیوار کلک سے لگائی یا ہٹائی جاتی ہے، اس لیے خانے کسی بھی شکل کے ہو سکتے ہیں۔ دیواروں کو اپنے نیچے بیس پلیٹ چاہیے، اس لیے یہ صرف منزل 1 کے لیے ہیں۔",
+  "Walls {0}": "دیواریں {0}",
+  "Walls {0} at column {1}, row {2}": "دیواریں {0}، کالم {1}، قطار {2}",
+  "Walls {0} at column {1}, row {2}, does not fit here": "دیواریں {0}، کالم {1}، قطار {2}، یہاں نہیں سماتیں",
+  "1 area of bin walls": "ڈبوں کی دیواروں کا 1 حصہ",
+  "{0} areas of bin walls": "ڈبوں کی دیواروں کے {0} حصے",
+  "Walls with this many parts are not shown in the drawer.": "اتنے زیادہ پرزوں والی دیواریں دراز میں نہیں دکھائی جاتیں۔",
+  "In a drawer there is no room around the plate.": "دراز میں پلیٹ کے گرد جگہ نہیں ہوتی۔",
+  "The baseplate of a drawer plan has no half cells.": "دراز کے نقشے کی بیس پلیٹ میں آدھے خانے نہیں ہوتے۔"
 }

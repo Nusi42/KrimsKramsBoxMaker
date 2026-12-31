@@ -698,5 +698,15 @@
   "Colours along the spools": "Makaralar boyunca renkler",
   "Drawer test": "Çekmece testi",
   "Save drawer test": "Çekmece testini kaydet",
-  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Yazdırmadan önce her şeyin sığıp sığmadığını görmek için birkaç katmanlık hızlı bir baskı: şeritler hâlinde taban plakasının kenarı, ayırıcıları veya delikleriyle her kutunun ana hattı ve kutuların yüksekliği kadar uzun bir şerit. Bunları çekmeceye yerleştirip eşyalarınızı üzerine koyun."
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Yazdırmadan önce her şeyin sığıp sığmadığını görmek için birkaç katmanlık hızlı bir baskı: şeritler hâlinde taban plakasının kenarı, ayırıcıları veya delikleriyle her kutunun ana hattı ve kutuların yüksekliği kadar uzun bir şerit. Bunları çekmeceye yerleştirip eşyalarınızı üzerine koyun.",
+  "Pull open": "Sürükleyince oluşan",
+  "Bins, or an area of single walls on the baseplate. In its settings you click each wall in or out, so its compartments can have any shape. Walls need the baseplate below them, so they are for layer 1 only.": "Kutular ya da taban plakası üzerinde tek tek duvarlardan oluşan bir alan. Ayarlarında her duvar bir tıkla eklenir veya çıkarılır, böylece bölmeler her biçimde olabilir. Duvarların altında taban plakası olmalıdır, bu yüzden yalnızca 1. kat içindir.",
+  "Walls {0}": "Duvarlar {0}",
+  "Walls {0} at column {1}, row {2}": "Duvarlar {0}, sütun {1}, sıra {2}",
+  "Walls {0} at column {1}, row {2}, does not fit here": "Duvarlar {0}, sütun {1}, sıra {2}, buraya sığmıyor",
+  "1 area of bin walls": "1 kutu duvarı alanı",
+  "{0} areas of bin walls": "{0} kutu duvarı alanı",
+  "Walls with this many parts are not shown in the drawer.": "Bu kadar çok parçalı duvarlar çekmecede gösterilmez.",
+  "In a drawer there is no room around the plate.": "Çekmecede plakanın çevresinde yer yoktur.",
+  "The baseplate of a drawer plan has no half cells.": "Çekmece planının taban plakasında yarım hücre yoktur."
 }

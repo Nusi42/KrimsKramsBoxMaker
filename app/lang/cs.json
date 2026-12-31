@@ -698,5 +698,15 @@
   "Colours along the spools": "Barvy podél cívek",
   "Drawer test": "Zkouška zásuvky",
   "Save drawer test": "Uložit zkoušku zásuvky",
-  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Rychlý výtisk několika vrstev, abyste viděli, zda se vše vejde, než to vytisknete: okraj základní desky v pruzích, obrys každé krabičky s příčkami nebo otvory a pruh tak dlouhý, jak jsou krabičky vysoké. Položte je do zásuvky a na ně své věci."
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Rychlý výtisk několika vrstev, abyste viděli, zda se vše vejde, než to vytisknete: okraj základní desky v pruzích, obrys každé krabičky s příčkami nebo otvory a pruh tak dlouhý, jak jsou krabičky vysoké. Položte je do zásuvky a na ně své věci.",
+  "Pull open": "Tažením vznikne",
+  "Bins, or an area of single walls on the baseplate. In its settings you click each wall in or out, so its compartments can have any shape. Walls need the baseplate below them, so they are for layer 1 only.": "Krabičky, nebo plocha s jednotlivými stěnami na základní desce. V jejím nastavení každou stěnu kliknutím přidáte nebo odeberete, takže přihrádky mohou mít jakýkoli tvar. Stěny potřebují pod sebou základní desku, proto jsou jen pro patro 1.",
+  "Walls {0}": "Stěny {0}",
+  "Walls {0} at column {1}, row {2}": "Stěny {0}, sloupec {1}, řada {2}",
+  "Walls {0} at column {1}, row {2}, does not fit here": "Stěny {0}, sloupec {1}, řada {2}: sem se nevejdou",
+  "1 area of bin walls": "1 plocha skládacích stěn",
+  "{0} areas of bin walls": "Plochy skládacích stěn: {0}",
+  "Walls with this many parts are not shown in the drawer.": "Stěny s tolika díly se v zásuvce nezobrazují.",
+  "In a drawer there is no room around the plate.": "V zásuvce není kolem desky místo.",
+  "The baseplate of a drawer plan has no half cells.": "Základní deska v plánu zásuvky nemá poloviční buňky."
 }

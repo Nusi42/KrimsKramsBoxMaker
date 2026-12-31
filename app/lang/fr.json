@@ -698,5 +698,15 @@
   "Colours along the spools": "Couleurs le long des bobines",
   "Drawer test": "Test du tiroir",
   "Save drawer test": "Enregistrer le test du tiroir",
-  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Une impression rapide de quelques couches, pour voir si tout rentre avant de l'imprimer : le bord de la plaque de base en bandes, le contour de chaque bac avec ses séparations ou ses trous, et une bande aussi longue que les bacs sont hauts. Posez-les dans le tiroir et vos objets dessus."
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Une impression rapide de quelques couches, pour voir si tout rentre avant de l'imprimer : le bord de la plaque de base en bandes, le contour de chaque bac avec ses séparations ou ses trous, et une bande aussi longue que les bacs sont hauts. Posez-les dans le tiroir et vos objets dessus.",
+  "Pull open": "Glisser crée",
+  "Bins, or an area of single walls on the baseplate. In its settings you click each wall in or out, so its compartments can have any shape. Walls need the baseplate below them, so they are for layer 1 only.": "Des bacs, ou une zone de parois séparées sur la plaque de base. Dans ses réglages, chaque paroi s'ajoute ou s'enlève d'un clic : les compartiments peuvent avoir n'importe quelle forme. Les parois ont besoin de la plaque de base sous elles, elles ne vont donc que au niveau 1.",
+  "Walls {0}": "Parois {0}",
+  "Walls {0} at column {1}, row {2}": "Parois {0}, colonne {1}, rangée {2}",
+  "Walls {0} at column {1}, row {2}, does not fit here": "Parois {0}, colonne {1}, rangée {2}, ne tiennent pas ici",
+  "1 area of bin walls": "1 zone de parois modulaires",
+  "{0} areas of bin walls": "{0} zones de parois modulaires",
+  "Walls with this many parts are not shown in the drawer.": "Les parois comptant autant de pièces ne sont pas montrées dans le tiroir.",
+  "In a drawer there is no room around the plate.": "Dans un tiroir, il n'y a pas de place autour de la plaque.",
+  "The baseplate of a drawer plan has no half cells.": "La plaque de base d'un plan de tiroir n'a pas de demi-cellules."
 }

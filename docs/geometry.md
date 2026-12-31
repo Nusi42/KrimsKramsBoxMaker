@@ -312,6 +312,13 @@ that was pressed wide. Beside each wall of a cell a rib presses 0.3 into the wal
 takes up the play that is left; on the bars of the plate alone it would rock. Nothing
 holds it down: it lifts out by hand, and falls out when the plate is turned over.
 
+### Walls in a drawer plan
+
+An area of walls takes whole cells of the drawer's plate, and nothing of it reaches out of
+them: the outer walls stand 2.8 inside, as at the edge of a plate. So bins and other areas can stand
+right beside it. As the plate ends at the drawer's sides, nothing clamps around its
+edge there. Bins do not stand on walls.
+
 ### Walls with feet, caps and floors
 
 Walls can have feet of their own (`engine/footed.ts`). They stand in the middle

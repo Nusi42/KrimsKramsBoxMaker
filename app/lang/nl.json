@@ -698,5 +698,15 @@
   "Colours along the spools": "Kleuren langs de spoelen",
   "Drawer test": "Ladetest",
   "Save drawer test": "Ladetest opslaan",
-  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Een snelle print van een paar lagen, om te zien of alles past voordat je het print: de rand van de grondplaat in stroken, de omtrek van elke bak met zijn tussenwanden of gaten, en een strook zo lang als de bakken hoog zijn. Leg ze in de lade en zet je spullen erop."
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Een snelle print van een paar lagen, om te zien of alles past voordat je het print: de rand van de grondplaat in stroken, de omtrek van elke bak met zijn tussenwanden of gaten, en een strook zo lang als de bakken hoog zijn. Leg ze in de lade en zet je spullen erop.",
+  "Pull open": "Slepen maakt",
+  "Bins, or an area of single walls on the baseplate. In its settings you click each wall in or out, so its compartments can have any shape. Walls need the baseplate below them, so they are for layer 1 only.": "Bakken, of een vlak met losse wanden op de grondplaat. In de instellingen ervan zet je elke wand er met een klik in of uit, zodat de vakken elke vorm kunnen hebben. Wanden hebben de grondplaat onder zich nodig en zijn dus alleen voor niveau 1.",
+  "Walls {0}": "Wanden {0}",
+  "Walls {0} at column {1}, row {2}": "Wanden {0} in kolom {1}, rij {2}",
+  "Walls {0} at column {1}, row {2}, does not fit here": "Wanden {0} in kolom {1}, rij {2}, past hier niet",
+  "1 area of bin walls": "1 vlak met bakwanden",
+  "{0} areas of bin walls": "{0} vlakken met bakwanden",
+  "Walls with this many parts are not shown in the drawer.": "Wanden met zoveel onderdelen worden niet in de lade getoond.",
+  "In a drawer there is no room around the plate.": "In een lade is er geen ruimte rond de plaat.",
+  "The baseplate of a drawer plan has no half cells.": "De grondplaat van een ladeplan heeft geen halve cellen."
 }

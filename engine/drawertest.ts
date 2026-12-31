@@ -8,8 +8,16 @@ import { binSize, buildBin } from "./bin.ts";
 import type { Extras } from "./decor.ts";
 import type { Design } from "./design.ts";
 import type { Part } from "./parts.ts";
-import { type Box2, type CrossSection, type Manifold, type Shapes } from "./shapes.ts";
-import { LAYER } from "./spec.ts";
+import {
+  centred,
+  inset,
+  type Box2,
+  type CrossSection,
+  type Manifold,
+  type Shapes,
+} from "./shapes.ts";
+import { GAP, LAYER } from "./spec.ts";
+import { wallPlan } from "./walls.ts";
 
 /** How high the outlines are: enough to be lifted off the bed in one piece. */
 const FLAT = 3 * LAYER;
@@ -138,6 +146,69 @@ export function outlineOf(s: Shapes, d: Design, extras: Extras = {}): Manifold {
   return flat.extrude(FLAT);
 }
 
+/** Walls from above: a line for each that stands, and one around their cells that holds them. */
+export function linesOf(s: Shapes, d: Design): Manifold {
+  const { cols, rows, step, stretches } = wallPlan(d);
+  const around = inset(centred(cols * step, rows * step), GAP / 2);
+  const half = d.panel / 2;
+  const lines = stretches
+    .filter((w) => w.stands)
+    .map(({ upright, at, from, to }) => {
+      const [across, long] = [
+        [at - half, at + half],
+        [from - half, to + half],
+      ];
+      const [[x0 = 0, x1 = 0], [y0 = 0, y1 = 0]] = upright ? [across, long] : [long, across];
+      return s.rect({ x0, x1, y0, y1 });
+    });
+  // From the outermost walls to the line around them.
+  const { xs, ys } = wallPlan(d);
+  const ends = new Set(
+    stretches
+      .filter((w) => w.stands)
+      .flatMap((w) => [w.from, w.to].map((to) => (w.upright ? [w.at, to] : [to, w.at]).join())),
+  );
+  const spokes = [...ends].flatMap((end) => {
+    const [x = 0, y = 0] = end.split(",").map(Number);
+    const own = { x0: x - half, x1: x + half, y0: y - half, y1: y + half };
+    return [
+      ...(x === xs[0] ? [{ ...own, x0: around.x0 }] : []),
+      ...(x === xs.at(-1) ? [{ ...own, x1: around.x1 }] : []),
+      ...(y === ys[0] ? [{ ...own, y0: around.y0 }] : []),
+      ...(y === ys.at(-1) ? [{ ...own, y1: around.y1 }] : []),
+    ].map((box) => s.rect(box));
+  });
+  const ring = s.rect(around).subtract(s.rect(inset(around, LINE)));
+  return s.k.CrossSection.union([ring, ...spokes, ...lines]).extrude(FLAT);
+}
+
+/** Cut into as few pieces as fit on the bed; what falls apart there is a part of its own. */
+function inTiles(s: Shapes, name: string, solid: Manifold, bed: Bed | undefined): Part[] {
+  const { min, max } = solid.boundingBox();
+  const [wide, deep] = [max[0] - min[0], max[1] - min[1]];
+  const counts = Array.from({ length: 20 * 20 }, (_, i) => [1 + (i % 20), 1 + Math.floor(i / 20)])
+    .sort(([a = 1, b = 1], [c = 1, e = 1]) => a * b - c * e)
+    .find(([a = 1, b = 1]) => !bed || fitsBed(wide / a, deep / b, bed));
+  const [nx = 1, ny = 1] = counts ?? [20, 20];
+  const pieces =
+    nx * ny === 1
+      ? [solid]
+      : Array.from({ length: nx * ny }, (_, i) => {
+          const [c, r] = [i % nx, Math.floor(i / nx)];
+          const box = {
+            x0: min[0] + (wide * c) / nx,
+            x1: min[0] + (wide * (c + 1)) / nx,
+            y0: min[1] + (deep * r) / ny,
+            y1: min[1] + (deep * (r + 1)) / ny,
+          };
+          return solid.intersect(s.box(box, -1, FLAT + 1));
+        }).flatMap((tile) => tile.decompose());
+  return pieces.map((piece, i) => ({
+    name: pieces.length === 1 ? name : `${name}-${i + 1}`,
+    solid: piece,
+  }));
+}
+
 /**
  * All of it for a drawer: `bins` in any order, each as often as it is there, and `high` is
  * how far the highest of them reaches up, 0 without any.
@@ -155,6 +226,12 @@ export function buildDrawerTest(
   return [
     ...edge(s, o.plate, o.bed),
     ...o.bins.flatMap(({ design, name, count, extras }) => {
+      if (design.kind === "walls") {
+        const lines = linesOf(s, design);
+        return Array.from({ length: count }, (_, i) =>
+          inTiles(s, count === 1 ? name : `${name}-${i + 1}`, lines, o.bed),
+        ).flat();
+      }
       const solid = outlineOf(s, design, extras);
       return Array.from({ length: count }, (_, i): Part => ({
         name: count === 1 ? name : `${name}-${i + 1}`,

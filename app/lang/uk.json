@@ -698,5 +698,15 @@
   "Colours along the spools": "Кольори вздовж котушок",
   "Drawer test": "Проба шухляди",
   "Save drawer test": "Зберегти пробу шухляди",
-  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Швидкий друк у кілька шарів, щоб побачити, чи все підходить, перш ніж друкувати по-справжньому: край базової плити смужками, контур кожного контейнера з перегородками чи отворами та смужка завдовжки з висоту контейнерів. Розкладіть їх у шухляді й поставте зверху свої речі."
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Швидкий друк у кілька шарів, щоб побачити, чи все підходить, перш ніж друкувати по-справжньому: край базової плити смужками, контур кожного контейнера з перегородками чи отворами та смужка завдовжки з висоту контейнерів. Розкладіть їх у шухляді й поставте зверху свої речі.",
+  "Pull open": "Протягування створює",
+  "Bins, or an area of single walls on the baseplate. In its settings you click each wall in or out, so its compartments can have any shape. Walls need the baseplate below them, so they are for layer 1 only.": "Контейнери або ділянка окремих стінок на базовій плиті. У її налаштуваннях кожну стінку ставлять чи прибирають клацанням, тож відділення можуть мати будь-яку форму. Стінкам потрібна базова плита під ними, тому вони лише для ярусу 1.",
+  "Walls {0}": "Стінки {0}",
+  "Walls {0} at column {1}, row {2}": "Стінки {0}, стовпець {1}, ряд {2}",
+  "Walls {0} at column {1}, row {2}, does not fit here": "Стінки {0}, стовпець {1}, ряд {2}: сюди не вміщуються",
+  "1 area of bin walls": "1 ділянка збірних стінок",
+  "{0} areas of bin walls": "Ділянок збірних стінок: {0}",
+  "Walls with this many parts are not shown in the drawer.": "Стінки з такою кількістю деталей у шухляді не показуються.",
+  "In a drawer there is no room around the plate.": "У шухляді немає місця навколо плити.",
+  "The baseplate of a drawer plan has no half cells.": "Базова плита в плані шухляди не має половинних комірок."
 }

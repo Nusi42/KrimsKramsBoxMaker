@@ -1,4 +1,4 @@
-// The drawer plan: a drawer's inside and the bins put into it. No page in here.
+// The drawer plan: a drawer's inside, and the bins and areas of walls put into it. No page in here.
 import { fitsBed } from "../kit/print/plates.ts";
 import { changes, defaults, lostIn, record, toDesign, type Design } from "../engine/design.ts";
 import { reachOf, type Reach } from "../engine/base.ts";
@@ -7,13 +7,16 @@ import { binSize } from "../engine/bin.ts";
 import { FIELDS, type FieldKey } from "../engine/fields.ts";
 import { nameOf } from "../engine/files.ts";
 import { counted, distinctNames } from "../engine/parts.ts";
+import { capTop } from "../engine/footed.ts";
 import { FOOT_HEIGHT, GAP, PITCH, SOCKET_HEIGHT } from "../engine/spec.ts";
+import { stepsIn } from "../engine/walls.ts";
 import type { DrawerPart, Job } from "./worker.ts";
 
 export interface PlanItem {
   /** Its left front corner, in grid units. */
   x: number;
   y: number;
+  /** A bin, or an area of walls that stand on the plate. */
   design: Design;
   /** How many bins high it stands: 1 is on a bin of the drawer's floor. Missing for that floor. */
   layer?: number;
@@ -22,6 +25,29 @@ export interface PlanItem {
 }
 export const layerOf = (i: PlanItem): number => i.layer ?? 0;
 export const MOST_LAYERS = 10;
+
+/**
+ * A design as it can be in a drawer: a bin or walls. The plate there ends at the drawer's
+ * sides, so nothing goes around its edge, and it has no half cells.
+ */
+export const forPlan = (d: Design): Design =>
+  d.kind === "walls"
+    ? { ...d, rimAround: false, wallFeet: "1" }
+    : d.kind === "bin"
+      ? d
+      : { ...d, kind: "bin" };
+/** New walls in a drawer: clamped onto the plate, so that every compartment is of whole cells. */
+export const newWalls = (like: Partial<Design> | undefined, width: number, depth: number): Design =>
+  forPlan(
+    toDesign({
+      ...(like ?? { wallStands: "rim" }),
+      kind: "walls",
+      wallsTurned: [],
+      floorsOut: [],
+      width: Math.max(1, Math.floor(width)),
+      depth: Math.max(1, Math.floor(depth)),
+    }),
+  );
 
 /** The settings of the drawer's baseplate that the plan has under their own names. */
 export const PLATE_KEYS = [
@@ -127,7 +153,7 @@ export function toPlan(raw: unknown): Plan {
       return {
         x: place(i.x),
         y: place(i.y),
-        design: { ...toDesign(i.design), kind: "bin" },
+        design: forPlan(toDesign(i.design)),
         ...(layer > 0 && { layer }),
         ...(i.printed === true && { printed: true as const }),
       };
@@ -150,7 +176,23 @@ export const plateOf = (p: Plan): Design => ({
 /** The grid units that fit into the drawer. */
 export const planGrid = (p: Plan): { cols: number; rows: number } => drawerUnits(plateOf(p));
 
-export type Room = ReturnType<typeof reachOf>;
+export interface Room extends ReturnType<typeof reachOf> {
+  /** It stands on whole cells of the plate only, not on the bar between two halves. */
+  whole?: true;
+}
+/** What a bin or an area of walls takes up. */
+export const roomOf = (d: Design): Room =>
+  d.kind === "walls"
+    ? {
+        ...reachOf({
+          ...d,
+          customSize: false,
+          width: stepsIn(d, d.width),
+          depth: stepsIn(d, d.depth),
+        }),
+        whole: true,
+      }
+    : reachOf(d);
 
 /** Less than this in units is no overlap. */
 const TOUCH = 1e-4;
@@ -200,7 +242,7 @@ export function closedIn(p: Plan): readonly Closed[] {
 export function misplaced(p: Plan): Set<number> {
   return new Set(
     p.items.flatMap((a, i) =>
-      isFree(p, a.x, a.y, reachOf(a.design), { but: i, layer: layerOf(a) }) ? [] : [i],
+      isFree(p, a.x, a.y, roomOf(a.design), { but: i, layer: layerOf(a) }) ? [] : [i],
     ),
   );
 }
@@ -216,11 +258,12 @@ export function isFree(
   const { cols, rows } = planGrid(p);
   const flat = (r: Reach): Reach => ({ ...r, low: r.from, high: r.to });
   return (
+    !(room.whole && (x % 1 !== 0 || y % 1 !== 0 || layer > 0)) &&
     inside(x, room.x, cols, p.width) &&
     inside(y, room.y, rows, p.depth) &&
     !p.items.some((b, i) => {
       if (i === but || layerOf(b) !== layer) return false;
-      const other = reachOf(b.design);
+      const other = roomOf(b.design);
       return meet(x, room.x, b.x, other.x) && meet(y, room.y, b.y, other.y);
     }) &&
     !closedIn(p).some(
@@ -245,14 +288,17 @@ export function freePlace(p: Plan, room: Room, layer = 0): { x: number; y: numbe
 
 /** How high above its own bottom the next bin stands on this one. */
 const carries = (d: Design): number => {
+  if (d.kind === "walls") return capTop(d);
   const { body } = binSize(d);
   return d.lid === "stackable" ? body + FOOT_HEIGHT + d.lidThickness : body;
 };
 /** Something can stand on it: its lip or a lid with a grid holds the feet above. */
 const canCarry = (d: Design): boolean =>
-  d.lid === "stackable" || (d.lip !== "none" && (d.lid === "none" || d.lid === "sliding"));
-/** The top of a bin with its lid. */
+  d.kind === "bin" &&
+  (d.lid === "stackable" || (d.lip !== "none" && (d.lid === "none" || d.lid === "sliding")));
+/** The top of a bin with its lid, or of walls with their caps. */
 const topOf = (d: Design): number => {
+  if (d.kind === "walls") return capTop(d);
   const { body, top } = binSize(d);
   if (d.lid === "none" || d.lid === "sliding") return top;
   return body + FOOT_HEIGHT + d.lidThickness + (d.lid === "stackable" ? SOCKET_HEIGHT : 0);
@@ -266,7 +312,7 @@ export function standings(p: Plan): { z: number[]; loose: Set<number>; high: num
   for (const i of order) {
     const item = p.items[i];
     if (!item || layerOf(item) === 0) continue;
-    const mine = reachOf(item.design);
+    const mine = roomOf(item.design);
     const span = (x: number, r: Reach) => [x + r.from, x + r.to] as const;
     const [x0, x1] = span(item.x, mine.x);
     const [y0, y1] = span(item.y, mine.y);
@@ -275,7 +321,7 @@ export function standings(p: Plan): { z: number[]; loose: Set<number>; high: num
     let sound = true;
     p.items.forEach((b, k) => {
       if (layerOf(b) !== layerOf(item) - 1) return;
-      const other = reachOf(b.design);
+      const other = roomOf(b.design);
       const [u0, u1] = span(b.x, other.x);
       const [v0, v1] = span(b.y, other.y);
       const area =
@@ -306,7 +352,8 @@ const WALL_PLAY = 0.5;
  */
 export function grown(p: Plan, index: number): PlanItem | undefined {
   const item = p.items[index];
-  if (!item || item.design.customSize || item.design.pitch !== PITCH) return undefined;
+  if (!item || item.design.kind !== "bin" || item.design.customSize || item.design.pitch !== PITCH)
+    return undefined;
   const { cols, rows } = planGrid(p);
   const { design } = item;
   /** How far the drawer's joint reaches in where the bin's wall begins. */
@@ -357,7 +404,7 @@ export function grown(p: Plan, index: number): PlanItem | undefined {
     }),
   };
   delete next.printed;
-  const free = isFree(p, next.x, next.y, reachOf(next.design), {
+  const free = isFree(p, next.x, next.y, roomOf(next.design), {
     but: index,
     layer: layerOf(item),
   });
@@ -405,7 +452,7 @@ export function fillings(
   return out;
 }
 
-/** The baseplate in one piece and every bin, where they stand. */
+/** The baseplate in one piece, every bin and all walls, where they stand. */
 export function drawerParts(p: Plan): DrawerPart[] {
   const { cols, rows } = planGrid(p);
   const { z } = standings(p);
@@ -414,7 +461,7 @@ export function drawerParts(p: Plan): DrawerPart[] {
   return [
     { design: { ...plateOf(p), split: false }, x: 0, y: 0, colour: "--part-plate" },
     ...p.items.map(({ x, y, design }, i) => {
-      const room = reachOf(design);
+      const room = roomOf(design);
       const up = z[i] ?? 0;
       return {
         design,

@@ -827,6 +827,51 @@ test("a fit test is saved beside the setting it is for", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Save fit test" })).toHaveCount(0);
 });
 
+test("an area of walls is pulled open in the drawer plan, beside a bin", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  const cells = page.locator(".plan .socket");
+  const pull = async (from: number, to: number) => {
+    const a = await cells.nth(from).boundingBox();
+    const b = await cells.nth(to).boundingBox();
+    if (!a || !b) throw new Error("no cell");
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 });
+    await page.mouse.up();
+  };
+  const back = page.getByRole("button", { name: "Back to the drawer" });
+  await pull(0, 1);
+  await back.click();
+  const making = page.getByRole("radiogroup", { name: "Pull open" });
+  await making.getByText("Bin walls").click();
+  // Cells count from the front left, eight in a row.
+  await pull(2, 12);
+  const walls = page.getByRole("button", { name: "Walls 3×2×6 at column 3, row 1" });
+  await expect(walls).toBeVisible();
+  await expect(walls.locator(".stands")).toHaveCount(10);
+  await expect(page.locator("#field-wallFeet")).toBeDisabled();
+  await expect(page.locator("#field-rimAround")).toBeDisabled();
+  await page.getByRole("checkbox", { name: "Wall right of column 1, piece 1" }).click();
+  await expect(walls.locator(".stands")).toHaveCount(11);
+  await back.click();
+  await expect(making.getByRole("radio", { name: "Bin walls" })).toBeChecked();
+  await expect(page.locator("#plan-list")).toContainText("1 × walls-3x2x6");
+  await expect(page.locator("#facts")).toContainText("1 area of bin walls");
+  // Walls need the plate below them.
+  await page.getByRole("button", { name: "One layer up" }).click();
+  await expect(making.getByRole("radio", { name: "Bin walls" })).toBeDisabled();
+  await expect(making.getByRole("radio", { name: "Bin", exact: true })).toBeChecked();
+  await page.getByRole("button", { name: "One layer down" }).click();
+  await page.locator("#solid").getByText("In 3D").click();
+  await expect(page.locator("#view canvas, canvas").first()).toHaveAttribute("data-drawn", "true");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Export drawer" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^drawer-plan/);
+});
+
 test("the drawer plan saves a quick print to try whether all of it fits", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Drawer plan" }).click();

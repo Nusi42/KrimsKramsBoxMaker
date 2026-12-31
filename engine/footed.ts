@@ -1,7 +1,7 @@
 // Walls that stand on a baseplate by themselves, the caps that hold them
 // together at the top, and the floors between them. Where walls meet in a cell
 // they share its foot, so every piece can be put in and taken out by itself.
-import { hasFloors, onRim, type Design } from "./fields.ts";
+import { byThemselves, hasFloors, onRim, type Design } from "./fields.ts";
 import { counted, distinctNames } from "./parts.ts";
 import { openings, optionsOf } from "./patterns.ts";
 import { besideClamp, floorRib, cornerClamp, rimPlan, rimWall, type RimShape } from "./rim.ts";
@@ -38,6 +38,9 @@ export const SPLIT = 0.1;
 /** A cap reaches this far down, and is this thick above the walls. */
 const CAP = 8;
 const CAP_ROOF = 1.2;
+
+/** How far walls reach up, with what holds them together. */
+export const capTop = (d: Design): number => wallTop(d) + (byThemselves(d) ? CAP_ROOF : 0);
 
 /** Right, back, left, front: a quarter turn adds one. */
 export type Way = 0 | 1 | 2 | 3;

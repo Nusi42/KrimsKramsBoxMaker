@@ -119,6 +119,8 @@ async function show(
   return { ...built, seen: built.parts.map(readyForView) };
 }
 
+export const UNSEEN = "Walls with this many parts are not shown in the drawer.";
+
 /** The parts of the last drawer, each built once. */
 let known = new Map<string, Preview>();
 
@@ -143,21 +145,30 @@ async function drawer(all: DrawerPart[], model: number, cutter?: Triangles): Pro
     let one = used.get(key) ?? known.get(key);
     if (!one) {
       try {
-        one = await show(design, false, cutter);
+        // Walls are many parts: where they stand, not next to each other.
+        one = await show(design, design.kind === "walls", cutter);
       } catch (e) {
         one = { ...out, parts: [], seen: [], notes: [messageOf(e)] };
       }
     }
     used.set(key, one);
     out.notes.push(...one.notes.filter((n) => !out.notes.includes(n)));
-    const [body = []] = grouped(one.parts);
+    const walls = design.kind === "walls";
+    if (walls && one.loose && one.parts.length > 0) {
+      if (!out.notes.includes(UNSEEN)) out.notes.push(UNSEEN);
+      continue;
+    }
+    const [body = []] = walls ? [one.parts] : grouped(one.parts);
     const [first] = body;
     if (!first) continue;
-    const by = [
-      x - (first.min[0] + first.max[0]) / 2,
-      y - (first.min[1] + first.max[1]) / 2,
-      z,
-    ] as const;
+    // Walls lie around the middle of their cells already, however few of them stand.
+    const by = walls
+      ? ([x, y, z] as const)
+      : ([
+          x - (first.min[0] + first.max[0]) / 2,
+          y - (first.min[1] + first.max[1]) / 2,
+          z,
+        ] as const);
     const move = (from: Float32Array) => from.map((n, i) => n + (by[i % 3] ?? 0));
     const corner = ([a, b, c]: PartMesh["min"]): PartMesh["min"] => [
       a + by[0],

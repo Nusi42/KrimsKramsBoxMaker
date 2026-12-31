@@ -5,7 +5,6 @@ import aboutPicture from "../docs/media/about.png?inline";
 import { FLOW, outsideSize, TOO_LARGE } from "../engine/build.ts";
 import { fitsBed } from "../kit/print/plates.ts";
 import { openHash, toDesign, toHash, type Design } from "../engine/design.ts";
-import { reachOf } from "../engine/base.ts";
 import { applies, fieldOf, KINDS, type FieldKey, type Kind } from "../engine/fields.ts";
 import { FIT_KEYS, type FitKey } from "../engine/fittest.ts";
 import type { MarkKey } from "../engine/marks.ts";
@@ -37,9 +36,11 @@ import {
   misplaced,
   MOST_ITEMS,
   MOST_LAYERS,
+  newWalls,
   PLATE_KEYS,
   plateOf,
   printList,
+  roomOf,
   standings,
   toPlan,
   type Plan,
@@ -501,16 +502,28 @@ const removeItem = (index: number) => {
 const FULL = `A drawer holds at most ${MOST_ITEMS} bins.`;
 /** Where a new bin goes: nothing to say on the drawer's floor. */
 const onLayer = () => (layer > 0 ? { layer } : {});
+/** What pulling over free cells makes. */
+let making: "bin" | "walls" = "bin";
+/** The chosen one if it is of this kind, or the last one. */
+const alike = (kind: Kind) => {
+  const { items } = state.work.plan;
+  const one = chosen === undefined ? undefined : items[chosen];
+  return one?.design.kind === kind ? one : items.findLast((i) => i.design.kind === kind);
+};
 /** A new bin of the plan: like the chosen one, or like the last. */
 const newBin = (width: number, depth: number): Design => {
-  const { items } = state.work.plan;
-  const like = (chosen === undefined ? undefined : items[chosen]) ?? items.at(-1);
+  const like = alike("bin");
   return state.equipped(
     toDesign({ ...(like?.design ?? {}), kind: "bin", customSize: false, width, depth }),
   );
 };
+/** Walls need the plate below them. */
+const newItem = (width: number, depth: number): Design =>
+  making === "walls" && layer === 0
+    ? state.equipped(newWalls(alike("walls")?.design, width, depth))
+    : newBin(width, depth);
 const planView = new PlanView(box("plan"), {
-  room: (width, depth) => reachOf(newBin(width, depth)),
+  room: (width, depth) => roomOf(newItem(width, depth)),
   refuse: () => {
     toast("There it would overlap another bin or stick out of the drawer.");
   },
@@ -520,7 +533,7 @@ const planView = new PlanView(box("plan"), {
       toast(FULL);
       return;
     }
-    const design = newBin(width, depth);
+    const design = newItem(width, depth);
     chosen = old.length;
     changePlan({ items: [...old, { x, y, design, ...onLayer() }] });
   },
@@ -605,6 +618,8 @@ const onChosen = (text: string, as: IconName, run: (index: number) => void) =>
   );
 const choose = (index: number | undefined) => {
   chosen = index;
+  const kind = index === undefined ? undefined : state.work.plan.items[index]?.design.kind;
+  if (kind === "bin" || kind === "walls") making = kind;
   render();
 };
 document.addEventListener("keydown", (e) => {
@@ -630,7 +645,7 @@ box("plan-bin").append(
     const { plan } = state.work;
     const item = plan.items[index];
     if (!item) return;
-    const place = freePlace(plan, reachOf(item.design), layer);
+    const place = freePlace(plan, roomOf(item.design), layer);
     if (plan.items.length >= MOST_ITEMS) {
       toast(FULL);
       return;
@@ -665,7 +680,7 @@ const layerHelp = explained(
 );
 const fill = does("Fill free cells with bins", () => {
   const { plan } = state.work;
-  const like = plan.items.at(-1)?.design ?? newBin(1, 1);
+  const like = alike("bin")?.design ?? newBin(1, 1);
   const size = like.customSize ? { width: 1, depth: 1 } : like;
   const added = fillings(plan, size, layer).map(({ x, y, width, depth }) => ({
     x,
@@ -685,6 +700,28 @@ const grow = does("Extend edge bins to the drawer's sides", () => {
   });
   if (next === plan) toast("No bin at the edge has room to grow.");
   else changePlan({ items: next.items });
+});
+const makes = (["bin", "walls"] as const).map((value) =>
+  h("input", { type: "radio", name: "making", value }),
+);
+const makesHelp = explained(
+  "Pull open",
+  "Bins, or an area of single walls on the baseplate. In its settings you click each wall in or out, so its compartments can have any shape. Walls need the baseplate below them, so they are for layer 1 only.",
+  "making-help",
+);
+const makesRow = h(
+  "div",
+  { class: "row" },
+  h("div", { class: "name" }, h("span", {}, "Pull open"), makesHelp.button),
+  h(
+    "div",
+    { id: "making", class: "segments words", role: "radiogroup", "aria-label": "Pull open" },
+    ...makes.map((input, i) => h("label", {}, input, i === 0 ? "Bin" : "Bin walls")),
+  ),
+  makesHelp.more,
+);
+makesRow.addEventListener("change", () => {
+  making = makes[1]?.checked ? "walls" : "bin";
 });
 const planList = h("ul", { class: "list", id: "plan-list" });
 const weighed = h("p", { class: "help", id: "weighed", role: "status" });
@@ -779,6 +816,7 @@ box("plan-settings").append(
       h("span", { class: "number steps" }, layerDown, layerName, layerUp),
       layerHelp.more,
     ),
+    makesRow,
     h("div", { class: "mark-tools" }, fill, grow),
   ),
   h("h2", {}, "Parts to print"),
@@ -892,7 +930,12 @@ async function refreshDrawer(): Promise<void> {
 }
 
 /** What a bin of the plan is called: its size. */
-const binTitle = (d: Design) => t(`Bin ${nameOf(d).replace(/^bin-/, "").replaceAll("x", "×")}`);
+const binTitle = (d: Design) =>
+  t(
+    `${d.kind === "walls" ? "Walls" : "Bin"} ${nameOf(d)
+      .replace(/^(bin|walls)-/, "")
+      .replaceAll("x", "×")}`,
+  );
 
 /** The parts of the view that belong to this bin of the plan. */
 const partsOf = (bin: number) =>
@@ -1023,6 +1066,8 @@ function facts(): void {
   const large =
     planning &&
     plan.items.some((i) => {
+      // Walls are printed in pieces.
+      if (i.design.kind === "walls") return false;
       const [wide, deep] = outsideSize(i.design);
       return !fitsBed(wide, deep, bed);
     });
@@ -1064,8 +1109,12 @@ function facts(): void {
         .join(" × ")
     : "";
   if (planning) {
-    const n = plan.items.length;
-    area.facts([t(`${n} ${n === 1 ? "bin" : "bins"} and a baseplate for the drawer`)]);
+    const areas = plan.items.filter((i) => i.design.kind === "walls").length;
+    const n = plan.items.length - areas;
+    area.facts([
+      t(`${n} ${n === 1 ? "bin" : "bins"} and a baseplate for the drawer`),
+      areas === 0 ? "" : t(areas === 1 ? "1 area of bin walls" : `${areas} areas of bin walls`),
+    ]);
     binName.title = design ? t(`Outside ${size} ${unit}`) : "";
     return;
   }
@@ -1177,6 +1226,10 @@ function render(): void {
     layerDown.disabled = layer === 0;
     layerUp.disabled = layer === MOST_LAYERS - 1;
     planHalf.checked = work.plan.half;
+    for (const m of makes) {
+      m.checked = m.value === (layer === 0 ? making : "bin");
+      m.disabled = layer > 0 && m.value === "walls";
+    }
     const plate = plateOf(work.plan);
     const values = { of: { ...plate }, unit: preferences.unit };
     plateInputs.shown = values;
@@ -1200,9 +1253,9 @@ function render(): void {
   starts.title = t(design ? "Start from a finished design" : "Choose a bin of the plan first");
   area.button.textContent = t(work.planning ? "Export drawer" : "Export");
   for (const o of starts.querySelectorAll<HTMLElement>("optgroup"))
-    o.hidden = bound && o.dataset.kind !== "bin";
+    o.hidden = bound && o.dataset.kind !== (design?.kind ?? "bin");
   if (design) {
-    controls.show({ design, unit: preferences.unit });
+    controls.show({ design, unit: preferences.unit, inPlan: bound });
     inset.show();
     if (work.planning) binName.textContent = binTitle(design);
     for (const i of together) i.checked = (i.value === "yes") === preferences.assembled;

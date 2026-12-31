@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { build, outsideSize } from "./build.ts";
 import type { Design } from "./design.ts";
-import { design, freshShapes, part, wasm } from "./testing.ts";
+import { design, freshShapes, make, part, wasm } from "./testing.ts";
 import type { Manifold } from "./shapes.ts";
 import { FOOT_HEIGHT } from "./spec.ts";
 import { JOINTS, jointSolid, pieces, wallPlan, wallSolid, wallTop } from "./walls.ts";
@@ -159,4 +159,39 @@ test("the size is that of the cells it needs, and nothing at all is said in word
   assert.deepEqual(outsideSize(walls({ width: 4, depth: 2.5 })), [167.5, 83.5, 42]);
   await assert.rejects(build(wasm, walls({ wallStart: "none" })), /No wall stands/);
   await assert.rejects(build(wasm, walls({ wallFeet: "2", panel: 4, pitch: 20 })), /too thick/);
+});
+
+test("in a drawer walls touch neither the plate nor the bins and walls beside them", async () => {
+  const s = await freshShapes();
+  const plate = part(s, "baseplate", {
+    kind: "baseplate",
+    width: 4,
+    depth: 2,
+    plateStyle: "frame",
+  });
+  const bin = part(s, "bin", { width: 2, depth: 2 });
+  const [low = 0, high = 0] = [0, 0].map((_, i) => bin.boundingBox()[i ? "max" : "min"][0]);
+  const beside = bin.translate([42 - (low + high) / 2, 0, 0]);
+  const ways: Partial<Design>[] = [
+    { wallStands: "rim" },
+    { wallStands: "rim", floorStyle: "flat" },
+    { wallStands: "feet", wallsAt: "lines", floorStyle: "tiles" },
+    { wallStands: "feet", wallsAt: "middle" },
+    { wallStands: "joints" },
+  ];
+  for (const way of ways) {
+    const name = JSON.stringify(way);
+    const over = { width: 2, depth: 2, wallStart: "all", rimAround: false, ...way } as const;
+    const all = s.union(
+      make(s, { kind: "walls", ...over }).flatMap((p) => (p.home ? [p.home] : [])),
+    );
+    const { min, max } = all.boundingBox();
+    assert.ok(min[0] >= -42 && max[0] <= 42 && min[1] >= -42 && max[1] <= 42, name);
+    const here = all.translate([-42, 0, 0]);
+    assert.ok(shared(here, beside) < 0.01, `${name} and a bin: ${shared(here, beside)}`);
+    const other = all.translate([42, 0, 0]);
+    assert.ok(shared(here, other) < 0.01, `${name} and walls: ${shared(here, other)}`);
+    // On the rim they press a little, as they do on a plate of their own.
+    assert.ok(shared(here, plate) < 1, `${name} and the plate: ${shared(here, plate)}`);
+  }
 });

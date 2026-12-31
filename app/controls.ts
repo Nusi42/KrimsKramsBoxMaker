@@ -26,6 +26,8 @@ import { rowsOf, type Row } from "./rows.ts";
 export interface Shown {
   design: Design;
   unit: LengthUnit;
+  /** It is a part of the drawer plan. */
+  inPlan: boolean;
 }
 type Set = (values: Partial<Design>, name?: string) => void;
 
@@ -45,6 +47,7 @@ export class Controls {
   /** Follows the design with what the kit's groups say of it. */
   private readonly follows = new Rows((name) => t("Help: {0}", name));
   private now: Design | undefined;
+  private inPlan = false;
   private readonly inputs = new Inputs(
     (key, value) => {
       this.set({ [key]: value }, key);
@@ -69,13 +72,14 @@ export class Controls {
   }
 
   show(s: Shown): void {
-    const shown = { of: s.design, unit: s.unit };
+    const shown = { of: s.design, unit: s.unit, inPlan: s.inPlan };
     this.inputs.shown = shown;
     if (s.design.kind !== this.kind) this.make(s.design.kind);
     this.now = s.design;
+    this.inPlan = s.inPlan;
     for (const g of this.groups) {
-      for (const row of g.rows) row.show(shown, (key) => there(key, s.design));
-      const some = g.keys.some((key) => there(key, s.design));
+      for (const row of g.rows) row.show(shown, (key) => there(key, s.design, s.inPlan));
+      const some = g.keys.some((key) => there(key, s.design, s.inPlan));
       g.element.hidden = !some && !g.instead;
       if (g.instead) g.instead.hidden = some;
     }
@@ -87,7 +91,9 @@ export class Controls {
     const { now } = this;
     if (!now) return 0;
     const all = changes(now);
-    return keys.filter((k) => k in all && there(k, now) && !heldBy(k, now)).length;
+    return keys.filter(
+      (k) => k in all && there(k, now, this.inPlan) && !heldBy(k, now, this.inPlan),
+    ).length;
   }
 
   /** The group a setting lies in. */

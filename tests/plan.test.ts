@@ -16,6 +16,8 @@ import {
   printList,
   lostInPlan,
   standings,
+  newWalls,
+  roomOf,
   toPlan,
   type PlanItem,
 } from "../app/plan-model.ts";
@@ -290,5 +292,54 @@ test("the list knows what is printed", () => {
   assert.deepEqual(
     printList({ ...plan, platePrinted: true, items }).map((p) => p.printed),
     [true, false, true],
+  );
+});
+
+const area = (x: number, y: number, width: number, depth: number, more = {}): PlanItem => ({
+  x,
+  y,
+  design: { ...newWalls(undefined, width, depth), ...more },
+});
+
+test("walls stand in a drawer beside bins, on whole cells of the plate", () => {
+  const both = { ...plan, items: [area(0, 0, 2, 2), bin(2, 0, 2, 2)] };
+  assert.deepEqual([...misplaced(both)], []);
+  assert.deepEqual([...misplaced({ ...both, items: [area(1, 0, 2, 2), bin(2, 0, 2, 2)] })], [0, 1]);
+  const half = { ...plan, half: true, width: 189 };
+  assert.equal(isFree(half, 0.5, 0, roomOf(area(0, 0, 1, 1).design)), false);
+  assert.equal(isFree(half, 1, 0, roomOf(area(0, 0, 1, 1).design)), true);
+  // Pulled over a cell and a half, it takes the whole one.
+  assert.equal(newWalls(undefined, 1.5, 0.5).width, 1);
+  assert.equal(newWalls(undefined, 1.5, 0.5).depth, 1);
+});
+
+test("walls stand on the plate only, and carry nothing", () => {
+  const above = { ...plan, items: [bin(0, 0, 2, 2), { ...area(0, 0, 2, 2), layer: 1 }] };
+  assert.deepEqual([...misplaced(above)], [1]);
+  const below = { ...plan, items: [area(0, 0, 2, 2), { ...bin(0, 0, 2, 2), layer: 1 }] };
+  assert.deepEqual([...standings(below).loose], [1]);
+  // Six units of height, and the caps on them.
+  assert.ok(Math.abs(standings({ ...plan, items: [area(0, 0, 2, 2)] }).high - 43.2) < 1e-6);
+  assert.equal(grown({ ...plan, items: [area(0, 0, 2, 2)] }, 0), undefined);
+});
+
+test("walls of a plan are kept in its file, as they can be in a drawer", () => {
+  const p = { ...plan, items: [area(0, 0, 2, 1, { wallsTurned: ["v1.0"] })] };
+  const again = toPlan(JSON.parse(JSON.stringify(planChanges(p))));
+  assert.deepEqual(again, p);
+  assert.deepEqual(lostInPlan(planChanges(p)), []);
+  const raw = { ...area(0, 0, 2, 1).design, rimAround: true, wallFeet: "2" };
+  const { design } = toPlan({ items: [{ x: 0, y: 0, design: raw }] }).items[0] ?? {};
+  assert.deepEqual([design?.rimAround, design?.wallFeet], [false, "1"]);
+  assert.deepEqual(
+    printList(p).map(({ name }) => name),
+    ["1x-baseplate", "1x-walls-2x1x6"],
+  );
+  assert.deepEqual(
+    drawerParts(p).map(({ x, y }) => [x, y]),
+    [
+      [0, 0],
+      [-42, -21],
+    ],
   );
 });

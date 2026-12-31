@@ -698,5 +698,15 @@
   "Colours along the spools": "Färger längs spolarna",
   "Drawer test": "Lådtest",
   "Save drawer test": "Spara lådtest",
-  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "En snabb utskrift av några få lager, för att se om allt passar innan du skriver ut det: bottenplattans kant i remsor, konturen av varje box med dess mellanväggar eller hål och en remsa som är lika lång som boxarna är höga. Lägg dem i lådan och ställ dina saker på dem."
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "En snabb utskrift av några få lager, för att se om allt passar innan du skriver ut det: bottenplattans kant i remsor, konturen av varje box med dess mellanväggar eller hål och en remsa som är lika lång som boxarna är höga. Lägg dem i lådan och ställ dina saker på dem.",
+  "Pull open": "Dra fram",
+  "Bins, or an area of single walls on the baseplate. In its settings you click each wall in or out, so its compartments can have any shape. Walls need the baseplate below them, so they are for layer 1 only.": "Boxar, eller en yta med lösa väggar på bottenplattan. I dess inställningar sätter du dit eller tar bort varje vägg med ett klick, så facken kan ha vilken form som helst. Väggar behöver bottenplattan under sig och finns därför bara för våning 1.",
+  "Walls {0}": "Väggar {0}",
+  "Walls {0} at column {1}, row {2}": "Väggar {0} i kolumn {1}, rad {2}",
+  "Walls {0} at column {1}, row {2}, does not fit here": "Väggar {0} i kolumn {1}, rad {2}, får inte plats här",
+  "1 area of bin walls": "1 yta med boxväggar",
+  "{0} areas of bin walls": "{0} ytor med boxväggar",
+  "Walls with this many parts are not shown in the drawer.": "Väggar med så här många delar visas inte i lådan.",
+  "In a drawer there is no room around the plate.": "I en låda finns ingen plats runt plattan.",
+  "The baseplate of a drawer plan has no half cells.": "Bottenplattan i en lådplan har inga halva celler."
 }

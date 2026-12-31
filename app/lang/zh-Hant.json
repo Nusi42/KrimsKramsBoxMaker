@@ -698,5 +698,15 @@
   "Colours along the spools": "沿料盤變化的顏色",
   "Drawer test": "抽屜測試",
   "Save drawer test": "儲存抽屜測試件",
-  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "只列印幾層的快速測試，在正式列印前看看是否都合適：分成條狀的底板邊緣、每個收納盒的輪廓（含隔板或孔），以及一條與收納盒高度等長的條。把它們放進抽屜，再把物品擺上去試試。"
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "只列印幾層的快速測試，在正式列印前看看是否都合適：分成條狀的底板邊緣、每個收納盒的輪廓（含隔板或孔），以及一條與收納盒高度等長的條。把它們放進抽屜，再把物品擺上去試試。",
+  "Pull open": "拖曳建立",
+  "Bins, or an area of single walls on the baseplate. In its settings you click each wall in or out, so its compartments can have any shape. Walls need the baseplate below them, so they are for layer 1 only.": "收納盒，或底板上由單片牆板組成的區域。在其設定中點一下即可加入或移除每片牆板，因此隔間可以是任意形狀。牆板下方必須有底板，所以只能用於第 1 層。",
+  "Walls {0}": "牆板 {0}",
+  "Walls {0} at column {1}, row {2}": "牆板 {0}，位於第 {1} 欄第 {2} 列",
+  "Walls {0} at column {1}, row {2}, does not fit here": "牆板 {0}，位於第 {1} 欄第 {2} 列，這裡放不下",
+  "1 area of bin walls": "1 個組合牆板區域",
+  "{0} areas of bin walls": "{0} 個組合牆板區域",
+  "Walls with this many parts are not shown in the drawer.": "零件數量這麼多的牆板不會顯示在抽屜中。",
+  "In a drawer there is no room around the plate.": "抽屜裡底板四周沒有空間。",
+  "The baseplate of a drawer plan has no half cells.": "抽屜配置的底板沒有半格。"
 }

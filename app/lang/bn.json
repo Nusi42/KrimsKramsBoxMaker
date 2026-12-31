@@ -698,5 +698,15 @@
   "Colours along the spools": "স্পুল বরাবর রং",
   "Drawer test": "ড্রয়ার টেস্ট",
   "Save drawer test": "ড্রয়ার টেস্ট সংরক্ষণ",
-  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "কয়েকটি লেয়ারের দ্রুত প্রিন্ট, যাতে ছাপার আগে দেখা যায় সব ঠিকমতো বসে কি না: ফিতার মতো টুকরোয় বেসপ্লেটের কিনারা, ডিভাইডার বা গর্তসহ প্রতিটি বিনের রেখা, আর বিনের উচ্চতার সমান লম্বা একটি ফিতা। এগুলো ড্রয়ারে রেখে তার ওপর আপনার জিনিসপত্র রাখুন।"
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "কয়েকটি লেয়ারের দ্রুত প্রিন্ট, যাতে ছাপার আগে দেখা যায় সব ঠিকমতো বসে কি না: ফিতার মতো টুকরোয় বেসপ্লেটের কিনারা, ডিভাইডার বা গর্তসহ প্রতিটি বিনের রেখা, আর বিনের উচ্চতার সমান লম্বা একটি ফিতা। এগুলো ড্রয়ারে রেখে তার ওপর আপনার জিনিসপত্র রাখুন।",
+  "Pull open": "টানলে তৈরি হয়",
+  "Bins, or an area of single walls on the baseplate. In its settings you click each wall in or out, so its compartments can have any shape. Walls need the baseplate below them, so they are for layer 1 only.": "বিন, অথবা বেসপ্লেটের ওপর আলাদা আলাদা দেয়ালের একটি এলাকা। এর সেটিংসে ক্লিক করে প্রতিটি দেয়াল বসানো বা সরানো যায়, তাই খোপ যেকোনো আকারের হতে পারে। দেয়ালের নিচে বেসপ্লেট লাগে, তাই এগুলো শুধু স্তর 1-এর জন্য।",
+  "Walls {0}": "দেয়াল {0}",
+  "Walls {0} at column {1}, row {2}": "দেয়াল {0}, কলাম {1}, সারি {2}",
+  "Walls {0} at column {1}, row {2}, does not fit here": "দেয়াল {0}, কলাম {1}, সারি {2}, এখানে আঁটে না",
+  "1 area of bin walls": "বিনের দেয়ালের 1টি এলাকা",
+  "{0} areas of bin walls": "বিনের দেয়ালের {0}টি এলাকা",
+  "Walls with this many parts are not shown in the drawer.": "এত বেশি অংশের দেয়াল ড্রয়ারে দেখানো হয় না।",
+  "In a drawer there is no room around the plate.": "ড্রয়ারে প্লেটের চারপাশে কোনো জায়গা নেই।",
+  "The baseplate of a drawer plan has no half cells.": "ড্রয়ারের প্ল্যানের বেসপ্লেটে অর্ধেক ঘর নেই।"
 }

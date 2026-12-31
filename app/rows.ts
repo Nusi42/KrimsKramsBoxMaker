@@ -113,7 +113,7 @@ function single<K extends AnyKey>(key: K, field: Field, id: string, c: Control):
   /** Disables the control and says why, or takes that back. */
   const hold = (setting: FieldKey, v: Values): Values => {
     const design = v.of as unknown as Design;
-    const held = heldBy(setting, design);
+    const held = heldBy(setting, design, v.inPlan === true);
     const off = held !== undefined;
     for (const e of [c.control, ...c.control.querySelectorAll("*")])
       if ("disabled" in e) (e as HTMLInputElement).disabled = off;

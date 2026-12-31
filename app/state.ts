@@ -11,7 +11,7 @@ import type { LengthUnit } from "../engine/units.ts";
 import { UserBed, type OwnBed } from "../kit/work/bed.ts";
 import { priceOf } from "../kit/ui/filament.ts";
 import { envelope, toName } from "./design-file.ts";
-import { emptyPlan, planChanges, toPlan, type Plan } from "./plan-model.ts";
+import { emptyPlan, forPlan, planChanges, toPlan, type Plan } from "./plan-model.ts";
 
 /** The size a design has, for the other way to give it: so nothing jumps when that changes. */
 export function sameSize(d: Design, custom: boolean): Partial<Design> {
@@ -287,7 +287,9 @@ export class State {
   set(values: Partial<Design>, name = "", chosen?: number): void {
     const before = this.shown(chosen);
     if (!before) return;
-    const design = edited(before, values);
+    const inPlan = this.work.planning || this.work.editing !== undefined;
+    const after = edited(before, values);
+    const design = inPlan ? forPlan(after) : after;
     if (values.filaments) {
       Object.assign(this.preferences, filamentsIn(design));
       write(PREFERENCES, this.preferences);

@@ -698,5 +698,15 @@
   "Colours along the spools": "Farben entlang der Spulen",
   "Drawer test": "Schubladenprobe",
   "Save drawer test": "Schubladenprobe speichern",
-  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Ein schneller Druck aus wenigen Schichten, um vor dem richtigen Druck zu sehen, ob alles passt: der Rand der Grundplatte in Streifen, der Umriss jeder Box mit ihren Trennwänden oder Löchern und ein Streifen, so lang wie die Boxen hoch sind. In die Schublade legen und die eigenen Sachen daraufstellen."
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Ein schneller Druck aus wenigen Schichten, um vor dem richtigen Druck zu sehen, ob alles passt: der Rand der Grundplatte in Streifen, der Umriss jeder Box mit ihren Trennwänden oder Löchern und ein Streifen, so lang wie die Boxen hoch sind. In die Schublade legen und die eigenen Sachen daraufstellen.",
+  "Pull open": "Aufziehen",
+  "Bins, or an area of single walls on the baseplate. In its settings you click each wall in or out, so its compartments can have any shape. Walls need the baseplate below them, so they are for layer 1 only.": "Boxen oder eine Fläche mit einzelnen Wänden auf der Grundplatte. In ihren Einstellungen wird jede Wand per Klick gesetzt oder entfernt, so können die Fächer jede Form haben. Wände brauchen die Grundplatte unter sich, deshalb gibt es sie nur in Ebene 1.",
+  "Walls {0}": "Wände {0}",
+  "Walls {0} at column {1}, row {2}": "Wände {0} in Spalte {1}, Reihe {2}",
+  "Walls {0} at column {1}, row {2}, does not fit here": "Wände {0} in Spalte {1}, Reihe {2}, passt hier nicht",
+  "1 area of bin walls": "1 Fläche mit Boxwänden",
+  "{0} areas of bin walls": "{0} Flächen mit Boxwänden",
+  "Walls with this many parts are not shown in the drawer.": "Wände aus so vielen Teilen werden in der Schublade nicht gezeigt.",
+  "In a drawer there is no room around the plate.": "In einer Schublade ist um die Platte herum kein Platz.",
+  "The baseplate of a drawer plan has no half cells.": "Die Grundplatte eines Schubladenplans hat keine halben Zellen."
 }

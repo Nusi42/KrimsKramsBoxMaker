@@ -698,5 +698,15 @@
   "Colours along the spools": "沿料盘变化的颜色",
   "Drawer test": "抽屉测试",
   "Save drawer test": "保存抽屉测试件",
-  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "只打印几层的快速测试，在正式打印前看看是否都合适：分成条状的底板边缘、每个收纳盒的轮廓（含隔板或孔），以及一条与收纳盒高度等长的条。把它们放进抽屉，再把物品摆上去试试。"
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "只打印几层的快速测试，在正式打印前看看是否都合适：分成条状的底板边缘、每个收纳盒的轮廓（含隔板或孔），以及一条与收纳盒高度等长的条。把它们放进抽屉，再把物品摆上去试试。",
+  "Pull open": "拖动创建",
+  "Bins, or an area of single walls on the baseplate. In its settings you click each wall in or out, so its compartments can have any shape. Walls need the baseplate below them, so they are for layer 1 only.": "收纳盒，或底板上由单片墙板组成的区域。在其设置中点击即可添加或移除每片墙板，因此隔间可以是任意形状。墙板下方必须有底板，所以只能用于第 1 层。",
+  "Walls {0}": "墙板 {0}",
+  "Walls {0} at column {1}, row {2}": "墙板 {0}，位于第 {1} 列第 {2} 行",
+  "Walls {0} at column {1}, row {2}, does not fit here": "墙板 {0}，位于第 {1} 列第 {2} 行，此处放不下",
+  "1 area of bin walls": "1 个拼装墙板区域",
+  "{0} areas of bin walls": "{0} 个拼装墙板区域",
+  "Walls with this many parts are not shown in the drawer.": "零件数量这么多的墙板不会显示在抽屉中。",
+  "In a drawer there is no room around the plate.": "抽屉里底板四周没有空间。",
+  "The baseplate of a drawer plan has no half cells.": "抽屉布局的底板没有半格。"
 }

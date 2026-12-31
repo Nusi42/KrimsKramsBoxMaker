@@ -98,13 +98,19 @@ test("plan", async ({ page }) => {
   await pull("2.0", "2.2");
   await pull("3.0", "6.0");
   await pull("3.1", "4.2");
-  await pull("5.1", "6.3");
   await pull("0.2", "0.4");
-  await pull("1.3", "4.4");
   // One cell: a mere click would only let go of the bin that is chosen.
   const { x, y } = await centre(1, 2);
   await r.drag({ x: x - 8, y: y + 6 }, { x: x + 8, y: y - 6 }, 4, 350);
-  await pull("5.4", "6.4");
+  await pull("5.1", "6.2");
+  // The rest gets single walls.
+  await r.click(page.getByRole("button", { name: "Back to the drawer" }), 500);
+  await r.click(page.locator("#making").getByText("Bin walls"), 700);
+  await pull("1.3", "6.4");
+  for (const name of ["Wall right of column 2, piece 1", "Wall right of column 2, piece 2"])
+    await r.click(page.getByRole("checkbox", { name }), 500);
+  for (const piece of [3, 4, 5, 6])
+    await r.click(page.getByRole("checkbox", { name: `Wall behind row 1, piece ${piece}` }), 350);
   await r.click(page.getByRole("radio", { name: "In 3D" }), 900);
   await r.turn(120, 40, 12, 1800);
   r.save("plan");

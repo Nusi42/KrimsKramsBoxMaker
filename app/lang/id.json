@@ -698,5 +698,15 @@
   "Colours along the spools": "Warna di sepanjang gulungan",
   "Drawer test": "Uji laci",
   "Save drawer test": "Simpan uji laci",
-  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Cetakan cepat beberapa lapisan untuk melihat apakah semuanya muat sebelum dicetak: tepi pelat dasar dalam bentuk strip, garis luar setiap wadah dengan sekat atau lubangnya, dan strip sepanjang tinggi wadah. Letakkan di dalam laci lalu taruh barang Anda di atasnya."
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Cetakan cepat beberapa lapisan untuk melihat apakah semuanya muat sebelum dicetak: tepi pelat dasar dalam bentuk strip, garis luar setiap wadah dengan sekat atau lubangnya, dan strip sepanjang tinggi wadah. Letakkan di dalam laci lalu taruh barang Anda di atasnya.",
+  "Pull open": "Tarik untuk membuat",
+  "Bins, or an area of single walls on the baseplate. In its settings you click each wall in or out, so its compartments can have any shape. Walls need the baseplate below them, so they are for layer 1 only.": "Wadah, atau area dinding lepas di atas pelat dasar. Di pengaturannya setiap dinding dipasang atau dilepas dengan klik, sehingga kompartemennya bisa berbentuk apa saja. Dinding butuh pelat dasar di bawahnya, jadi hanya untuk tingkat 1.",
+  "Walls {0}": "Dinding {0}",
+  "Walls {0} at column {1}, row {2}": "Dinding {0} di kolom {1}, baris {2}",
+  "Walls {0} at column {1}, row {2}, does not fit here": "Dinding {0} di kolom {1}, baris {2}, tidak muat di sini",
+  "1 area of bin walls": "1 area dinding wadah",
+  "{0} areas of bin walls": "{0} area dinding wadah",
+  "Walls with this many parts are not shown in the drawer.": "Dinding dengan bagian sebanyak ini tidak ditampilkan di laci.",
+  "In a drawer there is no room around the plate.": "Di dalam laci tidak ada ruang di sekeliling pelat.",
+  "The baseplate of a drawer plan has no half cells.": "Pelat dasar pada denah laci tidak punya setengah sel."
 }

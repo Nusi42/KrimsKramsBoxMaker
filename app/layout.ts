@@ -324,7 +324,8 @@ const tested = (key: string): FitKey | undefined => FIT_KEYS.find((k) => key ===
 
 /** Why a setting above cannot be used now, and what is shown for it meanwhile. */
 interface Hold {
-  when: (d: Design) => boolean;
+  /** `inPlan` is whether it is a part of the drawer plan. */
+  when: (d: Design, inPlan: boolean) => boolean;
   why: string;
   value: (d: Design) => unknown;
 }
@@ -378,13 +379,23 @@ export const HELD: Partial<Record<FieldKey, Hold>> = {
     why: ONE_PIECE,
     value: (d) => d.jointClearance,
   },
-  edgeHeight: { when: isStacked, why: "Stacked plates have no rim.", value: () => 0 },
+  rimAround: {
+    when: (d, inPlan) => inPlan && applies("rimAround", d),
+    why: "In a drawer there is no room around the plate.",
+    value: () => false,
+  },
+  wallFeet: {
+    when: (_, inPlan) => inPlan,
+    why: "The baseplate of a drawer plan has no half cells.",
+    value: () => "1",
+  },
+  edgeHeight: { when: (d) => isStacked(d), why: "Stacked plates have no rim.", value: () => 0 },
 };
 /** What holds a setting of this design, if anything does. */
-export const heldBy = (key: FieldKey | Extra, d: Design): Hold | undefined => {
+export const heldBy = (key: FieldKey | Extra, d: Design, inPlan: boolean): Hold | undefined => {
   if (isExtra(key) || !fieldOf(key).kinds.includes(d.kind)) return undefined;
   const hold = HELD[key];
-  return hold?.when(d) ? hold : undefined;
+  return hold?.when(d, inPlan) ? hold : undefined;
 };
 
 /** The settings of a text or picture: `on` lies above the drawing, which shows that surface. */
@@ -397,9 +408,9 @@ export const MARK_LAYOUT: readonly { name: string; keys: readonly MarkKey[] }[] 
 ];
 
 /** Whether a row is there for this design. */
-export function there(key: FieldKey | Extra, d: Design): boolean {
+export function there(key: FieldKey | Extra, d: Design, inPlan: boolean): boolean {
   const fit = tested(key);
   if (fit) return canTest(fit, d);
-  if (heldBy(key, d)) return true;
+  if (heldBy(key, d, inPlan)) return true;
   return applies(key in WITH ? WITH[key as keyof typeof WITH] : (key as FieldKey), d);
 }

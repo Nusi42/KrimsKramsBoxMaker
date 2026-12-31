@@ -698,5 +698,15 @@
   "Colours along the spools": "スプールに沿った色",
   "Drawer test": "引き出しテスト",
   "Save drawer test": "引き出しテストを保存",
-  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "印刷する前にすべてが収まるか確かめるための、数層だけの手早い印刷です。帯状のベースプレートの縁、仕切りや穴の付いた各ビンの輪郭、ビンの高さと同じ長さの帯が入ります。引き出しに並べて、入れたい物を上に置いてみてください。"
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "印刷する前にすべてが収まるか確かめるための、数層だけの手早い印刷です。帯状のベースプレートの縁、仕切りや穴の付いた各ビンの輪郭、ビンの高さと同じ長さの帯が入ります。引き出しに並べて、入れたい物を上に置いてみてください。",
+  "Pull open": "ドラッグで作るもの",
+  "Bins, or an area of single walls on the baseplate. In its settings you click each wall in or out, so its compartments can have any shape. Walls need the baseplate below them, so they are for layer 1 only.": "ビン、またはベースプレート上の組み立て式の壁のエリアです。設定で壁を1枚ずつクリックして付け外しできるので、区画を自由な形にできます。壁は下にベースプレートが必要なため、1段目専用です。",
+  "Walls {0}": "壁 {0}",
+  "Walls {0} at column {1}, row {2}": "壁 {0}、{1}列目・{2}行目",
+  "Walls {0} at column {1}, row {2}, does not fit here": "壁 {0}、{1}列目・{2}行目、ここには入りません",
+  "1 area of bin walls": "組み立て式の壁のエリア1か所",
+  "{0} areas of bin walls": "組み立て式の壁のエリア{0}か所",
+  "Walls with this many parts are not shown in the drawer.": "部品がこれほど多い壁は引き出しに表示されません。",
+  "In a drawer there is no room around the plate.": "引き出しの中ではプレートの周りに余裕がありません。",
+  "The baseplate of a drawer plan has no half cells.": "引き出しの配置のベースプレートにはハーフセルがありません。"
 }

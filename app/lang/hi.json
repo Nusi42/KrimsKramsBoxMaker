@@ -698,5 +698,15 @@
   "Colours along the spools": "स्पूल के साथ बदलते रंग",
   "Drawer test": "दराज़ टेस्ट",
   "Save drawer test": "दराज़ टेस्ट सहेजें",
-  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "कुछ परतों का जल्दी बनने वाला प्रिंट, ताकि छापने से पहले पता चले कि सब फ़िट होता है या नहीं: पट्टियों में बेसप्लेट का किनारा, हर बिन की रूपरेखा उसके डिवाइडरों या छेदों के साथ, और बिनों की ऊँचाई जितनी लंबी एक पट्टी। इन्हें दराज़ में रखें और अपनी चीज़ें इन पर रखकर देखें।"
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "कुछ परतों का जल्दी बनने वाला प्रिंट, ताकि छापने से पहले पता चले कि सब फ़िट होता है या नहीं: पट्टियों में बेसप्लेट का किनारा, हर बिन की रूपरेखा उसके डिवाइडरों या छेदों के साथ, और बिनों की ऊँचाई जितनी लंबी एक पट्टी। इन्हें दराज़ में रखें और अपनी चीज़ें इन पर रखकर देखें।",
+  "Pull open": "खींचने पर बने",
+  "Bins, or an area of single walls on the baseplate. In its settings you click each wall in or out, so its compartments can have any shape. Walls need the baseplate below them, so they are for layer 1 only.": "बिन, या बेसप्लेट पर अलग-अलग दीवारों का एक क्षेत्र। इसकी सेटिंग में हर दीवार क्लिक से लगाई या हटाई जाती है, इसलिए खाने किसी भी आकार के हो सकते हैं। दीवारों के नीचे बेसप्लेट चाहिए, इसलिए ये केवल स्तर 1 के लिए हैं।",
+  "Walls {0}": "दीवारें {0}",
+  "Walls {0} at column {1}, row {2}": "दीवारें {0}, कॉलम {1}, पंक्ति {2}",
+  "Walls {0} at column {1}, row {2}, does not fit here": "दीवारें {0}, कॉलम {1}, पंक्ति {2}, यहाँ फ़िट नहीं होतीं",
+  "1 area of bin walls": "बिन की दीवारों का 1 क्षेत्र",
+  "{0} areas of bin walls": "बिन की दीवारों के {0} क्षेत्र",
+  "Walls with this many parts are not shown in the drawer.": "इतने अधिक हिस्सों वाली दीवारें दराज़ में नहीं दिखाई जातीं।",
+  "In a drawer there is no room around the plate.": "दराज़ में प्लेट के चारों ओर जगह नहीं होती।",
+  "The baseplate of a drawer plan has no half cells.": "दराज़ के प्लान की बेसप्लेट में आधे खाने नहीं होते।"
 }

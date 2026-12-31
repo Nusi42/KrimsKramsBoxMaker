@@ -110,9 +110,10 @@ whole drawer in 3D, and a click on a bin there opens its settings.
 
 One click fills the free cells, another one extends the bins at the edge to the
 drawer's sides. A second layer stacks bins on bins, and the page tells you when
-it gets too high for the drawer. Tick what is printed; the next export leaves it out.
+it gets too high for the drawer. Instead of bins you can pull open an area of single walls and
+click its compartments together, beside the bins or over the whole drawer. Tick what is printed; the next export leaves it out.
 
-<img src="docs/media/plan.gif" alt="Bins of different sizes are pulled open on the grid of a drawer until it is full; the list of things to print grows beside it." width="100%">
+<img src="docs/media/plan.gif" alt="Bins of different sizes and an area of single walls are pulled open on the grid of a drawer until it is full; then all of it is shown in 3D." width="100%">
 
 ### Just the walls
 
@@ -187,7 +188,8 @@ their own. `Bolts;Nuts;Lost` puts one word on each.
 - **Drawer test**: a few layers of the plate's edge and of every bin's outline, to lay
   into the drawer and see whether all of it fits before you print it
 - **Drawer plans** that save everything there is to print at once, with the
-  settings of each bin beside the plan, in several layers, with a list to tick off
+  settings of each bin beside the plan, in several layers, with a list to tick off.
+  Areas of single walls stand beside the bins, or fill the whole drawer
 - **Your printer** is chosen once, in the menu: plates are split for its bed, parts
   are laid out on it, and what does not fit is told
 - **Undo** for everything, and one button that resets what is open: the part, or

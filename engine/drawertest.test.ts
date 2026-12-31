@@ -1,7 +1,7 @@
 // The quick print of a drawer plan.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildDrawerTest, outlineOf } from "./drawertest.ts";
+import { buildDrawerTest, linesOf, outlineOf } from "./drawertest.ts";
 import type { Design } from "./design.ts";
 import { fitsBed } from "../kit/print/plates.ts";
 import { design, freshShapes } from "./testing.ts";
@@ -95,4 +95,26 @@ test("a strip says how high the bins are, in pieces where the bed is shorter", (
   const two = long(300);
   assert.equal(two.length, 2);
   near(two[0] ?? 0, 150);
+});
+
+test("walls are lines, held together around their cells, in pieces for the bed", () => {
+  const walls = design({ kind: "walls", wallStands: "rim", rimAround: false, width: 3, depth: 2 });
+  const plain = linesOf(s, walls);
+  assert.equal(plain.decompose().length, 1);
+  const more = linesOf(s, { ...walls, wallsTurned: ["v1.0", "v1.1"] });
+  assert.equal(more.decompose().length, 1);
+  assert.ok(more.slice(0.3).numContour() > plain.slice(0.3).numContour());
+  const parts = buildDrawerTest(s, {
+    plate: drawer(),
+    bins: [{ design: { ...walls, width: 8, depth: 6 }, name: "walls", count: 1, extras: {} }],
+    high: 0,
+    bed,
+  }).filter((p) => p.name.startsWith("walls"));
+  assert.ok(parts.length >= 4);
+  const all = s.union(parts.map((p) => p.solid)).boundingBox();
+  near(all.max[0] - all.min[0], 335.5);
+  for (const { name, solid } of parts) {
+    const { min, max } = solid.boundingBox();
+    assert.ok(fitsBed(max[0] - min[0], max[1] - min[1], bed), name);
+  }
 });

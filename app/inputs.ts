@@ -19,6 +19,8 @@ import { hasIcon, icon } from "./icons.ts";
 /** Settings of any kind by their names, and the unit lengths are shown in. */
 export interface Values {
   of: Readonly<Record<string, unknown>>;
+  /** It is a part of the drawer plan. */
+  inPlan?: boolean;
   unit: LengthUnit;
 }
 type NumberField = Field & { type: "number" };

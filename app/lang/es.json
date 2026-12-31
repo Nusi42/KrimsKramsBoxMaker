@@ -698,5 +698,15 @@
   "Colours along the spools": "Colores a lo largo de las bobinas",
   "Drawer test": "Prueba del cajón",
   "Save drawer test": "Guardar prueba del cajón",
-  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Una impresión rápida de pocas capas para ver si todo cabe antes de imprimirlo: el borde de la placa base en tiras, el contorno de cada contenedor con sus separadores o agujeros y una tira tan larga como altos son los contenedores. Ponlas en el cajón y coloca tus cosas encima."
+  "A quick print of a few layers, to see whether everything fits before you print it: the edge of the baseplate in strips, the outline of every bin with its dividers or holes, and a strip as long as the bins are high. Lay them into the drawer and put your things on them.": "Una impresión rápida de pocas capas para ver si todo cabe antes de imprimirlo: el borde de la placa base en tiras, el contorno de cada contenedor con sus separadores o agujeros y una tira tan larga como altos son los contenedores. Ponlas en el cajón y coloca tus cosas encima.",
+  "Pull open": "Al arrastrar se crea",
+  "Bins, or an area of single walls on the baseplate. In its settings you click each wall in or out, so its compartments can have any shape. Walls need the baseplate below them, so they are for layer 1 only.": "Contenedores, o una zona de paredes sueltas sobre la placa base. En sus ajustes cada pared se pone o se quita con un clic, así los compartimentos pueden tener cualquier forma. Las paredes necesitan la placa base debajo, por eso son solo para el nivel 1.",
+  "Walls {0}": "Paredes {0}",
+  "Walls {0} at column {1}, row {2}": "Paredes {0} en la columna {1}, fila {2}",
+  "Walls {0} at column {1}, row {2}, does not fit here": "Paredes {0} en la columna {1}, fila {2}, no caben aquí",
+  "1 area of bin walls": "1 zona de paredes modulares",
+  "{0} areas of bin walls": "{0} zonas de paredes modulares",
+  "Walls with this many parts are not shown in the drawer.": "Las paredes con tantas piezas no se muestran en el cajón.",
+  "In a drawer there is no room around the plate.": "En un cajón no hay sitio alrededor de la placa.",
+  "The baseplate of a drawer plan has no half cells.": "La placa base de un plano de cajón no tiene medias celdas."
 }
