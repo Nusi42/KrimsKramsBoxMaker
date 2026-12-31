@@ -111,6 +111,7 @@ const PAGE = [
   "Sunset",
   "Ocean",
   "Forest",
+  "Slightly glossy",
   "Silk",
   "Translucent",
   "Delete {0}",

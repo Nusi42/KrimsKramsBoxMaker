@@ -16,7 +16,7 @@ import { buildCabinet, cabinetSize } from "./cabinet.ts";
 import type { Extras, PlacedMark, Pictures } from "./decor.ts";
 import { applies, isStacked, onRim, type Design } from "./fields.ts";
 import { PLAIN } from "./design.ts";
-import { filamentChanges, printedVolume } from "../kit/print/estimate.ts";
+import { filamentChanges, printedVolume, PURGED } from "../kit/print/estimate.ts";
 import { buildFitTest, type FitKey } from "./fittest.ts";
 import { loadKernel } from "../kit/print/kernel.ts";
 import { fitsBed } from "../kit/print/plates.ts";
@@ -223,7 +223,7 @@ function band(
     const solid = laid[i]?.solid;
     const takes = solid ? printedVolume(solid.volume(), solid.surfaceArea(), SHELL) : 0;
     return {
-      laid: byLayer(mesh, takes, { layer: LAYER, vase: false }),
+      laid: byLayer(mesh, takes, { layer: LAYER, shell: SHELL, vase: false }),
       from: Math.floor(mesh.min[2] / LAYER + 1e-3),
       filament: mesh.filament - 1,
     };
@@ -232,7 +232,7 @@ function band(
     .sort(([a], [b]) => a - b)
     .map(([, on]) => on);
   const spools = d.filaments.map((colour, i) => ({ colour, ...(d.filamentSpools[i] ?? PLAIN) }));
-  const colours = layerColours(each, beds, spools);
+  const colours = layerColours(each, beds, spools, PURGED);
   const of = new Map(laid.map(({ number }, i) => [number, colours[i]]));
   shown.forEach(({ number }, i) => {
     const [mesh, bands] = [seen[i], of.get(number)];
