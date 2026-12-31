@@ -9,7 +9,7 @@ import { binSize } from "../engine/bin.ts";
 import { fieldOf, type Kind } from "../engine/fields.ts";
 import { movedLayout } from "../engine/walls.ts";
 import type { LengthUnit } from "../engine/units.ts";
-import { bedOf } from "../kit/print/printers.ts";
+import { UserBed, type OwnBed } from "../kit/work/bed.ts";
 import { priceOf } from "../kit/ui/filament.ts";
 import { envelope, toName } from "./design-file.ts";
 import { emptyPlan, planChanges, toPlan, type Plan } from "./plan-model.ts";
@@ -99,12 +99,6 @@ export interface Preferences {
   filamentFinishes: readonly Finish[];
   /** What 1 kg of filament costs, in whatever money; 0 when nobody said. */
   price: number;
-  /**
-   * The user's print bed, once it was chosen, and the printer it belongs to. Whatever is
-   * opened is split for it; before that, a plate or plan has the one it came with.
-   */
-  bed?: Bed;
-  printer: string;
 }
 
 /**
@@ -168,12 +162,16 @@ function storedPreferences(): Preferences {
     filamentNames: toDesign({ filamentNames: p.filamentNames }).filamentNames,
     filamentFinishes: toDesign({ filamentFinishes: p.filamentFinishes }).filamentFinishes,
     price: priceOf(p.price),
-    printer: typeof p.printer === "string" ? p.printer : "",
   };
-  // The standard size without a printer is what an older version kept when nobody chose.
-  const bed = bedOnly(toDesign(record(p.bed)));
-  if (preferences.printer !== "" || !sameBed(bed, defaults)) preferences.bed = bed;
   return preferences;
+}
+
+/** The bed as version 1.1 kept it, among the preferences. */
+function earlierBed(): unknown {
+  const p = read(PREFERENCES);
+  const bed = bedOnly(toDesign(record(p.bed)));
+  // The standard size without a printer is what it kept when nobody chose.
+  return p.printer || !sameBed(bed, defaults) ? { ...bed, printer: p.printer } : undefined;
 }
 
 /** The design with the user's filaments when it names none. */
@@ -188,8 +186,9 @@ const withFilaments = (design: Design, p: Preferences): Design =>
       };
 
 /** The work with every plate split for the user's print bed. */
-function onBed(work: Work, { bed }: Preferences): Work {
-  if (!bed) return work;
+function onBed(work: Work, chosen: Bed | undefined): Work {
+  if (!chosen) return work;
+  const bed = bedOnly(chosen);
   const plate = (d: Design) => (d.kind === "baseplate" && !sameBed(d, bed) ? { ...d, ...bed } : d);
   const { others, plan } = work;
   return {
@@ -206,8 +205,17 @@ export class State {
   private readonly current: OpenWork<Work>;
   private readonly changed: () => void;
 
-  private constructor(open: OpenWork<Work>, preferences: Preferences, changed: () => void) {
+  /** The user's print bed; whatever is opened is split for it once it was chosen. */
+  readonly own: UserBed;
+
+  private constructor(
+    open: OpenWork<Work>,
+    own: UserBed,
+    preferences: Preferences,
+    changed: () => void,
+  ) {
     this.current = open;
+    this.own = own;
     this.preferences = preferences;
     this.changed = changed;
   }
@@ -215,24 +223,30 @@ export class State {
   /** Goes on with the last visit. `lost` runs once, when the browser does not keep the work. */
   static async start(o: { store: Store; changed: () => void; lost: () => void }): Promise<State> {
     const preferences = storedPreferences();
+    const own = new UserBed({
+      storedAs: "KrimsKramsBoxMaker.bed",
+      earlier: earlierBed(),
+      // For everything there is.
+      changed: () => {
+        open.amend({});
+      },
+    });
     const begin = (raw: unknown): Work => {
       const work = fromStore(record(raw));
       return { ...work, design: withFilaments(work.design, preferences) };
     };
-    const open = await OpenWork.start<Work>({
+    const open: OpenWork<Work> = await OpenWork.start<Work>({
       ...o,
       key: WORK,
       earlier: EARLIER,
       first: () => begin({}),
       pack: toStore,
       unpack: begin,
-      fit: (work) => onBed(work, preferences),
+      fit: (work) => onBed(work, own.chosen),
       steps: 200,
-      // Changes of one thing are one step, however long they take.
-      together: Infinity,
       quiet: 0,
     });
-    return new State(open, preferences, o.changed);
+    return new State(open, own, preferences, o.changed);
   }
 
   get work(): Work {
@@ -258,25 +272,10 @@ export class State {
     return JSON.stringify({ ...d, ...unitsOf(defaults) }) === JSON.stringify(begun);
   }
 
-  /** The print bed that counts now. */
-  get bed(): Bed {
+  /** The print bed that counts now, with its printer. */
+  get bed(): OwnBed {
     const { planning, plan, design } = this.work;
-    return bedOnly(this.preferences.bed ?? (planning ? plan : design));
-  }
-
-  /** Takes another print bed, for everything there is. Like the unit, it is no step to undo. */
-  chooseBed(bed: Bed, printer = this.preferences.printer): void {
-    this.preferences.bed = bedOnly(bed);
-    this.preferences.printer = printer;
-    write(PREFERENCES, this.preferences);
-    this.current.amend({});
-  }
-
-  /** The printer of the list that was chosen, as long as the bed is still its own. */
-  get printer(): string {
-    const { printer } = this.preferences;
-    const its = bedOf(printer);
-    return its && sameBed(its, this.bed) ? printer : "";
+    return this.own.now(planning ? plan : design);
   }
 
   /** One step that undo takes back; steps with the same `name` in a row are one. */

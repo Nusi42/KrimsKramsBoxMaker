@@ -20,6 +20,7 @@ import { t } from "./lang.ts";
 import { MarksEditor } from "./marks.ts";
 import type { Target } from "./pick.ts";
 import { heldBy, isExtra, LAYOUT, there, type Extra } from "./layout.ts";
+import { group, Rows } from "../kit/ui/rows.ts";
 import { rowsOf, type Row } from "./rows.ts";
 
 export interface Shown {
@@ -34,8 +35,6 @@ interface Group {
   rows: readonly Row<FieldKey | Extra>[];
   /** What is said where nothing of it applies. */
   instead?: HTMLElement;
-  /** Says how much in here is not the standard, for when the group is closed. */
-  count: HTMLElement;
 }
 
 export class Controls {
@@ -43,8 +42,9 @@ export class Controls {
   private readonly set: Set;
   private kind: Kind | undefined;
   private groups: Group[] = [];
-  /** Groups the user opened or closed, by kind and name. */
-  private readonly open = new Map<string, boolean>();
+  /** Follows the design with what the kit's groups say of it. */
+  private readonly follows = new Rows((name) => t(`Help: ${name}`));
+  private now: Design | undefined;
   private readonly inputs = new Inputs(
     (key, value) => {
       this.set({ [key]: value }, key);
@@ -72,17 +72,22 @@ export class Controls {
     const shown = { of: s.design, unit: s.unit };
     this.inputs.shown = shown;
     if (s.design.kind !== this.kind) this.make(s.design.kind);
-    const changed = changes(s.design);
+    this.now = s.design;
     for (const g of this.groups) {
       for (const row of g.rows) row.show(shown, (key) => there(key, s.design));
       const some = g.keys.some((key) => there(key, s.design));
       g.element.hidden = !some && !g.instead;
       if (g.instead) g.instead.hidden = some;
-      const n = g.keys.filter(
-        (k) => k in changed && there(k, s.design) && !heldBy(k, s.design),
-      ).length;
-      g.count.textContent = n === 0 ? "" : t(`${n} changed`);
     }
+    this.follows.sync(this.panel);
+  }
+
+  /** How many of these settings are not the standard, and have an effect. */
+  private changed(keys: Group["keys"]): number {
+    const { now } = this;
+    if (!now) return 0;
+    const all = changes(now);
+    return keys.filter((k) => k in all && there(k, now) && !heldBy(k, now)).length;
   }
 
   /** The group a setting lies in. */
@@ -140,20 +145,22 @@ export class Controls {
   private make(kind: Kind): void {
     this.kind = kind;
     this.groups = [];
+    this.follows.forget(this.panel);
     this.panel.replaceChildren(
       ...LAYOUT[kind].map(({ name, keys, open, instead: words }) => {
         const rows = this.rows(keys);
-        const count = h("span", { class: "count" });
         const instead = words === undefined ? undefined : h("p", { class: "help" }, words);
-        const id = `${kind} ${name}`;
-        const element = h(
-          "details",
-          { class: "group", open: this.open.get(id) ?? open ?? false },
-          h("summary", {}, name, count),
-          h("div", { class: "rows" }, ...rows.map((r) => r.element), ...(instead ? [instead] : [])),
+        const element = group(
+          {
+            title: t(name),
+            storedAs: `KrimsKramsBoxMaker.open.${kind}.${name}`,
+            open: open ?? false,
+            changed: { rows: this.follows, t, count: () => this.changed(keys) },
+          },
+          ...rows.map((r) => r.element),
+          ...(instead ? [instead] : []),
         );
-        element.addEventListener("toggle", () => this.open.set(id, element.open));
-        this.groups.push({ element, keys, rows, count, ...(instead && { instead }) });
+        this.groups.push({ element, keys, rows, ...(instead && { instead }) });
         return element;
       }),
     );

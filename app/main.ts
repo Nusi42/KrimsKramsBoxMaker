@@ -44,7 +44,7 @@ import {
   type Plan,
 } from "./plan-model.ts";
 import { FONT_LICENSES } from "../kit/print/font-licenses.ts";
-import { bedOf } from "../kit/print/printers.ts";
+import type { OwnBed } from "../kit/work/bed.ts";
 import { explained, rowsOf } from "./rows.ts";
 import { PlanView } from "./plan.ts";
 import { openFile, openJson, saveFile, saveJson } from "../kit/ui/files.ts";
@@ -54,9 +54,9 @@ import { isOwn, OWN } from "./layout.ts";
 import { figureOf } from "./figures.ts";
 import { Inset } from "../kit/ui/inset.ts";
 import { targetOf, type Target } from "./pick.ts";
-import { State, THEME, type Preferences } from "./state.ts";
+import { State, THEME } from "./state.ts";
 import { SolidsView, type Hit } from "../kit/view/solids.ts";
-import { HOME, shownIn } from "./on-view.ts";
+import { shownIn } from "./on-view.ts";
 import type { Preview } from "./worker.ts";
 
 const SOURCE = "https://github.com/Nusi42/KrimsKramsBoxMaker";
@@ -105,7 +105,7 @@ function setCutter(next: typeof cutter): void {
 let viewer: SolidsView | undefined;
 let viewerProblem = "";
 try {
-  viewer = new SolidsView(byId("view", HTMLCanvasElement), HOME);
+  viewer = new SolidsView(byId("view", HTMLCanvasElement));
 } catch (e) {
   viewerProblem = messageOf(e);
 }
@@ -122,12 +122,10 @@ const cutsModel = () =>
     (d) => applies("cutterX", d),
   );
 
-const busy = page.busyLine(box("working"), { after: 1000 });
-/** Says that something is being built once that takes a moment, and for how long already. */
+const busy = page.progress(box("working"));
+/** Says that something is being built once that takes a moment. */
 async function working<T>(work: () => Promise<T>): Promise<T> {
-  const done = busy((seconds) =>
-    t(seconds < 3 ? "Building the parts…" : `Building the parts… ${seconds} s`),
-  );
+  const done = busy(t("Building the parts…"));
   try {
     return await work();
   } finally {
@@ -208,10 +206,10 @@ const modelRow = h(
 
 // The printer and its bed belong to the user like the unit does, so they lie in the menu.
 const printers = printerList(t, (name) => {
-  state.chooseBed(bedOf(name) ?? state.bed, name);
+  state.own.choose(name, state.bed);
 });
 const bedInputs = new Inputs((key, value) => {
-  state.chooseBed({ ...state.bed, [key]: value });
+  state.own.change({ [key]: value }, state.bed);
 });
 const bedRows = rowsOf(OWN, fieldOf, "my", (key, field, id) => {
   if (field.type !== "number") throw new Error(`${key} is no number`);
@@ -233,10 +231,9 @@ function printerRow(id: string) {
     row: h("div", { class: "row" }, h("label", { for: id }, "Printer"), b),
     show: () => {
       const { unit } = state.preferences;
-      const { bedWidth, bedDepth } = state.bed;
+      const { bedWidth, bedDepth, printer } = state.bed;
       b.textContent =
-        state.printer ||
-        `${formatLength(bedWidth, unit)} × ${formatLength(bedDepth, unit)} ${unit}`;
+        printer || `${formatLength(bedWidth, unit)} × ${formatLength(bedDepth, unit)} ${unit}`;
     },
   };
 }
@@ -437,17 +434,18 @@ aboutBox(about, {
   ],
   close: t("Close"),
 });
-const TAKEN = "Done. Undo brings your design back.";
 const tools = headTools(
   box("tools"),
   { icons, t },
   {
     work: state,
-    reset: () => {
-      chosen = undefined;
-      layer = 0;
-      state.reset();
-      toast(TAKEN);
+    reset: {
+      run: () => {
+        chosen = undefined;
+        layer = 0;
+        state.reset();
+        return true;
+      },
     },
     open: { tip: t("Open design file…"), run: pickDesign },
     save: { tip: t("Keep the design as a file to open again"), run: saveDesign },
@@ -484,7 +482,7 @@ starts.addEventListener("change", () => {
   const start = STARTS[Number(starts.value)];
   if (starts.value !== "" && start) {
     state.replace({ kind: "bin", ...start.values }, state.work.planning ? chosen : undefined);
-    toast(TAKEN);
+    toast("Done. Undo brings your design back.");
   }
   starts.value = "";
 });
@@ -707,7 +705,7 @@ const weighing = does("Weight, time and cost", () => {
         weigh(
           jobsOf(list),
           list.map((l) => l.count),
-          state.preferences.bed,
+          state.own.chosen,
         ),
       );
       weighedFor = asked;
@@ -888,7 +886,7 @@ let wanted:
       design: Design;
       assembled: boolean;
       cutter: Triangles | undefined;
-      bed: Preferences["bed"] | undefined;
+      bed: OwnBed | undefined;
     }
   | undefined;
 let stale = false;
@@ -896,7 +894,8 @@ let result: Preview | { failed: string } | undefined;
 
 /** Builds the design; of the changes made meanwhile only the last one counts. */
 async function refresh(design: Design): Promise<void> {
-  const { assembled, bed } = state.preferences;
+  const { assembled } = state.preferences;
+  const bed = state.own.chosen;
   const next = { design, assembled, cutter: cutter?.mesh, bed };
   if (
     wanted &&
@@ -942,7 +941,7 @@ function facts(): void {
   const made = result && "parts" in result && design ? result : undefined;
   const wrong = planning ? misplaced(plan).size : 0;
   const { loose, high } = planning ? standings(plan) : { loose: new Set<number>(), high: 0 };
-  const { bed } = state.preferences;
+  const bed = state.own.chosen;
   const large =
     planning &&
     bed !== undefined &&
@@ -1040,7 +1039,7 @@ saveButton.addEventListener("click", () => {
     try {
       const only = planning && jobs.length === 1 ? jobs[0]?.name : undefined;
       const file = await working(() =>
-        save(jobs, format.value as Format, only ?? fileName(), state.preferences.bed),
+        save(jobs, format.value as Format, only ?? fileName(), state.own.chosen),
       );
       saveFile(file);
     } finally {
@@ -1070,7 +1069,7 @@ function tickOff(design: Design | undefined, printed: boolean): void {
 function render(): void {
   const { work, preferences } = state;
   for (const u of units) u.checked = u.value === preferences.unit;
-  printers.value = state.printer;
+  printers.value = state.bed.printer;
   bedInputs.shown = { of: { ...state.bed }, unit: preferences.unit };
   for (const row of bedRows) row.show(bedInputs.shown, () => true);
   price.show(preferences.price);

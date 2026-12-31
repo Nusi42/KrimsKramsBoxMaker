@@ -2009,3 +2009,30 @@ test("one button resets what is open: a part, the drawer plan or a bin of it", a
   await expect(page.locator(".plan .item")).toHaveCount(bins);
   expect(errors).toEqual([]);
 });
+
+test("the bed of version 1.1 and the groups that are open are there on the next visit", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    if (localStorage.length === 0)
+      localStorage.setItem(
+        "KrimsKramsBoxMaker.preferences",
+        '{ "printer": "Bambu Lab A1 mini", "bed": { "bedWidth": 180, "bedDepth": 180 } }',
+      );
+  });
+  await open(page, "#kind=baseplate&width=6&split=true");
+  await expect(page.locator("#printer")).toHaveValue("Bambu Lab A1 mini");
+  const group = page.locator("details.group", { hasText: "Printing and grid" }).first();
+  await expect(group).not.toHaveAttribute("open");
+  await group.locator("summary").click();
+  await expect
+    .poll(() => page.evaluate(() => JSON.stringify(localStorage)))
+    .toMatch(/open\.baseplate\.Printing and grid":"true"/);
+  await page.reload();
+  await ready(page);
+  await expect(group).toHaveAttribute("open");
+  await page.locator("#printer").selectOption("Bambu Lab H3C", { force: true });
+  await page.reload();
+  await ready(page);
+  await expect(page.locator("#printer")).toHaveValue("Bambu Lab H3C");
+});

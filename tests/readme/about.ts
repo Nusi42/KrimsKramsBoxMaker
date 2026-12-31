@@ -1,12 +1,12 @@
 // Shows the parts of the about box's picture in the program's own 3D view.
 import type { Preview } from "../../app/worker.ts";
-import { HOME, shownIn } from "../../app/on-view.ts";
+import { shownIn } from "../../app/on-view.ts";
 import { SolidsView } from "../../kit/view/solids.ts";
 import { LAYER, PITCH } from "../../engine/spec.ts";
 
 const canvas = document.querySelector("canvas");
 if (canvas) {
-  const viewer = new SolidsView(canvas, HOME);
+  const viewer = new SolidsView(canvas);
   viewer.plain = true;
   Object.assign(globalThis, {
     showScene: (preview: Pick<Preview, "parts" | "seen">) => {
