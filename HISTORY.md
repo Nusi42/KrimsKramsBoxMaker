@@ -14,7 +14,7 @@ DISCLAIMER: These release notes are AI generated and might contain incorrect sta
 - **Improved: Enter the edges of a baseplate around a small drawing of it.** It shows what comes of them and how many units fit.
 - **New: Print stacked baseplates.** Frame-style pieces of the same shape are printed on top of each other as a tower, without supports, and then pried apart.
 - **New: Find the right clearance with Save fit test.** A small print tries five values, so sliding lids, joints, magnets and other tight fits come out right on your printer.
-- **Improved: Choose your Printer once, in the “…” menu.** Every plate is split for it. The Print bed view, formerly Laid out, is now there for every part and packs them onto as few beds as it takes. Each bed is saved as its own 3MF, together in one ZIP.
+- **Improved: Choose your Printer once, in the “…” menu.** Every plate is split for it. The Print bed view, formerly Laid out, is now there for every part and packs them onto as few beds as it takes. Each bed is saved as its own 3MF, together in one ZIP. For printers that do not change the filament by themselves, A print bed for each filament, in the same menu, keeps parts of different filaments apart.
 - **New: See parts as they come off the printer,** with layers, sheen and soft shadows. Plain view brings back plain colours and lines, and Cut open lets you look inside.
 - **New: Name your filaments and pick a finish,** Matt, Silk or Translucent, for the preview. The names go into the 3MF.
 - **New: Use a filament that changes its colour along the spool,** such as a ready spool like Rainbow. The 3D view shows which colour each layer gets.
