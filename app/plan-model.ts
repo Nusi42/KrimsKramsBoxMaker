@@ -34,6 +34,8 @@ export interface PlanItem {
    * fits, and else the half one, and follows when something changes.
    */
   fixed?: true;
+  /** Its filaments are still those the program chose. Only for the browser, no file says it. */
+  untouched?: true;
 }
 export const layerOf = (i: PlanItem): number => i.layer ?? 0;
 export const MOST_LAYERS = 10;
@@ -154,7 +156,7 @@ export const planChanges = (p: Plan) => ({
   ...(p.height > 0 && { height: p.height }),
   ...(p.platePrinted && { platePrinted: true }),
   ...Object.fromEntries(PLATE_KEYS.filter((k) => p[k] !== defaults[k]).map((k) => [k, p[k]])),
-  items: p.items.map((i) => ({ ...i, design: changes(i.design) })),
+  items: p.items.map(({ untouched: _, ...i }) => ({ ...i, design: changes(i.design) })),
 });
 
 /** What `toPlan` cannot take over as it is, like `lostIn`. */

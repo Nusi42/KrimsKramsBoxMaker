@@ -698,6 +698,5 @@
   "Clearance around a plate": "판 둘레 여유 간격",
   "On a wall, raised is only 0.2 mm, so that the next bin still fits.": "벽에서는 옆 수납함이 걸리지 않도록 양각이 0.2 mm뿐입니다.",
   "Material": "재료",
-  "As the bin": "수납함과 같게",
-  "The text of a plate has the filament of the bin.": "판의 글자는 수납함과 같은 필라멘트입니다."
+  "As the bin": "수납함과 같게"
 }

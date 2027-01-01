@@ -10,7 +10,7 @@ import {
 } from "../engine/build.ts";
 import { materialOf, type Design } from "../engine/design.ts";
 import { readyForView, type Ready } from "../kit/view/ready.ts";
-import { estimate, type Estimate } from "../kit/print/estimate.ts";
+import { estimate, type Estimate, type Material } from "../kit/print/estimate.ts";
 import type { FitKey } from "../engine/fittest.ts";
 import { writeAll, writeFile, type Format, type ToSave } from "../engine/files.ts";
 import type { Pixels } from "../kit/print/picture.ts";
@@ -76,7 +76,8 @@ export interface Answers {
   drawer: Preview;
   show: Preview;
   save: ZipEntry;
-  weigh: Estimate & { changes: number };
+  /** For each material by itself. */
+  weigh: { takes: Estimate[]; changes: number };
   fit: ZipEntry;
   drawerTest: ZipEntry;
 }
@@ -221,16 +222,20 @@ async function save(jobs: Job[], format: Format, name: string, bed?: PrintBed): 
 async function weigh(jobs: Job[], copies: number[], bed?: PrintBed): Promise<Answers["weigh"]> {
   // The plate comes first and has no filaments of its own: it is printed in what the bins are.
   const material = materialOf(jobs.find((j) => j.design.kind !== "baseplate")?.design);
+  const of = new Map<Material, { printed: number; prints: number }>();
   let changes = 0;
-  let printed = 0;
-  let prints = 0;
   for (const [i, job] of jobs.entries()) {
     const made = await make(job.design, job, false, bed);
-    printed += made.printed * (copies[i] ?? 1);
-    prints += made.prints;
+    const its = job.design.kind === "baseplate" ? material : materialOf(job.design);
+    const { printed, prints } = of.get(its) ?? { printed: 0, prints: 0 };
+    of.set(its, {
+      printed: printed + made.printed * (copies[i] ?? 1),
+      prints: prints + made.prints,
+    });
     changes += made.changes * (copies[i] ?? 1);
   }
-  return { ...estimate(printed, prints, FLOW, material), changes };
+  const takes = [...of].map(([its, { printed, prints }]) => estimate(printed, prints, FLOW, its));
+  return { takes, changes };
 }
 
 async function drawerTest({ bins, ...o }: DrawerTest): Promise<ToSave> {

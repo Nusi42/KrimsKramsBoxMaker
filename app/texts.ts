@@ -42,7 +42,6 @@ const PAGE = [
   "One filament",
   "The usual filaments are back. Undo brings yours back.",
   "As the bin",
-  "The text of a plate has the filament of the bin.",
   "Look",
   "Filament",
   "Raised",

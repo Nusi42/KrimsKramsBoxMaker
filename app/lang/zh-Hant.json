@@ -698,6 +698,5 @@
   "Clearance around a plate": "標籤片四周間隙",
   "On a wall, raised is only 0.2 mm, so that the next bin still fits.": "在側壁上，凸起只有 0.2 mm，不會妨礙相鄰的收納盒。",
   "Material": "材料",
-  "As the bin": "與收納盒相同",
-  "The text of a plate has the filament of the bin.": "標籤片的文字使用收納盒的線材。"
+  "As the bin": "與收納盒相同"
 }

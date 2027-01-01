@@ -13,7 +13,7 @@ import { estimate } from "../kit/print/estimate.ts";
 import { changesFact, sizeText, takenText } from "../kit/ui/filament.ts";
 import { LAYER, PITCH } from "../engine/spec.ts";
 import { readStl, type Triangles } from "../kit/print/stl.ts";
-import { formatLength, parseLength, roughLength, roughSize } from "../kit/print/lengths.ts";
+import { formatLength, parseLength } from "../kit/print/lengths.ts";
 import { Controls } from "./controls.ts";
 import * as page from "../kit/ui/page.ts";
 import { byId, h } from "./dom.ts";
@@ -188,12 +188,12 @@ function tellLost(lost: readonly string[]): void {
 let chosen: number | undefined;
 let layer = 0;
 /** Changes the settings of what is shown: the design, or the chosen bin of the plan. */
-const set = (values: Partial<Design>, name = "") => {
+const set = (values: Partial<Design>, name = "", untouched?: true) => {
   const which = state.work.planning ? chosen : undefined;
   const by = name && `${name} ${which ?? ""}`;
   const key = GRID_KEYS.find((k) => k === name);
   const { plan, editing } = state.work;
-  if (!key) state.set(values, by, which);
+  if (!key) state.set(values, by, which, undefined, untouched);
   // What follows from its place has no value of its own.
   else if ((values[key] as string | undefined) === AUTOMATIC.value)
     state.set({}, by, which, "automatic");
@@ -359,9 +359,8 @@ const saveDesign = () => {
 async function openDesign(file: File): Promise<void> {
   const opened = fromFile(await openJson(file));
   chosen = undefined;
-  state.cameFromFile();
   if ("plan" in opened) state.openPlan(opened.plan, opened.name, NO_MODEL);
-  else state.open(opened.design, opened.name, undefined, NO_MODEL);
+  else state.open(opened.design, { name: opened.name, untouched: false, model: NO_MODEL });
   tellLost(opened.lost);
 }
 const pickDesign = () => {
@@ -423,8 +422,7 @@ function takeHash(): void {
   try {
     const opened = openHash(hash);
     if (!opened) return;
-    state.cameFromFile();
-    state.open(opened.design, "", undefined, NO_MODEL);
+    state.open(opened.design, { name: "", untouched: false, model: NO_MODEL });
     tellLost(opened.lost);
   } catch (e) {
     toast(messageOf(e));
@@ -501,9 +499,8 @@ const tools = headTools(
 );
 const printerButtons = [printer, planPrinter].map((row) => {
   const b = tools.printerButton(() => {
-    const unit = state.unit.get();
     const { bedWidth, bedDepth, printer: name } = state.bed;
-    return name || roughSize([bedWidth, bedDepth], unit);
+    return name || state.lengths.sizes([bedWidth, bedDepth]);
   });
   const place = row.querySelector("button");
   b.element.id = place?.id ?? "";
@@ -587,8 +584,14 @@ const alike = (kind: Kind) => {
   const one = chosen === undefined ? undefined : items[chosen];
   return one?.design.kind === kind ? one : items.findLast((i) => i.design.kind === kind);
 };
+/** What is new in the plan, without its place. */
+type New = Pick<PlanItem, "design" | "untouched">;
+const asIn = (like: PlanItem, design: Design): New => ({
+  design,
+  ...(like.untouched && { untouched: true as const }),
+});
 /** A new bin of the plan: like the chosen one, or like the last. */
-const newBin = (width: number, depth: number): Design => {
+const newBin = (width: number, depth: number): New => {
   const like = alike("bin");
   const design = toDesign({
     ...(like?.design ?? {}),
@@ -597,13 +600,16 @@ const newBin = (width: number, depth: number): Design => {
     width,
     depth,
   });
-  return state.likeOthers({ ...design, feet: "1" });
+  const made = { ...design, feet: "1" as const };
+  return like ? asIn(like, made) : state.likeOthers(made);
 };
 /** Walls need the plate below them. */
-const newItem = (width: number, depth: number, x: number, y: number): Design =>
-  making === "walls" && layer === 0
-    ? state.likeOthers(newWalls(alike("walls")?.design, width, depth, x, y))
-    : newBin(width, depth);
+const newItem = (width: number, depth: number, x: number, y: number): New => {
+  if (making !== "walls" || layer > 0) return newBin(width, depth);
+  const like = alike("walls");
+  const made = newWalls(like?.design, width, depth, x, y);
+  return like ? asIn(like, made) : state.likeOthers(made);
+};
 const copyItem = (index: number) => {
   const { plan } = state.work;
   const item = plan.items[index];
@@ -619,18 +625,18 @@ const copyItem = (index: number) => {
   }
   const { design, fixed } = item;
   chosen = plan.items.length;
-  addItems([{ ...place, design, ...(fixed && { fixed }) }]);
+  addItems([{ ...place, ...asIn(item, design), ...(fixed && { fixed }) }]);
 };
 const planView = new PlanView(box("plan"), {
-  room: (width, depth, x, y) => roomOf(newItem(width, depth, x, y)),
+  room: (width, depth, x, y) => roomOf(newItem(width, depth, x, y).design),
   refuse: () => {
     toast("There it would overlap another bin or stick out of the drawer.");
   },
   add: (x, y, width, depth) => {
-    const design = newItem(width, depth, x, y);
+    const made = newItem(width, depth, x, y);
     const before = chosen;
     chosen = state.work.plan.items.length;
-    const added = addItems([{ x, y, design }]);
+    const added = addItems([{ x, y, ...made }]);
     if (!added) chosen = before;
     return added;
   },
@@ -828,20 +834,20 @@ const layerHelp = explained(
 );
 const fill = does("Fill free cells with bins", () => {
   const { plan } = state.work;
-  const like = alike("bin")?.design ?? newBin(1, 1);
+  const like = alike("bin")?.design ?? newBin(1, 1).design;
   const size = like.customSize ? { width: 1, depth: 1 } : like;
   const added = fillings(plan, size, layer).map(({ x, y, width, depth }) => ({
     x,
     y,
-    design: newBin(width, depth),
+    ...newBin(width, depth),
   }));
   if (added.length === 0) noRoom();
   else addItems(added);
 });
 const addOne = does("Add a bin", () => {
-  const design = newBin(1, 1);
-  const place = freePlace(state.work.plan, { x: 0, y: 0, design }, layer);
-  if (place) addItems([{ ...place, design }]);
+  const made = newBin(1, 1);
+  const place = freePlace(state.work.plan, { x: 0, y: 0, ...made }, layer);
+  if (place) addItems([{ ...place, ...made }]);
   else noRoom();
 });
 const grow = does("Extend edge bins to the drawer's sides", () => {
@@ -888,7 +894,7 @@ function showWeighed(list: ReturnType<typeof printList>): void {
   if (!known) return;
   const { several } = state.own;
   const changes = changesFact(known.changes, { several, t, toOne });
-  const taken = takenText(known, state.preferences.price, t);
+  const taken = known.takes.map((one) => takenText(one, state.preferences.price, t)).join("; ");
   weighed.replaceChildren(
     ...(typeof changes === "string"
       ? [[taken, changes].filter(Boolean).join(". ")]
@@ -1154,10 +1160,8 @@ if (viewer) {
     folding.open();
     controls.reveal(target, !touch);
   };
-  viewer.measure = (mm) => roughly(mm);
+  viewer.measure = state.lengths.rough;
 }
-/** A length to read beside a drawing. */
-const roughly = (mm: number) => roughLength(mm, state.unit.get());
 
 /** How wide the squares below the parts are, in mm: those of a print bed, or of the grid. */
 const squares = (): number => {
@@ -1167,7 +1171,7 @@ const squares = (): number => {
 };
 
 function view(): void {
-  box("scale").textContent = t(`1 square = ${roughly(squares())}`);
+  box("scale").textContent = t(`1 square = ${state.lengths.rough(squares())}`);
   const { planning } = state.work;
   if (planning && !solid) return;
   const next = planning ? drawer : result && "parts" in result ? result : undefined;
@@ -1279,9 +1283,7 @@ function facts(): void {
         ]
       : []),
     ...(planning && plan.height > 0 && high > plan.height
-      ? [
-          `Too high for the drawer: the bins reach up to ${formatLength(high, state.unit.get())} ${state.unit.get()}.`,
-        ]
+      ? [`Too high for the drawer: the bins reach up to ${state.lengths.exact(high)}.`]
       : []),
   ];
   const hints = (whole ? drawer : made)?.notes ?? [];
@@ -1315,13 +1317,7 @@ function facts(): void {
         ]
       : []),
   ]);
-  const unit = state.unit.get();
-  const size = design
-    ? roughSize(
-        outsideSize(design).filter((n) => n > 0),
-        unit,
-      )
-    : "";
+  const size = design ? state.lengths.sizes(outsideSize(design).filter((n) => n > 0)) : "";
   if (planning) {
     const areas = plan.items.filter((i) => i.design.kind === "walls").length;
     const n = plan.items.length - areas;

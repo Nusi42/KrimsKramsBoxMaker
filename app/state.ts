@@ -5,19 +5,18 @@ import { keep, kept, keptJson } from "../kit/work/store.ts";
 import { changes, defaults, record, toDesign, type Design } from "../engine/design.ts";
 import { beyondUnits } from "../engine/base.ts";
 import { binSize } from "../engine/bin.ts";
-import { fieldOf, type Kind } from "../engine/fields.ts";
+import { fieldOf, KINDS, type Kind } from "../engine/fields.ts";
 import { movedLayout } from "../engine/walls.ts";
 import type { LengthUnit } from "../kit/print/lengths.ts";
 import { UserBed, type OwnBed } from "../kit/work/bed.ts";
 import { isDark } from "../kit/ui/page.ts";
-import { themed } from "../kit/work/themed.ts";
-import { ownUnit } from "../kit/work/unit.ts";
+import { followed, inOne, touched, type Listed } from "../kit/work/filaments.ts";
+import { ownLengths, type OwnLengths } from "../kit/work/unit.ts";
 import {
+  asSettings,
   beginsIn,
   filamentsIn,
-  inOneFilament,
-  isUsual,
-  sameFilaments,
+  HOLDER,
   usualList,
   type Filaments,
 } from "./filaments.ts";
@@ -31,6 +30,7 @@ import {
   settled,
   toPlan,
   type Plan,
+  type PlanItem,
   widened,
 } from "./plan-model.ts";
 
@@ -108,6 +108,16 @@ export interface Work {
   /** What the user calls them; the files get these names. */
   names: Partial<Record<Named, string>>;
   /**
+   * The filaments a new design begins with, those somebody set last; the list is empty while
+   * nobody did, and then it is the usual one for the page's colours.
+   */
+  list: Filaments;
+  /**
+   * The single designs whose filaments are still those the program chose, which go with the
+   * page's colours; an item of the plan says it itself.
+   */
+  untouched: readonly Kind[];
+  /**
    * The number of the model to cut out, which lies beside the work; undefined for the one of the
    * last visit.
    */
@@ -116,8 +126,7 @@ export interface Work {
 /** The number for work without a model. */
 export const NO_MODEL = 0;
 
-/** The filaments are those entered last: a new design starts with them. Without any it is the usual ones. */
-export interface Preferences extends Filaments {
+export interface Preferences {
   /** Parts are shown put together or on the grid, not laid out for printing. */
   assembled: boolean;
   /** What 1 kg of filament costs, in whatever money; 0 when nobody said. */
@@ -150,13 +159,32 @@ const toStore = (w: Work) => ({
   plan: planChanges(w.plan),
   units: w.units,
   names: w.names,
+  list: w.list,
+  untouched: w.untouched,
+  untouchedItems: w.plan.items.flatMap((i, n) => (i.untouched ? [n] : [])),
 });
+/** What is kept for new designs until somebody has set a list. */
+const NO_FILAMENTS: Filaments = { material: "petg", ...asSettings([]) };
+/** Filaments from what was kept; the material is newer than the rest. */
+function filamentsFrom(raw: Record<string, unknown>): Filaments {
+  const own = filamentsIn(toDesign(raw));
+  return "material" in raw ? own : { ...own, material: NO_FILAMENTS.material };
+}
+const placesIn = (raw: unknown): readonly unknown[] => (Array.isArray(raw) ? raw : []);
 function fromStore(from: Record<string, unknown>): Work {
+  const items = placesIn(from.untouchedItems);
+  const plan = "plan" in from ? toPlan(from.plan) : emptyPlan;
   const others = Array.isArray(from.others) ? from.others.map(toDesign) : [];
   return {
     design: "design" in from ? toDesign(from.design) : defaults,
     others: Object.fromEntries(others.map((d) => [d.kind, d])),
-    plan: "plan" in from ? toPlan(from.plan) : emptyPlan,
+    plan: {
+      ...plan,
+      items: plan.items.map((i, n) => (items.includes(n) ? { ...i, untouched: true as const } : i)),
+    },
+    // Up to version 1.4 it was among the preferences.
+    list: filamentsFrom("list" in from ? record(from.list) : read(PREFERENCES)),
+    untouched: KINDS.map((k) => k.value).filter((k) => placesIn(from.untouched).includes(k)),
     editing: undefined,
     planning: from.planning === true,
     units: unitsOf(toDesign(record(from.units))),
@@ -172,10 +200,8 @@ function storedPreferences(): Preferences {
   const p = read(PREFERENCES);
   // Up to version 1.1 the colours were among the preferences.
   if (typeof p.theme === "string" && kept(THEME) === null) keep(THEME, p.theme);
-  const own = filamentsIn(toDesign(p));
   return {
     assembled: p.assembled !== false,
-    ...(own.filaments.length > 0 ? own : NO_FILAMENTS),
     price: priceOf(p.price),
   };
 }
@@ -194,29 +220,31 @@ function earlierBed(): unknown {
   return p.printer || !sameBed(bed, defaults) ? { ...bed, printer: p.printer } : undefined;
 }
 
-/** What is kept for new designs until somebody has touched a list. */
-const NO_FILAMENTS: Filaments = {
-  ...{ material: "petg", filaments: [], filamentNames: [] },
-  ...{ filamentFinishes: [], filamentSpools: [] },
-};
-/** The design with the user's filaments when it names none, or with the usual ones. */
-function withFilaments(design: Design, p: Filaments): Design {
+/** The design with the filaments for new ones when it names none. */
+function withFilaments(design: Design, own: Filaments): Design {
   if (design.filaments.length > 0) return design;
-  const dark = isDark(THEME);
-  const untouched = p.filaments.length === 0 || isUsual(p, !dark);
-  return { ...design, ...filamentsIn(p), ...(untouched && usualList(dark)) };
+  const usual = own.filaments.length === 0;
+  return { ...design, ...filamentsIn(own), ...(usual && asSettings(usualList(isDark(THEME)))) };
 }
 
 /** All designs of the work, changed. */
-const everywhere = (w: Work, to: (d: Design) => Design): Work => ({
-  ...w,
-  design: to(w.design),
-  others: Object.fromEntries(Object.entries(w.others).map(([kind, d]) => [kind, to(d)])),
-  plan: { ...w.plan, items: w.plan.items.map((i) => ({ ...i, design: to(i.design) })) },
-});
-const designsOf = ({ design, others, plan }: Work): Design[] => [
-  ...[design, ...Object.values(others)],
-  ...plan.items.map((i) => i.design),
+function everywhere(w: Work, to: (one: Listed<Design>) => Design): Work {
+  const single = (d: Design) => to({ of: d, untouched: w.untouched.includes(d.kind) });
+  const items = w.plan.items.map((i) => ({
+    ...i,
+    design: to({ of: i.design, untouched: i.untouched === true }),
+  }));
+  return {
+    ...w,
+    design: w.editing === undefined ? single(w.design) : (items[w.editing]?.design ?? w.design),
+    others: Object.fromEntries(Object.entries(w.others).map(([kind, d]) => [kind, single(d)])),
+    plan: { ...w.plan, items },
+  };
+}
+/** The single designs of untouched filaments, with or without this one. */
+const marked = (w: Work, kind: Kind, untouched: boolean): readonly Kind[] => [
+  ...w.untouched.filter((k) => k !== kind),
+  ...(untouched ? [kind] : []),
 ];
 
 /** The work with every plate split for the user's print bed. */
@@ -246,9 +274,9 @@ export class State {
   readonly own: UserBed;
 
   /** Millimetres or inches, as this user wants them. */
-  readonly unit: ReturnType<typeof ownUnit>;
-  /** Filaments nobody has touched go with the colours of the page. */
-  private readonly filaments: ReturnType<typeof themed>;
+  readonly unit: OwnLengths["unit"];
+  /** Lengths in it, to read. */
+  readonly lengths: OwnLengths;
 
   private constructor(
     open: OpenWork<Work>,
@@ -260,35 +288,21 @@ export class State {
     this.own = own;
     this.preferences = preferences;
     this.changed = changed;
-    this.unit = ownUnit("KrimsKramsBoxMaker.unit", { before: earlierUnit(), changed });
-    const some = (dark: boolean) => designsOf(this.work).some((d) => isUsual(d, dark));
-    this.filaments = themed({
-      storedAs: "KrimsKramsBoxMaker.filaments",
-      dark: () => isDark(THEME),
-      // Each design has a list: it is time to change as long as one has that of the other page.
-      is: (dark) => (dark === isDark(THEME) ? !some(!dark) : some(dark)),
-      put: (dark) => {
-        open.amend(
-          everywhere(this.work, (d) => (isUsual(d, !dark) ? { ...d, ...usualList(dark) } : d)),
-        );
-      },
-    });
+    this.lengths = ownLengths("KrimsKramsBoxMaker.unit", { before: earlierUnit() });
+    this.lengths.onUnit(changed);
+    this.unit = this.lengths.unit;
   }
 
-  /** When the page begins, and when its colours changed. */
+  /**
+   * Filaments nobody has touched go with the colours of the page: when it is complete, when
+   * those changed, and after undo and redo.
+   */
   followTheme(): void {
-    this.filaments.follow();
-  }
-  /** After a file or link was opened: what it says stays as it is. */
-  cameFromFile(): void {
-    this.filaments.opened();
-  }
-
-  /** Keeps the filaments for new designs. */
-  private keepFilaments(of: Filaments): void {
-    Object.assign(this.preferences, filamentsIn(of));
-    write(PREFERENCES, this.preferences);
-    if (isUsual(of, isDark(THEME))) this.filaments.begun();
+    const next = followed(HOLDER, this.work, {
+      each: everywhere,
+      usual: usualList(isDark(THEME)),
+    });
+    if (next) this.current.amend(next);
   }
 
   /** Goes on with the last visit. `lost` runs once, when the browser does not keep the work. */
@@ -306,8 +320,9 @@ export class State {
     const begin = (raw: unknown): Work => {
       const work = fromStore(record(raw));
       // Work that is there and has no list stays in the colours it was shown in.
-      const known = raw === undefined || preferences.filaments.length > 0;
-      return known ? { ...work, design: withFilaments(work.design, preferences) } : work;
+      if (raw !== undefined) return work;
+      const untouched = marked(work, work.design.kind, work.list.filaments.length === 0);
+      return { ...work, untouched, design: withFilaments(work.design, work.list) };
     };
     const open: OpenWork<Work> = await OpenWork.start<Work>({
       ...o,
@@ -330,17 +345,30 @@ export class State {
     return this.current.now;
   }
 
-  equipped(design: Design): Design {
-    const own = withFilaments(design, this.preferences);
-    // That of a file stays as it is, whatever the page looks like.
-    if (own !== design && !designsOf(this.work).some((d) => isUsual(d, true) || isUsual(d, false)))
-      this.filaments.begun();
-    return own;
+  /** Whether a design that begins now has the filaments the program chose. */
+  private get usual(): boolean {
+    return this.work.list.filaments.length === 0;
+  }
+  /** Whether those of what is shown are. */
+  private isListed(chosen: number | undefined): boolean {
+    const { planning, editing, plan, untouched, design } = this.work;
+    const item = planning ? chosen : editing;
+    return item === undefined
+      ? !planning && untouched.includes(design.kind)
+      : plan.items[item]?.untouched === true;
   }
   /** A new part of the plan with the filaments of what is there, so that it stays in one colour. */
-  likeOthers(design: Design): Design {
-    const other = this.work.plan.items.at(-1)?.design;
-    return other ? { ...design, ...filamentsIn(other) } : this.equipped(design);
+  likeOthers(design: Design): Pick<PlanItem, "design" | "untouched"> {
+    const other = this.work.plan.items.at(-1);
+    const untouched = (other ? other.untouched === true : this.usual) && {
+      untouched: true as const,
+    };
+    return {
+      design: other
+        ? { ...design, ...filamentsIn(other.design) }
+        : withFilaments(design, this.work.list),
+      ...untouched,
+    };
   }
   /** A label that was not there before stands out, in a filament of its own. */
   private labelled(design: Design, before: Design["label"], values: Partial<Design>): Design {
@@ -357,11 +385,11 @@ export class State {
   /** A design to start from, for this user. */
   private fresh(values: Partial<Design> & { kind: Kind }): Design {
     const design = toDesign({ ...unitsFor(values.kind, this.work.units), ...values });
-    return this.labelled(this.equipped(design), "none", values);
+    return this.labelled(withFilaments(design, this.work.list), "none", values);
   }
 
   /** Whether nobody has set anything about it but what it began with. */
-  private untouched(d: Design): boolean {
+  private isPlain(d: Design): boolean {
     const { kind, bedWidth, bedDepth } = d;
     const begun = toDesign({ ...{ kind, bedWidth, bedDepth }, ...filamentsIn(d) });
     return JSON.stringify({ ...d, ...unitsOf(defaults) }) === JSON.stringify(begun);
@@ -370,7 +398,7 @@ export class State {
   /** The same of what is shown. */
   isUntouched(chosen: number | undefined): boolean {
     const design = this.shown(chosen);
-    return design === undefined || this.untouched(design);
+    return design === undefined || this.isPlain(design);
   }
 
   /** The print bed that counts now, with its printer. */
@@ -393,13 +421,16 @@ export class State {
 
   /**
    * Changes settings of the design that is shown, in the plan too when it belongs there.
-   * `grid` says who chooses the grid of its feet or clamps there from now on.
+   * `grid` says who chooses the grid of its feet or clamps there from now on, and `untouched`
+   * that its filaments are those the program chose, or not; without it that stays as it is
+   * unless they change.
    */
   set(
     values: Partial<Design>,
     name = "",
     chosen?: number,
     grid?: "automatic" | "by the user",
+    untouched?: boolean,
   ): void {
     const before = this.shown(chosen);
     if (!before) return;
@@ -409,7 +440,12 @@ export class State {
     const placed = this.work.plan.items[(this.work.planning ? chosen : this.work.editing) ?? -1];
     if (inPlan && !placed?.fixed && (values.width ?? values.depth) !== undefined)
       design = widened(before, design);
-    if (values.filaments ?? values.material) this.keepFilaments(design);
+    const isOther = touched(HOLDER, before, design);
+    const still = untouched ?? (this.isListed(chosen) && !isOther);
+    // New designs begin with what was set last.
+    const list = (isOther || before.material !== design.material) && {
+      list: { ...filamentsIn(design), ...(still && asSettings([])) },
+    };
     const { plan, planning } = this.work;
     const editing = planning ? chosen : this.work.editing;
     const items =
@@ -418,9 +454,13 @@ export class State {
         : plan.items.map((i, n) => {
             if (n !== editing) return i;
             // It has to be printed again.
-            const { printed: _, fixed, ...rest } = i;
+            const { printed: _, untouched: __, fixed, ...rest } = i;
             const own = grid === undefined ? fixed : grid === "by the user";
-            const item = { ...rest, design, ...(own && { fixed: true as const }) };
+            const item = {
+              ...{ ...rest, design },
+              ...(own && { fixed: true as const }),
+              ...(still && { untouched: true as const }),
+            };
             return grid === "automatic" ? freed(item) : item;
           });
     const next = settled(plan, { ...plan, items });
@@ -434,7 +474,13 @@ export class State {
     const own = planning
       ? {}
       : { units, design, ...(design.kind !== before.kind && { others: this.kept() }) };
-    this.change({ ...own, plan: next }, name);
+    this.change(
+      {
+        ...{ ...own, ...list, plan: next },
+        ...(editing === undefined && { untouched: marked(this.work, design.kind, still) }),
+      },
+      name,
+    );
   }
 
   /** The other designs with the present one among them; a bin of the plan is kept there. */
@@ -461,12 +507,21 @@ export class State {
   go(kind: Kind): void {
     const others = this.kept();
     const last = others[kind];
-    const design = last && !this.untouched(last) ? last : this.fresh({ kind });
-    this.open(design, this.work.names[kind]);
+    const untouched = this.work.untouched.includes(kind);
+    const name = this.work.names[kind] ?? "";
+    // One that is as it began begins anew, with the units and filaments of now.
+    const begins = !last || (this.isPlain(last) && (untouched || last.filaments.length === 0));
+    if (begins) this.open(this.fresh({ kind }), { name, untouched: this.usual });
+    else this.open(last, { name, untouched });
   }
 
-  open(design: Design, name = "", units = this.work.units, model = this.work.model): void {
+  /** Opens a single design. The filaments of one from a file or a link are not `untouched`. */
+  open(
+    design: Design,
+    o: { name: string; untouched: boolean } & Partial<Pick<Work, "units" | "model" | "list">>,
+  ): void {
     const others = this.kept();
+    const { name, untouched, units = this.work.units, model = this.work.model } = o;
     this.change({
       design,
       others,
@@ -474,6 +529,8 @@ export class State {
       editing: undefined,
       units,
       names: { ...this.work.names, [design.kind]: name },
+      untouched: marked(this.work, design.kind, untouched),
+      ...(o.list && { list: o.list }),
       ...(model !== undefined && { model }),
     });
   }
@@ -483,11 +540,14 @@ export class State {
     plan = this.work.plan,
     name = this.work.names.plan ?? "",
     model = this.work.model,
+    more: Partial<Pick<Work, "list">> = {},
   ): void {
     const others = this.kept();
     const design = this.work.editing === undefined ? this.work.design : others.bin;
     this.change({
-      design: design ?? this.equipped(defaults),
+      ...more,
+      design: design ?? withFilaments(defaults, this.work.list),
+      ...(!design && { untouched: marked(this.work, defaults.kind, this.usual) }),
       others,
       plan,
       planning: true,
@@ -524,13 +584,14 @@ export class State {
       this.set(begun, "", undefined, "automatic");
       return true;
     }
+    const list = NO_FILAMENTS;
     const seen = (w: Work) => JSON.stringify([w.design, w.plan]);
     const usualUnits = !single || JSON.stringify(units) === JSON.stringify(unitsOf(defaults));
-    if (seen(onBed(next, this.own.chosen)) === seen(work) && usualUnits && this.name === "")
-      return false;
-    this.keepFilaments({ ...NO_FILAMENTS, ...usualList(isDark(THEME)) });
-    if (planning) this.openPlan(emptyPlan, "");
-    else this.open(begun, "", unitsOf(defaults));
+    const usualFilaments = !single || this.isListed(undefined);
+    const same = seen(onBed(next, this.own.chosen)) === seen(work);
+    if (same && usualUnits && usualFilaments && this.name === "") return false;
+    if (planning) this.openPlan(emptyPlan, "", undefined, { list });
+    else this.open(begun, { name: "", untouched: true, units: unitsOf(defaults), list });
     return true;
   }
 
@@ -548,7 +609,8 @@ export class State {
     const now = this.shown(chosen);
     if (!now) return;
     const inPlan = this.work.planning || this.work.editing !== undefined;
-    this.set(inPlan ? this.begun(values, now) : this.fresh(values), "", chosen, "automatic");
+    if (inPlan) this.set(this.begun(values, now), "", chosen, "automatic", this.isListed(chosen));
+    else this.set(this.fresh(values), "", chosen, "automatic", this.usual);
   }
 
   /** Whether the grid of what is shown follows from its place in the plan. */
@@ -574,27 +636,12 @@ export class State {
   }
 
   undo(): void {
-    this.step(() => {
-      this.current.undo();
-    });
+    this.current.undo();
+    this.followTheme();
   }
 
   redo(): void {
-    this.step(() => {
-      this.current.redo();
-    });
-  }
-
-  /** New designs go on with the filaments of what is open, whatever changed those. */
-  private step(back: () => void): void {
-    const now = () => {
-      const { planning, plan, design } = this.work;
-      return planning ? plan.items.at(-1)?.design : design;
-    };
-    const before = now();
-    back();
-    const after = now();
-    if (after && !(before && sameFilaments(before, after))) this.keepFilaments(after);
+    this.current.redo();
     this.followTheme();
   }
 
@@ -602,12 +649,12 @@ export class State {
   inOneFilament(): void {
     const { planning, editing, plan, design } = this.work;
     if (!planning && editing === undefined) {
-      this.change({ design: inOneFilament(design) });
+      this.change({ design: inOne(HOLDER, design) });
       return;
     }
     const items = plan.items.map((item, i) => {
       if (!planning && i !== editing) return item;
-      const one = inOneFilament(item.design);
+      const one = inOne(HOLDER, item.design);
       if (JSON.stringify(one) === JSON.stringify(item.design)) return item;
       // It has to be printed again.
       const { printed: _, ...rest } = item;
@@ -625,7 +672,8 @@ export class State {
 
   prefer(p: Partial<Preferences>): void {
     Object.assign(this.preferences, p);
-    write(PREFERENCES, this.preferences);
+    // What an earlier version kept there stays until the work has it.
+    write(PREFERENCES, { ...read(PREFERENCES), ...this.preferences });
     this.changed();
   }
 }

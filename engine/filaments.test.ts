@@ -1,5 +1,6 @@
 // Which filament each part is printed from, and what colour its layers get.
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { build } from "./build.ts";
 import { filamentOf, filamentsOf, openHash, toDesign, toHash } from "./design.ts";
@@ -22,6 +23,47 @@ test("a text is printed from the filament that was chosen for it", async () => {
   // As version 1.1 wrote it: a colour, whether it is a filament or not.
   assert.deepEqual((await of({ colour: "#00ff00" }))[1]?.[1], 3);
   assert.deepEqual((await of({ colour: "#123456" }))[1]?.[1], 4);
+});
+
+test("a label has the filament that was chosen for it, also on a plate to swap", async () => {
+  const filaments = ["#101010", "#ffffff", "#00ff00"];
+  const of = async (more: object) => {
+    const d = toDesign({
+      kind: "bin",
+      width: 2,
+      filaments,
+      label: "full",
+      labelText: "A",
+      ...more,
+    });
+    return (await build(wasm, d)).parts.map((p) => p.filament);
+  };
+  for (const labelStyle of ["part", "inlay"]) {
+    assert.deepEqual(await of({ labelStyle }), [1, 2]);
+    assert.deepEqual(await of({ labelStyle, labelFilament: 3 }), [1, 3]);
+  }
+  for (const labelStyle of ["raised", "engraved"])
+    assert.deepEqual(await of({ labelStyle, labelFilament: 3 }), [1]);
+  // A plate had the second one before it could be chosen.
+  assert.deepEqual(await of({ labelStyle: "plate" }), [1, 1, 2]);
+  assert.deepEqual(await of({ labelStyle: "plate", labelFilament: 3 }), [1, 1, 3]);
+  assert.deepEqual(await of({ labelStyle: "plate", labelFilament: 1 }), [1, 1]);
+  assert.deepEqual(await of({ labelStyle: "plate", filaments: [] }), [1, 1]);
+});
+
+test("a link gives back every setting of every sample", () => {
+  const samples = readdirSync("tests/saved").filter((f) => /^[\d.]+_\d+\.json$/.test(f));
+  let seen = 0;
+  for (const name of samples) {
+    const file = JSON.parse(readFileSync(`tests/saved/${name}`, "utf8")) as { design?: unknown };
+    if (!file.design) continue;
+    const all = toDesign(file.design);
+    // A picture is too long for one.
+    const design = { ...all, marks: all.marks.filter((m) => m.kind !== "picture") };
+    assert.deepEqual(openHash(toHash(design)), { design, lost: [] }, name);
+    seen++;
+  }
+  assert.ok(seen > 20);
 });
 
 test("there is always a filament for a part and one for what is set off on it", () => {

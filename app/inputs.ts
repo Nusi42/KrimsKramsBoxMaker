@@ -1,9 +1,7 @@
 // One control for each type of setting: how it is typed, checked and shown.
-import { type Finish } from "../kit/print/colour.ts";
-import { BODY_COLOUR, SECOND_COLOUR } from "../engine/spec.ts";
-import { filamentOf, MAX_FILAMENTS, PLAIN, type Design } from "../engine/design.ts";
-import { ANCHORS, type Field, type Turns } from "../engine/fields.ts";
-import type { Mark } from "../engine/marks.ts";
+import { SECOND_COLOUR } from "../engine/spec.ts";
+import { MAX_FILAMENTS, type Design } from "../engine/design.ts";
+import { ANCHORS, type Field } from "../engine/fields.ts";
 import { formatLength, lengthStep, parseLength, type LengthUnit } from "../kit/print/lengths.ts";
 import {
   colourField,
@@ -14,10 +12,10 @@ import {
   typed,
   type Choice,
 } from "../kit/ui/controls.ts";
-import { afterRemoval, filamentList } from "../kit/ui/filaments.ts";
+import { filamentActions, filamentList } from "../kit/ui/filaments.ts";
 import { h } from "./dom.ts";
 import { isDark } from "../kit/ui/page.ts";
-import { usualList } from "./filaments.ts";
+import { HOLDER, made, usualList } from "./filaments.ts";
 import { t } from "./lang.ts";
 import { THEME } from "./state.ts";
 import { GRID_KEYS } from "./plan-model.ts";
@@ -120,24 +118,27 @@ const SLIDERS: Record<string, number> = {
   "mark-grow": 2,
 };
 
+/** Another design as one step; `untouched` where its filaments are the usual ones again. */
+export type PutDesign = (design: Design, name: string, untouched?: true) => void;
+
 /** Makes the controls of one list of settings. */
 export class Inputs {
   /** What is shown now, to step from and to read units by. */
   shown: Values = { of: {}, unit: "mm" };
   private readonly put: (key: string, value: unknown) => void;
-  private readonly putAll: (values: Record<string, unknown>, name: string) => void;
+  private readonly putDesign: PutDesign;
   /** Says something to the user, already in the page's language. */
   say: (text: string) => void = () => undefined;
 
-  /** `putAll` changes several at once, which only the filaments need. */
+  /** `putDesign` changes more than one setting, which only the filaments need. */
   constructor(
     put: (key: string, value: unknown) => void,
-    putAll: (values: Record<string, unknown>, name: string) => void = () => {
+    putDesign: PutDesign = () => {
       throw new Error("no filaments here");
     },
   ) {
     this.put = put;
-    this.putAll = putAll;
+    this.putDesign = putDesign;
   }
 
   make(key: string, field: Simple, id: string): Control {
@@ -213,7 +214,7 @@ export class Inputs {
       case "colour":
         return this.colour(key, id, described);
       case "colours":
-        return this.filamentList(key, field, id);
+        return this.filamentList(field, id);
       case "filament":
       case "names":
       case "finishes":
@@ -390,92 +391,22 @@ export class Inputs {
   }
 
   /** The filaments: their colours, and what the settings beside this one say of each. */
-  private filamentList(key: string, field: Simple, id: string): Control {
-    const beside = <T>(name: string) => (this.shown.of[name] ?? []) as readonly T[];
-    const all = () =>
-      beside<string>(key).map((colour, i) => ({
-        colour,
-        name: beside<string>("filamentNames")[i] ?? "",
-        finish: beside<Finish>("filamentFinishes")[i] ?? ("matt" as const),
-        spool: beside<Turns>("filamentSpools")[i] ?? PLAIN,
-      }));
-    type One = ReturnType<typeof all>[number];
-    const put = (to: readonly One[], name: string, more: Record<string, unknown> = {}) => {
-      this.putAll(
-        {
-          [key]: to.map((f) => f.colour),
-          filamentNames: to.map((f) => f.name),
-          filamentFinishes: to.map((f) => f.finish),
-          filamentSpools: to.map((f) => f.spool),
-          ...more,
-        },
-        name,
-      );
-    };
-    const change = (i: number, to: Partial<One>, name: string) => {
-      put(
-        all().map((f, k) => (k === i ? { ...f, ...to } : f)),
-        name,
-      );
-    };
+  private filamentList(field: Simple, id: string): Control {
+    const now = () => this.shown.of as unknown as Design;
+    const acts = filamentActions({
+      ...{ holder: HOLDER, now },
+      put: this.putDesign,
+      usual: () => usualList(isDark(THEME)),
+      made: (colour) => made(colour, now().filaments.length),
+    });
     const { element, sync } = filamentList({
-      id,
-      label: t(field.label),
-      icons: { icon },
-      t,
-      all,
-      change: (i, to) => {
-        change(i, to, `${key} ${i}`);
-      },
-      usual: () => {
-        // All of it is in the first one then.
-        const marks = beside<Mark>("marks").map((m) => ({ ...m, filament: 1, colour: "" }));
-        this.putAll({ ...usualList(isDark(THEME)), marks, labelFilament: 1 }, "");
-      },
+      ...{ ...acts, id, label: t(field.label), icons: { icon }, t },
       say: (text) => {
         this.say(text);
-      },
-      added: (colour) => {
-        // What is there keeps the colours it is shown in while the list is empty.
-        const before = all();
-        const first = before.length === 0 ? BODY_COLOUR : colour;
-        put([...before, { colour: first, name: "", finish: "matt", spool: PLAIN }], "");
-      },
-      remove: (i) => {
-        // What was in this one is in that of the bin now.
-        const design = this.shown.of as unknown as Design;
-        const moved = (m: Mark): Mark => {
-          const was = filamentOf(m, design);
-          const now = afterRemoval(was, i, 0);
-          return was === now ? m : { ...m, filament: now + 1, colour: "" };
-        };
-        const label = afterRemoval((design.labelFilament || 2) - 1, i, 0) + 1;
-        put(all().toSpliced(i, 1), "", {
-          marks: design.marks.map(moved),
-          ...(label !== (design.labelFilament || 2) && { labelFilament: label }),
-        });
       },
       most: MAX_FILAMENTS,
       more: undefined,
       form: () => "",
-      turns: {
-        of: (i) => all()[i]?.spool ?? PLAIN,
-        put: (i, { colour, ...spool }: { colour?: string } & Partial<Turns>) => {
-          const now = all()[i];
-          if (!now) return;
-          change(
-            i,
-            { spool: { ...now.spool, ...spool }, ...(colour && { colour }) },
-            `${key} ${i} spool`,
-          );
-        },
-      },
-      finishes: {
-        of: (i) => all()[i]?.finish ?? "matt",
-        put: (i, finish) => {
-          change(i, { finish }, "");
-        },
-      },
     });
     return { control: element, fill: sync };
   }

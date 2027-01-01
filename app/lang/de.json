@@ -698,6 +698,5 @@
   "Clearance around a plate": "Spielraum um ein Schild",
   "On a wall, raised is only 0.2 mm, so that the next bin still fits.": "An einer Wand ist Erhabenes nur 0,2 mm hoch, damit die nächste Box noch passt.",
   "Material": "Material",
-  "As the bin": "Wie die Box",
-  "The text of a plate has the filament of the bin.": "Der Text eines Schilds hat das Filament der Box."
+  "As the bin": "Wie die Box"
 }

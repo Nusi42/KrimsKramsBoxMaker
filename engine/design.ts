@@ -1,7 +1,7 @@
 // A design as a value: defaults, the check of anything that comes from
 // outside (a link, a file, the browser's storage), and the text of a link.
 import type { Material } from "../kit/print/estimate.ts";
-import { FINISHES, type Finish } from "../kit/print/colour.ts";
+import { FINISHES, SPOOL_LIMITS, type Finish } from "../kit/print/colour.ts";
 import { MARK_KEYS, markChanges, markField, type Mark } from "./marks.ts";
 import { ELEMENT_KEYS, elementChanges, elementField, type Element } from "./elements.ts";
 import {
@@ -147,10 +147,11 @@ function toTurns(raw: unknown): Turns {
   const { cycle, metres } = record(raw);
   const colours = (Array.isArray(cycle) ? cycle : [])
     .filter((c): c is string => typeof c === "string" && COLOUR.test(c))
-    .slice(0, 12);
+    .slice(0, SPOOL_LIMITS.colours);
   if (colours.length < 2) return PLAIN;
   const each = typeof metres === "number" && Number.isFinite(metres) ? metres : PLAIN.metres;
-  return { cycle: colours, metres: Math.min(200, Math.max(0.05, each)) };
+  const [least, most] = SPOOL_LIMITS.metres;
+  return { cycle: colours, metres: Math.min(most, Math.max(least, each)) };
 }
 
 /** The values of one table from anything: unknown keys dropped, each within its limits. */
@@ -303,12 +304,13 @@ function fromText(key: FieldKey, text: string): unknown {
       } catch {
         return undefined;
       }
+    case "filament":
+      return Number(text);
     case "number":
     case "choice":
     case "text":
     case "picture":
     case "colour":
-    case "filament":
       return text;
   }
 }

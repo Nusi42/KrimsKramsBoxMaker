@@ -698,6 +698,5 @@
   "Clearance around a plate": "Jeu autour d'une plaquette",
   "On a wall, raised is only 0.2 mm, so that the next bin still fits.": "Sur une paroi, le relief n'est que de 0,2 mm, pour que le bac voisin tienne encore.",
   "Material": "Matériau",
-  "As the bin": "Comme le bac",
-  "The text of a plate has the filament of the bin.": "Le texte d'une plaquette a le filament du bac."
+  "As the bin": "Comme le bac"
 }

@@ -55,7 +55,7 @@ export function plateSocket(
   return s.union([s.cut(s.box(b, low, o.top + 1), ribs), nail]);
 }
 
-/** A plate with a word on it; a second filament makes that a part of its own. */
+/** A plate with a word on it, which is a part of its own in any filament but that of the plate. */
 export function labelPlate(s: Shapes, d: Design, wide: number, word: string, name: string): Part[] {
   const b: Box2 = { x0: -wide / 2, x1: wide / 2, y0: -PLATE.deep / 2, y1: PLATE.deep / 2 };
   const plate = s.loft(b, 0.8, [
@@ -69,13 +69,14 @@ export function labelPlate(s: Shapes, d: Design, wide: number, word: string, nam
   const text = new s.k.CrossSection(
     art.layers.flatMap((l) => l.polygons.map((loop) => loop.map(at.move))),
   );
-  if (d.filaments.length > 1)
+  if (d.filaments.length > 1 && d.labelFilament !== 1)
     return [
       { name, solid: plate },
       {
         name: `${name}-text`,
         solid: text.extrude(TEXT_HIGH).translate([0, 0, PLATE.high]),
         inPlace: true,
+        ...(d.labelFilament > 0 && { filament: d.labelFilament }),
       },
     ];
   const raised = text.extrude(TEXT_HIGH + OVER).translate([0, 0, PLATE.high - OVER]);

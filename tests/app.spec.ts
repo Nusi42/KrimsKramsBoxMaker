@@ -2209,7 +2209,7 @@ test("every text of the page can be translated", async ({ page }) => {
       const out: string[] = [];
       // Names, units and file formats are the same everywhere.
       const same =
-        /^(KrimsKramsBoxMaker|PLA|PETG|ASA|mm|in|3MF|STL|STEP|OBJ|a\.svg|[\d.]+( × [\d.]+)+ mm)$/;
+        /^(KrimsKramsBoxMaker|PLA|PETG|ASA|mm|in|3MF|STL|STEP|OBJ|a\.svg|[\d.]+( × [\d.]+)+\smm)$/;
       const check = (text: string | null) => {
         const s = text?.trim() ?? "";
         if (/[A-Za-z]{2}/.test(s) && !s.includes("⟦") && !same.test(s)) out.push(s);
@@ -2604,9 +2604,12 @@ for (const [what, hash, several, filament] of [
     await expect(look.getByRole("radio", { name: "Raised" })).toBeChecked();
     await expect(own.getByRole("radio", { name: filament, exact: true })).toBeChecked();
     // What is chosen afterwards stays.
-    await look.getByRole("radio", { name: "Engraved" }).check({ force: true });
+    const cut = look.locator("input[value=engraved]");
+    await cut.check({ force: true });
     await page.locator("#mark-text").fill("B");
-    await expect(look.getByRole("radio", { name: "Engraved" })).toBeChecked();
+    await expect(cut).toBeChecked();
+    // In a filament of its own it fills the cut.
+    await expect(cut).toHaveAccessibleName(filament === "As the bin" ? "Engraved" : "Flush");
   });
 
 const colours = (page: Page) =>
@@ -2665,6 +2668,81 @@ test("a reset brings the usual filaments, and undo those of before", async ({ pa
   await expect.poll(() => colours(page)).toEqual(["#ff0000", "#43484e"]);
 });
 
+test("what was flush in a deleted filament is still seen", async ({ page }) => {
+  const marks = encodeURIComponent('[{"text":"A","style":"inlay","filament":3}]');
+  await open(page, `#kind=bin&filaments=%23101010+%23ffffff+%2300ff00&marks=${marks}`);
+  await unfold(page, "Texts and pictures");
+  await unfold(page, "Look");
+  const look = page.locator("[data-key=mark-style]");
+  await expect(look.getByRole("radio", { name: "Flush" })).toBeChecked();
+  await page.getByRole("button", { name: "Delete Filament 3" }).click();
+  await expect(look.getByRole("radio", { name: "Engraved" })).toBeChecked();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(look.getByRole("radio", { name: "Flush" })).toBeChecked();
+});
+
+test("undo and a reset leave alone what came from a file with the usual colours", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  // Those of a dark page, chosen by somebody.
+  await open(page, "#kind=bin&width=3&filaments=%23f4efe6+%2343484e");
+  await page.getByRole("button", { name: "Reset to standard settings" }).click();
+  await expect.poll(() => colours(page)).toEqual(LIGHT);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator("#field-width")).toHaveValue("3");
+  expect(await colours(page)).toEqual(DARK);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.emulateMedia({ colorScheme: "light" });
+  await ready(page);
+  expect(await colours(page)).toEqual(DARK);
+  // What was opened does not become the list for new designs; nobody has chosen one.
+  await page.getByRole("button", { name: "Cabinet" }).click();
+  await expect.poll(() => colours(page)).toEqual(LIGHT);
+});
+
+test("undo takes the filaments for new designs back, too, and a reload keeps them", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await open(page);
+  await page.getByLabel("Colour of Filament 2").fill("#ff0000");
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  await page.getByRole("button", { name: "Add a bin" }).click();
+  await ready(page);
+  await page.reload();
+  await ready(page);
+  await page.getByRole("button", { name: "Cabinet" }).click();
+  await expect.poll(() => colours(page)).toEqual(["#43484e", "#ff0000"]);
+  // The same colours chosen by hand are somebody's choice.
+  await page.getByLabel("Colour of Filament 2").fill("#f4efe6");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await ready(page);
+  expect(await colours(page)).toEqual(LIGHT);
+});
+
+test("a new bin of a plan has the filaments of the one it is like", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  const add = page.getByRole("button", { name: "Add a bin" });
+  await add.click();
+  await add.click();
+  await page.locator("#plan .item").last().press(" ");
+  await unfold(page, "Filaments in the printer");
+  await page.getByLabel("Colour of Filament 1").fill("#ff0000");
+  await page.keyboard.press("Escape");
+  await add.click();
+  const parts = () =>
+    page
+      .locator("#plan .item")
+      .evaluateAll((all) => all.map((e) => getComputedStyle(e).getPropertyValue("--part").trim()));
+  expect(await parts()).toEqual(["#43484e", "#ff0000", "#ff0000"]);
+  // Only what nobody has touched goes with the page.
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(parts).toEqual(["#f4efe6", "#ff0000", "#ff0000"]);
+});
+
 test("the last filament can be deleted, which brings the usual ones", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await open(page, "#kind=bin&filaments=%23ff0000");
@@ -2686,8 +2764,11 @@ test("a label begins as a text does, and its filament can be chosen", async ({ p
   await own.getByRole("radio", { name: "As the bin" }).check({ force: true });
   await expect(facts(page)).not.toContainText("Parts:");
   await page.getByRole("radio", { name: "On a plate to swap" }).check({ force: true });
-  await expect(own.getByRole("radio").first()).toBeDisabled();
-  await expect(own).toContainText("The text of a plate has the filament of the bin.");
+  // The text of a plate has a filament as well.
+  await expect(own.getByRole("radio", { name: "As the bin" })).toBeChecked();
+  await expect(facts(page)).toContainText("Parts: 2");
+  await own.getByRole("radio", { name: "Filament 2" }).check({ force: true });
+  await expect(facts(page)).toContainText("Parts: 3");
 });
 
 test("each bin of a plan is drawn in its own filament", async ({ page }) => {

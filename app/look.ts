@@ -36,7 +36,11 @@ export function lookRows<S extends Style | "plate">(o: {
 }): { element: HTMLElement; sync: () => void } {
   const rows = new Rows({ t });
   const now = () => o.get() ?? { style: "raised", filament: 0, split: false };
-  const isOwn = () => now().style === "part" || now().style === "inlay";
+  // The text of a plate is a part of its own in any filament but the first.
+  const isOwn = () =>
+    now().style === "part" ||
+    now().style === "inlay" ||
+    (now().style === "plate" && now().filament > 0);
   const body = () => {
     const design = o.design();
     const [first] = design ? filamentsOf(design) : [];
@@ -51,19 +55,26 @@ export function lookRows<S extends Style | "plate">(o: {
     object: { label: t("As the bin"), icon: () => icon("linked"), colours: body },
     get: () => {
       const { style, filament, split } = now();
-      if (style === "plate") return { look: "plate", filament: -1 };
-      const look = style === "raised" || style === "part" ? "raised" : "engraved";
+      const look: "plate" | "raised" | "engraved" =
+        style === "plate"
+          ? "plate"
+          : style === "raised" || style === "part"
+            ? "raised"
+            : "engraved";
       // No single one, and no filament of the list, is none of the choices.
       const none = split || (isOwn() && filament < 0);
       return { look, filament: none ? NaN : isOwn() ? filament : -1 };
     },
     put: (to) => {
-      if ("filament" in to) {
+      if (now().style === "plate" && "filament" in to)
+        o.put("plate" as S, Math.max(0, to.filament));
+      else if ("filament" in to) {
         const look = now().style === "raised" || now().style === "part" ? "raised" : "engraved";
         const style = styleOf(look, to.filament >= 0) as S;
         if (to.filament < 0) o.put(style);
         else o.put(style, to.filament);
-      } else o.put((to.look === "plate" ? to.look : styleOf(to.look, isOwn())) as S);
+      } else if (to.look === "plate") o.put("plate" as S, isOwn() ? now().filament : 0);
+      else o.put(styleOf(to.look, isOwn()) as S);
     },
     more: o.plate
       ? [
@@ -74,12 +85,7 @@ export function lookRows<S extends Style | "plate">(o: {
           },
         ]
       : [],
-    blocked: () =>
-      now().split
-        ? t("Each colour has its own filament.")
-        : now().style === "plate"
-          ? t("The text of a plate has the filament of the bin.")
-          : undefined,
+    blocked: () => (now().split ? t("Each colour has its own filament.") : undefined),
     row: o.help === undefined ? {} : { help: t(o.help) },
   });
   if (look) look.dataset.key = `${o.id}-style`;

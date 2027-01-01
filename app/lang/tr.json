@@ -698,6 +698,5 @@
   "Clearance around a plate": "Etiket plakası boşluk payı",
   "On a wall, raised is only 0.2 mm, so that the next bin still fits.": "Duvarda kabartma yalnızca 0,2 mm olur, böylece yandaki kutu yine sığar.",
   "Material": "Malzeme",
-  "As the bin": "Kutu gibi",
-  "The text of a plate has the filament of the bin.": "Etiket plakasının yazısı kutunun filamentindedir."
+  "As the bin": "Kutu gibi"
 }

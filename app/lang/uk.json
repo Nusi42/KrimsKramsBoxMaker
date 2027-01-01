@@ -698,6 +698,5 @@
   "Clearance around a plate": "Зазор навколо таблички",
   "On a wall, raised is only 0.2 mm, so that the next bin still fits.": "На стінці опуклість становить лише 0,2 мм, щоб сусідній контейнер усе ще вміщувався.",
   "Material": "Матеріал",
-  "As the bin": "Як контейнер",
-  "The text of a plate has the filament of the bin.": "Текст таблички друкується філаментом контейнера."
+  "As the bin": "Як контейнер"
 }

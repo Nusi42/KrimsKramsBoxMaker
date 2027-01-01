@@ -32,7 +32,7 @@ export interface Shown {
   /** Its grid follows from its place there. */
   automatic: boolean;
 }
-type Set = (values: Partial<Design>, name?: string) => void;
+type Set = (values: Partial<Design>, name?: string, untouched?: true) => void;
 
 interface Group {
   element: HTMLDetailsElement;
@@ -55,8 +55,14 @@ export class Controls {
     (key, value) => {
       this.set({ [key]: value }, key);
     },
-    (values, name) => {
-      this.set(values, name);
+    (design, name, untouched) => {
+      const before = this.now as Readonly<Record<string, unknown>> | undefined;
+      const values = Object.entries(design).filter(
+        ([key, value]) => JSON.stringify(before?.[key]) !== JSON.stringify(value),
+      );
+      // The usual list has to be said, also where it is the same.
+      const { filaments } = design;
+      this.set({ ...Object.fromEntries(values), ...(untouched && { filaments }) }, name, untouched);
     },
   );
   private readonly marks: MarksEditor;

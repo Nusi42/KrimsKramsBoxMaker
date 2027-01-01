@@ -1935,7 +1935,7 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
   labelFont: (d) => ledge(d) && d.labelText !== "",
   // Plates are for later words, too.
   labelStyle: ledge,
-  labelFilament: (d) => ledge(d) && (d.labelStyle === "part" || d.labelStyle === "inlay"),
+  labelFilament: (d) => ledge(d) && !["engraved", "raised"].includes(d.labelStyle),
   platePlay: (d) => ledge(d) && d.labelStyle === "plate",
   wallPattern: walled,
   patternFront: patterned,
