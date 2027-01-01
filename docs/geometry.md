@@ -129,7 +129,8 @@ grid lines into pieces that fit the bed and are about equally large. They are
 joined where two bars cross a seam, or with a short joint in the middle of each
 cell's bar where none does.
 
-Bow-tie keys go into pockets under the seams. **Tabs that click in** are part of the
+Bow-tie keys go into pockets under the seams. Where two seams cross there is a pocket
+for either way, and one key. **Tabs that click in** are part of the
 left or front piece; the next one is pressed onto them from above. A tab is 2.2 high
 and reaches 5 into the other piece (the short one 1.3), which counts towards the bed.
 Behind a neck of 1.4 its head is 2.6 wide: that holds the pieces together sideways.

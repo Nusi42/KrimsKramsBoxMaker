@@ -172,7 +172,12 @@ export class Controls {
     seen.getBoundingClientRect();
     seen.classList.add("shown");
     // On a phone the focus would bring up the keyboard.
-    if (focus && row && item === undefined) control?.focus({ preventScroll: true });
+    if (!focus || !row || item !== undefined) return;
+    // Of a choice side by side it is the chosen one that takes the keys.
+    const chosen = control?.matches("[role=radiogroup]")
+      ? control.querySelector<HTMLElement>(":checked")
+      : undefined;
+    (chosen ?? control)?.focus({ preventScroll: true });
   }
 
   /** Takes a picture, or asks for one, and opens its settings. */

@@ -222,6 +222,13 @@ test("a click into the 3D view leads to the setting of what is there", async ({ 
   await page.mouse.move(x + 60, y, { steps: 4 });
   await page.mouse.up();
   await expect(view).toBeFocused();
+  // Of a choice in pictures the chosen one takes the keys.
+  await page.goto("about:blank");
+  await page.goto(`${FILE}#kind=bin&width=2&depth=2`);
+  await ready(page);
+  await page.getByRole("button", { name: "Top", exact: true }).click();
+  await page.mouse.click(x + 20, y + 20);
+  await expect(page.locator('#field-interior [value="compartments"]')).toBeFocused();
 });
 
 test("the view says how large things are, in the chosen unit", async ({ page }) => {
@@ -1754,7 +1761,7 @@ test("the printer is chosen in the menu, and everything keeps to its bed", async
     await expect(page.getByRole("textbox", { name: "Print bed width" })).toHaveValue(width);
     await expect(page.getByRole("textbox", { name: "Print bed depth" })).toHaveValue(depth);
   };
-  await expect(facts(page)).toContainText("Parts: 18");
+  await expect(facts(page)).toContainText("Parts: 17");
   await page.getByRole("radio", { name: "Tabs that click in" }).check();
   await expect(facts(page)).toContainText("Parts: 4");
   // The row beside the split says for what, and leads to the menu.

@@ -19,7 +19,7 @@ import {
   type Vec2,
 } from "./shapes.ts";
 import { LAYER, PLATE_RADIUS, SOCKET, SOCKET_HEIGHT } from "./spec.ts";
-import { towers } from "./towers.ts";
+import { RIDGE, towers } from "./towers.ts";
 
 /** Left above a magnet, so it cannot be pulled through. */
 const MAGNET_FLOOR = 0.8;
@@ -578,10 +578,10 @@ export function buildBaseplate(s: Shapes, d: Design, { halved = [] }: Extras = {
   const loose = (k: typeof KEY | typeof SHORT_KEY) => s.section([bowTie(k, 0)]).extrude(KEY.height);
   /** The keys where they belong, in the pockets. */
   const homes: Record<"long" | "short", Manifold[]> = { long: [], short: [] };
+  /** Where a long one lies: where two seams cross there are two pockets, but room for one key. */
+  const filled = new Set<string>();
   /** The tabs, by where they start: inside the piece they belong to. */
   const tabs: { x: number; y: number; solid: Manifold }[] = [];
-  let long = 0;
-  let short = 0;
   if (d.split && d.joints) {
     const here = (c: number, r: number) =>
       c >= 0 &&
@@ -630,7 +630,11 @@ export function buildBaseplate(s: Shapes, d: Design, { halved = [] }: Extras = {
               : solid.translate([where, along, 0]);
           pockets.push(there(pocket(kind)));
           if (!click) {
-            if (kind !== "guide") homes[kind].push(there(loose(kind === "long" ? KEY : SHORT_KEY)));
+            const spot = [along, where].map((v) => v.toFixed(2));
+            const at = (turn ? spot : spot.toReversed()).join();
+            if (kind === "guide" || filled.has(at)) return;
+            filled.add(at);
+            homes[kind].push(there(loose(kind === "long" ? KEY : SHORT_KEY)));
             return;
           }
           const [x, y] = turn ? [along, where - 0.1] : [where - 0.1, along];
@@ -641,7 +645,6 @@ export function buildBaseplate(s: Shapes, d: Design, { halved = [] }: Extras = {
           if (!at(seam, i - 1) || !at(seam, i)) continue;
           put("long", units[i]?.from ?? 0);
           any = true;
-          long++;
         }
         if (click) {
           // One tab alone lets the pieces twist around it, so there is a guide near both ends.
@@ -674,7 +677,6 @@ export function buildBaseplate(s: Shapes, d: Design, { halved = [] }: Extras = {
         units.forEach((u, i) => {
           if (!at(seam, i)) return;
           put("short", u.from + u.size / 2);
-          short++;
         });
       }
     };
@@ -765,12 +767,16 @@ export function buildBaseplate(s: Shapes, d: Design, { halved = [] }: Extras = {
           // To look at, one set lies side by side as in the drawer.
         ).map((tower, i) =>
           i === 0
-            ? { ...tower, home: s.union(pieces.map((p) => p.solid)), homeRegions: cells.flat() }
+            ? {
+                ...tower,
+                home: s.union(pieces.map((p) => p.solid)).trimByPlane([0, 0, -1], RIDGE - top),
+                homeRegions: cells.flat(),
+              }
             : tower,
         )
       : pieces),
-    ...key("long", "key", long * sets),
-    ...key("short", "short-key", short * sets),
+    ...key("long", "key", homes.long.length * sets),
+    ...key("short", "short-key", homes.short.length * sets),
   ];
 }
 

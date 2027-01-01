@@ -156,8 +156,11 @@ test("pieces of a split baseplate fit the bed and their keys fit the seams", asy
   const plate = s.union(pieces.map((p) => p.solid));
   near(sizeOf(plate)[0] ?? 0, 8 * 42);
   const keys = parts.filter((p) => p.name.startsWith("key"));
-  // Six bars cross the upright seam, seven the other.
-  assert.equal(keys.length, 6 + 7);
+  // Six bars cross the upright seam, seven the other, and where the seams cross one key lies.
+  assert.equal(keys.length, 6 + 7 - 1);
+  for (const [i, { home }] of keys.entries())
+    for (const other of keys.slice(i + 1))
+      assert.ok(home && other.home && shared(home, other.home) < 1e-6, other.name);
   const key = keys[0]?.solid;
   assert.ok(key);
   // Somewhere on the upright seam (x = 0) there is a pocket of its shape.

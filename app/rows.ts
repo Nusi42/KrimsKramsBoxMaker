@@ -99,9 +99,10 @@ function single<K extends AnyKey>(key: K, field: Field, id: string, c: Control):
   const explains = help !== undefined || mine !== undefined || follows !== undefined;
   const { button, more } = explained(field.label, help ?? "", `${id}-help`);
   if (shown) more.hidden = false;
-  const label = MANY.has(field.type)
-    ? h("span", {}, field.label)
-    : h("label", { for: id }, field.label);
+  const label =
+    MANY.has(field.type) || c.control.matches("[role=radiogroup]")
+      ? h("span", {}, field.label)
+      : h("label", { for: id }, field.label);
   /** What is used of a number that is cut off; its line is always there. */
   const limited = id === `field-${key}` && isLimited(key) ? key : undefined;
   const really = (limited ?? follows) && h("output", { class: "used", for: id });
