@@ -134,7 +134,7 @@ themselves, caps hold their tops together, and floors fill the cells between.
 
 <img src="docs/media/floors.gif" alt="Walls are clamped onto the rims of a baseplate, with caps on their corners; floors with a honeycomb pattern fill the space between, and all parts are laid out for printing." width="100%">
 
-<img src="docs/media/walls.gif" alt="Walls are clicked into a drawing of a grid; the joints and walls to print change along with it, then every wall gets a honeycomb pattern." width="100%">
+<img src="docs/media/walls.gif" alt="Walls are clicked into a drawing of a grid; the 3D view beside it follows at once, then every wall gets a honeycomb pattern." width="100%">
 
 ### Your drawer is 11.3 cm wide
 
@@ -222,7 +222,8 @@ Português, Русский, Svenska, Türkçe, Українська, اردو, T
 繁體中文. It starts in your browser's; the “…” menu changes it. The translations were
 made by a machine, so corrections are welcome: they are in `app/lang/`.
 
-**Print bed**, over the 3D view, shows the parts as they will be printed, turned and packed
+**On the grid**, over the 3D view, shows the parts where they belong, a baseplate in pieces
+put together. **Print bed** shows them as they will be printed, turned and packed
 onto as few beds as it takes. Each bed is a 3MF of its own. Choose your printer in the
 “…” menu, so that its bed is the right one. If it does not change the filament by itself,
 say so there: new texts then begin in the filament of the bin, and **A print bed for

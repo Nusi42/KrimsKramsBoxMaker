@@ -1164,6 +1164,10 @@ if (viewer) {
   viewer.measure = state.lengths.rough;
 }
 
+let result: Preview | { failed: string } | undefined;
+/** The kind of design that `result` is of. */
+let resultOf: Design["kind"] | undefined;
+
 /** How wide the squares below the parts are, in mm: those of a print bed, or of the grid. */
 const squares = (): number => {
   if (state.work.planning) return PITCH;
@@ -1209,9 +1213,6 @@ let wanted:
     }
   | undefined;
 let stale = false;
-let result: Preview | { failed: string } | undefined;
-/** The kind of design that `result` is of. */
-let resultOf: Design["kind"] | undefined;
 
 /** Builds the design; of the changes made meanwhile only the last one counts. */
 async function refresh(design: Design): Promise<void> {

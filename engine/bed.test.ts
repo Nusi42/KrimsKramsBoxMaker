@@ -58,6 +58,45 @@ test("the parts lie on as few beds as it takes, and each is a file", async () =>
   );
 });
 
+test("the pieces of a plate lie together on the grid, each the right way around", async () => {
+  const drawer = {
+    kind: "baseplate",
+    fitDrawer: true,
+    drawerWidth: 400,
+    drawerDepth: 474,
+  } as const;
+  const small = { bedWidth: 330, bedDepth: 320, coveRadius: 20, edgeHeight: 20 };
+  for (const over of [
+    { joining: "click" },
+    { joining: "keys" },
+    { stackPlates: true, edgeHeight: 0, coveRadius: 0 },
+  ] as const) {
+    const d = design({ ...drawer, ...small, ...over });
+    const { parts, loose } = await build(wasm, d, { bed: bed(330, 320), assembled: true });
+    assert.ok(!loose && parts.length > 0);
+    for (const [a, size] of [
+      [0, 400],
+      [1, 474],
+    ] as const) {
+      const low = Math.min(...parts.map((p) => p.min[a]));
+      const high = Math.max(...parts.map((p) => p.max[a]));
+      assert.ok(Math.abs(high - low - size) < 0.05, `${JSON.stringify(over)}: ${high - low}`);
+    }
+    // Rows from the front, and in each from the left.
+    const middle = (name: string, a: 0 | 1) => {
+      const p = parts.find((one) => one.name === name);
+      assert.ok(p, name);
+      return (p.min[a] + p.max[a]) / 2;
+    };
+    if ("stackPlates" in over) continue;
+    assert.ok(middle("baseplate-1-1", 0) < middle("baseplate-1-2", 0));
+    assert.ok(middle("baseplate-1-1", 1) < middle("baseplate-2-1", 1));
+    // Every key lies inside the plate.
+    for (const key of parts.filter((p) => p.name.includes("key")))
+      assert.ok(key.min[2] > -0.01 && key.min[0] > -200 && key.max[0] < 200, key.name);
+  }
+});
+
 test("what a place belongs to turns with its part", async () => {
   // Longer than the bed is wide: it can only lie turned.
   const d = design({ width: 5, depth: 1, columns: 5 });

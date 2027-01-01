@@ -575,6 +575,9 @@ export function buildBaseplate(s: Shapes, d: Design, { halved = [] }: Extras = {
 
   // Pockets under the seams: where a seam crosses a bar there is room for a long key.
   const pockets: Manifold[] = [];
+  const loose = (k: typeof KEY | typeof SHORT_KEY) => s.section([bowTie(k, 0)]).extrude(KEY.height);
+  /** The keys where they belong, in the pockets. */
+  const homes: Record<"long" | "short", Manifold[]> = { long: [], short: [] };
   /** The tabs, by where they start: inside the piece they belong to. */
   const tabs: { x: number; y: number; solid: Manifold }[] = [];
   let long = 0;
@@ -626,7 +629,10 @@ export function buildBaseplate(s: Shapes, d: Design, { halved = [] }: Extras = {
               ? solid.rotate([0, 0, 90]).translate([along, where, 0])
               : solid.translate([where, along, 0]);
           pockets.push(there(pocket(kind)));
-          if (!click) return;
+          if (!click) {
+            if (kind !== "guide") homes[kind].push(there(loose(kind === "long" ? KEY : SHORT_KEY)));
+            return;
+          }
           const [x, y] = turn ? [along, where - 0.1] : [where - 0.1, along];
           tabs.push({ x, y, solid: there(clicking(s, kind)) });
         };
@@ -733,13 +739,20 @@ export function buildBaseplate(s: Shapes, d: Design, { halved = [] }: Extras = {
     );
     const own = tabs.filter(({ x, y }) => x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1);
     solid = s.union([s.cut(solid, mounts), ...own.map((tab) => tab.solid)]);
-    return [{ name: one ? "baseplate" : name, solid, regions: cells.flat() }];
+    const regions = cells.flat();
+    return one
+      ? [{ name: "baseplate", solid, regions }]
+      : [{ name, solid, regions, home: solid, homeRegions: regions }];
   });
-  const key = (k: typeof SHORT_KEY, name: string, count: number): Part[] =>
-    Array.from({ length: count }, (_, i) => ({
-      name: `${name}-${i + 1}`,
-      solid: s.section([bowTie(k, 0)]).extrude(KEY.height),
-    }));
+  const key = (kind: "long" | "short", name: string, count: number): Part[] =>
+    Array.from({ length: count }, (_, i) => {
+      const home = homes[kind][i];
+      return {
+        name: `${name}-${i + 1}`,
+        solid: loose(kind === "long" ? KEY : SHORT_KEY),
+        ...(home && { home }),
+      };
+    });
   if (click) return pieces;
   const sets = stacked ? d.stackSets : 1;
   return [
@@ -749,10 +762,15 @@ export function buildBaseplate(s: Shapes, d: Design, { halved = [] }: Extras = {
           d,
           pieces.map((p) => p.solid),
           top,
+          // To look at, one set lies side by side as in the drawer.
+        ).map((tower, i) =>
+          i === 0
+            ? { ...tower, home: s.union(pieces.map((p) => p.solid)), homeRegions: cells.flat() }
+            : tower,
         )
       : pieces),
-    ...key(KEY, "key", long * sets),
-    ...key(SHORT_KEY, "short-key", short * sets),
+    ...key("long", "key", long * sets),
+    ...key("short", "short-key", short * sets),
   ];
 }
 

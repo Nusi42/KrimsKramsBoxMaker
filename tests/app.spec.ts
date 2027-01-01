@@ -13,7 +13,7 @@ import {
   untranslated,
 } from "../kit/testing/page.ts";
 import { alike } from "../kit/testing/pictures.ts";
-import { copyFaults } from "../kit/testing/site.ts";
+import { copyFaults, devFaults } from "../kit/testing/site.ts";
 import { writeStl } from "../kit/print/stl.ts";
 
 const FILE = pathToFileURL("dist/index.html").href;
@@ -126,15 +126,15 @@ test("a height in inches is taken, shown and built", async ({ page }) => {
 test("settings show only where they count, and undo takes steps back", async ({ page }) => {
   await open(page);
   await expect(page.locator("#field-holeSize")).toBeHidden();
-  await page.locator("#field-interior").selectOption("holes");
+  await page.locator('#field-interior [value="holes"]').check();
   await expect(page.locator("#field-holeSize")).toBeVisible();
   await page.getByLabel("Holes to fit").selectOption({ label: "18650 cell" });
   await expect(page.locator("#field-holeSize")).toHaveValue("18.6");
   await page.getByRole("button", { name: "Undo" }).click();
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect(page.locator("#field-interior")).toHaveValue("compartments");
+  await expect(page.locator('#field-interior [value="compartments"]')).toBeChecked();
   await page.getByRole("button", { name: "Redo" }).click();
-  await expect(page.locator("#field-interior")).toHaveValue("holes");
+  await expect(page.locator('#field-interior [value="holes"]')).toBeChecked();
 });
 
 test("explanations open on demand, and closed groups say what was changed", async ({ page }) => {
@@ -338,7 +338,7 @@ test("a wall that was added stands whatever the walls start with", async ({ page
   const wall = page.getByRole("checkbox", { name: "Wall right of column 2, piece 1" });
   await wall.click();
   await expect(wall).toBeChecked();
-  await page.locator("#field-wallStart").selectOption("all");
+  await page.locator('#field-wallStart [value="all"]').check();
   await expect(wall).toBeChecked();
 });
 
@@ -454,17 +454,17 @@ test("walls can be clamped onto the rims of the baseplate", async ({ page }) => 
   ).toBeChecked();
   await expect(facts(page)).toContainText("170.4 × 128.4");
   // On the half grid the same wall is on another line, counted from the left.
-  await page.locator("#field-wallFeet").selectOption("2");
+  await page.locator('#field-wallFeet [value="2"]').check();
   await expect(
     page.getByRole("checkbox", { name: "Wall right of column 4, piece 1", exact: true }),
   ).toBeChecked();
-  await page.locator("#field-wallFeet").selectOption("1");
+  await page.locator('#field-wallFeet [value="1"]').check();
   await expect(
     page.getByRole("checkbox", { name: "Wall right of column 2, piece 1" }),
   ).toBeChecked();
   await page.locator("#field-rimAround").uncheck();
   await expect(facts(page)).toContainText("168 × 126");
-  await page.locator("#field-floorStyle").selectOption("flat");
+  await page.locator('#field-floorStyle [value="flat"]').check();
   await expect(page.locator(".pieces")).toContainText("floor");
 });
 
@@ -652,7 +652,7 @@ test("designs, models and pictures can be dropped and pasted", async ({ page }) 
   const stl =
     "solid a\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 9 0 0\nvertex 0 9 0\nendloop\nendfacet\nendsolid a";
   await bring(page, "drop", "wedge.stl", "", stl);
-  await expect(page.locator("#field-interior")).toHaveValue("solid");
+  await expect(page.locator('#field-interior [value="solid"]')).toBeChecked();
   await expect(page.getByText("wedge.stl")).toBeVisible();
   const design = { program: "KrimsKramsBoxMaker", format: 1, name: "Lid: box", design: {} };
   await bring(page, "drop", "x.json", "", JSON.stringify({ ...design, design: { width: 3 } }));
@@ -1012,7 +1012,7 @@ test("half a cell needs no switch: feet, walls and plate follow the place", asyn
     page.getByRole("button", { name: "Walls 1.5×1×6 at column 1, row 1" }),
   ).toBeVisible();
   const walls = page.locator("#field-wallFeet");
-  await expect(walls).toHaveValue("auto");
+  await expect(walls.getByRole("radio", { name: "Automatic" })).toBeChecked();
   await expect(page.locator(".row[data-key='wallFeet'] .used")).toHaveText("Half grid");
   await expect(page.locator(".plan .halved")).toHaveCount(2);
   const notes = page.locator("#notes");
@@ -1667,9 +1667,19 @@ test("a number that is cut off says what is used", async ({ page }) => {
   await expect(page.locator("#inset")).toContainText((await used.textContent()) ?? "?");
 });
 
+test("the pieces of a plate lie together on the grid, and apart on the print bed", async ({
+  page,
+}) => {
+  await open(page, "#kind=baseplate&width=11&depth=9&bedWidth=330&bedDepth=320");
+  const sizes = page.locator("#model .size");
+  await expect(sizes.filter({ hasText: "462 mm" })).toHaveCount(1);
+  await page.getByText("Print bed", { exact: true }).click();
+  await expect(sizes.filter({ hasText: "462 mm" })).toHaveCount(0);
+});
+
 test("how pieces are joined can be set once there are pieces", async ({ page }) => {
   await open(page, "#kind=baseplate&width=3&depth=3");
-  const joined = ["#field-joints", "#field-joining", "#field-jointClearance"];
+  const joined = ["#field-joints", "#field-joining input >> nth=0", "#field-jointClearance"];
   for (const id of joined) await expect(page.locator(id)).toBeDisabled();
   await page.getByRole("button", { name: "Help: Joined by" }).click();
   await expect(page.locator("#field-joining-help")).toContainText("The plate is one piece");
@@ -1730,8 +1740,10 @@ test.describe("on a phone", () => {
 
 test("of parts beside each other, the first one is measured", async ({ page }) => {
   await open(page, "#kind=baseplate&width=8&depth=8");
-  const first = await page.locator(".size").first().textContent();
-  expect(parseFloat(first ?? "")).toBeLessThan(200);
+  const first = async () => parseFloat((await page.locator(".size").first().textContent()) ?? "");
+  expect(await first()).toBe(336);
+  await page.getByText("Print bed", { exact: true }).click();
+  await expect.poll(first).toBeLessThan(200);
 });
 
 test("the printer is chosen in the menu, and everything keeps to its bed", async ({ page }) => {
@@ -1743,7 +1755,7 @@ test("the printer is chosen in the menu, and everything keeps to its bed", async
     await expect(page.getByRole("textbox", { name: "Print bed depth" })).toHaveValue(depth);
   };
   await expect(facts(page)).toContainText("Parts: 18");
-  await page.locator("#field-joining").selectOption("click");
+  await page.getByRole("radio", { name: "Tabs that click in" }).check();
   await expect(facts(page)).toContainText("Parts: 4");
   // The row beside the split says for what, and leads to the menu.
   const row = page.locator("#field-printer");
@@ -1946,7 +1958,7 @@ test("the model is cut out of the plan's bins too", async ({ page }) => {
   await page.getByLabel("File format").selectOption("stl");
   await page.getByRole("button", { name: "Drawer plan" }).click();
   await page.locator(".plan .socket").first().click();
-  await page.locator("#field-interior").selectOption("solid");
+  await page.locator('#field-interior [value="solid"]').check();
   await ready(page);
   const size = async () => (await saved(page)).bytes.length;
   const before = await size();
@@ -1958,7 +1970,7 @@ test("the drawer in 3D forgets the model when a file is opened", async ({ page }
   await open(page);
   await page.getByRole("button", { name: "Drawer plan" }).click();
   await page.locator(".plan .socket").first().click();
-  await page.locator("#field-interior").selectOption("solid");
+  await page.locator('#field-interior [value="solid"]').check();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.locator("#store").click(),
@@ -2094,6 +2106,11 @@ test("the version and the licences of what is inside are in the page", async ({ 
 test("the website opens from its copy, however bad the connection is", async ({ context }) => {
   const before = (page: Page) => asUsual(page, "KrimsKramsBoxMaker");
   expect(await copyFaults(context, { folder: "dist", before, ready })).toEqual([]);
+});
+
+test("the page also starts as npm run dev shows it", async ({ page }) => {
+  const before = (page: Page) => asUsual(page, "KrimsKramsBoxMaker");
+  expect(await devFaults(page, { before, ready })).toEqual([]);
 });
 
 test("the page also starts where the browser keeps nothing", async ({ page }) => {
