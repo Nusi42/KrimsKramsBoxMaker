@@ -98,6 +98,25 @@ test("a part whose filaments were chosen keeps them, on the grid of now", async 
   assert.deepEqual(said(state.work.design), { pitch: 50, material: "petg", filaments: RED });
 });
 
+test("a design from a file stays as it is there, until it is reset", async () => {
+  const state = await visit(undefined);
+  const file = toDesign({ kind: "baseplate", pitch: 50, bedWidth: 180, bedDepth: 180 });
+  state.open(file, { name: "Theirs", untouched: false, opened: true });
+  state.go("bin");
+  state.go("baseplate");
+  assert.deepEqual(state.work.design, file);
+  state.reset();
+  state.go("bin");
+  state.set({ pitch: 45 });
+  state.go("baseplate");
+  assert.equal(state.work.design.pitch, 45);
+  state.undo();
+  state.undo();
+  state.undo();
+  state.undo();
+  assert.deepEqual(state.work.design, file);
+});
+
 test("a label that is not shown loses a deleted filament as well", () => {
   const all = ["#000000", "#ffffff", "#ff0000"];
   for (const label of ["none", "full"])
@@ -118,6 +137,7 @@ test("one filament leaves alone what is in one already", () => {
   const two = { filaments: RED };
   assert.ok(same({ ...two, marks: [{ ...mark, style: "part", filament: 1 }] }));
   assert.ok(same({ ...two, marks: [{ ...mark, style: "raised", filament: 2 }] }));
+  assert.ok(same({ ...two, marks: [{ ...mark, style: "part", colour: RED[0] }] }), "by colour");
   assert.ok(same({ ...two, ...label, labelStyle: "part", labelFilament: 1 }));
   assert.ok(same({ ...label, labelStyle: "plate" }));
   assert.ok(same({ ...two, labelStyle: "inlay" }), "no label");

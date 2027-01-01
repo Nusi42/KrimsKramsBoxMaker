@@ -356,11 +356,13 @@ const saveDesign = () => {
   );
   if (cutsModel()) toast("The model that is cut out is not in the file. Keep its STL file, too.");
 };
+/** What a file or a link brings stays as it is there. */
+const ELSEWHERE = { untouched: false, opened: true, model: NO_MODEL } as const;
 async function openDesign(file: File): Promise<void> {
   const opened = fromFile(await openJson(file));
   chosen = undefined;
   if ("plan" in opened) state.openPlan(opened.plan, opened.name, NO_MODEL);
-  else state.open(opened.design, { name: opened.name, untouched: false, model: NO_MODEL });
+  else state.open(opened.design, { ...ELSEWHERE, name: opened.name });
   tellLost(opened.lost);
 }
 const pickDesign = () => {
@@ -422,7 +424,7 @@ function takeHash(): void {
   try {
     const opened = openHash(hash);
     if (!opened) return;
-    state.open(opened.design, { name: "", untouched: false, model: NO_MODEL });
+    state.open(opened.design, { ...ELSEWHERE, name: "" });
     tellLost(opened.lost);
   } catch (e) {
     toast(messageOf(e));

@@ -69,11 +69,12 @@ export const samePrint = (a: Design, b: Design): boolean => {
     if (style === "plate") return { labelFilament: d.filaments.length < 2 ? 1 : filament };
     return isOneWith(style, filament) ? { labelStyle: CUT[style], labelFilament: 0 } : {};
   };
-  const mark = (m: Mark): Mark =>
-    isOneWith(m.style, m.filament) && !isSplit(m)
+  const mark = (m: Mark, d: Design): Mark =>
+    isOneWith(m.style, filamentOf(m, d) + 1) && !isSplit(m)
       ? { ...m, style: CUT[m.style], filament: 0, colour: "" }
       : m;
-  const told = (d: Design) => JSON.stringify({ ...d, ...label(d), marks: d.marks.map(mark) });
+  const told = (d: Design) =>
+    JSON.stringify({ ...d, ...label(d), marks: d.marks.map((m) => mark(m, d)) });
   return told(a) === told(b);
 };
 

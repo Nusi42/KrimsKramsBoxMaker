@@ -118,6 +118,8 @@ export interface Work {
    * page's colours; an item of the plan says it itself.
    */
   untouched: readonly Kind[];
+  /** The single designs that came from a file or a link: they stay as they are in there. */
+  opened: readonly Kind[];
   /**
    * The number of the model to cut out, which lies beside the work; undefined for the one of the
    * last visit.
@@ -162,6 +164,7 @@ const toStore = (w: Work) => ({
   names: w.names,
   list: w.list,
   untouched: w.untouched,
+  opened: w.opened,
   untouchedItems: w.plan.items.flatMap((i, n) => (i.untouched ? [n] : [])),
 });
 /** What is kept for new designs until somebody has set a list. */
@@ -172,6 +175,8 @@ function filamentsFrom(raw: Record<string, unknown>): Filaments {
   return "material" in raw ? own : { ...own, material: NO_FILAMENTS.material };
 }
 const placesIn = (raw: unknown): readonly unknown[] => (Array.isArray(raw) ? raw : []);
+const kindsIn = (raw: unknown): Kind[] =>
+  KINDS.map((k) => k.value).filter((k) => placesIn(raw).includes(k));
 function fromStore(from: Record<string, unknown>): Work {
   const items = placesIn(from.untouchedItems);
   const plan = "plan" in from ? toPlan(from.plan) : emptyPlan;
@@ -185,7 +190,8 @@ function fromStore(from: Record<string, unknown>): Work {
     },
     // Up to version 1.4 it was among the preferences.
     list: filamentsFrom("list" in from ? record(from.list) : read(PREFERENCES)),
-    untouched: KINDS.map((k) => k.value).filter((k) => placesIn(from.untouched).includes(k)),
+    untouched: kindsIn(from.untouched),
+    opened: kindsIn(from.opened),
     editing: undefined,
     planning: from.planning === true,
     units: unitsOf(toDesign(record(from.units))),
@@ -242,10 +248,10 @@ function everywhere(w: Work, to: (one: Listed<Design>) => Design): Work {
     plan: { ...w.plan, items },
   };
 }
-/** The single designs of untouched filaments, with or without this one. */
-const marked = (w: Work, kind: Kind, untouched: boolean): readonly Kind[] => [
-  ...w.untouched.filter((k) => k !== kind),
-  ...(untouched ? [kind] : []),
+/** These kinds with or without this one. */
+const marked = (kinds: readonly Kind[], kind: Kind, is: boolean): readonly Kind[] => [
+  ...kinds.filter((k) => k !== kind),
+  ...(is ? [kind] : []),
 ];
 
 /** The work with every plate split for the user's print bed. */
@@ -332,7 +338,7 @@ export class State {
         const others = Object.entries(work.others).map(([kind, d]) => [kind, shown(d)] as const);
         return { ...work, design: shown(work.design), others: Object.fromEntries(others) };
       }
-      const untouched = marked(work, work.design.kind, work.list.filaments.length === 0);
+      const untouched = marked(work.untouched, work.design.kind, work.list.filaments.length === 0);
       return { ...work, untouched, design: withFilaments(work.design, work.list) };
     };
     const open: OpenWork<Work> = await OpenWork.start<Work>({
@@ -489,7 +495,9 @@ export class State {
     this.change(
       {
         ...{ ...shown, ...list, plan: next },
-        ...(editing === undefined && { untouched: marked(this.work, design.kind, still) }),
+        ...(editing === undefined && {
+          untouched: marked(this.work.untouched, design.kind, still),
+        }),
       },
       name,
     );
@@ -521,8 +529,13 @@ export class State {
     const last = others[kind];
     const untouched = this.work.untouched.includes(kind);
     const name = this.work.names[kind] ?? "";
-    if (!last || !this.isPlain(last)) {
-      this.open(last ?? this.fresh({ kind }), { name, untouched: last ? untouched : this.usual });
+    const opened = this.work.opened.includes(kind);
+    if (!last) {
+      this.open(this.fresh({ kind }), { name, untouched: this.usual });
+      return;
+    }
+    if (opened || !this.isPlain(last)) {
+      this.open(last, { name, untouched, opened });
       return;
     }
     // One that is as it began begins anew, with the units of now. Only its filaments stay, if
@@ -539,10 +552,15 @@ export class State {
     );
   }
 
-  /** Opens a single design. The filaments of one from a file or a link are not `untouched`. */
+  /**
+   * Opens a single design. One from a file or a link is `opened`, and its filaments are not
+   * `untouched`.
+   */
   open(
     design: Design,
-    o: { name: string; untouched: boolean } & Partial<Pick<Work, "units" | "model" | "list">>,
+    o: { name: string; untouched: boolean; opened?: boolean } & Partial<
+      Pick<Work, "units" | "model" | "list">
+    >,
   ): void {
     const others = this.kept();
     const { name, untouched, units = this.work.units, model = this.work.model } = o;
@@ -553,7 +571,8 @@ export class State {
       editing: undefined,
       units,
       names: { ...this.work.names, [design.kind]: name },
-      untouched: marked(this.work, design.kind, untouched),
+      untouched: marked(this.work.untouched, design.kind, untouched),
+      opened: marked(this.work.opened, design.kind, o.opened ?? false),
       ...(o.list && { list: o.list }),
       ...(model !== undefined && { model }),
     });
@@ -571,7 +590,7 @@ export class State {
     this.change({
       ...more,
       design: design ?? withFilaments(defaults, this.work.list),
-      ...(!design && { untouched: marked(this.work, defaults.kind, this.usual) }),
+      ...(!design && { untouched: marked(this.work.untouched, defaults.kind, this.usual) }),
       others,
       plan,
       planning: true,
