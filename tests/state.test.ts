@@ -145,3 +145,10 @@ test("one filament leaves alone what is in one already", () => {
   assert.ok(!same({ ...two, ...label, labelStyle: "plate" }));
   assert.ok(!same({ ...two, ...label, labelStyle: "inlay" }));
 });
+
+test("the price that version 1.5 kept among the preferences is still there", async () => {
+  const state = await visit(undefined, { price: 24.5 });
+  assert.equal(state.price.get(), 24.5);
+  state.price.put(20);
+  assert.equal(small.get("KrimsKramsBoxMaker.price"), "20");
+});

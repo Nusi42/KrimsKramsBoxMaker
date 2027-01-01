@@ -227,11 +227,11 @@ test("a click into the 3D view leads to the setting of what is there", async ({ 
 test("the view says how large things are, in the chosen unit", async ({ page }) => {
   await open(page, "#kind=bin&width=3&depth=2");
   await expect(page.locator(".size").first()).toHaveText("125.5 mm");
-  await expect(page.locator("#scale")).toHaveText("1 square = 42 mm");
+  await expect(page.locator(".scale")).toHaveText("1 square = 42 mm");
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("radio", { name: "Inches" }).check();
   await expect(page.locator(".size").first()).toHaveText("4.94 in");
-  await expect(page.locator("#scale")).toHaveText("1 square = 1.65 in");
+  await expect(page.locator(".scale")).toHaveText("1 square = 1.65 in");
 });
 
 test("a bin of the drawer is chosen by a click in 3D", async ({ page }) => {
@@ -645,7 +645,8 @@ const chooseModelByDrop = (page: Page) =>
 
 test("designs, models and pictures can be dropped and pasted", async ({ page }) => {
   await open(page, "#kind=bin&width=4");
-  await bring(page, "paste", "a.svg", "image/svg+xml", TOOL);
+  // Some systems give a drawing no type.
+  await bring(page, "paste", "a.svg", "", TOOL);
   await ready(page);
   await expect(page.getByRole("button", { name: "1: Picture", exact: true })).toBeVisible();
   const stl =
@@ -1922,7 +1923,7 @@ test("each filament on a print bed of its own is chosen in the menu, and kept", 
 
 test("a bin is seen on the grid and on the print bed", async ({ page }) => {
   await open(page);
-  const scale = page.locator("#scale");
+  const scale = page.locator(".scale");
   await expect(scale).toHaveText("1 square = 42 mm");
   await page.getByText("Print bed", { exact: true }).click();
   await expect(scale).toHaveText("1 square = 10 mm");

@@ -1,6 +1,5 @@
 // A design as a value: defaults, the check of anything that comes from
 // outside (a link, a file, the browser's storage), and the text of a link.
-import type { Material } from "../kit/print/estimate.ts";
 import { FINISHES, SPOOL_LIMITS, type Finish } from "../kit/print/colour.ts";
 import { MARK_KEYS, markChanges, markField, type Mark } from "./marks.ts";
 import { ELEMENT_KEYS, elementChanges, elementField, type Element } from "./elements.ts";
@@ -131,10 +130,6 @@ export const filamentsOf = (
     colour: d.filaments[i] ?? (i === 0 ? BODY_COLOUR : SECOND_COLOUR),
     cycle: d.filamentSpools[i]?.cycle ?? [],
   }));
-
-/** What it is printed in, as the kit's tables call it. */
-export const materialOf = (d: Design | undefined): Material =>
-  (d ?? defaults).material.toUpperCase() as Material;
 
 /** The number of the filament of a mark, as `filamentsOf` counts from 0; -1 for a colour of its own. */
 export function filamentOf(m: Mark, d: Design): number {

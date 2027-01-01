@@ -8,9 +8,9 @@ import {
   type Built,
   type PartMesh,
 } from "../engine/build.ts";
-import { materialOf, type Design } from "../engine/design.ts";
+import { defaults, type Design } from "../engine/design.ts";
 import { readyForView, type Ready } from "../kit/view/ready.ts";
-import { estimate, type Estimate, type Material } from "../kit/print/estimate.ts";
+import { estimate, materialOf, type Estimate, type Material } from "../kit/print/estimate.ts";
 import type { FitKey } from "../engine/fittest.ts";
 import { writeAll, writeFile, type Format, type ToSave } from "../engine/files.ts";
 import type { Pixels } from "../kit/print/picture.ts";
@@ -18,7 +18,8 @@ import { grouped } from "../engine/parts.ts";
 import type { PrintBed } from "../engine/parts.ts";
 import type { Triangles } from "../kit/print/stl.ts";
 import type { ZipEntry } from "../kit/print/zip.ts";
-import type { Reply } from "../kit/work/desk.ts";
+import { wasmOf } from "../kit/print/kernel.ts";
+import { serve } from "../kit/work/serve.ts";
 import { pixelsOf } from "../kit/ui/pictures.ts";
 import { messageOf } from "../kit/work/message.ts";
 
@@ -82,9 +83,7 @@ export interface Answers {
   drawerTest: ZipEntry;
 }
 
-const wasm = fetch(wasmUrl)
-  .then((r) => r.arrayBuffer())
-  .then((b) => new Uint8Array(b));
+const wasm = wasmOf(wasmUrl);
 
 /** Pictures of the last design, decoded once. */
 let decoded = new Map<string, Pixels>();
@@ -221,12 +220,14 @@ async function save(jobs: Job[], format: Format, name: string, bed?: PrintBed): 
 /** What all of it takes together, each design as often as it is needed. */
 async function weigh(jobs: Job[], copies: number[], bed?: PrintBed): Promise<Answers["weigh"]> {
   // The plate comes first and has no filaments of its own: it is printed in what the bins are.
-  const material = materialOf(jobs.find((j) => j.design.kind !== "baseplate")?.design);
+  const material = materialOf(
+    (jobs.find((j) => j.design.kind !== "baseplate")?.design ?? defaults).material,
+  );
   const of = new Map<Material, { printed: number; prints: number }>();
   let changes = 0;
   for (const [i, job] of jobs.entries()) {
     const made = await make(job.design, job, false, bed);
-    const its = job.design.kind === "baseplate" ? material : materialOf(job.design);
+    const its = job.design.kind === "baseplate" ? material : materialOf(job.design.material);
     const { printed, prints } = of.get(its) ?? { printed: 0, prints: 0 };
     of.set(its, {
       printed: printed + made.printed * (copies[i] ?? 1),
@@ -244,32 +245,23 @@ async function drawerTest({ bins, ...o }: DrawerTest): Promise<ToSave> {
   return buildDrawerPrint(await wasm, { ...o, bins: all });
 }
 
-async function answer(r: Request): Promise<Reply> {
-  try {
-    const ok =
-      r.do === "show"
-        ? await show(r.design, r.assembled, r, r.bed)
-        : r.do === "drawer"
-          ? await drawer(r.all, r.model, r.cutter)
-          : r.do === "weigh"
-            ? await weigh(r.jobs, r.copies, r.bed)
-            : r.do === "fit"
-              ? await writeFile(
-                  { parts: await buildTest(await wasm, r.design, r.key) },
-                  r.format,
-                  "fit-test",
-                )
-              : r.do === "drawerTest"
-                ? await writeFile(await drawerTest(r), r.format, r.name)
-                : await save(r.jobs, r.format, r.name, r.bed);
-    return { ok };
-  } catch (e) {
-    return { error: messageOf(e) };
+async function answer(r: Request): Promise<Answers[Request["do"]]> {
+  switch (r.do) {
+    case "show":
+      return show(r.design, r.assembled, r, r.bed);
+    case "drawer":
+      return drawer(r.all, r.model, r.cutter);
+    case "weigh":
+      return weigh(r.jobs, r.copies, r.bed);
+    case "fit": {
+      const parts = await buildTest(await wasm, r.design, r.key);
+      return writeFile({ parts }, r.format, "fit-test");
+    }
+    case "drawerTest":
+      return writeFile(await drawerTest(r), r.format, r.name);
+    case "save":
+      return save(r.jobs, r.format, r.name, r.bed);
   }
 }
 
-addEventListener("message", (e: MessageEvent<Request>) => {
-  void answer(e.data).then((a) => {
-    postMessage(a);
-  });
-});
+serve<Request, Answers>(answer);

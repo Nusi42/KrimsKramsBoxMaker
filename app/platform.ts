@@ -19,7 +19,7 @@ const MM: Record<string, number> = {
 };
 /** How wide a drawing says it is, in mm; 0 for photos and drawings that do not say. */
 export async function trueWidth(file: File): Promise<number> {
-  if (!isDrawing(file) && !file.name.toLowerCase().endsWith(".svg")) return 0;
+  if (!isDrawing(file)) return 0;
   const root = new DOMParser().parseFromString(await file.text(), "image/svg+xml").documentElement;
   const [, n, unit = ""] =
     /^\s*([\d.]+)\s*([a-z]*)\s*$/.exec(root.getAttribute("width") ?? "") ?? [];

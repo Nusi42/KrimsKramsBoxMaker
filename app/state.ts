@@ -21,7 +21,7 @@ import {
   usualList,
   type Filaments,
 } from "./filaments.ts";
-import { priceOf } from "../kit/ui/filament.ts";
+import { ownPrice, priceOf } from "../kit/ui/filament.ts";
 import { envelope, toName } from "./design-file.ts";
 import {
   emptyPlan,
@@ -132,8 +132,6 @@ export const NO_MODEL = 0;
 export interface Preferences {
   /** Parts are shown put together or on the grid, not laid out for printing. */
   assembled: boolean;
-  /** What 1 kg of filament costs, in whatever money; 0 when nobody said. */
-  price: number;
 }
 
 /**
@@ -209,7 +207,6 @@ function storedPreferences(): Preferences {
   if (typeof p.theme === "string" && kept(THEME) === null) keep(THEME, p.theme);
   return {
     assembled: p.assembled !== false,
-    price: priceOf(p.price),
   };
 }
 
@@ -274,6 +271,8 @@ type Changed = (by?: Way) => void;
 
 export class State {
   readonly preferences: Preferences;
+  /** What 1 kg of filament costs. */
+  readonly price: ReturnType<typeof ownPrice>;
   private readonly current: OpenWork<Work>;
   private readonly changed: Changed;
 
@@ -298,6 +297,11 @@ export class State {
     this.lengths = ownLengths("KrimsKramsBoxMaker.unit", { before: earlierUnit() });
     this.lengths.onUnit(changed);
     this.unit = this.lengths.unit;
+    this.price = ownPrice("KrimsKramsBoxMaker.price", {
+      // Up to version 1.5 it was among the preferences.
+      before: priceOf(read(PREFERENCES).price),
+      changed,
+    });
   }
 
   /**

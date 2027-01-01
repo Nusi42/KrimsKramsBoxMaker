@@ -4,12 +4,12 @@ import ownLicense from "../LICENSE?raw";
 import aboutPicture from "../docs/media/about.png?inline";
 import { FLOW, outsideSize, TOO_LARGE } from "../engine/build.ts";
 import { fitsBed } from "../kit/print/plates.ts";
-import { materialOf, openHash, toDesign, toHash, type Design } from "../engine/design.ts";
+import { defaults, openHash, toDesign, toHash, type Design } from "../engine/design.ts";
 import { applies, fieldOf, KINDS, type FieldKey, type Kind, FIELDS } from "../engine/fields.ts";
 import { FIT_KEYS, type FitKey } from "../engine/fittest.ts";
 import type { MarkKey } from "../engine/marks.ts";
 import { FORMATS, nameOf } from "../engine/files.ts";
-import { estimate } from "../kit/print/estimate.ts";
+import { estimate, materialOf } from "../kit/print/estimate.ts";
 import { changesFact, sizeText, takenText } from "../kit/ui/filament.ts";
 import { LAYER, PITCH } from "../engine/spec.ts";
 import { readStl, type Triangles } from "../kit/print/stl.ts";
@@ -64,8 +64,16 @@ import { byTag } from "../kit/ui/dom.ts";
 import type { OwnBed } from "../kit/work/bed.ts";
 import { explained, rowsOf } from "./rows.ts";
 import { PlanView } from "./plan.ts";
-import { fileName as asFile, openFile, openJson, saveFile, saveJson } from "../kit/ui/files.ts";
-import { foldable } from "../kit/ui/fold.ts";
+import {
+  fileName as asFile,
+  openFile,
+  openJson,
+  saveFile,
+  saveJson,
+  tellLost,
+} from "../kit/ui/files.ts";
+import { BELOW, foldable } from "../kit/ui/fold.ts";
+import { isPicture } from "../kit/ui/pictures.ts";
 import { ITEMS, STARTS } from "./presets.ts";
 import { fromFile, PROGRAM, toFile } from "./design-file.ts";
 import { inPart } from "./filaments.ts";
@@ -169,20 +177,16 @@ async function working<T>(work: () => Promise<T>): Promise<T> {
 }
 
 /** Runs what a button asks for and says what went wrong. */
-function act(work: () => Promise<void>): void {
-  work().catch((e: unknown) => {
-    toast(messageOf(e));
-  });
-}
+const act = page.runner(t, announce);
 
 /** Says what a file or link had that is not in the design now. */
-function tellLost(lost: readonly string[]): void {
-  if (lost.length === 0) return;
-  const names = lost.slice(0, 6).map((name) => t(name));
-  toast(
-    `Not known to this version, so left out or changed: ${names.join(", ")}${lost.length > 6 ? "…" : ""}`,
+const sayLost = (names: readonly string[]) => {
+  tellLost(
+    names.map((name) => t(name)),
+    t,
+    announce,
   );
-}
+};
 
 /** The chosen bin of the plan, and the layer that is drawn. */
 let chosen: number | undefined;
@@ -260,12 +264,7 @@ const modelRow = h(
 // The printer and its bed belong to the user like the unit does, so they lie in the menu.
 const owned = printerRows({
   ...{ t, unit: state.unit, bed: state.own, ofDesign: () => state.bed },
-  price: {
-    get: () => state.preferences.price,
-    put: (price) => {
-      state.prefer({ price });
-    },
-  },
+  price: state.price,
 });
 
 /** Rows that say which printer something is split for, and lead to it in the menu. */
@@ -363,7 +362,7 @@ async function openDesign(file: File): Promise<void> {
   chosen = undefined;
   if ("plan" in opened) state.openPlan(opened.plan, opened.name, NO_MODEL);
   else state.open(opened.design, { ...ELSEWHERE, name: opened.name });
-  tellLost(opened.lost);
+  sayLost(opened.lost);
 }
 const pickDesign = () => {
   act(async () => {
@@ -378,7 +377,7 @@ async function take(file: File): Promise<void> {
   const name = file.name.toLowerCase();
   if (name.endsWith(".json")) return openDesign(file);
   const model = name.endsWith(".stl");
-  if (!model && !file.type.startsWith("image/") && !name.endsWith(".svg"))
+  if (!model && !isPicture(file))
     throw new Error("Only designs, STL files and pictures can be opened here.");
   const design = shown();
   if (!design || !applies(model ? "interior" : "marks", design))
@@ -425,7 +424,7 @@ function takeHash(): void {
     const opened = openHash(hash);
     if (!opened) return;
     state.open(opened.design, { ...ELSEWHERE, name: "" });
-    tellLost(opened.lost);
+    sayLost(opened.lost);
   } catch (e) {
     toast(messageOf(e));
   }
@@ -896,7 +895,7 @@ function showWeighed(list: ReturnType<typeof printList>): void {
   if (!known) return;
   const { several } = state.own;
   const changes = changesFact(known.changes, { several, t, toOne });
-  const taken = known.takes.map((one) => takenText(one, state.preferences.price, t)).join("; ");
+  const taken = known.takes.map((one) => takenText(one, state.price.get(), t)).join("; ");
   weighed.replaceChildren(
     ...(typeof changes === "string"
       ? [[taken, changes].filter(Boolean).join(". ")]
@@ -1015,7 +1014,7 @@ box("plan-settings").append(
 );
 
 /** On a phone the header has no room for the templates: they lie above the settings there. */
-const phone = matchMedia("(max-width: 760px)");
+const phone = matchMedia(BELOW);
 const startsHome = starts.nextElementSibling;
 const placeStarts = () => {
   if (phone.matches) box("settings").prepend(starts);
@@ -1171,9 +1170,11 @@ const squares = (): number => {
   if (result && "parts" in result && result.beds.length > 0) return 10;
   return shown()?.pitch ?? PITCH;
 };
+const scale = page.scaleLine(t, squares, state.lengths.rough);
+box("together").after(scale.element);
 
 function view(): void {
-  box("scale").textContent = t(`1 square = ${state.lengths.rough(squares())}`);
+  scale.sync();
   const { planning } = state.work;
   if (planning && !solid) return;
   const next = planning ? drawer : result && "parts" in result ? result : undefined;
@@ -1332,8 +1333,8 @@ function facts(): void {
   }
   const weight = made
     ? takenText(
-        estimate(made.printed, made.prints, FLOW, materialOf(design)),
-        state.preferences.price,
+        estimate(made.printed, made.prints, FLOW, materialOf((design ?? defaults).material)),
+        state.price.get(),
         t,
       )
     : "";

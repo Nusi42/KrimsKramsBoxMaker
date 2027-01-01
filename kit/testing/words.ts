@@ -36,17 +36,25 @@ export function wordFaults(texts: readonly string[], folder: string): string[] {
 
 /**
  * The texts in the code of some folders that a user reads: what goes through `t`, and
- * errors that begin with a capital; the others are for whoever reads the code.
+ * errors that begin with a capital; the others are for whoever reads the code. `calls` are
+ * functions that take such a text, too: of an engine that knows nothing of `t`, say.
  */
-export function textsIn(folders: readonly string[]): string[] {
+export function textsIn(
+  folders: readonly string[],
+  { calls = [] }: { calls?: readonly string[] } = {},
+): string[] {
+  const said = new RegExp(
+    `\\b(${["t", "new Error", ...calls].join("|")})\\(\\s*("(?:[^"\\\\\\n]|\\\\.)*")`,
+    "g",
+  );
   const out = new Set<string>();
   for (const folder of folders)
     for (const file of readdirSync(folder, { recursive: true, encoding: "utf8" })) {
       if (!file.endsWith(".ts") || file.endsWith(".test.ts")) continue;
       const code = readFileSync(join(folder, file), "utf8").replace(/^\s*(\/\/|\*|\/\*).*$/gm, "");
-      for (const [, call, text] of code.matchAll(/\b(t|new Error)\(\s*("(?:[^"\\\n]|\\.)*")/g)) {
-        const said = JSON.parse(text ?? '""') as string;
-        if (call === "t" || /^\p{Lu}/u.test(said)) out.add(said);
+      for (const [, call, text] of code.matchAll(said)) {
+        const read = JSON.parse(text ?? '""') as string;
+        if (call !== "new Error" || /^\p{Lu}/u.test(read)) out.add(read);
       }
     }
   return [...out];
