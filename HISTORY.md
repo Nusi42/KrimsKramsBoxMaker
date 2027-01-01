@@ -1,6 +1,13 @@
 # KrimsKramsBoxMaker Release History
 DISCLAIMER: These release notes are AI generated and might contain incorrect statements.
 
+## v1.5.2 — 2027-01-01
+
+- **Fixed: Some letters were printed as empty frames without a word,** in Polish, Turkish or Russian text, for example. The page now names the letters that the chosen font lacks. They still print as frames.
+- **Fixed: An accent entered separately from its letter was not joined to it.** The two now make one accented letter.
+
+🎬 "What we've got here is failure to communicate." — Cool Hand Luke (1967)
+
 ## v1.5.1 — 2027-01-01
 
 - **Improved: See your choices as pictures.** Many short lists, such as Filled with, Base and Joined by, now show small pictures to click.
