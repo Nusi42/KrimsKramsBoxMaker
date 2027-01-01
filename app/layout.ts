@@ -125,6 +125,8 @@ const WRITING: readonly LayoutGroup[] = [
   { name: "Texts and pictures", keys: ["marks"] },
 ];
 const PRINTING = "Printing and grid";
+/** What there is to print stands at its end, below all that decides it. */
+export const PARTS = "Parts to print";
 
 export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
   bin: [
@@ -198,7 +200,8 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
     },
     { name: "Patterns", keys: ["wallPattern", "floorPattern", ...OPENINGS] },
     {
-      name: "Parts to print",
+      name: PARTS,
+      open: true,
       keys: [
         "wallLongest",
         "eachOnce",
@@ -273,7 +276,7 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
       instead: "These need a floor to go into. Choose another style under “Floor”.",
     },
     {
-      name: "Parts to print",
+      name: PARTS,
       open: true,
       keys: [
         "stackPlates",

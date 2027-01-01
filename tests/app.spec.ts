@@ -1,11 +1,19 @@
 // The built page, opened from disk like the offline file.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
 import { pathToFileURL } from "node:url";
-import { drawsAll, loseGraphics, plainly, seenIn } from "../kit/testing/graphics.ts";
+import { drawsAll, loseGraphics, seenIn } from "../kit/testing/graphics.ts";
+import {
+  asUsual,
+  covered,
+  firstVisitFaults,
+  inLanguage,
+  keepsNothing,
+  tooWide,
+  untranslated,
+} from "../kit/testing/page.ts";
 import { alike } from "../kit/testing/pictures.ts";
+import { copyFaults } from "../kit/testing/site.ts";
 import { writeStl } from "../kit/print/stl.ts";
 
 const FILE = pathToFileURL("dist/index.html").href;
@@ -15,11 +23,7 @@ const ready = (page: Page) => page.waitForFunction(() => document.body.dataset.r
 async function open(page: Page, hash = ""): Promise<string[]> {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  drawsAll(page);
-  await plainly(page, "KrimsKramsBoxMaker.plain");
-  await page.addInitScript(() => {
-    localStorage.setItem("KrimsKramsBoxMaker.welcome", "seen");
-  });
+  await asUsual(page, "KrimsKramsBoxMaker");
   await page.goto(FILE + hash);
   await ready(page);
   return errors;
@@ -714,7 +718,7 @@ test("the digits turn the view, but not while typing", async ({ page }) => {
 });
 
 test("numbers read from the left in Arabic too", async ({ page }) => {
-  await inLanguage(page, "ar");
+  await inLanguage(page, "KrimsKramsBoxMaker", "ar");
   await open(page, "#kind=walls&wallStands=rim&rimPlay=-0.05");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("#field-rimPlay")).toHaveCSS("direction", "ltr");
@@ -2050,14 +2054,10 @@ test("work of version 1.1 is found, and large pictures and models are kept", asy
 
 test("on a phone nothing over the 3D view lies on something else", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await page.addInitScript(() => {
-    localStorage.setItem("KrimsKramsBoxMaker.language", "de");
-  });
+  await inLanguage(page, "KrimsKramsBoxMaker", "de");
   await open(page, "#kind=cabinet");
-  const [a, b] = await Promise.all(
-    ["#together", ".looks .opener"].map((s) => page.locator(s).boundingBox()),
-  );
-  expect((a?.x ?? NaN) + (a?.width ?? NaN)).toBeLessThan(b?.x ?? NaN);
+  expect(await covered(page, "#tools button, #together label, .looks > button")).toEqual([]);
+  expect(await tooWide(page)).toBe(0);
 });
 
 test("the colours follow the choice", async ({ page }) => {
@@ -2090,141 +2090,30 @@ test("the version and the licences of what is inside are in the page", async ({ 
   await expect(page.getByText("Apache License", { exact: false }).first()).toBeVisible();
 });
 
-/**
- * Serves the built page, each file through `change`; `stop` ends it. Without a content the
- * connection stalls after the first half of the file.
- */
-async function serve(
-  change: (name: string, content: string) => string | undefined = (_, content) => content,
-) {
-  const types: Record<string, string> = {
-    html: "text/html",
-    js: "text/javascript",
-    svg: "image/svg+xml",
-    webmanifest: "application/manifest+json",
-  };
-  const server = createServer((request, response) => {
-    const name = (request.url ?? "/")
-      .replace(/[?#].*/, "")
-      .replace(/^\/$/, "/index.html")
-      .slice(1);
-    const type = types[name.split(".").at(-1) ?? ""];
-    if (!type || !/^[\w.]+$/.test(name)) response.writeHead(404).end();
-    else {
-      const content = readFileSync(`dist/${name}`, "utf8");
-      const changed = change(name, content);
-      response.writeHead(200, { "Content-Type": type });
-      if (changed === undefined) response.write(content.slice(0, content.length / 2));
-      else response.end(changed);
-    }
-  });
-  await new Promise<void>((done) => {
-    server.listen(0, "127.0.0.1", done);
-  });
-  return {
-    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/`,
-    stop: () => {
-      server.closeAllConnections();
-      server.close();
-    },
-  };
-}
-const kept = (page: Page) =>
-  page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+test("the website opens from its copy, however bad the connection is", async ({ context }) => {
+  const before = (page: Page) => asUsual(page, "KrimsKramsBoxMaker");
+  expect(await copyFaults(context, { folder: "dist", before, ready })).toEqual([]);
+});
 
-test("the website works again without a network once it was open", async ({ page, context }) => {
-  const { url, stop } = await serve();
-  try {
-    await page.goto(url);
-    await kept(page);
-  } finally {
-    stop();
-  }
-  await context.setOffline(true);
-  await page.goto(url);
+test("the page also starts where the browser keeps nothing", async ({ page }) => {
+  drawsAll(page);
+  await keepsNothing(page);
+  await page.goto(FILE);
   await ready(page);
   await expect(facts(page)).toContainText("83.5 × 83.5");
 });
 
-test("the website opens from its copy when the connection stalls, and is newer one visit later", async ({
-  page,
-}) => {
-  let version: string | undefined = "first";
-  const { url, stop } = await serve((name, content) =>
-    name !== "index.html" ? content : version && content.replace("<title>", `<title>${version} `),
-  );
-  try {
-    await page.goto(url);
-    await kept(page);
-    version = undefined;
-    await page.goto(url, { timeout: 10_000 });
-    await expect(page).toHaveTitle(/^first/);
-    await ready(page);
-    version = "second";
-    await page.goto(url);
-    await expect(page).toHaveTitle(/^first/);
-    await expect(async () => {
-      await page.goto(url);
-      await expect(page).toHaveTitle(/^second/, { timeout: 200 });
-    }).toPass();
-  } finally {
-    stop();
-  }
-});
-
-test("the website does not stay an old one where no copy can be kept", async ({ page }) => {
-  let version = "first";
-  const { url, stop } = await serve((name, content) => {
-    if (name === "sw.js")
-      return `Cache.prototype.put = () => Promise.reject(new Error("full"));${content}`;
-    return content.replace("<title>", `<title>${version} `);
-  });
-  try {
-    await page.goto(url);
-    await kept(page);
-    version = "second";
-    await expect(async () => {
-      await page.goto(url);
-      await expect(page).toHaveTitle(/^second/, { timeout: 200 });
-    }).toPass();
-  } finally {
-    stop();
-  }
-});
-
-/** The page in another language than the browser's. */
-const inLanguage = (page: Page, code: string) =>
-  page.addInitScript((to) => {
-    localStorage.setItem("KrimsKramsBoxMaker.language", to);
-  }, code);
-
 test("every text of the page can be translated", async ({ page }) => {
   test.slow();
   // This language marks what it knows with brackets.
-  await inLanguage(page, "test");
+  await inLanguage(page, "KrimsKramsBoxMaker", "test");
   const missed = new Set<string>();
   const look = async () => {
     await ready(page);
-    const found = await page.evaluate(() => {
-      const out: string[] = [];
-      // Names, units and file formats are the same everywhere.
-      const same =
-        /^(KrimsKramsBoxMaker|PLA|PETG|ASA|mm|in|3MF|STL|STEP|OBJ|a\.svg|[\d.]+( × [\d.]+)+\smm)$/;
-      const check = (text: string | null) => {
-        const s = text?.trim() ?? "";
-        if (/[A-Za-z]{2}/.test(s) && !s.includes("⟦") && !same.test(s)) out.push(s);
-      };
-      const all = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      for (let n = all.nextNode(); n; n = all.nextNode())
-        if (
-          !n.parentElement?.closest(
-            "script, pre, #language, #plan-list, .item, .size, #printer optgroup, #inset, .used, kbd",
-          )
-        )
-          check(n.textContent);
-      for (const e of document.querySelectorAll("body *"))
-        for (const name of ["aria-label", "title", "alt", "data-word"]) check(e.getAttribute(name));
-      return out;
+    const found = await untranslated(page, {
+      // What files are called is the same everywhere, too.
+      same: ["KrimsKramsBoxMaker", "a.svg", /^(bin|walls|baseplate|cabinet)-\d\S*$/, "drawer-plan"],
+      except: "#plan-list, .item, .size, #printer optgroup, .used",
     });
     for (const text of found) missed.add(text);
   };
@@ -2450,7 +2339,7 @@ test("below the view: the format is kept, and what is too large leads to the pri
 });
 
 test("the header is one line on a desk and two on a phone, in German too", async ({ page }) => {
-  await inLanguage(page, "de");
+  await inLanguage(page, "KrimsKramsBoxMaker", "de");
   await open(page);
   const high = async () => (await page.locator("header").boundingBox())?.height ?? 0;
   await expect(page.locator("h1 img")).toBeVisible();
@@ -2978,15 +2867,11 @@ test("a drawer goes to its limits and says so", async ({ page }) => {
 });
 
 test("a first visit is led to the printer, and only that one", async ({ page }) => {
-  await page.goto(FILE);
-  await ready(page);
-  const hint = page.locator("#welcome");
-  await hint.getByRole("button", { name: "Set up printer" }).click();
-  await expect(hint).toHaveCount(0);
-  await expect(page.locator("#printer")).toBeFocused();
-  await page.reload();
-  await ready(page);
-  await expect(hint).toHaveCount(0);
+  const visit = async () => {
+    await page.goto(FILE);
+    await ready(page);
+  };
+  expect(await firstVisitFaults(page, visit)).toEqual([]);
 });
 
 test("a key while a bin is pulled ends the pull", async ({ page }) => {

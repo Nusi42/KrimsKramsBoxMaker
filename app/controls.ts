@@ -20,7 +20,7 @@ import { t } from "./lang.ts";
 import { lookRows } from "./look.ts";
 import { MarksEditor } from "./marks.ts";
 import type { Target } from "./pick.ts";
-import { heldBy, isExtra, LAYOUT, there, type Extra } from "./layout.ts";
+import { heldBy, isExtra, LAYOUT, there, type Extra, PARTS } from "./layout.ts";
 import { group, Rows } from "../kit/ui/rows.ts";
 import { rowsOf, type Row } from "./rows.ts";
 
@@ -80,6 +80,8 @@ export class Controls {
   private readonly elements = new ElementsEditor((elements, name) => {
     this.set({ elements }, name);
   });
+  /** All walls, joints, caps and floors there are to print. */
+  private readonly pieces = h("p", { class: "pieces" });
   /** Rows that are no setting. */
   private readonly extras: Record<Extra, HTMLElement>;
 
@@ -123,6 +125,8 @@ export class Controls {
       g.element.hidden = !some && !g.instead;
       if (g.instead) g.instead.hidden = some;
     }
+    if (s.design.kind === "walls")
+      this.pieces.textContent = t(`To print: ${pieceList(s.design) || "nothing yet"}.`);
     this.follows.sync(this.panel);
   }
 
@@ -205,6 +209,7 @@ export class Controls {
           },
           ...rows.map((r) => r.element),
           ...(instead ? [instead] : []),
+          ...(kind === "walls" && name === PARTS ? [this.pieces] : []),
         );
         this.groups.push({ element, keys, rows, ...(instead && { instead }) });
         return element;
@@ -295,10 +300,6 @@ export class Controls {
           this.set({ [key]: names }, key);
         });
         redraw(box, drawing);
-        if (field.editor === "joined")
-          box.append(
-            h("p", { class: "pieces" }, t(`To print: ${pieceList(design) || "nothing yet"}.`)),
-          );
       },
     };
   }
