@@ -580,6 +580,9 @@ export function buildBaseplate(s: Shapes, d: Design, { halved = [] }: Extras = {
   const homes: Record<"long" | "short", Manifold[]> = { long: [], short: [] };
   /** Where a long one lies: where two seams cross there are two pockets, but room for one key. */
   const filled = new Set<string>();
+  const longOnes: [number, number][] = [];
+  /** How far from the middle of a long one a short one across its end may lie. */
+  const APART = KEY.half + SHORT_KEY.end / 2 + 2 * d.jointClearance + 0.8;
   /** The tabs, by where they start: inside the piece they belong to. */
   const tabs: { x: number; y: number; solid: Manifold }[] = [];
   if (d.split && d.joints) {
@@ -619,11 +622,14 @@ export function buildBaseplate(s: Shapes, d: Design, { halved = [] }: Extras = {
     const place = (
       units: readonly Unit[],
       seams: [number, number][],
+      /** Between which of the units the pieces on one side of the seam lie. */
+      pieces: readonly [number, number][],
       turn: boolean,
       at: (seam: number, i: number) => boolean,
     ) => {
       for (const [seam, where] of seams) {
-        const put = (kind: TabKind, along: number) => {
+        /** Returns whether it holds the pieces together across this seam. */
+        const put = (kind: TabKind, along: number): boolean => {
           const there = (solid: Manifold) =>
             turn
               ? solid.rotate([0, 0, 90]).translate([along, where, 0])
@@ -632,19 +638,20 @@ export function buildBaseplate(s: Shapes, d: Design, { halved = [] }: Extras = {
           if (!click) {
             const spot = [along, where].map((v) => v.toFixed(2));
             const at = (turn ? spot : spot.toReversed()).join();
-            if (kind === "guide" || filled.has(at)) return;
+            if (kind === "guide" || filled.has(at)) return false;
             filled.add(at);
+            if (kind === "long") longOnes.push(turn ? [along, where] : [where, along]);
             homes[kind].push(there(loose(kind === "long" ? KEY : SHORT_KEY)));
-            return;
+            return true;
           }
           const [x, y] = turn ? [along, where - 0.1] : [where - 0.1, along];
           tabs.push({ x, y, solid: there(clicking(s, kind)) });
+          return true;
         };
-        let any = false;
+        const held = new Set<number>();
         for (let i = 1; i < units.length; i++) {
           if (!at(seam, i - 1) || !at(seam, i)) continue;
-          put("long", units[i]?.from ?? 0);
-          any = true;
+          if (put("long", units[i]?.from ?? 0)) held.add(i);
         }
         if (click) {
           // One tab alone lets the pieces twist around it, so there is a guide near both ends.
@@ -673,17 +680,28 @@ export function buildBaseplate(s: Shapes, d: Design, { halved = [] }: Extras = {
           });
           continue;
         }
-        if (any) continue;
-        units.forEach((u, i) => {
-          if (!at(seam, i)) return;
-          put("short", u.from + u.size / 2);
-        });
+        // Cells beside each other that no long one holds across the seam get a short one each.
+        for (const [first, end] of pieces)
+          for (let from = first; from < end; from++) {
+            if (!at(seam, from)) continue;
+            let to = from + 1;
+            while (to < end && at(seam, to)) to++;
+            if (![...held].some((i) => i >= from && i <= to))
+              for (const u of units.slice(from, to)) {
+                const along = u.from + u.size / 2;
+                const [x, y] = turn ? [along, where] : [where, along];
+                // In half a cell of a small grid it would run into the key at the crossing.
+                if (!longOnes.some((one) => Math.hypot(one[0] - x, one[1] - y) < APART))
+                  put("short", along);
+              }
+            from = to;
+          }
       }
     };
-    place(ys, seams(cols, xs, strips.left, strips.right), false, (c, r) =>
+    place(ys, seams(cols, xs, strips.left, strips.right), rows, false, (c, r) =>
       both(c, xs.length, (i) => here(i, r)),
     );
-    place(xs, seams(rows, ys, strips.front, strips.back), true, (r, c) =>
+    place(xs, seams(rows, ys, strips.front, strips.back), cols, true, (r, c) =>
       both(r, ys.length, (i) => here(c, i)),
     );
   }

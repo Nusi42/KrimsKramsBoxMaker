@@ -169,6 +169,30 @@ test("pieces of a split baseplate fit the bed and their keys fit the seams", asy
   assert.ok(shared(plate, key.translate([0, 10, 0])) > 1);
 });
 
+test("every two pieces beside each other have a key of their own", async () => {
+  const s = await freshShapes();
+  const bed = { bedWidth: 60, bedDepth: 60 } as const;
+  for (const [over, long, short] of [
+    // Upright the crossing holds both pairs; across it each pair gets a short one.
+    [{ width: 2, depth: 2 }, 1, 2],
+    [{ width: 3, depth: 3 }, 4, 6],
+    // A cell left out parts the first piece in two, and each part has one.
+    [{ width: 2, depth: 4, splitAt: ["x1", "y3"], plateCells: ["0.1"] }, 1, 3],
+    // Beside the key at the crossing half a cell of a small grid has no room for another.
+    [{ width: 1.5, depth: 1.5, pitch: 30, splitAt: ["x1", "y1"] }, 1, 1],
+  ] as const) {
+    const parts = make(s, { kind: "baseplate", ...bed, ...over });
+    const named = (name: string) => parts.filter((p) => p.name.startsWith(name));
+    assert.deepEqual([named("key").length, named("short-key").length], [long, short]);
+    for (const key of [...named("key"), ...named("short-key")])
+      for (const piece of named("baseplate"))
+        assert.ok(key.home && shared(piece.solid, key.home) < 1e-3, key.name);
+    const keys = parts.flatMap((p) => (p.name.includes("key") && p.home ? [p.home] : []));
+    for (const [i, one] of keys.entries())
+      for (const other of keys.slice(i + 1)) assert.ok(shared(one, other) < 1e-6);
+  }
+});
+
 test("pieces with tabs click together, hold and need no other part", async () => {
   const s = await freshShapes();
   const over = { kind: "baseplate", joining: "click", bedWidth: 180, bedDepth: 200 } as const;

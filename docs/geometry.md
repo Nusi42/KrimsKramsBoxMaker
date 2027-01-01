@@ -127,7 +127,7 @@ magnets, screw heads or weights need the room. A screw head goes in below a
 magnet in the same place, so their depths add up. Split plates are cut on the
 grid lines into pieces that fit the bed and are about equally large. They are
 joined where two bars cross a seam, or with a short joint in the middle of each
-cell's bar where none does.
+cell's bar where two pieces get none that way.
 
 Bow-tie keys go into pockets under the seams. Where two seams cross there is a pocket
 for either way, and one key. **Tabs that click in** are part of the
