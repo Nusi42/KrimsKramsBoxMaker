@@ -509,7 +509,16 @@
     "labelStyle": {
       "type": "choice",
       "default": "engraved",
-      "options": ["engraved", "raised", "part", "plate"]
+      "options": ["engraved", "raised", "part", "inlay", "plate"]
+    },
+    "labelFilament": {
+      "type": "filament",
+      "default": 0
+    },
+    "material": {
+      "type": "choice",
+      "default": "pla",
+      "options": ["pla", "petg", "asa"]
     },
     "marks": {
       "type": "marks",

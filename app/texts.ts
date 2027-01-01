@@ -34,8 +34,22 @@ const PAGE = [
   "Reset to standard settings",
   "Done. Undo brings your design back.",
   "Menu",
-  "New here? Choose your printer first: everything is laid out for its print bed.",
-  "Choose printer",
+  "New here? Set up your printer first: its print bed, and whether it changes the filament by itself.",
+  "Set up printer",
+  "Changes filaments by itself",
+  "For several nozzles or a colour changer. New things then begin in filaments of their own. What is there stays as it is.",
+  "Filament changes by hand: about {0}",
+  "One filament",
+  "The usual filaments are back. Undo brings yours back.",
+  "As the bin",
+  "The text of a plate has the filament of the bin.",
+  "Look",
+  "Filament",
+  "Raised",
+  "Engraved",
+  "Flush",
+  "Add a second filament first.",
+  "Each colour has its own filament.",
   "Not now",
   "Open design file…",
   "Open",
@@ -268,8 +282,7 @@ const PAGE = [
   "Top",
   "Below",
   "Outside {0}",
-  "1 part",
-  "{0} parts",
+  "Parts: {0}",
   "on {0} print beds",
   "About {0} g {1}, {2} min to print",
   "About {0} g {1}, {2} h {3} min to print",
@@ -348,7 +361,8 @@ export function allTexts(): string[] {
       all.add(f.label);
       if (f.group !== undefined) all.add(f.group);
       if (f.help !== undefined) all.add(f.help);
-      if (f.type === "choice") for (const o of f.options) all.add(o.label);
+      // Materials are called the same everywhere.
+      if (f.type === "choice" && f !== FIELDS.material) for (const o of f.options) all.add(o.label);
     }
   for (const groups of Object.values(LAYOUT))
     for (const g of groups) {

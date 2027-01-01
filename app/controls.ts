@@ -17,6 +17,7 @@ import { EDGE_KEYS, edgesRow } from "./edges.ts";
 import { ElementsEditor } from "./elements.ts";
 import { Inputs, type Control } from "./inputs.ts";
 import { t } from "./lang.ts";
+import { lookRows } from "./look.ts";
 import { MarksEditor } from "./marks.ts";
 import type { Target } from "./pick.ts";
 import { heldBy, isExtra, LAYOUT, there, type Extra } from "./layout.ts";
@@ -58,8 +59,17 @@ export class Controls {
       this.set(values, name);
     },
   );
-  private readonly marks = new MarksEditor((marks, name) => {
-    this.set({ marks }, name);
+  private readonly marks: MarksEditor;
+  private readonly label = lookRows<Design["labelStyle"]>({
+    ...{ id: "label", plate: true, help: fieldOf("labelStyle").help, design: () => this.now },
+    get: () =>
+      this.now && {
+        ...{ style: this.now.labelStyle, filament: (this.now.labelFilament || 2) - 1 },
+        split: false,
+      },
+    put: (labelStyle, i) => {
+      this.set({ labelStyle, ...(i !== undefined && { labelFilament: i + 1 }) });
+    },
   });
   private readonly elements = new ElementsEditor((elements, name) => {
     this.set({ elements }, name);
@@ -67,17 +77,39 @@ export class Controls {
   /** Rows that are no setting. */
   private readonly extras: Record<Extra, HTMLElement>;
 
-  constructor(panel: HTMLElement, set: Set, extras: Record<Extra, HTMLElement>) {
+  constructor(
+    panel: HTMLElement,
+    set: Set,
+    extras: Record<Extra, HTMLElement>,
+    /** `several`: the printer changes filaments by itself. `added`: a text or picture is there, to be seen from this side. */
+    {
+      several,
+      say,
+      added,
+    }: {
+      several: () => boolean;
+      say: (text: string) => void;
+      added: (from: "top" | "front") => void;
+    },
+  ) {
     this.panel = panel;
     this.set = set;
+    this.inputs.say = say;
+    this.marks = new MarksEditor(
+      (marks, name) => {
+        this.set({ marks }, name);
+      },
+      several,
+      added,
+    );
     this.extras = extras;
   }
 
   show(s: Shown): void {
     const shown = { of: s.design, unit: s.unit, inPlan: s.inPlan, automatic: s.automatic };
     this.inputs.shown = shown;
-    if (s.design.kind !== this.kind) this.make(s.design.kind);
     this.now = s.design;
+    if (s.design.kind !== this.kind) this.make(s.design.kind);
     this.inPlan = s.inPlan;
     for (const g of this.groups) {
       for (const row of g.rows) row.show(shown, (key) => there(key, s.design, s.inPlan));
@@ -194,7 +226,18 @@ export class Controls {
       } else if (key === EDGE_KEYS[0]) {
         settle();
         rows.push(edgesRow(this.set));
-      } else if (!(EDGE_KEYS as readonly FieldKey[]).includes(key)) keys.push(key);
+      } else if (key === "labelStyle") {
+        settle();
+        const { element, sync } = this.label;
+        rows.push({
+          element,
+          show: (_, applies) => {
+            element.hidden = !applies(key);
+            sync();
+          },
+        });
+      } else if (key !== "labelFilament" && !(EDGE_KEYS as readonly FieldKey[]).includes(key))
+        keys.push(key);
     }
     settle();
     return rows;

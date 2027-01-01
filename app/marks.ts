@@ -6,7 +6,7 @@ import { binSize, gridOf } from "../engine/bin.ts";
 import { compartmentBlocks } from "../engine/compartments.ts";
 import { movedTo, scaledTo, type PlacedMark } from "../engine/decor.ts";
 import { otherObject } from "../kit/ui/controls.ts";
-import { filamentOf, filamentsOf, toMark, type Design } from "../engine/design.ts";
+import { filamentOf, toMark, type Design } from "../engine/design.ts";
 import {
   inCells,
   markApplies,
@@ -20,7 +20,9 @@ import type { LengthUnit } from "../kit/print/lengths.ts";
 import { follow, h, redraw, svg } from "./dom.ts";
 import { cabinetDrawing, drawing, floorDrawing, insideOf } from "./editors.ts";
 import { does } from "./icons.ts";
+import { beginsIn } from "./filaments.ts";
 import { t } from "./lang.ts";
+import { lookRows } from "./look.ts";
 import { Inputs, type Values } from "./inputs.ts";
 import { messageOf } from "../kit/work/message.ts";
 import { at, handleOf, movable, upTo180 } from "./movable.ts";
@@ -62,6 +64,7 @@ export class MarksEditor {
   /** The chosen one in the drawing, and how it lies there. */
   private held: { piece: SVGElement; p: PlacedMark } | undefined;
   private readonly surface = h("div", { class: "pulled-in" }, this.stage, this.grips.element);
+  private readonly look: ReturnType<typeof lookRows<Mark["style"]>>;
   private readonly thumb = h("img", { alt: "The chosen picture", draggable: "false" });
   /** Open while the true size of the chosen picture is measured. */
   private readonly measuring = h("div", { hidden: true });
@@ -77,22 +80,35 @@ export class MarksEditor {
   /** How the chosen one was when a setting came into use. */
   private readonly before = new Before<PlacedMark | undefined>();
 
-  constructor(change: Change) {
+  /** A new one is there, to be looked at from this side. */
+  private readonly added: (from: "top" | "front") => void;
+  /** Whether the printer changes filaments by itself. */
+  private readonly several: () => boolean;
+
+  constructor(change: Change, several: () => boolean, added: (from: "top" | "front") => void) {
     this.change = change;
+    this.several = several;
+    this.added = added;
     // It has no size while its group is folded.
     new ResizeObserver(() => {
       this.surround();
     }).observe(this.stage);
-    this.inputs.filaments = {
-      all: () => (this.design ? filamentsOf(this.design) : []),
+    this.look = lookRows({
+      ...{ id: "mark", plate: false, help: markField("style").help, design: () => this.design },
       get: () => {
         const [mark, design] = [this.marks[this.chosen], this.design];
-        return mark && design ? filamentOf(mark, design) : 1;
+        return (
+          mark &&
+          design && {
+            ...{ style: mark.style, filament: filamentOf(mark, design) },
+            split: mark.kind === "picture" && mark.convert === "colours",
+          }
+        );
       },
-      put: (i) => {
-        this.update({ filament: i + 1, colour: "" }, "mark-filament");
+      put: (style, i) => {
+        this.update({ style, ...(i !== undefined && { filament: i + 1, colour: "" }) }, "");
       },
-    };
+    });
     this.each.addEventListener("click", () => {
       this.split();
     });
@@ -128,6 +144,13 @@ export class MarksEditor {
           throw new Error(`${key} has no control`);
         return this.inputs.make(key, field, id);
       });
+      if (name === "Look")
+        rows.unshift({
+          element: this.look.element,
+          show: () => {
+            this.look.sync();
+          },
+        });
       const inside = h("div", { class: "rows" }, ...rows.map((r) => r.element));
       const element =
         name === ""
@@ -152,7 +175,7 @@ export class MarksEditor {
         "div",
         { class: "mark-tools" },
         does("Add a text", () => {
-          this.replace([...this.marks, this.first], this.marks.length);
+          this.add(this.first);
           this.element.querySelector<HTMLInputElement>("#mark-text")?.focus();
         }),
         does("Add a picture…", () => {
@@ -171,8 +194,7 @@ export class MarksEditor {
   /** A new one lies where there is room: on the fronts of drawers, or on a solid block. */
   private get first(): Mark {
     if (this.block) return { ...newMark, on: "block" };
-    // Who has set more than one filament wants to see it in one of its own.
-    const own = (this.design?.filaments.length ?? 0) > 1 && ({ style: "inlay" } as const);
+    const own = this.design && beginsIn(this.design, this.several());
     return { ...newMark, ...own, ...(this.design?.kind === "cabinet" && { on: "front" as const }) };
   }
 
@@ -196,8 +218,13 @@ export class MarksEditor {
         size: 30,
         ...(this.block && { pictureWidth }),
       });
-      this.replace([...this.marks, mark], this.marks.length);
+      this.add(mark);
     }, file);
+  }
+
+  private add(mark: Mark): void {
+    this.replace([...this.marks, mark], this.marks.length);
+    this.added(mark.on === "front" ? "front" : "top");
   }
 
   private get marks(): readonly Mark[] {

@@ -89,7 +89,7 @@ test("the page builds a bin, shows it and saves it, from a file and without a ne
 }) => {
   await context.setOffline(true);
   const errors = await open(page);
-  await expect(facts(page)).toContainText("Outside 83.5 × 83.5 × 45.8 mm, 1 part");
+  await expect(facts(page)).toContainText("83.5 × 83.5 × 45.8 mm");
   expect(await painted(page)).toBeGreaterThan(50_000);
   const threemf = await saved(page);
   expect(threemf.name).toBe("bin-2x2x6.3mf");
@@ -185,7 +185,7 @@ test("a custom size starts as the size there is, in the same place", async ({ pa
   await page.locator("#field-customSize").check();
   await expect(shown("Width")).toHaveValue("125.5");
   await expect(shown("Depth")).toHaveValue("62.5");
-  await expect(facts(page)).toContainText("Outside 125.5 × 62.5");
+  await expect(facts(page)).toContainText("125.5 × 62.5");
   expect(await at()).toBe(before);
   await page.locator("#field-outsideWidth").fill("90");
   await page.locator("#field-outsideWidth").press("Enter");
@@ -319,7 +319,7 @@ test("walls are picked in a drawing, and the joints follow", async ({ page }) =>
   await page.getByLabel("Cross joints or caps", { exact: true }).fill("2");
   await page.getByLabel("Cross joints or caps", { exact: true }).press("Enter");
   await expect(list).toContainText("2 × cross joint");
-  await expect(facts(page)).toContainText("14 parts");
+  await expect(facts(page)).toContainText("Parts: 14");
   const { name } = await saved(page);
   expect(name).toBe("walls-3x3x6.3mf");
 });
@@ -448,7 +448,7 @@ test("walls can be clamped onto the rims of the baseplate", async ({ page }) => 
   await expect(
     page.getByRole("checkbox", { name: "Wall right of column 2, piece 1" }),
   ).toBeChecked();
-  await expect(facts(page)).toContainText("Outside 170.4 × 128.4");
+  await expect(facts(page)).toContainText("170.4 × 128.4");
   // On the half grid the same wall is on another line, counted from the left.
   await page.locator("#field-wallFeet").selectOption("2");
   await expect(
@@ -459,7 +459,7 @@ test("walls can be clamped onto the rims of the baseplate", async ({ page }) => 
     page.getByRole("checkbox", { name: "Wall right of column 2, piece 1" }),
   ).toBeChecked();
   await page.locator("#field-rimAround").uncheck();
-  await expect(facts(page)).toContainText("Outside 168 × 126");
+  await expect(facts(page)).toContainText("168 × 126");
   await page.locator("#field-floorStyle").selectOption("flat");
   await expect(page.locator(".pieces")).toContainText("floor");
 });
@@ -520,7 +520,7 @@ test("the drawers of a cabinet have the settings of a bin", async ({ page }) => 
   await page.locator("#field-columns").fill("3");
   await page.locator("#field-columns").press("Enter");
   await page.getByRole("checkbox", { name: "Divider right of column 1, row 1" }).click();
-  await expect(facts(page)).toContainText("3 parts");
+  await expect(facts(page)).toContainText("Parts: 3");
   await page.locator("summary", { hasText: "Texts and pictures" }).click();
   await page.getByRole("button", { name: "Add a text" }).click();
   await page.locator("#mark-text").fill("Up;Down");
@@ -534,7 +534,7 @@ test("the rarer buttons lie in a menu", async ({ page }) => {
   await open(page);
   for (const name of ["Open", "Save"])
     await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
-  const store = page.getByRole("button", { name: "About" });
+  const store = page.getByRole("button", { name: "About", exact: true });
   await expect(store).toBeHidden();
   await page.getByRole("button", { name: "Menu" }).click();
   await expect(store).toBeVisible();
@@ -556,13 +556,13 @@ test("a click on a divider opens it, by mouse and by keyboard", async ({ page })
 
 test("the work is there again after a reload, and a link brings a design", async ({ page }) => {
   await open(page, "#kind=baseplate&width=4");
-  await expect(facts(page)).toContainText("Outside 168 × 84 mm");
+  await expect(facts(page)).toContainText("168 × 84 mm");
   expect(page.url()).not.toContain("#");
   await page.getByRole("button", { name: "more", exact: false }).first().click();
-  await expect(facts(page)).toContainText("Outside 210 × 84 mm");
+  await expect(facts(page)).toContainText("210 × 84 mm");
   await page.reload();
   await ready(page);
-  await expect(facts(page)).toContainText("Outside 210 × 84 mm");
+  await expect(facts(page)).toContainText("210 × 84 mm");
 });
 
 test("a model from an STL file is cut out of a solid bin", async ({ page }) => {
@@ -760,7 +760,7 @@ test("a worker that dies is replaced, and the page says so", async ({ page }) =>
   await expect(page.locator("#working")).toBeHidden();
   await width.fill("4");
   await width.press("Enter");
-  await expect(page.locator("#facts")).toContainText("Outside 167.5");
+  await expect(page.locator("#facts")).toContainText("167.5");
   await expect(page.getByText("This was too much for the browser.")).toBeHidden();
 });
 
@@ -777,7 +777,7 @@ test("undo works from a number box once its number is taken", async ({ page }) =
   await width.pressSequentially("7");
   await width.press("Control+z");
   await width.press("Escape");
-  await expect(page.locator("#facts")).toContainText("Outside 125.5");
+  await expect(page.locator("#facts")).toContainText("125.5");
 });
 
 test("undo leaves the design alone while the about box is open", async ({ page }) => {
@@ -889,7 +889,7 @@ test("view and settings are where they were in each part of the program", async 
   };
   const scrolled = () => settings.evaluate((e) => e.scrollTop);
   await go("Bin walls");
-  await expect(page.locator("#facts")).toContainText("8 parts");
+  await expect(page.locator("#facts")).toContainText("Parts: 8");
   const walls = await at();
   await go("Drawer plan");
   await page.locator("#solid").getByText("In 3D").click();
@@ -1158,16 +1158,16 @@ test("the drawer plan saves a quick print to try whether all of it fits", async 
 test("a baseplate is split where a line is clicked", async ({ page }) => {
   await open(page, "#kind=baseplate&width=4&depth=2");
   await unfold(page, "Parts to print");
-  await expect(facts(page)).toContainText("1 part");
+  await expect(facts(page)).not.toContainText("Parts:");
   await page.getByRole("checkbox", { name: "Split right of column 1" }).press("Enter");
-  await expect(facts(page)).toContainText("Outside 168 × 84 mm, 3 parts");
+  await expect(facts(page)).toContainText("168 × 84 mm · Parts: 3");
   await page.getByRole("checkbox", { name: "Split right of column 1" }).press("Enter");
-  await expect(facts(page)).toContainText("1 part");
+  await expect(facts(page)).not.toContainText("Parts:");
 });
 
 test("weight and time are told, and the cost once there is a price", async ({ page }) => {
   await open(page);
-  await expect(facts(page)).toContainText(/About \d+ g PLA, .*min to print$/);
+  await expect(facts(page)).toContainText(/About \d+ g PETG, .*min to print$/);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.locator("#price").fill("25,5");
   await page.locator("#price").press("Enter");
@@ -1177,7 +1177,7 @@ test("weight and time are told, and the cost once there is a price", async ({ pa
   await expect(page.locator("#price")).toHaveValue("25.5");
   // On a phone, too.
   await page.setViewportSize({ width: 390, height: 780 });
-  await expect(facts(page).getByText("g PLA")).toBeVisible();
+  await expect(facts(page).getByText("g PETG")).toBeVisible();
 });
 
 test("a drawer is filled to its sides and in layers, and what is printed is ticked off", async ({
@@ -1229,7 +1229,7 @@ test("a drawer is filled to its sides and in layers, and what is printed is tick
   await expect(ticks.first()).not.toBeChecked();
   expect((await saved(page)).name).toBe("1x-baseplate.3mf");
   await page.getByRole("button", { name: "Weight, time and cost" }).click();
-  await expect(page.locator("#weighed")).toContainText(/About \d+ g PLA/, { timeout: 20_000 });
+  await expect(page.locator("#weighed")).toContainText(/About \d+ g PETG/, { timeout: 20_000 });
   // Another drawer needs another plate, and the weight is that of the old one.
   await ticks.first().check();
   await enter("Drawer: inside width", "200");
@@ -1395,7 +1395,7 @@ test("a picture is converted, and is still there after a reload", async ({ page 
 });
 
 test("a picture is split into the filaments that were entered", async ({ page }) => {
-  const errors = await open(page, "#kind=bin");
+  const errors = await open(page);
   await unfold(page, "Filaments in the printer");
   const add = page.getByRole("button", { name: "Add a filament" });
   const code = (n: number) => page.locator(`#field-filaments-${n - 1}`);
@@ -1405,9 +1405,8 @@ test("a picture is split into the filaments that were entered", async ({ page })
     await code(n).fill(colour);
     await code(n).press("Enter");
   };
-  await add.click();
+  // Two are there from the beginning.
   await type(1, "20 20 20");
-  await add.click();
   await type(2, "nonsense");
   await expect(code(2)).toHaveAttribute("aria-invalid");
   await type(2, "cmyk 0 100 100 0");
@@ -1437,11 +1436,11 @@ test("a picture is split into the filaments that were entered", async ({ page })
   await chooser.setFiles({ name: "a.svg", mimeType: "image/svg+xml", buffer: Buffer.from(svg) });
   await unfold(page, "Conversion");
   await page.locator("#mark-convert").selectOption("colours");
-  await expect(facts(page)).toContainText("3 parts");
+  await expect(facts(page)).toContainText("Parts: 3");
   const { bytes } = await saved(page);
   expect(bytes.includes("Metadata/model_settings.config")).toBe(true);
   // A new design starts with the same filaments.
-  await page.getByRole("button", { name: "Reset to standard settings" }).click();
+  await page.getByRole("button", { name: "Cabinet" }).click();
   await expect(code(3)).toHaveValue("#0000ff");
   await expect(names.nth(2)).toHaveValue("Sea & sky");
   await page.getByRole("button", { name: "Delete Night" }).click();
@@ -1735,12 +1734,12 @@ test("the printer is chosen in the menu, and everything keeps to its bed", async
   const menu = page.getByRole("button", { name: "Menu" });
   const printer = page.locator("#printer");
   const bed = async (width: string, depth: string) => {
-    await expect(page.locator("#my-bedWidth")).toHaveValue(width);
-    await expect(page.locator("#my-bedDepth")).toHaveValue(depth);
+    await expect(page.getByRole("textbox", { name: "Print bed width" })).toHaveValue(width);
+    await expect(page.getByRole("textbox", { name: "Print bed depth" })).toHaveValue(depth);
   };
-  await expect(facts(page)).toContainText("18 parts");
+  await expect(facts(page)).toContainText("Parts: 18");
   await page.locator("#field-joining").selectOption("click");
-  await expect(facts(page)).toContainText("4 parts");
+  await expect(facts(page)).toContainText("Parts: 4");
   // The row beside the split says for what, and leads to the menu.
   const row = page.locator("#field-printer");
   await expect(row).toHaveText("250 × 250 mm");
@@ -1750,10 +1749,10 @@ test("the printer is chosen in the menu, and everything keeps to its bed", async
   await bed("330", "320");
   await expect(row).toHaveText("Bambu Lab H3C");
   // A size of one's own is no printer of the list.
-  await page.locator("#my-bedWidth").fill("340");
-  await page.locator("#my-bedWidth").press("Enter");
+  await page.getByRole("textbox", { name: "Print bed width" }).fill("340");
+  await page.getByRole("textbox", { name: "Print bed width" }).press("Enter");
   await expect(printer).toHaveValue("");
-  await expect(facts(page)).toContainText("2 parts");
+  await expect(facts(page)).toContainText("Parts: 2");
   await printer.selectOption("Bambu Lab H3C");
   await page.keyboard.press("Escape");
   await expect(printer).toBeHidden();
@@ -1854,7 +1853,8 @@ test("a text's part is printed from one of the filaments, also one that changes 
   await page.getByRole("button", { name: "Add a text" }).click();
   await page.locator("#mark-text").fill("M3");
   await unfold(page, "Look");
-  await page.locator("#mark-style").selectOption("inlay");
+  await page.getByRole("radio", { name: "Engraved" }).check({ force: true });
+  await expect(page.locator(".word").filter({ hasText: "Flush" })).toBeVisible();
   const pick = (n: number) => page.getByRole("radio", { name: `Filament ${n}`, exact: true });
   await expect(pick(2)).toBeChecked();
   await pick(3).check({ force: true });
@@ -2017,7 +2017,7 @@ test("work of version 1.1 is found, and large pictures and models are kept", asy
     );
   });
   await page.reload();
-  await expect(facts(page)).toContainText("Outside 209.5 × 125.5");
+  await expect(facts(page)).toContainText("209.5 × 125.5");
   // More than the 5 MB the browser has for texts.
   const picture = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><rect width='9' height='9'/><!--${"x".repeat(6e6)}--></svg>`;
   await page.evaluate(
@@ -2030,9 +2030,9 @@ test("work of version 1.1 is found, and large pictures and models are kept", asy
     },
     [picture],
   );
-  await expect(facts(page)).toContainText("Outside 167.5");
+  await expect(facts(page)).toContainText("167.5");
   await page.reload();
-  await expect(facts(page)).toContainText("Outside 167.5");
+  await expect(facts(page)).toContainText("167.5");
   await expect(page.locator("#toast")).toBeHidden();
   // A model to cut out is there again, until something else is opened.
   await page.goto("about:blank");
@@ -2143,7 +2143,7 @@ test("the website works again without a network once it was open", async ({ page
   await context.setOffline(true);
   await page.goto(url);
   await ready(page);
-  await expect(facts(page)).toContainText("Outside");
+  await expect(facts(page)).toContainText("83.5 × 83.5");
 });
 
 test("the website opens from its copy when the connection stalls, and is newer one visit later", async ({
@@ -2208,7 +2208,8 @@ test("every text of the page can be translated", async ({ page }) => {
     const found = await page.evaluate(() => {
       const out: string[] = [];
       // Names, units and file formats are the same everywhere.
-      const same = /^(KrimsKramsBoxMaker|mm|in|3MF|STL|STEP|OBJ|a\.svg|\d+ × \d+ mm)$/;
+      const same =
+        /^(KrimsKramsBoxMaker|PLA|PETG|ASA|mm|in|3MF|STL|STEP|OBJ|a\.svg|[\d.]+( × [\d.]+)+ mm)$/;
       const check = (text: string | null) => {
         const s = text?.trim() ?? "";
         if (/[A-Za-z]{2}/.test(s) && !s.includes("⟦") && !same.test(s)) out.push(s);
@@ -2487,7 +2488,7 @@ test("the view is cut open to look inside, but not on the print bed", async ({ p
 test("the outside of a cabinet is the same in the text and in the picture", async ({ page }) => {
   await open(page, "#kind=cabinet");
   const text = (await facts(page).textContent()) ?? "";
-  const numbers = (text.match(/Outside ([\d.]+) × ([\d.]+) × ([\d.]+)/) ?? []).slice(1).map(Number);
+  const numbers = (text.match(/([\d.]+) × ([\d.]+) × ([\d.]+)/) ?? []).slice(1).map(Number);
   expect(numbers).toHaveLength(3);
   const seen = await page.locator(".size").allTextContents();
   const shown = seen.map(parseFloat);
@@ -2579,23 +2580,148 @@ test("a message goes with the next change", async ({ page }) => {
   await expect(page.locator("#toast")).toBeHidden();
 });
 
-for (const [what, hash, style] of [
-  ["no filament of its own while none is set", "", "engraved"],
-  ["a filament of its own once two are set", "&filaments=%23ff0000+%230000ff", "inlay"],
+for (const [what, hash, several, filament] of [
+  ["a filament of its own, from the first visit on", "", "several", "Filament 2"],
+  [
+    "the one that differs most",
+    "&filaments=%23202020+%23303030+%23ffffff+%23404040",
+    ...(["several", "Filament 3"] as const),
+  ],
+  ["that of the bin where there is only one", "&filaments=%23ff0000", "several", "As the bin"],
+  ["that of the bin where nothing changes them", "", "one", "As the bin"],
 ] as const)
-  test(`a new text gets ${what}`, async ({ page }) => {
+  test(`a new text stands out in ${what}`, async ({ page }) => {
+    await page.addInitScript((answer) => {
+      localStorage.setItem("KrimsKramsBoxMaker.changer", answer);
+    }, several);
     await open(page, `#kind=bin${hash}`);
     await unfold(page, "Texts and pictures");
     await page.getByRole("button", { name: "Add a text" }).click();
-    const is = page.locator("#mark-style");
-    await expect(is).toHaveValue(style);
-    // What is chosen afterwards stays.
-    await unfold(page, "Look");
-    await is.selectOption("raised");
     await page.locator("#mark-text").fill("A");
-    await page.locator("#mark-text").press("Enter");
-    await expect(is).toHaveValue("raised");
+    await unfold(page, "Look");
+    const look = page.locator("[data-key=mark-style]");
+    const own = page.locator("[data-key=mark-filament]");
+    await expect(look.getByRole("radio", { name: "Raised" })).toBeChecked();
+    await expect(own.getByRole("radio", { name: filament, exact: true })).toBeChecked();
+    // What is chosen afterwards stays.
+    await look.getByRole("radio", { name: "Engraved" }).check({ force: true });
+    await page.locator("#mark-text").fill("B");
+    await expect(look.getByRole("radio", { name: "Engraved" })).toBeChecked();
   });
+
+const colours = (page: Page) =>
+  page
+    .locator(".filament-head input[type=color]")
+    .evaluateAll((all) => all.map((e) => (e as HTMLInputElement).value));
+const LIGHT = ["#43484e", "#f4efe6"];
+const DARK = LIGHT.toReversed();
+
+test("nobody's filaments go with the page's colours, without a step to undo", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await open(page);
+  await expect.poll(() => colours(page)).toEqual(LIGHT);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(() => colours(page)).toEqual(DARK);
+  await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+  // At the next visit, too.
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.reload();
+  await ready(page);
+  await expect.poll(() => colours(page)).toEqual(LIGHT);
+  // Once one of them was changed they stay.
+  await page.getByLabel("Colour of Filament 2").fill("#ff0000");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await ready(page);
+  expect(await colours(page)).toEqual(["#43484e", "#ff0000"]);
+  // Another kind of part begins with them.
+  await page.getByRole("button", { name: "Cabinet" }).click();
+  await expect.poll(() => colours(page)).toEqual(["#43484e", "#ff0000"]);
+});
+
+test("a design from elsewhere keeps its colours, and the lack of them", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await open(page, "#kind=bin&filaments=%23f4efe6+%2343484e");
+  await page.reload();
+  await ready(page);
+  expect(await colours(page)).toEqual(DARK);
+  await page.evaluate(() => (location.hash = "#kind=bin&width=3"));
+  await expect(page.locator("#field-width")).toHaveValue("3");
+  await expect(page.locator(".filament-head")).toHaveCount(0);
+});
+
+test("a reset brings the usual filaments, and undo those of before", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await open(page);
+  await page.getByLabel("Colour of Filament 1").fill("#ff0000");
+  await page.locator("#field-material").selectOption("pla");
+  const reset = page.getByRole("button", { name: "Reset to standard settings" });
+  await reset.click();
+  await expect.poll(() => colours(page)).toEqual(DARK);
+  await expect(page.locator("#field-material")).toHaveValue("petg");
+  // For the next design as well, and undo for that, too.
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(() => colours(page)).toEqual(["#ff0000", "#43484e"]);
+  await page.getByRole("button", { name: "Cabinet" }).click();
+  await expect.poll(() => colours(page)).toEqual(["#ff0000", "#43484e"]);
+});
+
+test("the last filament can be deleted, which brings the usual ones", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await open(page, "#kind=bin&filaments=%23ff0000");
+  await page.getByRole("button", { name: "Delete Filament 1" }).click();
+  await expect.poll(() => colours(page)).toEqual(LIGHT);
+  await expect(page.locator("#toast")).toHaveText(/^The usual filaments are back\./);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(() => colours(page)).toEqual(["#ff0000"]);
+});
+
+test("a label begins as a text does, and its filament can be chosen", async ({ page }) => {
+  await open(page);
+  await unfold(page, "Labels");
+  await page.getByRole("radio", { name: "Full width" }).check({ force: true });
+  await page.locator("#field-labelText").fill("M3");
+  const own = page.locator("[data-key=label-filament]");
+  await expect(own.getByRole("radio", { name: "Filament 2" })).toBeChecked();
+  await expect(facts(page)).toContainText("Parts: 2");
+  await own.getByRole("radio", { name: "As the bin" }).check({ force: true });
+  await expect(facts(page)).not.toContainText("Parts:");
+  await page.getByRole("radio", { name: "On a plate to swap" }).check({ force: true });
+  await expect(own.getByRole("radio").first()).toBeDisabled();
+  await expect(own).toContainText("The text of a plate has the filament of the bin.");
+});
+
+test("each bin of a plan is drawn in its own filament", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  const add = page.getByRole("button", { name: "Add a bin" });
+  await add.click();
+  await add.click();
+  const part = (of: string) =>
+    page
+      .locator(of)
+      .evaluateAll((all) => all.map((e) => getComputedStyle(e).getPropertyValue("--part").trim()));
+  expect(await part("#plan .item")).toEqual(["#43484e", "#43484e"]);
+  await page.locator("#plan .item").last().press(" ");
+  await unfold(page, "Filaments in the printer");
+  await page.getByLabel("Colour of Filament 1").fill("#ff0000");
+  await expect.poll(() => part("#plan .item")).toEqual(["#43484e", "#ff0000"]);
+  expect(await part("body")).toEqual(["#ff0000"]);
+});
+
+test("one press puts all into one filament where the changes take long", async ({ page }) => {
+  const marks = encodeURIComponent(
+    '[{"text":"ABC","on":"front","style":"part","size":20},{"text":"D","style":"inlay"}]',
+  );
+  await open(page, `#kind=bin&heightUnits=9&marks=${marks}`);
+  const line = facts(page).locator("span").last();
+  await expect(line).toContainText("Filament changes with one nozzle");
+  await line.getByRole("button", { name: "One filament" }).click();
+  await expect(facts(page)).not.toContainText("Filament changes");
+  await expect(facts(page)).not.toContainText("Parts:");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(facts(page)).toContainText("Filament changes");
+});
 
 test("a bin can be removed while another layer has some", async ({ page }) => {
   const errors = await open(page);
@@ -2657,7 +2783,7 @@ test("a first visit is led to the printer, and only that one", async ({ page }) 
   await page.goto(FILE);
   await ready(page);
   const hint = page.locator("#welcome");
-  await hint.getByRole("button", { name: "Choose printer" }).click();
+  await hint.getByRole("button", { name: "Set up printer" }).click();
   await expect(hint).toHaveCount(0);
   await expect(page.locator("#printer")).toBeFocused();
   await page.reload();

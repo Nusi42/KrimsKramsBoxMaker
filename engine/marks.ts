@@ -121,28 +121,27 @@ export const MARK_FIELDS = table({
   style: {
     ...LOOK,
     type: "choice",
-    label: "It is",
+    label: "Look",
     default: "engraved",
     options: [
       { value: "engraved", label: "Engraved" },
       { value: "raised", label: "Raised" },
-      { value: "part", label: "Raised, own part" },
-      { value: "inlay", label: "Flush, own part" },
+      { value: "part", label: "Raised" },
+      { value: "inlay", label: "Flush" },
     ],
-    help: "An own part can have another colour; a picture split into colours always is, raised or flush. On a wall, raised is only 0.2 mm, so that the next bin still fits.",
+    help: "On a wall, raised is only 0.2 mm, so that the next bin still fits.",
   },
   colour: {
     ...LOOK,
     type: "colour",
-    label: "Colour of its part",
+    label: "Filament",
     default: "",
-    help: "Empty: the second filament.",
   },
   // Up to version 1.1 it was any `colour`; that still counts until a filament is chosen.
   filament: {
     ...LOOK,
     type: "filament",
-    label: "Colour of its part",
+    label: "Filament",
     default: 0,
   },
   deep: {

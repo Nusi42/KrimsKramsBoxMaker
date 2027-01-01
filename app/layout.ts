@@ -102,11 +102,11 @@ const PATTERN = [
 /** Above all that chooses one of them. */
 const FILAMENTS: LayoutGroup = {
   name: "Filaments in the printer",
-  keys: ["filaments", "filamentNames", "filamentFinishes", "filamentSpools"],
+  keys: ["material", "filaments", "filamentNames", "filamentFinishes", "filamentSpools"],
 };
 const WRITING: readonly LayoutGroup[] = [
   { name: "Extra walls, ledges, scoops", keys: ["elements"] },
-  FILAMENTS,
+  { ...FILAMENTS, open: true },
   {
     name: "Labels",
     keys: [
@@ -117,6 +117,7 @@ const WRITING: readonly LayoutGroup[] = [
       "labelWidth",
       "labelFont",
       "labelStyle",
+      "labelFilament",
       "platePlay",
       "@fit-platePlay",
     ],
@@ -175,7 +176,7 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
     },
     {
       name: PRINTING,
-      keys: ["ears", "pitch", "unitHeight"],
+      keys: ["@printer", "ears", "pitch", "unitHeight"],
     },
   ],
   walls: [
@@ -310,7 +311,7 @@ export const LAYOUT: Readonly<Record<Kind, readonly LayoutGroup[]>> = {
     { name: "Patterns", keys: ["cabinetPattern", ...PATTERN] },
     {
       name: PRINTING,
-      keys: ["pitch", "unitHeight"],
+      keys: ["@printer", "pitch", "unitHeight"],
     },
   ],
 };
@@ -398,7 +399,9 @@ export const MARK_LAYOUT: readonly { name: string; keys: readonly MarkKey[] }[] 
   { name: "", keys: ["on"] },
   ...["Place", "Conversion", "Look"].map((name) => ({
     name,
-    keys: MARK_KEYS.filter((k) => k !== "on" && k !== "colour" && markField(k).group === name),
+    keys: MARK_KEYS.filter(
+      (k) => !["on", "style", "colour", "filament"].includes(k) && markField(k).group === name,
+    ),
   })),
 ];
 
@@ -407,5 +410,7 @@ export function there(key: FieldKey | Extra, d: Design, inPlan: boolean): boolea
   const fit = tested(key);
   if (fit) return canTest(fit, d);
   if (heldBy(key, d, inPlan)) return true;
+  // Only a plate is split for its bed, but everything has to fit on it.
+  if (key === "@printer" && d.kind !== "baseplate") return true;
   return applies(key in WITH ? WITH[key as keyof typeof WITH] : (key as FieldKey), d);
 }

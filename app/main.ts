@@ -4,13 +4,13 @@ import ownLicense from "../LICENSE?raw";
 import aboutPicture from "../docs/media/about.png?inline";
 import { FLOW, outsideSize, TOO_LARGE } from "../engine/build.ts";
 import { fitsBed } from "../kit/print/plates.ts";
-import { openHash, toDesign, toHash, type Design } from "../engine/design.ts";
+import { materialOf, openHash, toDesign, toHash, type Design } from "../engine/design.ts";
 import { applies, fieldOf, KINDS, type FieldKey, type Kind, FIELDS } from "../engine/fields.ts";
 import { FIT_KEYS, type FitKey } from "../engine/fittest.ts";
 import type { MarkKey } from "../engine/marks.ts";
 import { FORMATS, nameOf } from "../engine/files.ts";
 import { estimate } from "../kit/print/estimate.ts";
-import { changesText, onBeds, priceField, takenText } from "../kit/ui/filament.ts";
+import { changesFact, sizeText, takenText } from "../kit/ui/filament.ts";
 import { LAYER, PITCH } from "../engine/spec.ts";
 import { readStl, type Triangles } from "../kit/print/stl.ts";
 import { formatLength, parseLength, roughLength, roughSize } from "../kit/print/lengths.ts";
@@ -26,15 +26,9 @@ import { messageOf } from "../kit/work/message.ts";
 import { aboutBox, linkOut } from "../kit/ui/about.ts";
 import { Rows } from "../kit/ui/rows.ts";
 import { otherObject } from "../kit/ui/controls.ts";
-import { kept } from "../kit/work/store.ts";
+import { printerRows } from "../kit/ui/printer.ts";
 import { fitTestRow } from "../kit/ui/fittest.ts";
-import {
-  filamentBeds,
-  headTools,
-  lookButtons,
-  printerList,
-  lengthChoice,
-} from "../kit/ui/tools.ts";
+import { headTools, lookButtons } from "../kit/ui/tools.ts";
 import { CREATOR } from "../kit/ui/creator.ts";
 import {
   drawerParts,
@@ -74,7 +68,8 @@ import { fileName as asFile, openFile, openJson, saveFile, saveJson } from "../k
 import { foldable } from "../kit/ui/fold.ts";
 import { ITEMS, STARTS } from "./presets.ts";
 import { fromFile, PROGRAM, toFile } from "./design-file.ts";
-import { isOwn, OWN } from "./layout.ts";
+import { inPart } from "./filaments.ts";
+import { isOwn } from "./layout.ts";
 import { figureOf } from "./figures.ts";
 import { Inset } from "../kit/ui/inset.ts";
 import { targetOf, type Target } from "./pick.ts";
@@ -92,7 +87,7 @@ const box = (id: string) => byId(id, HTMLElement);
 
 translatePage();
 
-const announce = page.announcer(box("toast"), 5000);
+const announce = page.announcer(box("toast"), 6000);
 const toast = (text: string, lasting?: "lasting") => {
   announce(t(text), lasting);
 };
@@ -145,6 +140,8 @@ const state = await State.start({
   lost,
 });
 binsBefore = state.work.plan.items.length;
+/** The page is complete and can show what changes. */
+let standing = false;
 let viewer: SolidsView | undefined;
 let viewerProblem = "";
 try {
@@ -261,27 +258,15 @@ const modelRow = h(
 );
 
 // The printer and its bed belong to the user like the unit does, so they lie in the menu.
-const printers = printerList(t, (name) => {
-  state.own.choose(name, state.bed);
-});
-const bedInputs = new Inputs((key, value) => {
-  state.own.change({ [key]: value }, state.bed);
-});
-const bedRows = rowsOf(OWN, fieldOf, "my", (key, field, id) => {
-  if (field.type !== "number") throw new Error(`${key} is no number`);
-  return bedInputs.make(key, field, id);
-});
-const oneFilament = filamentBeds(t, {
-  get: () => state.bed.oneFilament,
-  put: (to) => {
-    state.own.change({ oneFilament: to }, state.bed);
+const owned = printerRows({
+  ...{ t, unit: state.unit, bed: state.own, ofDesign: () => state.bed },
+  price: {
+    get: () => state.preferences.price,
+    put: (price) => {
+      state.prefer({ price });
+    },
   },
 });
-box("printing").append(
-  h("div", { class: "row" }, h("label", { for: "printer" }, "Printer"), printers),
-  ...bedRows.map((r) => r.element),
-  oneFilament.element,
-);
 
 /** Rows that say which printer something is split for, and lead to it in the menu. */
 const toPrinter = (id: string) =>
@@ -301,15 +286,25 @@ const fitRow = (key: FitKey): HTMLElement =>
     },
   });
 
-const controls = new Controls(box("controls"), set, {
-  "@items": itemRow,
-  "@printer": printer,
-  "@model": modelRow,
-  ...(Object.fromEntries(FIT_KEYS.map((key) => [`@fit-${key}`, fitRow(key)])) as Record<
-    `@fit-${FitKey}`,
-    HTMLElement
-  >),
-});
+const controls = new Controls(
+  box("controls"),
+  set,
+  {
+    "@items": itemRow,
+    "@printer": printer,
+    "@model": modelRow,
+    ...(Object.fromEntries(FIT_KEYS.map((key) => [`@fit-${key}`, fitRow(key)])) as Record<
+      `@fit-${FitKey}`,
+      HTMLElement
+    >),
+  },
+  {
+    several: () => state.own.several,
+    // Else the front wall would hide it.
+    added: (on) => viewer?.look(on),
+    say: announce,
+  },
+);
 /** What the setting in use measures, over the view. */
 const inset = new Inset({
   panel: box("controls"),
@@ -320,7 +315,7 @@ const inset = new Inset({
     if (!design) return undefined;
     return key.startsWith("mark-")
       ? controls.compared(key.slice(5) as MarkKey, first)
-      : figureOf(key as FieldKey, design, state.preferences.unit);
+      : figureOf(key as FieldKey, design, state.unit.get());
   },
 });
 box("stage").append(inset.element);
@@ -353,15 +348,6 @@ const viewButtons = views.map(({ value, label }) => {
 });
 byId("kinds", HTMLElement).append(...viewButtons.map((v) => v.b));
 
-const units = lengthChoice(t, {
-  get: () => state.preferences.unit,
-  put: (unit) => {
-    state.prefer({ unit });
-  },
-});
-const price = priceField(t, (to) => {
-  state.prefer({ price: to });
-});
 const saveDesign = () => {
   const { work } = state;
   saveJson(
@@ -373,6 +359,7 @@ const saveDesign = () => {
 async function openDesign(file: File): Promise<void> {
   const opened = fromFile(await openJson(file));
   chosen = undefined;
+  state.cameFromFile();
   if ("plan" in opened) state.openPlan(opened.plan, opened.name, NO_MODEL);
   else state.open(opened.design, opened.name, undefined, NO_MODEL);
   tellLost(opened.lost);
@@ -436,6 +423,7 @@ function takeHash(): void {
   try {
     const opened = openHash(hash);
     if (!opened) return;
+    state.cameFromFile();
     state.open(opened.design, "", undefined, NO_MODEL);
     tellLost(opened.lost);
   } catch (e) {
@@ -488,14 +476,16 @@ const tools = headTools(
     theme: {
       storedAs: THEME,
       shown: () => {
+        // It runs at once, too, when most of the page is not made yet.
+        if (standing) state.followTheme();
         viewer?.draw();
       },
     },
     welcome: {
       storedAs: "KrimsKramsBoxMaker.welcome",
-      needed: !state.bed.printer && kept("KrimsKramsBoxMaker.bed") === null,
+      needed: !state.own.answered,
     },
-    settings: [units.element, box("printing"), price.element],
+    settings: [owned.element],
     more: [button("share")],
     about,
     keys: [
@@ -511,7 +501,7 @@ const tools = headTools(
 );
 const printerButtons = [printer, planPrinter].map((row) => {
   const b = tools.printerButton(() => {
-    const { unit } = state.preferences;
+    const unit = state.unit.get();
     const { bedWidth, bedDepth, printer: name } = state.bed;
     return name || roughSize([bedWidth, bedDepth], unit);
   });
@@ -540,8 +530,9 @@ starts.append(
 starts.addEventListener("change", () => {
   const start = STARTS[Number(starts.value)];
   if (starts.value !== "" && start) {
+    const own = !state.isUntouched(chosen);
     state.replace({ kind: "bin", ...start.values }, state.work.planning ? chosen : undefined);
-    toast("Done. Undo brings your design back.");
+    if (own) toast("Done. Undo brings your design back.");
   }
   starts.value = "";
 });
@@ -606,12 +597,12 @@ const newBin = (width: number, depth: number): Design => {
     width,
     depth,
   });
-  return state.equipped({ ...design, feet: "1" });
+  return state.likeOthers({ ...design, feet: "1" });
 };
 /** Walls need the plate below them. */
 const newItem = (width: number, depth: number, x: number, y: number): Design =>
   making === "walls" && layer === 0
-    ? state.equipped(newWalls(alike("walls")?.design, width, depth, x, y))
+    ? state.likeOthers(newWalls(alike("walls")?.design, width, depth, x, y))
     : newBin(width, depth);
 const copyItem = (index: number) => {
   const { plan } = state.work;
@@ -678,16 +669,16 @@ const planLength = (
     max,
     far,
     step: 1,
-    unit: () => state.preferences.unit,
+    unit: () => state.unit.get(),
     get: () => state.work.plan[key],
     put: (mm) => {
       const { platePrinted, ...plan } = state.work.plan;
       const kept = platePrinted && key === "height";
       changePlan(withinLimits({ ...plan, platePrinted: kept, [key]: mm }), key);
     },
-    text: (mm) => (mm === 0 && help !== undefined ? "" : formatLength(mm, state.preferences.unit)),
+    text: (mm) => (mm === 0 && help !== undefined ? "" : formatLength(mm, state.unit.get())),
     read: (given) =>
-      given.trim() === "" && help !== undefined ? 0 : parseLength(given, state.preferences.unit),
+      given.trim() === "" && help !== undefined ? 0 : parseLength(given, state.unit.get()),
   });
   if (help !== undefined) input.placeholder = "–";
   const more = help === undefined ? undefined : explained(text, help, `${id}-help`);
@@ -894,11 +885,15 @@ const weighedOf = (list: ReturnType<typeof printList>) =>
 function showWeighed(list: ReturnType<typeof printList>): void {
   const known = weighedAll?.of === weighedOf(list) ? weighedAll.all : undefined;
   weighed.hidden = !known;
-  weighed.textContent = known
-    ? [takenText(known, state.preferences.price, t), changesText(known.changes, t)]
-        .filter(Boolean)
-        .join(". ")
-    : "";
+  if (!known) return;
+  const { several } = state.own;
+  const changes = changesFact(known.changes, { several, t, toOne });
+  const taken = takenText(known, state.preferences.price, t);
+  weighed.replaceChildren(
+    ...(typeof changes === "string"
+      ? [[taken, changes].filter(Boolean).join(". ")]
+      : [`${taken}. ${changes.text} `, changes.lead]),
+  );
 }
 /** What is built for it; the model is cut out of the solid bins of a plan, too. */
 const jobsOf = (list: ReturnType<typeof printList>): Job[] =>
@@ -1162,7 +1157,7 @@ if (viewer) {
   viewer.measure = (mm) => roughly(mm);
 }
 /** A length to read beside a drawing. */
-const roughly = (mm: number) => roughLength(mm, state.preferences.unit);
+const roughly = (mm: number) => roughLength(mm, state.unit.get());
 
 /** How wide the squares below the parts are, in mm: those of a print bed, or of the grid. */
 const squares = (): number => {
@@ -1245,6 +1240,12 @@ async function refresh(design: Design): Promise<void> {
   facts();
 }
 
+/** The way out where the changes of filament take long. */
+const toOne = () => {
+  state.inOneFilament();
+  toast("Done. Undo brings your design back.");
+};
+
 function facts(): void {
   const { planning, plan } = state.work;
   const design = shown();
@@ -1279,7 +1280,7 @@ function facts(): void {
       : []),
     ...(planning && plan.height > 0 && high > plan.height
       ? [
-          `Too high for the drawer: the bins reach up to ${formatLength(high, state.preferences.unit)} ${state.preferences.unit}.`,
+          `Too high for the drawer: the bins reach up to ${formatLength(high, state.unit.get())} ${state.unit.get()}.`,
         ]
       : []),
   ];
@@ -1314,7 +1315,7 @@ function facts(): void {
         ]
       : []),
   ]);
-  const { unit } = state.preferences;
+  const unit = state.unit.get();
   const size = design
     ? roughSize(
         outsideSize(design).filter((n) => n > 0),
@@ -1331,15 +1332,17 @@ function facts(): void {
     binName.title = design ? t(`Outside ${size}`) : "";
     return;
   }
-  const count = made ? `, ${t(`${made.count} ${made.count === 1 ? "part" : "parts"}`)}` : "";
-  const beds = onBeds(made?.prints ?? 1, t);
   const weight = made
-    ? takenText(estimate(made.printed, made.prints, FLOW, "PLA"), state.preferences.price, t)
+    ? takenText(
+        estimate(made.printed, made.prints, FLOW, materialOf(design)),
+        state.preferences.price,
+        t,
+      )
     : "";
   area.facts([
-    `${t(`Outside ${size}`)}${count}${beds && `, ${beds}`}`,
+    sizeText([size], made?.count ?? 1, made?.prints ?? 1, t),
     weight,
-    changesText(made?.changes ?? 0, t),
+    changesFact(made?.changes ?? 0, { several: state.own.several, t, toOne }),
   ]);
 }
 
@@ -1416,12 +1419,7 @@ function renderAll(): void {
   if (shownLast !== chosen) otherObject();
   shownLast = chosen;
   const { work, preferences } = state;
-  units.sync();
-  printers.value = state.bed.printer;
-  bedInputs.shown = { of: { ...state.bed }, unit: preferences.unit };
-  for (const row of bedRows) row.show(bedInputs.shown, () => true);
-  oneFilament.sync();
-  price.show(preferences.price);
+  owned.sync();
   area.field.hidden = work.editing !== undefined;
   named(state.name);
   tools.sync();
@@ -1435,6 +1433,7 @@ function renderAll(): void {
   const one = chosen === undefined ? undefined : work.plan.items[chosen];
   if (one) layer = layerOf(one);
   const design = shown();
+  document.body.setAttribute("style", inPart(design ?? work.plan.items[0]?.design) ?? "");
   box("part-settings").hidden = !design;
   box("plan-settings").hidden = !work.planning || design !== undefined;
   box("plan-bin").hidden = !work.planning || design === undefined;
@@ -1463,7 +1462,7 @@ function renderAll(): void {
       m.disabled = layer > 0 && m.value === "walls";
     }
     const plate = plateOf(work.plan);
-    const values = { of: { ...plate }, unit: preferences.unit };
+    const values = { of: { ...plate }, unit: state.unit.get() };
     plateInputs.shown = values;
     for (const row of plateRows) row.show(values, (key) => applies(key, plate));
     const list = printList(work.plan);
@@ -1489,7 +1488,7 @@ function renderAll(): void {
   if (design) {
     controls.show({
       design,
-      unit: preferences.unit,
+      unit: state.unit.get(),
       inPlan: bound,
       automatic: state.isAutomatic(chosen),
     });
@@ -1507,5 +1506,7 @@ function renderAll(): void {
 
 takeHash();
 render();
+standing = true;
+state.followTheme();
 
 if (import.meta.env.PROD) page.keepOffline();

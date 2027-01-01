@@ -8,7 +8,7 @@ import {
   type Built,
   type PartMesh,
 } from "../engine/build.ts";
-import type { Design } from "../engine/design.ts";
+import { materialOf, type Design } from "../engine/design.ts";
 import { readyForView, type Ready } from "../kit/view/ready.ts";
 import { estimate, type Estimate } from "../kit/print/estimate.ts";
 import type { FitKey } from "../engine/fittest.ts";
@@ -219,6 +219,8 @@ async function save(jobs: Job[], format: Format, name: string, bed?: PrintBed): 
 
 /** What all of it takes together, each design as often as it is needed. */
 async function weigh(jobs: Job[], copies: number[], bed?: PrintBed): Promise<Answers["weigh"]> {
+  // The plate comes first and has no filaments of its own: it is printed in what the bins are.
+  const material = materialOf(jobs.find((j) => j.design.kind !== "baseplate")?.design);
   let changes = 0;
   let printed = 0;
   let prints = 0;
@@ -228,7 +230,7 @@ async function weigh(jobs: Job[], copies: number[], bed?: PrintBed): Promise<Ans
     prints += made.prints;
     changes += made.changes * (copies[i] ?? 1);
   }
-  return { ...estimate(printed, prints, FLOW, "PLA"), changes };
+  return { ...estimate(printed, prints, FLOW, material), changes };
 }
 
 async function drawerTest({ bins, ...o }: DrawerTest): Promise<ToSave> {

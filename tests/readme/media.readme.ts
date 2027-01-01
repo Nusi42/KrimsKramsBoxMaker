@@ -13,7 +13,9 @@ async function open(page: Page, hash: string): Promise<Recorder> {
     localStorage.setItem("KrimsKramsBoxMaker.bed", bed);
     localStorage.setItem("KrimsKramsBoxMaker.welcome", "seen");
   }, JSON.stringify(BED));
-  await page.goto(`${FILE}#${hash}`);
+  // As at a first visit on a light page.
+  const usual = hash.includes("filaments=") ? "" : "&material=petg&filaments=%2343484e+%23f4efe6";
+  await page.goto(`${FILE}#${hash}${usual}`);
   await page.waitForFunction(() => document.body.dataset.ready === "true");
   return new Recorder(page, { ready: 'body[data-ready="true"]', view: 820 });
 }
@@ -214,7 +216,6 @@ test("cutlery", async ({ page }) => {
   await r.click(page.getByRole("button", { name: "Add a text", includeHidden: true }), 400);
   await r.type(page.locator("#mark-text"), "Knives;Forks;Spoons;Misc;Tea", 900);
   await r.choose(page.locator("#mark-font"), "Rounded (Nunito)", 500);
-  await r.choose(page.locator("#mark-style"), "Flush, own part", 900);
   await r.turn(-110, 60, 12, 2200);
   r.save("cutlery");
 });
@@ -241,7 +242,7 @@ const FISH =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80"><path d="M84 40L114 14Q106 40 114 66Z" fill="#f07818"/><path d="M40 16Q56 0 74 18Z" fill="#f07818"/><ellipse cx="50" cy="40" rx="42" ry="28" fill="#f07818"/><path d="M34 14Q24 40 34 66L46 68Q36 40 46 12Z" fill="#fff"/><path d="M66 14Q58 40 66 66L77 61Q70 40 77 19Z" fill="#fff"/><circle cx="21" cy="34" r="7" fill="#fff"/><circle cx="20" cy="34" r="4" fill="#111"/><path d="M10 50Q18 56 24 50" fill="none" stroke="#111" stroke-width="3"/></svg>';
 
 test("colours", async ({ page }) => {
-  const r = await open(page, "kind=bin&width=3&depth=2&heightUnits=3");
+  const r = await open(page, "kind=bin&width=3&depth=2&heightUnits=3&filaments=");
   await r.start(400);
   await r.click(page.getByRole("button", { name: "Top", exact: true }), 400);
   const add = page.getByRole("button", { name: "Add a filament", includeHidden: true });
@@ -322,7 +323,6 @@ test("marks", async ({ page }) => {
   await r.shot(900);
   const cat = await middle();
   await r.drag(cat, { x: cat.x, y: cat.y - 22 }, 6, 900);
-  await r.choose(page.locator("#mark-style"), "Flush, own part", 900);
   await r.click(page.getByRole("button", { name: "Copy it" }), 500);
   await r.choose(page.locator("#mark-on"), "Front wall, outside", 500);
   await r.click(page.getByRole("button", { name: "Corner", exact: true }), 900);

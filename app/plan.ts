@@ -3,6 +3,7 @@ import type { Design } from "../engine/design.ts";
 import { PITCH, PLATE_RADIUS } from "../engine/spec.ts";
 import { handles, boxOf, type Pulled } from "../kit/ui/chosen.ts";
 import { arrowWay, follow, h, placeIn, svg } from "./dom.ts";
+import { inPart } from "./filaments.ts";
 import { wallPlan } from "../engine/walls.ts";
 import {
   closedIn,
@@ -344,12 +345,14 @@ export class PlanView {
       const g = svg(
         "g",
         {
-          class: `item${walls ? " walls" : ""}${i === chosen ? " chosen" : ""}${wrong.has(i) ? " wrong" : ""}`,
+          class: `item drawn${walls ? " walls" : ""}${i === chosen ? " chosen" : ""}${wrong.has(i) ? " wrong" : ""}`,
           tabindex: 0,
           role: "button",
           "aria-pressed": String(i === chosen),
           "aria-label": `${walls ? "Walls" : "Bin"} ${name} at column ${item.x + 1}, row ${item.y + 1}${wrong.has(i) ? ", does not fit here" : ""}`,
           transform: lies(item.x, item.y),
+          // Each in its own filament.
+          style: inPart(item.design),
         },
         svg("rect", { x: 1, y: 1, width: w * PITCH - 2, height: d * PITCH - 2, rx: PLATE_RADIUS }),
         ...(walls ? standing(item.design) : []),

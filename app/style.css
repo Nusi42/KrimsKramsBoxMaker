@@ -178,19 +178,23 @@ svg.plan {
   cursor: move;
 }
 .plan .item rect {
-  fill: var(--part);
-  stroke: var(--part-edge);
+  fill: var(--drawn);
+  stroke: color-mix(in srgb, var(--drawn) 45%, var(--text));
 }
 .plan .item text {
-  fill: #1b1007;
+  /* Black or white, whichever is read on it. */
+  fill: oklch(from var(--drawn) clamp(0.15, (0.62 - l) * 1000, 0.98) 0 h);
   text-anchor: middle;
   dominant-baseline: central;
 }
 .plan .item.walls rect {
-  fill: color-mix(in srgb, var(--part) 30%, var(--panel));
+  fill: color-mix(in srgb, var(--drawn) 30%, var(--panel));
+}
+.plan .item.walls text {
+  fill: var(--text);
 }
 .plan .item.walls .stands {
-  stroke: var(--part-edge);
+  stroke: color-mix(in srgb, var(--drawn) 45%, var(--text));
   stroke-width: 2.5;
   stroke-linecap: round;
 }
@@ -296,12 +300,13 @@ svg.plan {
   direction: ltr;
 }
 /* Its group has the same name: only the explanation is left of its own, beside that. */
-.row.colours {
+/* Its explanation is in the line of the title, which says the same. */
+.group:has(.row.colours) {
   position: relative;
 }
 .row.colours > .name {
   position: absolute;
-  top: -30px;
+  top: 8px;
   inset-inline-end: 0;
 }
 .row.colours > .name > span {
@@ -437,7 +442,7 @@ nav .short {
   stroke: none;
 }
 .plan-of-edges .plate {
-  fill: color-mix(in srgb, var(--part) 45%, var(--panel));
+  fill: color-mix(in srgb, var(--drawn) 45%, var(--panel));
 }
 .plan-of-edges .strip {
   fill: none;
@@ -468,7 +473,7 @@ nav .short {
 }
 /* A picture as it is cut; colours of filaments say their own. */
 #inset g path {
-  fill: var(--part);
+  fill: var(--drawn);
 }
 #inset.floating {
   position: fixed;
@@ -528,9 +533,6 @@ nav .short {
 .segments.words label {
   unicode-bidi: plaintext;
 }
-#menu-box #unit {
-  justify-self: start;
-}
 /* What only counts for a custom size belongs to it. */
 [data-key="alignment"],
 [data-key="restFeet"] {
@@ -587,13 +589,6 @@ nav .short {
   min-width: 36px;
   align-self: center;
   text-align: center;
-}
-#printing {
-  display: grid;
-  gap: 6px;
-}
-#printing .row {
-  margin: 0;
 }
 .measure {
   display: grid;

@@ -24,7 +24,7 @@
 
 ---
 
-<img src="docs/media/hero.gif" alt="An empty bin gets wider, is divided into six compartments, gets scoops and engraved labels, is turned around in 3D, and the page changes to its dark colours." width="100%">
+<img src="docs/media/hero.gif" alt="An empty bin gets wider, is divided into six compartments, gets scoops and raised labels in a second colour, is turned around in 3D, and the page changes to its dark colours." width="100%">
 
 ## Why “KrimsKrams”?
 
@@ -72,19 +72,23 @@ text lengthwise. At 6 × 6 units it fits a 256 mm print bed.
 
 Texts and pictures go on label ledges, on the floor and on the outside of the
 walls. Drag them where they belong and turn them by their handle. Seven fonts
-are built in. A picture becomes a shape, lines, dots or a relief, engraved,
-raised, or as a part of its own for a second colour.
+are built in. A picture becomes a shape, lines, dots or a relief. What you add
+stands out at once: raised, in the filament that differs most from the bin. You
+can have it engraved, flush or in another filament instead.
 
-<img src="docs/media/marks.gif" alt="The words “Do not wake” and a sleeping cat are placed on a bin's floor by dragging them in a drawing; then the cat goes on the front wall in a second colour." width="100%">
+<img src="docs/media/marks.gif" alt="The words “Do not wake” and a sleeping cat are placed on a bin's floor by dragging them in a drawing; then the cat goes on the front wall, too." width="100%">
 
 ### One picture, all your filaments
 
-Your printer changes colours by itself? Enter the filaments you have, as hex,
-RGB or CMYK, with a name if you like, and matt, slightly glossy, silk or translucent for the
-preview. A rainbow spool works, too: the preview shows which colour comes out in each layer.
-Texts and shapes of their own colour choose one of your filaments. Once you have entered two or more, a new text or picture gets one of its own. Say how many a picture may use: it is split into those that look closest, one part for each, flush with the bin or
-raised. In the 3MF every part already has the number of its filament, and Bambu
-Studio reads it.
+Your printer changes colours by itself? Two filaments are there to begin with, a
+dark and a light one. Put in those you have, as hex, RGB or CMYK, with a name if
+you like, and matt, slightly glossy, silk or translucent for the preview. A
+rainbow spool works, too: the preview shows which colour comes out in each layer.
+Every text, label and shape chooses one of them. Say how many a picture may use:
+it is split into those that look closest, one part for each, flush with the bin
+or raised. In the 3MF every part already has the number of its filament, and
+Bambu Studio reads it. Where the many changes would take long, one button puts
+all into one filament.
 
 <img src="docs/media/colours.gif" alt="Four filaments are entered; then a picture of a clownfish on a bin's floor is split into orange, white and black parts in a blue bin." width="100%">
 
@@ -208,9 +212,9 @@ their own. `Bolts;Nuts;Lost` puts one word on each.
   before and after a change
 - **No setting that does nothing in silence**: it is greyed out and says why, and a
   number that does not fit says what is used in its place
-- **Weight, time and cost** before you slice, roughly, and how often one nozzle
-  has to change the filament. The price of your filament
-  goes into the “…” menu
+- **Weight, time and cost** before you slice, roughly, for PLA, PETG or ASA, and how
+  often one nozzle has to change the filament. The price of your filament goes
+  into the “…” menu
 
 The page speaks 23 languages: English, العربية, বাংলা, Čeština, Deutsch, Español,
 Français, हिन्दी, Bahasa Indonesia, Italiano, 日本語, 한국어, Nederlands, Polski,
@@ -221,7 +225,8 @@ made by a machine, so corrections are welcome: they are in `app/lang/`.
 **Print bed**, over the 3D view, shows the parts as they will be printed, turned and packed
 onto as few beds as it takes. Each bed is a 3MF of its own. Choose your printer in the
 “…” menu, so that its bed is the right one. If it does not change the filament by itself,
-ask there for **A print bed for each filament**.
+say so there: new texts then begin in the filament of the bin, and **A print bed for
+each filament** sorts the parts by colour.
 
 Export as **3MF** or **STL** for the slicer, **STEP** for CAD programs, or
 **OBJ**; the page remembers which one you use. **Save** keeps a design to go on with later, in a

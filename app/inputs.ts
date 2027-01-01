@@ -1,7 +1,7 @@
 // One control for each type of setting: how it is typed, checked and shown.
 import { type Finish } from "../kit/print/colour.ts";
 import { BODY_COLOUR, SECOND_COLOUR } from "../engine/spec.ts";
-import { MAX_FILAMENTS, PLAIN } from "../engine/design.ts";
+import { filamentOf, MAX_FILAMENTS, PLAIN, type Design } from "../engine/design.ts";
 import { ANCHORS, type Field, type Turns } from "../engine/fields.ts";
 import type { Mark } from "../engine/marks.ts";
 import { formatLength, lengthStep, parseLength, type LengthUnit } from "../kit/print/lengths.ts";
@@ -14,14 +14,12 @@ import {
   typed,
   type Choice,
 } from "../kit/ui/controls.ts";
-import {
-  afterRemoval,
-  filamentChoice,
-  filamentList,
-  type FilamentChoice,
-} from "../kit/ui/filaments.ts";
+import { afterRemoval, filamentList } from "../kit/ui/filaments.ts";
 import { h } from "./dom.ts";
+import { isDark } from "../kit/ui/page.ts";
+import { usualList } from "./filaments.ts";
 import { t } from "./lang.ts";
+import { THEME } from "./state.ts";
 import { GRID_KEYS } from "./plan-model.ts";
 import { hasIcon, icon } from "./icons.ts";
 
@@ -118,8 +116,6 @@ const SLIDERS: Record<string, number> = {
   holeClearance: 2,
   platePlay: 0.5,
   stackGap: 0.6,
-  bedWidth: 420,
-  bedDepth: 420,
   "mark-size": 100,
   "mark-grow": 2,
 };
@@ -128,10 +124,10 @@ const SLIDERS: Record<string, number> = {
 export class Inputs {
   /** What is shown now, to step from and to read units by. */
   shown: Values = { of: {}, unit: "mm" };
-  /** What there is to choose a filament from, and which one it is now. */
-  filaments: Pick<FilamentChoice, "all" | "get" | "put"> | undefined;
   private readonly put: (key: string, value: unknown) => void;
   private readonly putAll: (values: Record<string, unknown>, name: string) => void;
+  /** Says something to the user, already in the page's language. */
+  say: (text: string) => void = () => undefined;
 
   /** `putAll` changes several at once, which only the filaments need. */
   constructor(
@@ -218,15 +214,7 @@ export class Inputs {
         return this.colour(key, id, described);
       case "colours":
         return this.filamentList(key, field, id);
-      case "filament": {
-        const { filaments } = this;
-        if (!filaments) throw new Error("no filaments to choose from");
-        const { element, sync } = filamentChoice({
-          ...{ ...filaments, id, t, label: t(field.label) },
-          ...{ none: undefined, narrow: false },
-        });
-        return { control: element, fill: sync };
-      }
+      case "filament":
       case "names":
       case "finishes":
       case "spools":
@@ -439,16 +427,34 @@ export class Inputs {
       change: (i, to) => {
         change(i, to, `${key} ${i}`);
       },
-      bare: BODY_COLOUR,
+      usual: () => {
+        // All of it is in the first one then.
+        const marks = beside<Mark>("marks").map((m) => ({ ...m, filament: 1, colour: "" }));
+        this.putAll({ ...usualList(isDark(THEME)), marks, labelFilament: 1 }, "");
+      },
+      say: (text) => {
+        this.say(text);
+      },
       added: (colour) => {
-        put([...all(), { colour, name: "", finish: "matt", spool: PLAIN }], "");
+        // What is there keeps the colours it is shown in while the list is empty.
+        const before = all();
+        const first = before.length === 0 ? BODY_COLOUR : colour;
+        put([...before, { colour: first, name: "", finish: "matt", spool: PLAIN }], "");
       },
       remove: (i) => {
-        const moved = (m: Mark): Mark =>
-          m.filament === 0 ? m : { ...m, filament: afterRemoval(m.filament - 1, i, -1) + 1 };
-        put(all().toSpliced(i, 1), "", { marks: beside<Mark>("marks").map(moved) });
+        // What was in this one is in that of the bin now.
+        const design = this.shown.of as unknown as Design;
+        const moved = (m: Mark): Mark => {
+          const was = filamentOf(m, design);
+          const now = afterRemoval(was, i, 0);
+          return was === now ? m : { ...m, filament: now + 1, colour: "" };
+        };
+        const label = afterRemoval((design.labelFilament || 2) - 1, i, 0) + 1;
+        put(all().toSpliced(i, 1), "", {
+          marks: design.marks.map(moved),
+          ...(label !== (design.labelFilament || 2) && { labelFilament: label }),
+        });
       },
-      least: 0,
       most: MAX_FILAMENTS,
       more: undefined,
       form: () => "",

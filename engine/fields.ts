@@ -317,7 +317,7 @@ export const FIELDS = table({
   rimPlay: {
     type: "number",
     unit: "length",
-    label: "Play at the rim",
+    label: "Clearance at the rim",
     kinds: WALLS,
     default: 0,
     min: -0.3,
@@ -410,7 +410,7 @@ export const FIELDS = table({
   wallPlay: {
     type: "number",
     unit: "length",
-    label: "Play in joints and caps",
+    label: "Clearance in joints and caps",
     kinds: WALLS,
     default: 0.15,
     min: 0,
@@ -889,21 +889,29 @@ export const FIELDS = table({
   },
   labelStyle: {
     type: "choice",
-    label: "Text is",
+    label: "Look",
     kinds: BOXES,
     default: "engraved",
     options: [
       { value: "engraved", label: "Engraved" },
       { value: "raised", label: "Raised" },
-      { value: "part", label: "Own part, for a second colour" },
+      { value: "part", label: "Raised" },
+      { value: "inlay", label: "Flush" },
       { value: "plate", label: "On a plate to swap" },
     ],
     help: "Plates are 36, 78 or 120 mm wide, 11 mm deep and 1.2 mm thick, the widest one that fits. They are parts of their own and are pressed into a socket on the ledge.",
   },
+  // Counted from 1; 0 is the second one, as before it could be chosen.
+  labelFilament: {
+    type: "filament",
+    label: "Filament",
+    kinds: BOXES,
+    default: 0,
+  },
   platePlay: {
     type: "number",
     unit: "length",
-    label: "Play around a plate",
+    label: "Clearance around a plate",
     kinds: BOXES,
     default: 0.05,
     min: 0,
@@ -919,6 +927,18 @@ export const FIELDS = table({
     default: [],
   },
 
+  // A file that does not say so was weighed as PLA.
+  material: {
+    type: "choice",
+    label: "Material",
+    kinds: EVERY,
+    default: "pla",
+    options: [
+      { value: "pla", label: "PLA" },
+      { value: "petg", label: "PETG" },
+      { value: "asa", label: "ASA" },
+    ],
+  },
   filaments: {
     type: "colours",
     label: "Filaments in the printer",
@@ -1915,6 +1935,7 @@ const WHEN: Partial<Record<FieldKey, (d: Design) => boolean>> = {
   labelFont: (d) => ledge(d) && d.labelText !== "",
   // Plates are for later words, too.
   labelStyle: ledge,
+  labelFilament: (d) => ledge(d) && (d.labelStyle === "part" || d.labelStyle === "inlay"),
   platePlay: (d) => ledge(d) && d.labelStyle === "plate",
   wallPattern: walled,
   patternFront: patterned,

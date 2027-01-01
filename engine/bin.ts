@@ -272,7 +272,7 @@ interface Label {
 function labels(s: Shapes, d: Design, m: BinSize, g: Grid): Label[] {
   // What stands on a ledge stays below the lip and the bin above.
   const raised = Math.max(
-    d.labelText !== "" && d.labelStyle !== "engraved" ? TEXT_HEIGHT : 0,
+    d.labelText !== "" && d.labelStyle !== "engraved" && d.labelStyle !== "inlay" ? TEXT_HEIGHT : 0,
     ...d.marks
       .filter((k) => k.on === "ledge" && (k.style === "raised" || k.style === "part"))
       .map((k) => k.deep),
@@ -500,7 +500,7 @@ function labelTexts(s: Shapes, d: Design, ledges: readonly Label[], out: Decor):
       outline: 0,
       mirror: false,
       colour: "",
-      filament: 0,
+      filament: d.labelFilament,
     };
     decorate(s, out, surface, art, at, { ...plain, style }, "label");
   });

@@ -114,7 +114,7 @@ export function edgesRow(set: (values: Partial<Design>, name: string) => void): 
     );
     return { side, fill, got, sign, box };
   });
-  const plan = h("div", { class: "plan-of-edges" });
+  const plan = h("div", { class: "plan-of-edges drawn" });
   const link = h("button", {
     type: "button",
     id: "field-edgeEach",
