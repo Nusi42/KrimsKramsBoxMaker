@@ -160,6 +160,7 @@
   "This lid sits in the stacking lip; without the lip it only lies on top.": "Locket sitter i staplingskanten; utan den ligger det bara ovanpå.",
   "Walls thinner than 0.8 mm need a printer set up for them.": "Väggar tunnare än 0,8 mm kräver en skrivare som är inställd för det.",
   "{0} cannot be read.": "{0} kan inte läsas.",
+  "{0} has letters that this font lacks: {1}": "{0} har bokstäver som saknas i det här typsnittet: {1}",
   "Drop a design, an STL file or a picture": "Släpp en design, en STL-fil eller en bild",
   "Only designs, STL files and pictures can be opened here.": "Här går det bara att öppna designer, STL-filer och bilder.",
   "There is no place for {0} here. Open a bin first.": "Det finns ingen plats för {0} här. Öppna en låda först.",

@@ -160,6 +160,7 @@
   "This lid sits in the stacking lip; without the lip it only lies on top.": "此盖子需嵌入堆叠唇边；没有唇边时只是平放在上面。",
   "Walls thinner than 0.8 mm need a printer set up for them.": "壁厚小于 0.8 mm 时，打印机需要相应的设置。",
   "{0} cannot be read.": "无法读取 {0}。",
+  "{0} has letters that this font lacks: {1}": "{0}含有此字体没有的字符：{1}",
   "Drop a design, an STL file or a picture": "将设计、STL 文件或图片拖放到这里",
   "Only designs, STL files and pictures can be opened here.": "这里只能打开设计、STL 文件和图片。",
   "There is no place for {0} here. Open a bin first.": "这里没有放置 {0} 的位置。请先打开一个收纳盒。",

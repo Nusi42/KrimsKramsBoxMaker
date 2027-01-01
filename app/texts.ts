@@ -321,6 +321,7 @@ const NOTES = [
   "This lid sits in the stacking lip; without the lip it only lies on top.",
   "Walls thinner than 0.8 mm need a printer set up for them.",
   "{0} cannot be read.",
+  "{0} has letters that this font lacks: {1}",
   "Drop a design, an STL file or a picture",
   "Only designs, STL files and pictures can be opened here.",
   "There is no place for {0} here. Open a bin first.",

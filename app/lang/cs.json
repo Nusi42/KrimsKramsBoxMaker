@@ -160,6 +160,7 @@
   "This lid sits in the stacking lip; without the lip it only lies on top.": "Toto víko sedí ve stohovacím lemu; bez lemu jen leží navrchu.",
   "Walls thinner than 0.8 mm need a printer set up for them.": "Stěny tenčí než 0,8 mm vyžadují tiskárnu, která je na ně nastavená.",
   "{0} cannot be read.": "Nelze přečíst: {0}.",
+  "{0} has letters that this font lacks: {1}": "{0} obsahuje písmena, která toto písmo nemá: {1}",
   "Drop a design, an STL file or a picture": "Pusťte sem návrh, soubor STL nebo obrázek",
   "Only designs, STL files and pictures can be opened here.": "Zde lze otevřít jen návrhy, soubory STL a obrázky.",
   "There is no place for {0} here. Open a bin first.": "Pro {0} tu není místo. Nejprve otevřete krabičku.",

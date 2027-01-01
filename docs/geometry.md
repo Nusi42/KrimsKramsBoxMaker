@@ -71,7 +71,8 @@ lie side by side without a gap or an overlap. What gets the bin's own filament,
 the first of the list, is no part of its own.
 
 The fonts are outlines, too (`kit/print/fonts.ts`), from which `kit/print/text.ts` sets
-a line of text.
+a line of text. They have the letters of Western European languages; another one is printed as a
+frame, and a note says which.
 
 A text or shape of its own colour names a filament by its number. The text on a plate to swap does
 so, too; without a number it has the second one, if the list has two. When a filament is deleted,

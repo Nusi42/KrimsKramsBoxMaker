@@ -241,3 +241,16 @@ test("a picture becomes a pocket as large as the thing in it", async () => {
   assert.equal(pocket({ pictureWidth: 400 }).decor.notes.length, 1);
   assert.equal(pocket({}, { interior: "compartments" }).decor.notes.length, 1);
 });
+
+test("letters a font lacks are told, on a floor, a ledge and a plate to swap", async () => {
+  const told = async (over: Partial<Design>) =>
+    (await build(wasm, design(over))).notes.filter((n) => n.includes("lacks"));
+  const word = (text: string) =>
+    told({ marks: [toMark({ kind: "text", on: "floor", text, font: "sans" })] });
+  assert.deepEqual(await word("Zürich"), []);
+  assert.deepEqual(await word("Łódź"), ["The text “Łódź” has letters that this font lacks: Ł ź"]);
+  const ledge: Partial<Design> = { label: "full", labelText: "Śruby", labelFont: "sans" };
+  for (const labelStyle of ["raised", "plate"] as const)
+    assert.equal((await told({ ...ledge, labelStyle })).length, 1, labelStyle);
+  assert.equal((await told({ ...ledge, label: "none" })).length, 0);
+});

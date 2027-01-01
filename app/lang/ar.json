@@ -160,6 +160,7 @@
   "This lid sits in the stacking lip; without the lip it only lies on top.": "يستقر هذا الغطاء داخل حافة التكديس؛ ومن دونها يوضع فوق العلبة فقط.",
   "Walls thinner than 0.8 mm need a printer set up for them.": "الجدران الأرفع من 0.8 mm تحتاج إلى طابعة مضبوطة لها.",
   "{0} cannot be read.": "{0}: تتعذّر القراءة.",
+  "{0} has letters that this font lacks: {1}": "{0} يحتوي على حروف غير موجودة في هذا الخط: {1}",
   "Drop a design, an STL file or a picture": "أفلِت تصميمًا أو ملف STL أو صورة هنا",
   "Only designs, STL files and pictures can be opened here.": "يمكن هنا فتح التصاميم وملفات STL والصور فقط.",
   "There is no place for {0} here. Open a bin first.": "لا مكان هنا لـ {0}. افتح علبة أولًا.",

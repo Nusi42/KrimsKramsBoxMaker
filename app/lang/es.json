@@ -160,6 +160,7 @@
   "This lid sits in the stacking lip; without the lip it only lies on top.": "Esta tapa encaja en el labio de apilado; sin él, solo queda apoyada encima.",
   "Walls thinner than 0.8 mm need a printer set up for them.": "Las paredes de menos de 0,8 mm requieren una impresora ajustada para ello.",
   "{0} cannot be read.": "No se puede leer {0}.",
+  "{0} has letters that this font lacks: {1}": "{0} tiene letras que faltan en esta fuente: {1}",
   "Drop a design, an STL file or a picture": "Suelta un diseño, un archivo STL o una imagen",
   "Only designs, STL files and pictures can be opened here.": "Aquí solo se pueden abrir diseños, archivos STL e imágenes.",
   "There is no place for {0} here. Open a bin first.": "Aquí no hay sitio para {0}. Abre primero un contenedor.",

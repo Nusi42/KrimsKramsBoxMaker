@@ -28,6 +28,7 @@ import {
   decorate,
   decorateAll,
   emptyDecor,
+  noteMissing,
   ownParts,
   place,
   type Decor,
@@ -481,6 +482,7 @@ function labelPlates(s: Shapes, d: Design, ledges: readonly Label[], out: Decor)
     out.notes.push(
       "A label plate does not fit everywhere: it takes 37 mm of free width and a compartment 21 mm deep.",
     );
+  if (ledges.some((l) => l.plate > 0)) noteMissing(out, d.labelText, d.labelFont);
   return ledges.flatMap(({ plate }, i) =>
     plate > 0 ? labelPlate(s, d, plate, words[i] ?? "", `label-plate-${i + 1}`) : [],
   );
@@ -490,6 +492,7 @@ function labelPlates(s: Shapes, d: Design, ledges: readonly Label[], out: Decor)
 function labelTexts(s: Shapes, d: Design, ledges: readonly Label[], out: Decor): void {
   const words = labelWords(d.labelText);
   const style = d.labelStyle === "plate" ? "raised" : d.labelStyle;
+  if (ledges.length > 0) noteMissing(out, d.labelText, d.labelFont);
   ledges.forEach(({ surface }, i) => {
     const art = textArt(words[i] ?? "", d.labelFont);
     const at = art && place(art, surface.area, { size: Infinity, x: 0, y: 0, turn: 0 });

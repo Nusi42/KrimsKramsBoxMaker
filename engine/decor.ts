@@ -5,7 +5,7 @@ import type { Part } from "./parts.ts";
 import type { Art } from "../kit/print/outline.ts";
 import { trace, type Pixels } from "../kit/print/picture.ts";
 import { flatsOf } from "../kit/print/flats.ts";
-import { textArt } from "../kit/print/text.ts";
+import { missingLetters, textArt } from "../kit/print/text.ts";
 import { isChanging } from "../kit/print/spool.ts";
 import { boxAround, type Region } from "./regions.ts";
 import {
@@ -305,6 +305,13 @@ const PLACES: Record<Mark["on"], string> = {
   "cabinet-top": "the top",
 };
 
+/** Says which letters of a text are printed as frames, as its font has none for them. */
+export function noteMissing(out: Decor, text: string, font: Mark["font"]): void {
+  const missing = missingLetters(text, font);
+  if (missing.length > 0)
+    out.notes.push(`The text “${text}” has letters that this font lacks: ${missing.join(" ")}`);
+}
+
 /** All texts and pictures of a design on the surfaces it has. */
 export function decorateAll(
   s: Shapes,
@@ -409,7 +416,10 @@ export function decorateAll(
         paths: pathsOf(s, art, at.width / (art.x1 - art.x0), m),
       });
     });
-    if (shown > 0) return;
+    if (shown > 0) {
+      if (m.kind === "text") noteMissing(out, m.text, m.font);
+      return;
+    }
     if (m.kind === "picture" && !pictures.has(m.picture)) out.notes.push(`${name} cannot be read.`);
     else if (m.kind === "picture" && empty)
       out.notes.push(`${name} is empty with these settings: change the conversion.`);

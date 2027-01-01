@@ -160,6 +160,7 @@
   "This lid sits in the stacking lip; without the lip it only lies on top.": "Эта крышка вкладывается в бортик; без бортика она просто лежит сверху.",
   "Walls thinner than 0.8 mm need a printer set up for them.": "Для стенок тоньше 0,8 мм принтер нужно специально настроить.",
   "{0} cannot be read.": "Не удаётся прочитать: {0}.",
+  "{0} has letters that this font lacks: {1}": "{0} содержит буквы, которых нет в этом шрифте: {1}",
   "Drop a design, an STL file or a picture": "Перетащите сюда проект, файл STL или картинку",
   "Only designs, STL files and pictures can be opened here.": "Здесь открываются только проекты, файлы STL и картинки.",
   "There is no place for {0} here. Open a bin first.": "Для {0} здесь нет места. Сначала откройте контейнер.",

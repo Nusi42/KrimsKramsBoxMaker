@@ -160,6 +160,7 @@
   "This lid sits in the stacking lip; without the lip it only lies on top.": "Tutup ini duduk di dalam bibir susun; tanpa bibir itu, tutup hanya tergeletak di atas.",
   "Walls thinner than 0.8 mm need a printer set up for them.": "Dinding yang lebih tipis dari 0,8 mm memerlukan printer yang disetel untuk itu.",
   "{0} cannot be read.": "{0} tidak dapat dibaca.",
+  "{0} has letters that this font lacks: {1}": "{0} berisi huruf yang tidak ada di font ini: {1}",
   "Drop a design, an STL file or a picture": "Lepaskan desain, file STL, atau gambar di sini",
   "Only designs, STL files and pictures can be opened here.": "Hanya desain, file STL, dan gambar yang bisa dibuka di sini.",
   "There is no place for {0} here. Open a bin first.": "Tidak ada tempat untuk {0} di sini. Buka wadah dulu.",

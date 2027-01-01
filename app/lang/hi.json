@@ -160,6 +160,7 @@
   "This lid sits in the stacking lip; without the lip it only lies on top.": "यह ढक्कन स्टैकिंग लिप में बैठता है; लिप के बिना यह बस ऊपर रखा रहता है।",
   "Walls thinner than 0.8 mm need a printer set up for them.": "0.8 mm से पतली दीवारों के लिए प्रिंटर को उसी हिसाब से सेट करना पड़ता है।",
   "{0} cannot be read.": "{0} को पढ़ा नहीं जा सकता।",
+  "{0} has letters that this font lacks: {1}": "{0} में ऐसे अक्षर हैं जो इस फ़ॉन्ट में नहीं हैं: {1}",
   "Drop a design, an STL file or a picture": "डिज़ाइन, STL फ़ाइल या चित्र यहाँ छोड़ें",
   "Only designs, STL files and pictures can be opened here.": "यहाँ केवल डिज़ाइन, STL फ़ाइलें और चित्र खोले जा सकते हैं।",
   "There is no place for {0} here. Open a bin first.": "यहाँ {0} के लिए जगह नहीं है। पहले एक बिन खोलें।",
