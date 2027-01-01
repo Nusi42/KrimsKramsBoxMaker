@@ -2714,11 +2714,128 @@ test("undo takes the filaments for new designs back, too, and a reload keeps the
   await ready(page);
   await page.getByRole("button", { name: "Cabinet" }).click();
   await expect.poll(() => colours(page)).toEqual(["#43484e", "#ff0000"]);
+  // Only another material leaves that list as it is, whatever the part has that is open.
+  await page.evaluate(() => (location.hash = "#kind=bin&width=3"));
+  await expect(page.locator("#field-width")).toHaveValue("3");
+  await page.locator("#field-material").selectOption("pla");
+  await page.getByRole("button", { name: "Baseplate" }).click();
+  await expect.poll(() => colours(page)).toEqual(["#43484e", "#ff0000"]);
   // The same colours chosen by hand are somebody's choice.
+  await unfold(page, "Filaments in the printer");
   await page.getByLabel("Colour of Filament 2").fill("#f4efe6");
   await page.emulateMedia({ colorScheme: "dark" });
   await ready(page);
   expect(await colours(page)).toEqual(LIGHT);
+});
+
+test("undo of the first choice brings the usual filaments for new designs, too", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await open(page);
+  await page.getByLabel("Colour of Filament 2").fill("#ff0000");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Cabinet" }).click();
+  await expect.poll(() => colours(page)).toEqual(LIGHT);
+});
+
+test("a material that was chosen is still there after another kind had another", async ({
+  page,
+}) => {
+  await open(page);
+  const material = page.locator("#field-material");
+  await material.selectOption("pla");
+  await page.getByRole("button", { name: "Cabinet" }).click();
+  await expect(material).toHaveValue("pla");
+  await material.selectOption("asa");
+  await page.getByRole("button", { name: "Bin", exact: true }).click();
+  await expect(material).toHaveValue("pla");
+});
+
+test("a reset of an empty plan takes back the filaments for its next bin", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await open(page);
+  await page.getByRole("button", { name: "Drawer plan" }).click();
+  const add = page.getByRole("button", { name: "Add a bin" });
+  await add.click();
+  await page.locator("#plan .item").press(" ");
+  await unfold(page, "Filaments in the printer");
+  await page.getByLabel("Colour of Filament 1").fill("#ff0000");
+  await page.locator("#plan .item").press("Delete");
+  await page.getByRole("button", { name: "Reset to standard settings" }).click();
+  await add.click();
+  await expect(page.locator("#plan .item")).toHaveAttribute("style", /#43484e/);
+});
+
+test("one filament for a plan leaves the ticks of bins that stay the same", async ({ page }) => {
+  const errors = await open(page);
+  const bin = (x: number, design: object) => ({ x, y: 0, printed: true, design });
+  const label = { text: "A", on: "front", size: 20 };
+  const plan = {
+    ...{ width: 300, depth: 200 },
+    items: [
+      bin(0, { kind: "bin" }),
+      bin(2, { kind: "bin", marks: [{ ...label, style: "raised", filament: 2 }] }),
+      bin(4, { kind: "bin", heightUnits: 9, marks: [{ ...label, style: "part" }] }),
+    ],
+  };
+  const file = { format: 1, program: "KrimsKramsBoxMaker", plan };
+  await bring(page, "drop", "plan.json", "application/json", JSON.stringify(file));
+  const printed = page.locator("[id^=print-]:checked");
+  await expect(printed).toHaveCount(3);
+  await page.getByRole("button", { name: "Weight, time and cost" }).click();
+  await page.locator("#weighed").getByRole("button", { name: "One filament" }).click();
+  await expect(printed).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+test("work of version 1.4 without filaments gets those it was shown in", async ({ page }) => {
+  await open(page, "#kind=bin&width=3");
+  await ready(page);
+  await page.evaluate(async () => {
+    localStorage.setItem(
+      "KrimsKramsBoxMaker.preferences",
+      JSON.stringify({ filaments: ["#ff0000", "#ffffff"] }),
+    );
+    const db = await new Promise<IDBDatabase>((done) => {
+      const ask = indexedDB.open("KrimsKramsBoxMaker");
+      ask.onsuccess = () => {
+        done(ask.result);
+      };
+    });
+    await new Promise<void>((done) => {
+      const t = db.transaction("work", "readwrite");
+      const all = t.objectStore("work");
+      const ask = all.get("work-1");
+      ask.onsuccess = () => {
+        const {
+          list: _,
+          untouched: __,
+          untouchedItems: ___,
+          ...old
+        } = ask.result as Record<string, unknown>;
+        all.put(old, "work-1");
+        all.delete("work-1: untouched");
+      };
+      t.oncomplete = () => {
+        done();
+      };
+    });
+  });
+  await page.reload();
+  await ready(page);
+  await expect(page.locator("#field-width")).toHaveValue("3");
+  expect(await colours(page)).toEqual(["#ff0000", "#ffffff"]);
+});
+
+test("the text of a plate has the plate's filament where there is no other", async ({ page }) => {
+  await open(page, "#kind=bin&label=full&labelText=A&labelStyle=plate");
+  await unfold(page, "Labels");
+  const own = page.locator("[data-key=label-filament]");
+  await expect(own.getByRole("radio", { name: "As the bin" })).toBeChecked();
+  await expect(own.getByRole("radio").first()).toBeDisabled();
+  await expect(own).toContainText("Add a second filament first.");
+  await expect(facts(page)).toContainText("Parts: 2");
 });
 
 test("a new bin of a plan has the filaments of the one it is like", async ({ page }) => {

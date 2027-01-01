@@ -73,13 +73,14 @@ the first of the list, is no part of its own.
 The fonts are outlines, too (`kit/print/fonts.ts`), from which `kit/print/text.ts` sets
 a line of text.
 
-A text or shape of its own colour names a filament by its number. The text on a plate
-to swap does so, too; without a number it has the second one. When a filament is deleted, what was in
-it gets that of the bin, and what was flush there is engraved (`kit/work/filaments.ts`). A filament that changes
-its colour along the spool gives each layer the colour that has come out by then: what the
-layer takes is solid along its outlines and at tops and bottoms, and infill elsewhere, and
-each change to the filament takes 0.4 g more (`kit/print/spool.ts`), over all parts of a bed together and
-from bed to bed. No slicer is told of it, and pictures are not split into such a filament.
+A text or shape of its own colour names a filament by its number. The text on a plate to swap does
+so, too; without a number it has the second one, if the list has two. When a filament is deleted,
+what was in it gets that of the bin, and what was flush there is engraved
+(`kit/work/filaments.ts`). A filament that changes its colour along the spool gives each layer the
+colour that has come out by then: what the layer takes is solid along its outlines and at tops and
+bottoms, and infill elsewhere, and each change to the filament takes 0.4 g more
+(`kit/print/spool.ts`), over all parts of a bed together and from bed to bed. No slicer is told of
+it, and pictures are not split into such a filament.
 
 ### Pockets in the shape of a picture
 

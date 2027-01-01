@@ -36,11 +36,12 @@ export function lookRows<S extends Style | "plate">(o: {
 }): { element: HTMLElement; sync: () => void } {
   const rows = new Rows({ t });
   const now = () => o.get() ?? { style: "raised", filament: 0, split: false };
+  const onPlate = () => now().style === "plate";
   // The text of a plate is a part of its own in any filament but the first.
   const isOwn = () =>
     now().style === "part" ||
     now().style === "inlay" ||
-    (now().style === "plate" && now().filament > 0);
+    (onPlate() && now().filament > 0 && (o.design()?.filaments.length ?? 0) > 1);
   const body = () => {
     const design = o.design();
     const [first] = design ? filamentsOf(design) : [];
@@ -48,7 +49,11 @@ export function lookRows<S extends Style | "plate">(o: {
   };
   const all: FilamentChoice["all"] = () => {
     const design = o.design();
-    return design ? toChoose(design) : [];
+    if (!design) return [];
+    // A plate has its text in one filament with it, unless another one is listed.
+    return onPlate() && design.filaments.length < 2
+      ? filamentsOf(design).slice(0, 1)
+      : toChoose(design);
   };
   const [look, filament] = markLook<"plate">({
     ...{ rows, t, id: `${o.id}-filament`, all },
@@ -66,8 +71,7 @@ export function lookRows<S extends Style | "plate">(o: {
       return { look, filament: none ? NaN : isOwn() ? filament : -1 };
     },
     put: (to) => {
-      if (now().style === "plate" && "filament" in to)
-        o.put("plate" as S, Math.max(0, to.filament));
+      if (onPlate() && "filament" in to) o.put("plate" as S, Math.max(0, to.filament));
       else if ("filament" in to) {
         const look = now().style === "raised" || now().style === "part" ? "raised" : "engraved";
         const style = styleOf(look, to.filament >= 0) as S;

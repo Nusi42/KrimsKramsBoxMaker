@@ -17,6 +17,7 @@ import {
   beginsIn,
   filamentsIn,
   HOLDER,
+  samePrint,
   usualList,
   type Filaments,
 } from "./filaments.ts";
@@ -320,7 +321,11 @@ export class State {
     const begin = (raw: unknown): Work => {
       const work = fromStore(record(raw));
       // Work that is there and has no list stays in the colours it was shown in.
-      if (raw !== undefined) return work;
+      if (raw !== undefined) {
+        // Up to version 1.4 it was given the list of the preferences, where there was one.
+        if ("list" in record(raw) || work.list.filaments.length === 0) return work;
+        return everywhere(work, ({ of }) => withFilaments(of, work.list));
+      }
       const untouched = marked(work, work.design.kind, work.list.filaments.length === 0);
       return { ...work, untouched, design: withFilaments(work.design, work.list) };
     };
@@ -443,9 +448,10 @@ export class State {
     const isOther = touched(HOLDER, before, design);
     const still = untouched ?? (this.isListed(chosen) && !isOther);
     // New designs begin with what was set last.
-    const list = (isOther || before.material !== design.material) && {
-      list: { ...filamentsIn(design), ...(still && asSettings([])) },
-    };
+    const { material } = design;
+    const own = this.work.list;
+    const last = isOther ? { ...filamentsIn(design), ...(still && asSettings([])) } : own;
+    const list = (isOther || before.material !== material) && { list: { ...last, material } };
     const { plan, planning } = this.work;
     const editing = planning ? chosen : this.work.editing;
     const items =
@@ -471,12 +477,12 @@ export class State {
       editing === undefined
         ? { ...this.work.units, ...unitsFor(design.kind, values) }
         : this.work.units;
-    const own = planning
+    const shown = planning
       ? {}
       : { units, design, ...(design.kind !== before.kind && { others: this.kept() }) };
     this.change(
       {
-        ...{ ...own, ...list, plan: next },
+        ...{ ...shown, ...list, plan: next },
         ...(editing === undefined && { untouched: marked(this.work, design.kind, still) }),
       },
       name,
@@ -510,7 +516,12 @@ export class State {
     const untouched = this.work.untouched.includes(kind);
     const name = this.work.names[kind] ?? "";
     // One that is as it began begins anew, with the units and filaments of now.
-    const begins = !last || (this.isPlain(last) && (untouched || last.filaments.length === 0));
+    const { list } = this.work;
+    const begins =
+      !last ||
+      (this.isPlain(last) &&
+        (untouched || last.filaments.length === 0) &&
+        [list.material, NO_FILAMENTS.material].includes(last.material));
     if (begins) this.open(this.fresh({ kind }), { name, untouched: this.usual });
     else this.open(last, { name, untouched });
   }
@@ -587,7 +598,8 @@ export class State {
     const list = NO_FILAMENTS;
     const seen = (w: Work) => JSON.stringify([w.design, w.plan]);
     const usualUnits = !single || JSON.stringify(units) === JSON.stringify(unitsOf(defaults));
-    const usualFilaments = !single || this.isListed(undefined);
+    const usualFilaments =
+      (!single || this.isListed(undefined)) && JSON.stringify(work.list) === JSON.stringify(list);
     const same = seen(onBed(next, this.own.chosen)) === seen(work);
     if (same && usualUnits && usualFilaments && this.name === "") return false;
     if (planning) this.openPlan(emptyPlan, "", undefined, { list });
@@ -655,7 +667,7 @@ export class State {
     const items = plan.items.map((item, i) => {
       if (!planning && i !== editing) return item;
       const one = inOne(HOLDER, item.design);
-      if (JSON.stringify(one) === JSON.stringify(item.design)) return item;
+      if (samePrint(one, item.design)) return item;
       // It has to be printed again.
       const { printed: _, ...rest } = item;
       return { ...rest, design: one };

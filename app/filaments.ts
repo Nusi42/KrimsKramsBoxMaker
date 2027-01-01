@@ -2,6 +2,7 @@
 import { usualFilaments } from "../kit/print/colour.ts";
 import { AS_OBJECT, newIn, type Filament, type Holder, type Use } from "../kit/work/filaments.ts";
 import { filamentOf, filamentsOf, PLAIN, type Design } from "../engine/design.ts";
+import { applies } from "../engine/fields.ts";
 import type { Mark } from "../engine/marks.ts";
 import { BODY_COLOUR } from "../engine/spec.ts";
 
@@ -56,6 +57,23 @@ const CUT = { engraved: "engraved", inlay: "engraved", raised: "raised", part: "
 const isOwn = (style: string) => style === "inlay" || style === "part";
 const isSplit = (m: Mark) => m.kind === "picture" && m.convert === "colours";
 
+/** Whether there is a label whose filament counts. */
+const hasOwnLabel = (d: Design) =>
+  applies("labelStyle", d) && (isOwn(d.labelStyle) || d.labelStyle === "plate");
+/** Whether two designs are printed alike: the number of what is no part of its own means nothing. */
+export const samePrint = (a: Design, b: Design): boolean => {
+  const told = (d: Design) =>
+    JSON.stringify({
+      ...d,
+      ...(hasOwnLabel(d) ? {} : { labelFilament: 0 }),
+      ...(applies("labelStyle", d) ? {} : { labelStyle: "" }),
+      marks: d.marks.map((m) =>
+        isOwn(m.style) || isSplit(m) ? m : { ...m, filament: 0, colour: "" },
+      ),
+    });
+  return told(a) === told(b);
+};
+
 type To = (use: Use) => Use;
 /** The place of a use afterwards, and whether its look stays; undefined where nothing changed. */
 function asked(to: To, at: number, style: string): { at: number; own: boolean } | undefined {
@@ -66,6 +84,8 @@ function asked(to: To, at: number, style: string): { at: number; own: boolean } 
   return { at: place, own: place > 0 };
 }
 function markIn(m: Mark, d: Design, to: To): Mark {
+  // The usual number of what is no part of its own means nothing.
+  if (!isOwn(m.style) && !isSplit(m) && m.filament === 0 && m.colour === "") return m;
   const at = filamentOf(m, d);
   // A colour of its own that is in no list, or those of a picture.
   if (at < 0) return m;
@@ -76,6 +96,7 @@ function markIn(m: Mark, d: Design, to: To): Mark {
   return { ...m, filament: after.at + 1, colour: "", style };
 }
 function labelIn(d: Design, to: To): Partial<Design> {
+  if (!hasOwnLabel(d) && d.labelFilament === 0) return {};
   const after = asked(to, (d.labelFilament || 2) - 1, d.labelStyle);
   if (!after) return {};
   const { labelStyle } = d;
