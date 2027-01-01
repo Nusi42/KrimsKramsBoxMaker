@@ -4,6 +4,7 @@ import { inCells, type Mark } from "./marks.ts";
 import type { Part } from "./parts.ts";
 import type { Art } from "../kit/print/outline.ts";
 import { trace, type Pixels } from "../kit/print/picture.ts";
+import { flatsOf } from "../kit/print/flats.ts";
 import { textArt } from "../kit/print/text.ts";
 import { isChanging } from "../kit/print/spool.ts";
 import { boxAround, type Region } from "./regions.ts";
@@ -153,35 +154,26 @@ function solidsOf(
   s: Shapes,
   art: Art,
   at: PlacedArt,
-  o: { high: number; raised: boolean; area: Box2; grow: number; outline: number; mirror: boolean },
+  o: { high: number; raised: boolean; area: Box2; grow: number; outline: number },
 ): Piece[] {
   const bounds = s.rect(o.area);
-  const flats = art.layers.map(({ polygons, colour }) => {
-    let flat = new s.k.CrossSection(
-      polygons.map((loop) => {
-        const moved = loop.map(at.move);
-        return o.mirror ? moved.reverse() : moved;
-      }),
-    );
-    if (o.outline > 0 && colour === undefined)
-      flat = flat.subtract(flat.offset(-o.outline, "Round", 2, 16));
-    if (o.grow !== 0) flat = flat.offset(o.grow, "Round", 2, 16);
-    return o.grow > 0 ? flat.intersect(bounds) : flat;
+  const flats = flatsOf(s.k, art, {
+    move: at.move,
+    steps: "inside",
+    shape: (drawn, colour) => {
+      let flat = drawn;
+      if (o.outline > 0 && colour === undefined)
+        flat = flat.subtract(flat.offset(-o.outline, "Round", 2, 16));
+      if (o.grow !== 0) flat = flat.offset(o.grow, "Round", 2, 16);
+      return o.grow > 0 ? flat.intersect(bounds) : flat;
+    },
   });
-  const pieces = art.layers.flatMap(({ depth, colour }, i): Piece[] => {
-    const later = flats.slice(i + 1);
-    const flat = flats[i];
-    // Of coloured layers only what the later ones leave free.
-    const seen =
-      colour !== undefined && later.length > 0
-        ? flat?.subtract(s.k.CrossSection.union(later))
-        : flat;
-    if (!seen || seen.isEmpty()) return [];
+  const pieces = flats.map(({ flat, depth, colour }): Piece => {
     const high = o.high * depth;
     const solid = o.raised
-      ? seen.extrude(high)
-      : seen.extrude(high + OVER).translate([0, 0, -high]);
-    return [{ solid, ...(colour !== undefined && { colour }) }];
+      ? flat.extrude(high)
+      : flat.extrude(high + OVER).translate([0, 0, -high]);
+    return { solid, ...(colour !== undefined && { colour }) };
   });
   if (pieces.length === 0 || pieces[0]?.colour !== undefined) return pieces;
   return [{ solid: s.union(pieces.map((p) => p.solid)) }];
