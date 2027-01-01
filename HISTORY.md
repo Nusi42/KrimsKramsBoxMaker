@@ -1,6 +1,18 @@
 # KrimsKramsBoxMaker Release History
 DISCLAIMER: These release notes are AI generated and might contain incorrect statements.
 
+## v1.5.1 — 2027-01-01
+
+- **Improved: See your choices as pictures.** Many short lists, such as Filled with, Base and Joined by, now show small pictures to click.
+- **Fixed: On the grid showed a split baseplate packed for printing.** The pieces and keys now lie where they belong, and the sizes are those of the whole plate.
+- **Fixed: A baseplate with keys got one key too many where two split lines cross.** It is no longer counted or printed.
+- **Fixed: Some pieces of a narrow baseplate could be left without a key.** They now get short keys, except where there is no room. Pieces printed earlier have no pockets for them, so print those again.
+- **Fixed: Your latest changes could get lost** if you left the page right after making them, or if the browser could not read your saved work.
+- **Fixed: Settings for Bin walls moved under your pointer** as you added spare parts. The “To print” list now stands at the end of Parts to print.
+- **Fixed: Some drawings could not be dropped or pasted** on systems that do not say what kind of file they are.
+
+🎬 "Are you the Keymaster?" — Ghostbusters (1984)
+
 ## v1.5.0 — 2027-01-01
 
 - **New: Texts, pictures and labels stand out from the start.** There are now two filaments, a dark and a light one, and what you add is raised. Each has its own Look and Filament, including the text on a plate to swap. Work you saved before keeps its colours.
