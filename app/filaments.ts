@@ -57,20 +57,23 @@ const CUT = { engraved: "engraved", inlay: "engraved", raised: "raised", part: "
 const isOwn = (style: string) => style === "inlay" || style === "part";
 const isSplit = (m: Mark) => m.kind === "picture" && m.convert === "colours";
 
-/** Whether there is a label whose filament counts. */
-const hasOwnLabel = (d: Design) =>
-  applies("labelStyle", d) && (isOwn(d.labelStyle) || d.labelStyle === "plate");
+/** Whether something in this look and filament is no part of its own but one with the object. */
+const isOneWith = (style: string, filament: number) =>
+  !isOwn(style) || (style === "part" && filament === 1);
 /** Whether two designs are printed alike: the number of what is no part of its own means nothing. */
 export const samePrint = (a: Design, b: Design): boolean => {
-  const told = (d: Design) =>
-    JSON.stringify({
-      ...d,
-      ...(hasOwnLabel(d) ? {} : { labelFilament: 0 }),
-      ...(applies("labelStyle", d) ? {} : { labelStyle: "" }),
-      marks: d.marks.map((m) =>
-        isOwn(m.style) || isSplit(m) ? m : { ...m, filament: 0, colour: "" },
-      ),
-    });
+  const label = (d: Design): Partial<Record<"labelStyle" | "labelFilament", unknown>> => {
+    const { labelStyle: style, labelFilament: filament } = d;
+    if (!applies("labelStyle", d)) return { labelStyle: "", labelFilament: 0 };
+    // A plate has its text in one filament with it, where there is no other.
+    if (style === "plate") return { labelFilament: d.filaments.length < 2 ? 1 : filament };
+    return isOneWith(style, filament) ? { labelStyle: CUT[style], labelFilament: 0 } : {};
+  };
+  const mark = (m: Mark): Mark =>
+    isOneWith(m.style, m.filament) && !isSplit(m)
+      ? { ...m, style: CUT[m.style], filament: 0, colour: "" }
+      : m;
+  const told = (d: Design) => JSON.stringify({ ...d, ...label(d), marks: d.marks.map(mark) });
   return told(a) === told(b);
 };
 
@@ -96,7 +99,8 @@ function markIn(m: Mark, d: Design, to: To): Mark {
   return { ...m, filament: after.at + 1, colour: "", style };
 }
 function labelIn(d: Design, to: To): Partial<Design> {
-  if (!hasOwnLabel(d) && d.labelFilament === 0) return {};
+  // Also of a label that is not shown now.
+  if (!isOwn(d.labelStyle) && d.labelStyle !== "plate" && d.labelFilament === 0) return {};
   const after = asked(to, (d.labelFilament || 2) - 1, d.labelStyle);
   if (!after) return {};
   const { labelStyle } = d;

@@ -322,9 +322,15 @@ export class State {
       const work = fromStore(record(raw));
       // Work that is there and has no list stays in the colours it was shown in.
       if (raw !== undefined) {
-        // Up to version 1.4 it was given the list of the preferences, where there was one.
         if ("list" in record(raw) || work.list.filaments.length === 0) return work;
-        return everywhere(work, ({ of }) => withFilaments(of, work.list));
+        // Up to version 1.4 single designs got the list of the preferences when they were shown,
+        // those of the plan did not. None of them said a material.
+        const shown = (d: Design): Design => ({
+          ...withFilaments(d, work.list),
+          material: d.material,
+        });
+        const others = Object.entries(work.others).map(([kind, d]) => [kind, shown(d)] as const);
+        return { ...work, design: shown(work.design), others: Object.fromEntries(others) };
       }
       const untouched = marked(work, work.design.kind, work.list.filaments.length === 0);
       return { ...work, untouched, design: withFilaments(work.design, work.list) };
@@ -515,15 +521,22 @@ export class State {
     const last = others[kind];
     const untouched = this.work.untouched.includes(kind);
     const name = this.work.names[kind] ?? "";
-    // One that is as it began begins anew, with the units and filaments of now.
-    const { list } = this.work;
-    const begins =
-      !last ||
-      (this.isPlain(last) &&
-        (untouched || last.filaments.length === 0) &&
-        [list.material, NO_FILAMENTS.material].includes(last.material));
-    if (begins) this.open(this.fresh({ kind }), { name, untouched: this.usual });
-    else this.open(last, { name, untouched });
+    if (!last || !this.isPlain(last)) {
+      this.open(last ?? this.fresh({ kind }), { name, untouched: last ? untouched : this.usual });
+      return;
+    }
+    // One that is as it began begins anew, with the units of now. Only its filaments stay, if
+    // somebody has chosen them.
+    const fresh = this.fresh({ kind });
+    const own = !untouched && last.filaments.length > 0;
+    const usual = [this.work.list.material, NO_FILAMENTS.material];
+    // Of work that says nothing of filaments nobody has chosen the material either.
+    if (last.filaments.length === 0) usual.push(defaults.material);
+    const material = usual.includes(last.material) ? fresh.material : last.material;
+    this.open(
+      { ...fresh, ...(own ? filamentsIn(last) : { material }) },
+      { name, untouched: !own && this.usual },
+    );
   }
 
   /** Opens a single design. The filaments of one from a file or a link are not `untouched`. */
