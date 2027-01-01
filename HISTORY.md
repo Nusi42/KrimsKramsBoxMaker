@@ -1,6 +1,21 @@
 # KrimsKramsBoxMaker Release History
 DISCLAIMER: These release notes are AI generated and might contain incorrect statements.
 
+## v1.5.0 — 2027-01-01
+
+- **New: Texts, pictures and labels stand out from the start.** There are now two filaments, a dark and a light one, and what you add is raised. Each has its own Look and Filament, including the text on a plate to swap. Work you saved before keeps its colours.
+- **New: A hint on your first visit leads you to your printer.** There you can also say whether it changes filaments by itself. If changing filaments would take long, One filament puts everything into one.
+- **New: Choose the Material, PLA, PETG or ASA,** so that weight and cost fit what you print.
+- **New: Work more easily in the Drawer plan and in drawings.** Add a bin puts one in without pulling it open. Pull the handles of a text or picture to resize it. Names in the plan are easier to read, and Front shows which way round it is.
+- **Improved: More room on phones and small windows.** Fold the settings away or drag them to the size you like. In narrow views, one button holds the view directions.
+- **Improved: The page explains itself better.** A number it cannot take now says why. Play settings are now called Clearance, mm or inches moved into the “…” menu, and shadows in the 3D view look softer.
+- **Fixed: Drawer plan could lose or change things.** Clicked walls, compartments and thumbscrew threads now stay when you move or resize. Removing bins on several layers, Copy, Undo and half cells at the edge now behave.
+- **Fixed: Undo could take away the STL model you had chosen to cut out.** Choosing a model is now a step of its own.
+- **Fixed: Deleting a filament could make a flush text disappear.** It is now engraved instead.
+- **Fixed: Your File name lost signs such as / or :,** and a cabinet's outside size could differ between the text and the 3D view.
+
+🎬 "Follow the yellow brick road." — The Wizard of Oz (1939)
+
 ## v1.4.0 — 2026-12-31
 
 - **New: Resize bins and bin walls right in the Drawer plan.** Click one and pull its handles, with a mouse or a finger. Edges snap to whole cells, and to half a cell near its middle.
