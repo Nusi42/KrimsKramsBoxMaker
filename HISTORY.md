@@ -1,6 +1,21 @@
 # KrimsKramsBoxMaker Release History
 DISCLAIMER: These release notes are AI generated and might contain incorrect statements.
 
+## v1.5.5 — 2027-01-02
+
+- **New: See a bin with its lid on.** Choose Closed over the 3D view, and cut it open to see how the lid holds. Your exported files stay the same.
+- **New: See how much a bin holds.** The line below the view gives the inside size and the volume. For a divided bin, it gives the number of compartments and what they hold together.
+- **New: Buttons to zoom in, zoom out and show all.**
+- **Improved: Open now takes STL files and pictures too,** not only designs.
+- **Improved: File names follow the page's language.** If you give no name, a German page saves “Box-2x3x6”, for example. In English the names stay as they were.
+- **Improved: Settings are easier to use.** Material is now three buttons, with a note on how much heat each stands. Angles and percentages have a slider, with ° or % behind the number.
+- **Improved: The page explains itself more.** The cut-open button says why it does nothing when you press it, and reset says when all settings are standard already. On small screens, the view's buttons wait behind the eye.
+- **Fixed: Settings counted as changed when you had changed nothing,** such as the usual filaments on a new page. Choosing PLA now counts as a change.
+- **Fixed: Some texts printed an empty frame** where they held a special space or an invisible mark, as copied texts often do.
+- **Fixed: STEP files turned letters outside plain English into underscores in names.** The names are now kept.
+
+🎬 "Here's looking at you, kid." — Casablanca (1942)
+
 ## v1.5.4 — 2027-01-02
 
 - **Improved: The hint after a 3MF export now fits every slicer.** With several filaments, it says to open the file with Import, not as a project, if filaments are missing. OrcaSlicer needs this too, not only Bambu Studio.
