@@ -1,6 +1,12 @@
 # KrimsKramsBoxMaker Release History
 DISCLAIMER: These release notes are AI generated and might contain incorrect statements.
 
+## v1.5.3 — 2027-01-02
+
+- **New: A reminder for Bambu Studio after you export.** When you save a 3MF with several filaments, the page tells you to open it with Import, not “Load project”, which leaves it with only one filament.
+
+🎬 "You must choose. But choose wisely." — Indiana Jones and the Last Crusade (1989)
+
 ## v1.5.2 — 2027-01-01
 
 - **Fixed: Some letters were printed as empty frames without a word,** in Polish, Turkish or Russian text, for example. The page now names the letters that the chosen font lacks. They still print as frames.
