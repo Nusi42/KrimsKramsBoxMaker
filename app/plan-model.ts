@@ -1,6 +1,7 @@
 // The drawer plan: a drawer's inside, and the bins and areas of walls put into it. No page in here.
 import { fitsBed } from "../kit/print/plates.ts";
-import { changes, defaults, lostIn, record, toDesign, type Design } from "../engine/design.ts";
+import { changes, defaults, lostIn, toDesign, type Design } from "../engine/design.ts";
+import { record } from "../kit/work/read.ts";
 import { reachOf, unitsOf, type Reach } from "../engine/base.ts";
 import { closedCells, drawerUnits, plateLayout } from "../engine/baseplate.ts";
 import { binSize } from "../engine/bin.ts";

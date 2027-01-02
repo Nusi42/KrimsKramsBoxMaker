@@ -7,9 +7,13 @@ import {
   asUsual,
   chosenBy,
   covered,
+  drop,
+  errorsOf,
   firstVisitFaults,
   inLanguage,
   keepsNothing,
+  onPhone,
+  paste,
   savedBy,
   sizesFaults,
   tooWide,
@@ -24,8 +28,7 @@ const FILE = pathToFileURL("dist/index.html").href;
 const ready = (page: Page) => page.waitForFunction(() => document.body.dataset.ready === "true");
 
 async function open(page: Page, hash = ""): Promise<string[]> {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
+  const errors = errorsOf(page);
   await asUsual(page, "KrimsKramsBoxMaker");
   await page.goto(FILE + hash);
   await ready(page);
@@ -649,30 +652,13 @@ test("a picture becomes a pocket of its true size, by its own size or by measuri
   expect(Number(await page.locator("#mark-pictureWidth").inputValue())).toBeLessThan(100);
 });
 
-/** Lets go of a file over the page, or pastes it. */
-const bring = (page: Page, how: "drop" | "paste", name: string, type: string, text: string) =>
-  page.evaluate(
-    ({ how, name, type, text }) => {
-      const data = new DataTransfer();
-      data.items.add(new File([text], name, { type }));
-      const o = { bubbles: true, cancelable: true };
-      if (how === "paste")
-        document.body.dispatchEvent(new ClipboardEvent("paste", { ...o, clipboardData: data }));
-      else
-        for (const what of ["dragover", "drop"])
-          document.body.dispatchEvent(new DragEvent(what, { ...o, dataTransfer: data }));
-    },
-    { how, name, type, text },
-  );
-
 const chooseModelByDrop = (page: Page) =>
-  bring(
-    page,
-    "drop",
-    "wedge.stl",
-    "",
-    "solid a\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 9 0 0\nvertex 0 9 0\nendloop\nendfacet\nendsolid a",
-  );
+  drop(page, {
+    name: "wedge.stl",
+    type: "",
+    content:
+      "solid a\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 9 0 0\nvertex 0 9 0\nendloop\nendfacet\nendsolid a",
+  });
 
 test("the button opens whatever can be dropped", async ({ page }) => {
   await open(page, "#kind=bin&width=2&depth=2&heightUnits=5");
@@ -706,22 +692,26 @@ test("the small prints to try are called in the page's language", async ({ page 
 test("designs, models and pictures can be dropped and pasted", async ({ page }) => {
   await open(page, "#kind=bin&width=4");
   // Some systems give a drawing no type.
-  await bring(page, "paste", "a.svg", "", TOOL);
+  await paste(page, "body", { file: { name: "a.svg", content: TOOL } });
   await ready(page);
   await expect(page.getByRole("button", { name: "1: Picture", exact: true })).toBeVisible();
   const stl =
     "solid a\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 9 0 0\nvertex 0 9 0\nendloop\nendfacet\nendsolid a";
-  await bring(page, "drop", "wedge.stl", "", stl);
+  await drop(page, { name: "wedge.stl", type: "", content: stl });
   await expect(page.locator('#field-interior [value="solid"]')).toBeChecked();
   await expect(page.getByText("wedge.stl")).toBeVisible();
   const design = { program: "KrimsKramsBoxMaker", format: 1, name: "Lid: box", design: {} };
-  await bring(page, "drop", "x.json", "", JSON.stringify({ ...design, design: { width: 3 } }));
+  await drop(page, {
+    name: "x.json",
+    type: "",
+    content: JSON.stringify({ ...design, design: { width: 3 } }),
+  });
   await expect(page.locator("#field-width")).toHaveValue("3");
   await expect(page.locator("#name")).toHaveValue("Lid: box");
-  await bring(page, "drop", "x.txt", "text/plain", "x");
+  await drop(page, { name: "x.txt", type: "text/plain", content: "x" });
   await expect(page.getByRole("alert")).toContainText("Only designs, STL files and pictures");
   await page.getByRole("button", { name: "Baseplate" }).click();
-  await bring(page, "drop", "a.svg", "image/svg+xml", TOOL);
+  await drop(page, { name: "a.svg", type: "image/svg+xml", content: TOOL });
   await expect(page.getByRole("alert")).toContainText("There is no place for a.svg here");
 });
 
@@ -1144,10 +1134,7 @@ test("a bin of the drawer is deleted in 3D, by its button or the key", async ({ 
 });
 
 test("a finger resizes a bin of the plan by one large handle", async ({ browser }) => {
-  const context = await browser.newContext({
-    ...{ hasTouch: true, isMobile: true, viewport: { width: 390, height: 780 } },
-  });
-  const page = await context.newPage();
+  const page = await onPhone(browser);
   await open(page);
   await page.getByRole("button", { name: "Drawer plan" }).tap();
   const bar = page.getByRole("toolbar", { name: "The chosen bin" });
@@ -1169,7 +1156,7 @@ test("a finger resizes a bin of the plan by one large handle", async ({ browser 
   expect(grip.y + grip.height / 2).toBeLessThan(item.y);
   await pullBy(page, handle, 1, 1);
   await expect(page.locator(".plan .item")).toHaveAttribute("aria-label", /^Bin 2×2×6/);
-  await context.close();
+  await page.context().close();
 });
 
 test("the drawer plan saves a quick print to try whether all of it fits", async ({ page }) => {
@@ -2286,7 +2273,7 @@ test("the switch of the view and its buttons have room beside each other", async
 });
 
 test("what is done to the chosen bin in 3D lies on no button of the view", async ({ browser }) => {
-  const page = await browser.newPage({ hasTouch: true, isMobile: true });
+  const page = await onPhone(browser);
   await open(page);
   await page
     .getByRole("button", { name: "Plan", exact: true })
@@ -2502,6 +2489,9 @@ test("the view is cut open to look inside, but not on the print bed", async ({ p
   await page.getByText("Print bed", { exact: true }).click();
   await expect(cut).toBeDisabled();
   await expect(cut).toHaveAttribute("title", "On the print bed nothing is cut open.");
+  // Pressed all the same, it says why.
+  await cut.click({ force: true });
+  await expect(page.locator("#toast")).toHaveText("On the print bed nothing is cut open.");
 });
 
 test("the outside of a cabinet is the same in the text and in the picture", async ({ page }) => {
@@ -2593,7 +2583,7 @@ test("a text is pulled larger in its drawing", async ({ page }) => {
 
 test("a message goes with the next change", async ({ page }) => {
   await open(page);
-  await bring(page, "drop", "x.txt", "text/plain", "x");
+  await drop(page, { name: "x.txt", type: "text/plain", content: "x" });
   await expect(page.locator("#toast")).toBeVisible();
   await page.locator("#field-width").press("ArrowUp");
   await expect(page.locator("#toast")).toBeHidden();
@@ -2799,7 +2789,7 @@ test("one filament for a plan leaves the ticks of bins that stay the same", asyn
     ],
   };
   const file = { format: 1, program: "KrimsKramsBoxMaker", plan };
-  await bring(page, "drop", "plan.json", "application/json", JSON.stringify(file));
+  await drop(page, { name: "plan.json", type: "application/json", content: JSON.stringify(file) });
   const printed = page.locator("[id^=print-]:checked");
   await expect(printed).toHaveCount(3);
   await page.getByRole("button", { name: "Weight, time and cost" }).click();
@@ -2995,7 +2985,7 @@ test("undo brings back the model that a link took away", async ({ page }) => {
   await open(page, "#kind=bin");
   const stl =
     "solid a\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 9 0 0\nvertex 0 9 0\nendloop\nendfacet\nendsolid a";
-  await bring(page, "drop", "wedge.stl", "", stl);
+  await drop(page, { name: "wedge.stl", type: "", content: stl });
   await expect(page.getByText("wedge.stl")).toBeVisible();
   await page.evaluate(() => {
     location.hash = "#kind=bin&interior=solid&width=3";
@@ -3062,7 +3052,7 @@ test("half cells that an older plan asks for can be switched off", async ({ page
     ...{ program: "KrimsKramsBoxMaker", format: 1, version: "1.2.0" },
     plan: { width: 189, depth: 189, cove: 0, half: true, items: [] },
   };
-  await bring(page, "drop", "plan.json", "application/json", JSON.stringify(plan));
+  await drop(page, { name: "plan.json", type: "application/json", content: JSON.stringify(plan) });
   const half = page.getByRole("switch", { name: "Use half units to fill up" });
   await expect(half).toBeChecked();
   await half.uncheck();

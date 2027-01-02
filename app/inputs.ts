@@ -1,6 +1,6 @@
 // One control for each type of setting: how it is typed, checked and shown.
 import { SECOND_COLOUR } from "../engine/spec.ts";
-import { MAX_FILAMENTS, type Design } from "../engine/design.ts";
+import { type Design } from "../engine/design.ts";
 import { ANCHORS, type Field } from "../engine/fields.ts";
 import { formatLength, lengthStep, parseLength, type LengthUnit } from "../kit/print/lengths.ts";
 import {
@@ -12,6 +12,7 @@ import {
   typed,
   type Choice,
 } from "../kit/ui/controls.ts";
+import { SPOOL_LIMITS } from "../kit/print/colour.ts";
 import { filamentActions, filamentList } from "../kit/ui/filaments.ts";
 import { h } from "./dom.ts";
 import { isDark } from "../kit/ui/page.ts";
@@ -415,7 +416,7 @@ export class Inputs {
       say: (text) => {
         this.say(text);
       },
-      most: MAX_FILAMENTS,
+      most: SPOOL_LIMITS.most,
       more: undefined,
       form: () => "",
     });

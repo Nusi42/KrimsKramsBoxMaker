@@ -8,7 +8,7 @@ import { BODY_COLOUR, SECOND_COLOUR } from "./spec.ts";
 import { writeStep } from "./step.ts";
 import { writeObj } from "../kit/print/obj.ts";
 import { writeStl } from "../kit/print/stl.ts";
-import { write3mf } from "../kit/print/threemf.ts";
+import { plateFiles, type write3mf } from "../kit/print/threemf.ts";
 import { oneOrZip, zip, type ZipEntry } from "../kit/print/zip.ts";
 
 /** The kit says what the others are for. */
@@ -47,11 +47,10 @@ export function nameOf(d: Design): string {
 }
 
 /** The parts on one plate; those in place on another are one thing with it. */
-function threemf(
+function plateOf(
   parts: readonly PartMesh[],
-  title: string,
   bed?: BedPlace,
-): Promise<Uint8Array<ArrayBuffer>> {
+): Omit<Parameters<typeof write3mf>[0], "program" | "title"> {
   // The build plate starts at 0, 0. Without a known one the parts lie in its corner.
   const [x, y] = [0, 1].map((a) =>
     bed
@@ -63,9 +62,7 @@ function threemf(
     name: bodies[0]?.name ?? "",
     bodies,
   }));
-  return write3mf({
-    program: PROGRAM,
-    title,
+  return {
     filaments: slots.map((number) => ({
       number,
       name: parts.find((p) => p.filament === number)?.filamentName ?? `Filament ${number}`,
@@ -76,18 +73,14 @@ function threemf(
     things,
     items: things.map((_, thing) => ({ thing, turned: false, x, y })),
     changes: [],
-  });
+  };
 }
 
 /** A file for each plate. */
-const plateFiles = ({ parts, beds = [] }: ToSave, name: string): Promise<ZipEntry>[] =>
-  beds.length <= 1
-    ? [threemf(parts, name, beds[0]).then((bytes) => ({ name: `${name}.3mf`, bytes }))]
-    : beds.map(async (bed, i) => {
-        const title = `${name}-plate-${i + 1}`;
-        const own = parts.filter((p) => p.plate === i);
-        return { name: `${title}.3mf`, bytes: await threemf(own, title, bed) };
-      });
+const threemfs = ({ parts, beds = [] }: ToSave, name: string): Promise<ZipEntry[]> =>
+  plateFiles(PROGRAM, name, Math.max(1, beds.length), (i) =>
+    plateOf(beds.length > 1 ? parts.filter((p) => p.plate === i) : parts, beds[i]),
+  );
 
 /** Every part as an STL file of its own. */
 const stlFiles = (parts: readonly PartMesh[], folder = ""): ZipEntry[] =>
@@ -102,7 +95,7 @@ export async function writeAll(
   const files: ZipEntry[] = [];
   for (const d of designs) {
     if (format === "stl" && d.parts.length > 1) files.push(...stlFiles(d.parts, `${d.name}/`));
-    else if (format === "3mf") files.push(...(await Promise.all(plateFiles(d, d.name))));
+    else if (format === "3mf") files.push(...(await threemfs(d, d.name)));
     else files.push(await writeFile(d, format, d.name));
   }
   return { name: `${name}.zip`, bytes: await zip(files) };
@@ -116,7 +109,7 @@ export async function writeFile(
 ): Promise<ZipEntry> {
   switch (format) {
     case "3mf":
-      return oneOrZip(await Promise.all(plateFiles({ parts, beds }, name)), name);
+      return oneOrZip(await threemfs({ parts, beds }, name), name);
     case "step":
       return { name: `${name}.step`, bytes: writeStep(parts, name) };
     case "obj":

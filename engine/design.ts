@@ -1,7 +1,7 @@
 // A design as a value: defaults, the check of anything that comes from
 // outside (a link, a file, the browser's storage), and the text of a link.
 import { isKeptPicture } from "../kit/print/picture.ts";
-import { FINISHES, SPOOL_LIMITS, type Finish } from "../kit/print/colour.ts";
+import { SPOOL_LIMITS } from "../kit/print/colour.ts";
 import { MARK_KEYS, markChanges, markField, type Mark } from "./marks.ts";
 import { ELEMENT_KEYS, elementChanges, elementField, type Element } from "./elements.ts";
 import {
@@ -18,6 +18,8 @@ import { BODY_COLOUR, SECOND_COLOUR } from "./spec.ts";
 import { isChanging } from "../kit/print/spool.ts";
 import { STEPS } from "./steps.ts";
 import { isFormat } from "../kit/work/saved.ts";
+import { colourIn, coloursIn, cycleIn, finishIn, metresIn, nameIn } from "../kit/work/filaments.ts";
+import { numberIn, oneOf, record, textIn, yes } from "../kit/work/read.ts";
 
 export type { Design } from "./fields.ts";
 
@@ -38,33 +40,32 @@ const MAX_LIST = 2000;
 const MAX_MARKS = 200;
 /** A filament of one colour; the length counts once it has more. */
 export const PLAIN: Turns = { cycle: [], metres: 5 };
-export const MAX_FILAMENTS = 16;
-const COLOUR = /^#[0-9a-f]{6}$/;
+/** How our files say filaments: colours in small letters only, names without spaces around them. */
+const FORM = { capitals: false, trimmed: true } as const;
 /** A picture is kept as the page made it: small, and never an address elsewhere. */
 const MAX_PICTURE = 3_000_000;
-
-/** The entries of anything that comes from outside; none when it is no object. */
-export const record = (raw: unknown): Record<string, unknown> =>
-  (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
 
 /** The value a field may hold that is nearest to `raw`; its default when nothing fits. */
 function accept(field: Field, raw: unknown): unknown {
   switch (field.type) {
     case "number": {
       const n = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
-      if (typeof n !== "number" || !Number.isFinite(n)) return field.default;
-      const within = Math.min(field.max, Math.max(field.min, n));
+      const within = numberIn(n, [field.min, field.max], field.default);
       // Counts and grid units come in steps; lengths and some others are free.
       return field.unit === "length" || field.free
         ? within
         : Math.round(within / field.step) * field.step;
     }
     case "bool":
-      return typeof raw === "boolean" ? raw : field.default;
+      return yes(raw, field.default);
     case "choice":
-      return field.options.some((o) => o.value === raw) ? raw : field.default;
+      return oneOf<unknown>(
+        field.options.map((o) => o.value),
+        raw,
+        field.default,
+      );
     case "text":
-      return typeof raw === "string" ? raw.slice(0, field.max) : field.default;
+      return textIn(raw, field.max, field.default);
     case "lengths":
       if (!Array.isArray(raw)) return field.default;
       return raw
@@ -77,37 +78,32 @@ function accept(field: Field, raw: unknown): unknown {
         .filter((s): s is string => typeof s === "string" && /^(?:[a-z]?\d+\.\d+|[xy]\d+)$/.test(s))
         .slice(0, MAX_LIST);
     case "colour":
-      return typeof raw === "string" && COLOUR.test(raw) ? raw : field.default;
+      return colourIn(raw, FORM) ?? field.default;
     case "colours":
-      return Array.isArray(raw)
-        ? raw
-            .filter((c): c is string => typeof c === "string" && COLOUR.test(c))
-            .slice(0, MAX_FILAMENTS)
-        : field.default;
+      return Array.isArray(raw) ? coloursIn(raw, FORM).slice(0, SPOOL_LIMITS.most) : field.default;
     case "names": {
       if (!Array.isArray(raw)) return field.default;
-      const names = raw
-        .slice(0, MAX_FILAMENTS)
-        .map((n) => (typeof n === "string" ? n.trim().slice(0, 60) : ""));
+      const names = raw.slice(0, SPOOL_LIMITS.most).map((n) => nameIn(n, FORM));
       while (names.at(-1) === "") names.pop();
       return names;
     }
     case "finishes": {
       if (!Array.isArray(raw)) return field.default;
-      const all = raw
-        .slice(0, MAX_FILAMENTS)
-        .map((f): Finish => FINISHES.find((known) => known === f) ?? "matt");
+      const all = raw.slice(0, SPOOL_LIMITS.most).map((f) => finishIn(f));
       while (all.at(-1) === "matt") all.pop();
       return all;
     }
     case "spools": {
       if (!Array.isArray(raw)) return field.default;
-      const all = raw.slice(0, MAX_FILAMENTS).map(toTurns);
+      const all = raw.slice(0, SPOOL_LIMITS.most).map(toTurns);
       while (all.length > 0 && !isChanging(all.at(-1))) all.pop();
       return all;
     }
     case "filament":
-      return typeof raw === "number" && Number.isInteger(raw) && raw >= 0 && raw <= MAX_FILAMENTS
+      return typeof raw === "number" &&
+        Number.isInteger(raw) &&
+        raw >= 0 &&
+        raw <= SPOOL_LIMITS.most
         ? raw
         : field.default;
     case "picture":
@@ -138,13 +134,9 @@ export function filamentOf(m: Mark, d: Design): number {
 /** What a spool has that changes its colour, from anything. */
 function toTurns(raw: unknown): Turns {
   const { cycle, metres } = record(raw);
-  const colours = (Array.isArray(cycle) ? cycle : [])
-    .filter((c): c is string => typeof c === "string" && COLOUR.test(c))
-    .slice(0, SPOOL_LIMITS.colours);
-  if (colours.length < 2) return PLAIN;
-  const each = typeof metres === "number" && Number.isFinite(metres) ? metres : PLAIN.metres;
-  const [least, most] = SPOOL_LIMITS.metres;
-  return { cycle: colours, metres: Math.min(most, Math.max(least, each)) };
+  const colours = cycleIn(cycle, FORM);
+  // A spool of one colour has no length that counts.
+  return colours.length === 0 ? PLAIN : { cycle: colours, metres: metresIn(metres, PLAIN.metres) };
 }
 
 /** The values of one table from anything: unknown keys dropped, each within its limits. */

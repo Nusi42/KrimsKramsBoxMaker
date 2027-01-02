@@ -20,8 +20,8 @@ import { PLAIN } from "./design.ts";
 import { filamentChanges, printedVolume, PURGED } from "../kit/print/estimate.ts";
 import { buildDrawerTest } from "./drawertest.ts";
 import { buildFitTest, type FitKey } from "./fittest.ts";
-import { loadKernel, trianglesOf } from "../kit/print/kernel.ts";
-import { fitsBed } from "../kit/print/plates.ts";
+import { loadKernel, solidOf, trianglesOf } from "../kit/print/kernel.ts";
+import { fitsBed, onPlates } from "../kit/print/plates.ts";
 import { layOut, type BedPlace, type Part } from "./parts.ts";
 import type { Region } from "./regions.ts";
 import { clampOutside } from "./rim.ts";
@@ -100,12 +100,7 @@ export function buildParts(s: Shapes, d: Design, extras: Extras = {}): Part[] {
 /** The user's model as a solid; throws in plain words when it is none. */
 function cutterSolid(s: Shapes, mesh: Triangles): Manifold {
   try {
-    const m = new s.k.Mesh({
-      numProp: 3,
-      vertProperties: mesh.positions,
-      triVerts: mesh.triangles,
-    });
-    return new s.k.Manifold(m.merge());
+    return solidOf(s.k, mesh, { merge: true });
   } catch {
     throw new Error(
       "This model cannot be cut out: its surface has holes or crosses itself. Repair it in a slicer first.",
@@ -167,10 +162,12 @@ export async function build(
         ? seen
         : meshes(laid.parts, d, colours);
     if (changing) band(d, laid.parts, printed, shown.parts, seen);
-    const onBeds = Map.groupBy(printed, (p) => p.plate);
     return {
       parts: seen,
-      changes: filamentChanges([...onBeds.values()], LAYER),
+      changes: filamentChanges(
+        onPlates(printed, (p) => p.plate),
+        LAYER,
+      ),
       beds: shown.beds,
       loose: together.length === 0,
       count: parts.length,
@@ -265,9 +262,7 @@ function band(
       filament: mesh.filament - 1,
     };
   });
-  const beds = [...Map.groupBy(printed.keys(), (i) => printed[i]?.plate ?? 0)]
-    .sort(([a], [b]) => a - b)
-    .map(([, on]) => on);
+  const beds = onPlates([...printed.keys()], (i) => printed[i]?.plate);
   const spools = d.filaments.map((colour, i) => ({ colour, ...(d.filamentSpools[i] ?? PLAIN) }));
   const colours = layerColours(each, beds, spools, PURGED);
   const of = new Map(laid.map(({ number }, i) => [number, colours[i]]));

@@ -1,6 +1,7 @@
 // The design file, and the same envelope for the browser's storage: who wrote
 // it, in which format. See docs/design-file.md for when the format changes.
-import { changes, lostIn, record, toDesign, type Design } from "../engine/design.ts";
+import { changes, lostIn, toDesign, type Design } from "../engine/design.ts";
+import { record } from "../kit/work/read.ts";
 import { lostInPlan, planChanges, toPlan, type Plan } from "./plan-model.ts";
 import { PROGRAM } from "../engine/program.ts";
 import { STEPS } from "../engine/steps.ts";

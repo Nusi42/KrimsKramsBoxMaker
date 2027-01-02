@@ -1,5 +1,6 @@
 // The few solids everything is made of, on top of the Manifold kernel.
 import type { CrossSection, Manifold, ManifoldToplevel, Mat4, Vec2 } from "manifold-3d";
+import { solidOf } from "../kit/print/kernel.ts";
 import { signedArea } from "../kit/print/outline.ts";
 import type { Ring } from "./spec.ts";
 
@@ -149,9 +150,7 @@ export class Shapes {
       for (let i = 0; i < corners; i++)
         triangles[n * corners + i] = (m.triVerts[i] ?? 0) + n * count;
     });
-    const mesh = new this.k.Mesh({ numProp: 3, vertProperties: vertices, triVerts: triangles });
-    mesh.merge();
-    return new this.k.Manifold(mesh);
+    return solidOf(this.k, { positions: vertices, triangles });
   }
 
   box(b: Box2, z0: number, z1: number): Manifold {

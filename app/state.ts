@@ -2,7 +2,8 @@
 import type { Store } from "../kit/work/database.ts";
 import { OpenWork, type Way } from "../kit/work/open.ts";
 import { keep, kept, keptJson } from "../kit/work/store.ts";
-import { changes, defaults, record, toDesign, type Design } from "../engine/design.ts";
+import { changes, defaults, toDesign, type Design } from "../engine/design.ts";
+import { record } from "../kit/work/read.ts";
 import { beyondUnits } from "../engine/base.ts";
 import { binSize } from "../engine/bin.ts";
 import { fieldOf, KINDS, type Kind } from "../engine/fields.ts";

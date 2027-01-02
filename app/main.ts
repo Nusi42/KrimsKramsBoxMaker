@@ -1065,6 +1065,8 @@ const looks = lookButtons(
     canvas: box("view"),
     keys: "digits",
     look: (from) => viewer?.look(from),
+    say: announce,
+    onBeds: () => !state.work.planning && !box("together").hidden && !state.preferences.assembled,
     zoom: { closer: (times) => viewer?.closer(times), whole: () => viewer?.whole() },
     plain: {
       storedAs: "KrimsKramsBoxMaker.plain",
@@ -1077,10 +1079,7 @@ const looks = lookButtons(
         cutOpen = open;
         placeCut();
       },
-      why: () =>
-        !state.work.planning && !box("together").hidden && !state.preferences.assembled
-          ? t("On the print bed nothing is cut open.")
-          : undefined,
+      why: () => undefined,
     },
   },
 );

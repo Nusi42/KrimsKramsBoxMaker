@@ -1,5 +1,6 @@
 // The rows "Look" and "Filament" of a text, a picture or a label.
 import type { FilamentChoice } from "../kit/ui/filaments.ts";
+import { coloursOf } from "../kit/print/colour.ts";
 import { draw } from "../kit/ui/icons.ts";
 import { markLook } from "../kit/ui/marks.ts";
 import { Rows } from "../kit/ui/rows.ts";
@@ -45,7 +46,7 @@ export function lookRows<S extends Style | "plate">(o: {
   const body = () => {
     const design = o.design();
     const [first] = design ? filamentsOf(design) : [];
-    return first ? (first.cycle.length > 1 ? first.cycle : [first.colour]) : [];
+    return first ? coloursOf(first) : [];
   };
   const all: FilamentChoice["all"] = () => {
     const design = o.design();

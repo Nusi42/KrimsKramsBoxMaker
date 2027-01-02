@@ -14,7 +14,7 @@ import { readyForView, type Ready } from "../kit/view/ready.ts";
 import { estimate, materialOf, type Estimate, type Material } from "../kit/print/estimate.ts";
 import type { FitKey } from "../engine/fittest.ts";
 import { writeAll, writeFile, type Format, type ToSave } from "../engine/files.ts";
-import { withInlays } from "../kit/print/plates.ts";
+import { mostFilaments, onPlates, withInlays } from "../kit/print/plates.ts";
 import type { Triangles } from "../kit/print/stl.ts";
 import type { ZipEntry } from "../kit/print/zip.ts";
 import { wasmOf } from "../kit/print/kernel.ts";
@@ -201,18 +201,17 @@ async function save(
   bed?: BedOfDesign,
 ): Promise<Answers["save"]> {
   const made: (ToSave & { name: string })[] = [];
-  let filaments = 0;
+  const plates: number[][] = [];
   for (const job of jobs) {
     const { parts, beds } = await make(job.design, job, undefined, bed);
     made.push({ name: job.name, parts, beds });
-    for (const own of Map.groupBy(parts, (p) => p.plate).values())
-      filaments = Math.max(filaments, new Set(own.map((p) => p.filament)).size);
+    for (const own of onPlates(parts, (p) => p.plate)) plates.push(own.map((p) => p.filament));
   }
   const [only] = made;
   const file = await (made.length === 1 && only
     ? writeFile(only, format, only.name)
     : writeAll(made, format, name));
-  return { ...file, filaments };
+  return { ...file, filaments: mostFilaments(plates) };
 }
 
 /** What all of it takes together, each design as often as it is needed. */
