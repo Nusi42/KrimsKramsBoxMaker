@@ -2206,6 +2206,10 @@ test("another material than one begins with counts as a change", async ({ page }
   await page.goto("about:blank");
   await open(page, "#kind=bin&width=3");
   await expect(title).not.toContainText("changed");
+  await title.click();
+  await page.locator('#field-material [value="asa"]').check();
+  await title.click();
+  await expect(title).toContainText("1 changed");
 });
 
 test("degrees and percent stand behind their number, which has a slider", async ({ page }) => {
@@ -2256,6 +2260,17 @@ test("what is done to the chosen bin in 3D lies on no button of the view", async
   for (const width of [360, 600, 740, 800, 930, 1024, 1160, 1280]) {
     await page.setViewportSize({ width, height: 780 });
     await expect(page.locator("#chosen")).toBeVisible();
+    expect(
+      await covered(page, "#solid label, #chosen button, .looks > button"),
+      `${width}`,
+    ).toEqual([]);
+  }
+  // Held sideways, with the settings folded away: the view has all the width.
+  for (const width of [740, 780, 812, 844]) {
+    await page.setViewportSize({ width, height: 375 });
+    const fold = page.locator("#fold");
+    if (!(await page.locator(".folded").count())) await fold.click();
+    await expect(page.locator(".folded")).toHaveCount(1);
     expect(
       await covered(page, "#solid label, #chosen button, .looks > button"),
       `${width}`,

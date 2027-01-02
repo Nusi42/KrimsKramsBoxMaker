@@ -1040,9 +1040,11 @@ export function buildBin(
   bin = s.cut(bin, holes);
   if (d.interior === "compartments" && d.elements.length > 0 && bin.decompose().length > 1)
     decor.notes.push("An element hangs in the air. Put it at a wall or make it longer.");
+  /** What is in the bin, but no part of it. */
+  const within = [...decor.parts.map((p) => p.solid), ...extra.flatMap((p) => p.home ?? [])];
   const held = { click: clickLid, magnetic: magnetLid, hinged: hingedLid }[d.lid as string];
   if (held) {
-    const { bin: changed, lid, added, note } = held(s, d, m, bin);
+    const { bin: changed, lid, added, note } = held(s, d, m, bin, within);
     bin = changed;
     if (added) free = free?.subtract(added);
     extra.push(lid);
@@ -1057,7 +1059,7 @@ export function buildBin(
     ...ownParts(s, decor).map((p) => shut({ ...p, regions: decor.regions })),
   ];
   parts.push(...extra);
-  if (d.lid === "flat" || d.lid === "stackable") parts.push(dropInLid(s, d, m, bin));
+  if (d.lid === "flat" || d.lid === "stackable") parts.push(dropInLid(s, d, m, bin, within));
   return { parts, decor, ...(free && { room: free }) };
 }
 

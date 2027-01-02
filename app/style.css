@@ -466,6 +466,16 @@ nav .short {
     top: 54px;
   }
 }
+/* The same on a phone held sideways, whose settings are folded away: the view has all its width. */
+@media (min-width: 761px) and (max-width: 820px) and (max-height: 500px) {
+  .folded #stage:has(#together:not([hidden])) #inset,
+  .folded #stage:has(#solid:not([hidden])) #model:not([hidden]) ~ #inset {
+    margin-top: 100px;
+  }
+  .folded #stage:has(#model:not([hidden])) #over-drawer {
+    top: 54px;
+  }
+}
 /* A picture as it is cut; colours of filaments say their own. */
 #inset g path {
   fill: var(--drawn);

@@ -59,9 +59,16 @@ const asPart = (lid: Manifold, up: number): Part => ({
 
 /**
  * How high a loose lid lies. A lip carries it at the height of the body. Without one its foot
- * goes into the opening until its slope meets the wall, or its edge what stands in the bin.
+ * goes into the opening until its slope meets the wall, or its edge what stands in the bin:
+ * `bins` are that and all that is in it.
  */
-function restOf(d: Design, m: BinSize, bin: Manifold, lid: Manifold): number {
+function restOf(
+  s: Shapes,
+  d: Design,
+  m: BinSize,
+  bins: readonly Manifold[],
+  lid: Manifold,
+): number {
   if (d.lip !== "none") return m.body;
   // The highest place of the foot that is still as narrow as the opening.
   let low = 0;
@@ -72,7 +79,8 @@ function restOf(d: Design, m: BinSize, bin: Manifold, lid: Manifold): number {
   }
   let [free, met] = [m.body, m.body - low + 0.02];
   // Only the top of the bin: it may have thousands of openings below.
-  const top = bin.trimByPlane([0, 0, 1], met - 1);
+  const from = met - 1;
+  const top = s.union(bins.map((b) => b.trimByPlane([0, 0, 1], from)));
   const isFree = (z: number) => lid.translate([0, 0, z]).intersect(top).volume() < 0.1;
   if (isFree(met)) return met;
   while (free - met > 0.05) {
@@ -83,10 +91,16 @@ function restOf(d: Design, m: BinSize, bin: Manifold, lid: Manifold): number {
   return free;
 }
 
-export function dropInLid(s: Shapes, d: Design, m: BinSize, bin: Manifold): Part {
+export function dropInLid(
+  s: Shapes,
+  d: Design,
+  m: BinSize,
+  bin: Manifold,
+  within: readonly Manifold[],
+): Part {
   if (d.lid !== "stackable") {
     const flat = flatLid(s, d);
-    return asPart(flat, restOf(d, m, bin, flat));
+    return asPart(flat, restOf(s, d, m, [bin, ...within], flat));
   }
   const outer = footprint(d);
   const plate = FOOT_HEIGHT + d.lidThickness;
@@ -94,7 +108,11 @@ export function dropInLid(s: Shapes, d: Design, m: BinSize, bin: Manifold): Part
   const top = s.slab(outer, BIN_RADIUS, FOOT_HEIGHT, plate + SOCKET_HEIGHT);
   const foot = s.loft(outer, BIN_RADIUS, FOOT);
   const solid = s.cut(foot.add(top), sockets(s, units.x, units.y, plate));
-  return { name: "lid", solid, home: solid.translate([0, 0, restOf(d, m, bin, solid)]) };
+  return {
+    name: "lid",
+    solid,
+    home: solid.translate([0, 0, restOf(s, d, m, [bin, ...within], solid)]),
+  };
 }
 
 /** What a lid changes on its bin, and the lid. */
@@ -107,7 +125,13 @@ export interface Held {
 }
 
 /** Springs on the lid that snap under the lip, wherever the bin leaves room for a hook. */
-export function clickLid(s: Shapes, d: Design, m: BinSize, bin: Manifold): Held {
+export function clickLid(
+  s: Shapes,
+  d: Design,
+  m: BinSize,
+  bin: Manifold,
+  within: readonly Manifold[],
+): Held {
   const play = d.lidClearance;
   const under = Math.min(SPRING.under, m.rim - d.wall - 0.2);
   const face = m.rim + play;
@@ -167,7 +191,7 @@ export function clickLid(s: Shapes, d: Design, m: BinSize, bin: Manifold): Held 
     }
   }
   const solid = s.union([s.cut(flatLid(s, d), slots), ...springs]);
-  const lid = asPart(solid, restOf(d, m, bin, solid));
+  const lid = asPart(solid, restOf(s, d, m, [bin, ...within], solid));
   return {
     bin,
     lid,
@@ -178,7 +202,13 @@ export function clickLid(s: Shapes, d: Design, m: BinSize, bin: Manifold): Held 
 }
 
 /** A magnet in each corner of the bin and of the lid. */
-export function magnetLid(s: Shapes, d: Design, m: BinSize, bin: Manifold): Held {
+export function magnetLid(
+  s: Shapes,
+  d: Design,
+  m: BinSize,
+  bin: Manifold,
+  within: readonly Manifold[],
+): Held {
   const r = d.magnetDiameter / 2;
   const around = r + AROUND;
   const from = insetAt(FOOT, 0) + 0.8 + r;
@@ -187,7 +217,7 @@ export function magnetLid(s: Shapes, d: Design, m: BinSize, bin: Manifold): Held
   if (Math.min(x1 - x0, y1 - y0) < 2 * (from + around) + 1)
     return {
       bin,
-      lid: asPart(flat, restOf(d, m, bin, flat)),
+      lid: asPart(flat, restOf(s, d, m, [bin, ...within], flat)),
       note: "The bin is too small for magnets in its corners.",
     };
   const top = m.body - 0.1;
@@ -238,7 +268,13 @@ export function magnetLid(s: Shapes, d: Design, m: BinSize, bin: Manifold): Held
 }
 
 /** A lid that swings up at the back, on a pin of filament. */
-export function hingedLid(s: Shapes, d: Design, m: BinSize, bin: Manifold): Held {
+export function hingedLid(
+  s: Shapes,
+  d: Design,
+  m: BinSize,
+  bin: Manifold,
+  within: readonly Manifold[],
+): Held {
   const { r } = HINGE;
   const play = Math.max(0.1, d.lidClearance);
   const top = m.body + FOOT_HEIGHT + d.lidThickness;
@@ -246,13 +282,14 @@ export function hingedLid(s: Shapes, d: Design, m: BinSize, bin: Manifold): Held
   const [from, to] = [m.outer.x0 + BIN_RADIUS + 1, m.outer.x1 - BIN_RADIUS - 1];
   const count = Math.max(3, 2 * Math.floor((to - from) / HINGE.long / 2) + 1);
   const long = (to - from) / count;
-  const flat = flatLid(s, d).translate([0, 0, m.body]);
+  const loose = flatLid(s, d);
   if (long < HINGE.least)
     return {
       bin,
-      lid: asPart(flat, 0),
+      lid: asPart(loose, restOf(s, d, m, [bin, ...within], loose)),
       note: "The bin is too narrow for a hinge.",
     };
+  const flat = loose.translate([0, 0, m.body]);
   // Seen from the side: how far from the outside of the back wall, and how high.
   const along = (a: number, b: number, profile: Vec2[]) =>
     s.along("back", m.outer.y1, a, b, profile);

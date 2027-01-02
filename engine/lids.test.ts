@@ -98,6 +98,24 @@ test("without a lip a loose lid sinks in until it meets the wall or what stands 
   // A thicker wall, and dividers up to the top.
   assert.ok(sunk({ wall: 1.6 }) < 3.3);
   assert.ok(sunk({ columns: 2 }) < 0.1);
+  // Too narrow for a hinge or for magnets it is a loose lid.
+  for (const lid of ["hinged", "magnetic"] as const) assert.ok(sunk({ lid, width: 0.5 }) > 3.5);
+});
+
+test("a lid without a lip lies on what is in the bin, not in it", () => {
+  const two = { filaments: ["#ff0000", "#00ff00"], label: "full", labelText: "ABC" } as const;
+  for (const over of [
+    { ...two, labelStyle: "part" },
+    { ...two, labelStyle: "plate" },
+    { insertSlots: 2, insertCount: 2 },
+  ] as const) {
+    const { parts } = buildBin(s, design({ lid: "flat", lip: "none", ...over }));
+    const lid = parts.find((p) => p.name === "lid")?.home;
+    const others = parts.filter((p) => p.name !== "lid");
+    assert.ok(lid && others.length > 1);
+    for (const { name, home } of others)
+      assert.ok(home && shared(lid, home) < 0.2, `${name} is free of it`);
+  }
 });
 
 test("what goes into a bin is in its place while the lid is shut", async () => {

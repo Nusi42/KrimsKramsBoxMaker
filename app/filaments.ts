@@ -25,22 +25,22 @@ export const made = (colour: string, before = 1): Filament => ({
 export const usualList = (dark: boolean): readonly Filament[] =>
   usualFilaments(dark).map((colour) => made(colour));
 
+export const USUAL_MATERIAL = "petg";
 /**
  * Whether a setting is as the page begins with, where the engine's defaults say something else;
- * undefined for all others. A design that came without material and filaments changes none.
+ * undefined for all others. Where a design came without filaments, nobody has changed them.
  */
-export const USUAL_MATERIAL = "petg";
-export const isUsual = (key: string, d: Design): boolean | undefined =>
-  d.filaments.length === 0 && d.material === defaults.material
-    ? undefined
-    : key === "material"
-      ? d.material === USUAL_MATERIAL
-      : key === "filaments"
-        ? [true, false].some((dark) => {
-            const usual = usualList(dark).map((f) => f.colour);
-            return JSON.stringify(usual) === JSON.stringify(d.filaments);
-          })
-        : undefined;
+export const isUsual = (key: string, d: Design): boolean | undefined => {
+  const none = d.filaments.length === 0;
+  if (key === "material")
+    return d.material === USUAL_MATERIAL || (none && d.material === defaults.material);
+  if (key !== "filaments") return undefined;
+  const now = JSON.stringify(d.filaments);
+  return (
+    none ||
+    [true, false].some((dark) => JSON.stringify(usualList(dark).map((f) => f.colour)) === now)
+  );
+};
 
 const listOf = (d: Design): Filament[] =>
   d.filaments.map((colour, i) => ({
