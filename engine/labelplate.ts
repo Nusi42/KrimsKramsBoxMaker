@@ -30,6 +30,12 @@ const areaOf = (wide: number, middle: number, back: number, play: number): Box2 
   y1: back - BEHIND,
 });
 
+/** How far a plate moves from where it is printed, its middle at 0, into that socket. */
+export const plateSeat = (d: Design, wide: number, middle: number, back: number, top: number) => {
+  const { y0, y1 } = areaOf(wide, middle, back, d.platePlay);
+  return [middle, (y0 + y1) / 2, top - PLATE.high] as const;
+};
+
 /** The socket to cut into a ledge whose top is at `top` and whose front is at `front`. */
 export function plateSocket(
   s: Shapes,

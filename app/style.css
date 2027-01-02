@@ -455,6 +455,12 @@ nav .short {
 #stage:has(#solid:not([hidden])) #inset {
   margin-top: 56px;
 }
+/* Where the switch lies below the buttons of the view, see #together; the settings take 340 px. */
+@media (min-width: 561px) and (max-width: 760px), (min-width: 901px) and (max-width: 1160px) {
+  #stage:has(#together:not([hidden])) #inset {
+    margin-top: 100px;
+  }
+}
 /* A picture as it is cut; colours of filaments say their own. */
 #inset g path {
   fill: var(--drawn);
@@ -529,6 +535,25 @@ nav .short {
   top: 10px;
   inset-inline-start: 10px;
   z-index: 1;
+}
+/* The switch and the buttons of the view side by side take up to 800 px: below them it has room. */
+@container model (min-width: 561px) and (max-width: 820px) {
+  #together {
+    top: 54px;
+  }
+}
+/* Beside the one button there its words may take two lines. */
+@container model (max-width: 560px) {
+  #together {
+    max-width: calc(100% - 70px);
+  }
+  #together label {
+    flex: 0 1 auto;
+    min-width: min-content;
+    padding: 2px 8px;
+    text-align: center;
+    line-height: 1.15;
+  }
 }
 .plan.by-pointer .item:focus-visible {
   outline: none;

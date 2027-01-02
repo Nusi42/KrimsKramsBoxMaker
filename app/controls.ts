@@ -142,7 +142,9 @@ export class Controls {
     const all = changes(now);
     return keys.filter(
       (k) =>
-        k in all && !isUsual(k, now) && there(k, now, this.inPlan) && !heldBy(k, now, this.inPlan),
+        !(isUsual(k, now) ?? !(k in all)) &&
+        there(k, now, this.inPlan) &&
+        !heldBy(k, now, this.inPlan),
     ).length;
   }
 

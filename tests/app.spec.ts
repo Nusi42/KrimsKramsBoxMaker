@@ -1,6 +1,7 @@
 // The built page, opened from disk like the offline file.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { pathToFileURL } from "node:url";
+import { LANGUAGES } from "../kit/ui/lang.ts";
 import { drawsAll, loseGraphics, seenIn } from "../kit/testing/graphics.ts";
 import {
   asUsual,
@@ -2194,6 +2195,15 @@ test("every text of the page can be translated", async ({ page }) => {
   expect([...missed]).toEqual([]);
 });
 
+test("another material than one begins with counts as a change", async ({ page }) => {
+  await open(page);
+  const title = page.locator("summary", { hasText: "Filaments in the printer" });
+  await expect(title).not.toContainText("changed");
+  await page.locator('#field-material [value="pla"]').check();
+  await title.click();
+  await expect(title).toContainText("1 changed");
+});
+
 test("degrees and percent stand behind their number, which has a slider", async ({ page }) => {
   await open(page, "#kind=bin&cutFront=true");
   await unfold(page, "Walls and finger cutouts");
@@ -2206,6 +2216,27 @@ test("degrees and percent stand behind their number, which has a slider", async 
   await width.press("Enter");
   await expect(row).toContainText("At most 100 %.");
   await expect(width).toHaveValue("100");
+});
+
+test("the switch of the view and its buttons have room beside each other", async ({ page }) => {
+  test.slow();
+  await asUsual(page, "KrimsKramsBoxMaker");
+  const wrong: string[] = [];
+  for (const [code] of LANGUAGES) {
+    await page.goto("about:blank");
+    await page.goto(`${FILE}#kind=bin&lid=click`);
+    await page.evaluate((to) => {
+      localStorage.setItem("KrimsKramsBoxMaker.language", to);
+    }, code);
+    await page.reload();
+    await ready(page);
+    for (const width of [360, 390, 600, 740, 800, 930, 1024, 1160, 1280]) {
+      await page.setViewportSize({ width, height: 780 });
+      const faults = await covered(page, "#together label, .looks > button");
+      wrong.push(...faults.map((f) => `${code} ${width}: ${f}`));
+    }
+  }
+  expect(wrong).toEqual([]);
 });
 
 test("the language can be changed, and Arabic reads from the right", async ({ page }) => {

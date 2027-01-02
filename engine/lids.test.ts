@@ -81,6 +81,37 @@ test("without a lid nothing is shut, and the letters of a bin stay on it", async
   );
 });
 
+test("what goes into a bin is in its place while the lid is shut", async () => {
+  const inserts = { insertSlots: 2, insertCount: 3 };
+  for (const over of [
+    inserts,
+    { ...inserts, label: "full", labelStyle: "plate", labelText: "A" },
+  ] as const) {
+    const d = design({ lid: "flat", width: 3, ...over });
+    const { parts } = buildBin(s, d);
+    const bin = parts.find((p) => p.name === "bin")?.home;
+    const loose = parts.filter((p) => p.name !== "bin" && p.home);
+    assert.ok(bin);
+    // The third divider has no slot.
+    assert.deepEqual(
+      loose.map((p) => p.name),
+      [...("label" in over ? ["label-plate-1"] : []), "divider-1", "divider-2", "lid"],
+    );
+    for (const { name, home } of loose) {
+      assert.ok(home);
+      // The ribs of a socket press into its plate a little.
+      assert.ok(shared(bin, home) < 0.5, `${name} has room`);
+      assert.ok(shared(bin, home.translate([0, 0, -0.5])) > 1, `${name} stands on something`);
+    }
+    const names = loose.map((p) => p.name);
+    const closed = await build(wasm, d, { assembled: true, closed: true });
+    assert.deepEqual(
+      closed.parts.map((p) => p.name),
+      ["bin", ...names],
+    );
+  }
+});
+
 test("a clicked lid holds when it is lifted, and a loose one does not", () => {
   const { bin, lid } = shut({ lid: "click" });
   assert.ok(shared(bin, lid.translate([0, 0, 0.6])) > 5);

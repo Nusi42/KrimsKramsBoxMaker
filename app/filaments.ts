@@ -25,16 +25,20 @@ export const made = (colour: string, before = 1): Filament => ({
 export const usualList = (dark: boolean): readonly Filament[] =>
   usualFilaments(dark).map((colour) => made(colour));
 
-/** What the page begins with is no change, other than in the engine's defaults. */
+/**
+ * Whether a setting is as the page begins with, where the engine's defaults say something else;
+ * undefined for all others.
+ */
 export const USUAL_MATERIAL = "petg";
-export const isUsual = (key: string, d: Design): boolean =>
+export const isUsual = (key: string, d: Design): boolean | undefined =>
   key === "material"
     ? d.material === USUAL_MATERIAL
-    : key === "filaments" &&
-      [true, false].some((dark) => {
-        const usual = usualList(dark).map((f) => f.colour);
-        return JSON.stringify(usual) === JSON.stringify(d.filaments);
-      });
+    : key === "filaments"
+      ? [true, false].some((dark) => {
+          const usual = usualList(dark).map((f) => f.colour);
+          return JSON.stringify(usual) === JSON.stringify(d.filaments);
+        })
+      : undefined;
 
 const listOf = (d: Design): Filament[] =>
   d.filaments.map((colour, i) => ({

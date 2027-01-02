@@ -35,7 +35,7 @@ import {
   type Extras,
   type Surface,
 } from "./decor.ts";
-import { labelPlate, plateFor, plateSocket, SOCKET_LEDGE } from "./labelplate.ts";
+import { labelPlate, plateFor, plateSeat, plateSocket, SOCKET_LEDGE } from "./labelplate.ts";
 import { clickLid, dropInLid, hingedLid, magnetLid } from "./lid.ts";
 import type { Part } from "./parts.ts";
 import { openings, optionsOf } from "./patterns.ts";
@@ -268,6 +268,8 @@ interface Label {
   surface: Surface;
   /** The width of the plate that goes into its socket; 0 when none fits. */
   plate: number;
+  /** How far that moves from where it is printed into the socket. */
+  seat: readonly [x: number, y: number, z: number];
 }
 
 function labels(s: Shapes, d: Design, m: BinSize, g: Grid): Label[] {
@@ -330,6 +332,7 @@ function labels(s: Shapes, d: Design, m: BinSize, g: Grid): Label[] {
               )
             : ledge,
         plate,
+        seat: plateSeat(d, plate, middle, p.at - lead, top),
         surface: {
           area: {
             x0: from + side,
@@ -483,8 +486,13 @@ function labelPlates(s: Shapes, d: Design, ledges: readonly Label[], out: Decor)
       "A label plate does not fit everywhere: it takes 37 mm of free width and a compartment 21 mm deep.",
     );
   if (ledges.some((l) => l.plate > 0)) noteMissing(out, d.labelText, d.labelFont);
-  return ledges.flatMap(({ plate }, i) =>
-    plate > 0 ? labelPlate(s, d, plate, words[i] ?? "", `label-plate-${i + 1}`) : [],
+  return ledges.flatMap(({ plate, seat: [x, y, z] }, i) =>
+    plate > 0
+      ? labelPlate(s, d, plate, words[i] ?? "", `label-plate-${i + 1}`).map((p) => ({
+          ...p,
+          ...(d.lid !== "none" && { home: p.solid.translate([x, y, z]) }),
+        }))
+      : [],
   );
 }
 
@@ -854,11 +862,18 @@ function slidingLid(s: Shapes, d: Design, m: BinSize): Part {
 function looseDividers(s: Shapes, d: Design, m: BinSize): Part[] {
   const wide = m.outer.x1 - m.outer.x0 - 2 * m.rim - SLOT_PLAY;
   const high = m.roof - m.floor - SLOT_PLAY;
-  if (slotPlaces(d, m).length === 0 || high <= 0) return [];
-  return Array.from({ length: d.insertCount }, (_, i) => ({
-    name: `divider-${i + 1}`,
-    solid: s.box(centred(wide, high), 0, d.insertThickness),
-  }));
+  const places = slotPlaces(d, m);
+  if (places.length === 0 || high <= 0) return [];
+  return Array.from({ length: d.insertCount }, (_, i): Part => {
+    const solid = s.box(centred(wide, high), 0, d.insertThickness);
+    const y = places[i];
+    // More of them than slots have no place in the bin.
+    if (d.lid === "none" || y === undefined) return { name: `divider-${i + 1}`, solid };
+    const home = solid
+      .rotate([90, 0, 0])
+      .translate([(m.outer.x0 + m.outer.x1) / 2, y + d.insertThickness / 2, m.floor + high / 2]);
+    return { name: `divider-${i + 1}`, solid, home, homeGrew: [0, -1, 0] };
+  });
 }
 
 /** What the places on the outside of a bin belong to. */
