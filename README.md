@@ -204,7 +204,8 @@ their own. `Bolts;Nuts;Lost` puts one word on each.
 - **Close the page** whenever you like: your work is there on the next visit, with its
   pictures and the model you cut out. It stays in your browser.
 - **Drop or paste** a design, an STL file or a picture onto the page, and give your
-  work a name; its files are called like it
+  work a name; its files are called like it. Without one they say what is in them, in the
+  language of the page: `bin-2x3x6`, or `Box-2x3x6` in German
 - **Fit tests**: a small print with five values of a clearance, so that lids,
   joints, magnets and plates fit on your printer at the first try
 - **Drawings that say what a setting does**, over the 3D view while you use it, on a
@@ -212,7 +213,8 @@ their own. `Bolts;Nuts;Lost` puts one word on each.
   before and after a change
 - **No setting that does nothing in silence**: it is greyed out and says why, and a
   number that does not fit says what is used in its place
-- **How much goes in**: the inside of a bin in mm or inches, and its volume in ml or fl oz
+- **How much goes in**: the inside of a bin in mm or inches, and its volume in ml, litres or
+  fl oz
 - **Weight, time and cost** before you slice, roughly, for PLA, PETG or ASA, and how
   often one nozzle has to change the filament. The price of your filament goes
   into the “…” menu

@@ -1073,12 +1073,13 @@ export interface Inside {
 
 /**
  * The room in all compartments of a bin, up to the lip or the sliding lid; none for a block,
- * or without a floor. `room` is that of `buildBin`: cheaper than to cut a bin with thousands
+ * without a floor, or where the lid leaves no height above it. `room` is that of `buildBin`: cheaper than to cut a bin with thousands
  * of openings out of its outline.
  */
 export function insideOfBin(d: Design, room: Manifold | undefined): Inside | undefined {
   if (!room || d.base === "riser") return undefined;
   const m = binSize(d);
+  if (m.roof <= m.floor) return undefined;
   const { x0, x1, y0, y1 } = roomOf(d);
   return {
     size: [x1 - x0, y1 - y0, m.roof - m.floor],

@@ -403,6 +403,9 @@ test("a floor pattern stays clear of wide screw holes", async () => {
 
 test("what a bin holds is the room between its walls, without what stands in it", async () => {
   const inside = async (over: Partial<Design>) => (await build(wasm, design(over))).inside;
+  // A sliding lid may leave no height above the floor.
+  for (const base of ["standard", "lite"] as const)
+    assert.equal(await inside({ heightUnits: 1, lid: "sliding", base }), undefined);
   const plain = await inside({ floorEdge: 0, lip: "none" });
   assert.ok(plain);
   const [wide, deep, high] = plain.size;
