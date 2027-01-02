@@ -2198,17 +2198,26 @@ test("every text of the page can be translated", async ({ page }) => {
 test("another material than one begins with counts as a change", async ({ page }) => {
   await open(page);
   const title = page.locator("summary", { hasText: "Filaments in the printer" });
+  /** The page may remember from the last visit whether it is open. Only closed it tells changes. */
+  const setOpen = async (to: boolean) => {
+    const group = title.locator("..");
+    if (((await group.getAttribute("open")) === null) === to) await title.click();
+    await expect(group).toHaveJSProperty("open", to);
+  };
+  await setOpen(false);
   await expect(title).not.toContainText("changed");
+  await setOpen(true);
   await page.locator('#field-material [value="pla"]').check();
-  await title.click();
+  await setOpen(false);
   await expect(title).toContainText("1 changed");
-  // A link that names none changes none; the group stays closed.
+  // A link that names none changes none.
   await page.goto("about:blank");
   await open(page, "#kind=bin&width=3");
+  await setOpen(false);
   await expect(title).not.toContainText("changed");
-  await title.click();
+  await setOpen(true);
   await page.locator('#field-material [value="asa"]').check();
-  await title.click();
+  await setOpen(false);
   await expect(title).toContainText("1 changed");
 });
 

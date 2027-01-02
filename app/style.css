@@ -455,27 +455,6 @@ nav .short {
 #stage:has(#solid:not([hidden])) #inset {
   margin-top: 56px;
 }
-/* Where the switch lies below the buttons of the view, see #together; the settings take 340 px. */
-@media (min-width: 561px) and (max-width: 760px), (min-width: 901px) and (max-width: 1160px) {
-  #stage:has(#together:not([hidden])) #inset,
-  #stage:has(#solid:not([hidden])) #model:not([hidden]) ~ #inset {
-    margin-top: 100px;
-  }
-  /* So does what is done to the chosen bin of a plan in 3D. */
-  #stage:has(#model:not([hidden])) #over-drawer {
-    top: 54px;
-  }
-}
-/* The same on a phone held sideways, whose settings are folded away: the view has all its width. */
-@media (min-width: 761px) and (max-width: 820px) and (max-height: 500px) {
-  .folded #stage:has(#together:not([hidden])) #inset,
-  .folded #stage:has(#solid:not([hidden])) #model:not([hidden]) ~ #inset {
-    margin-top: 100px;
-  }
-  .folded #stage:has(#model:not([hidden])) #over-drawer {
-    top: 54px;
-  }
-}
 /* A picture as it is cut; colours of filaments say their own. */
 #inset g path {
   fill: var(--drawn);
@@ -551,14 +530,8 @@ nav .short {
   inset-inline-start: 10px;
   z-index: 1;
 }
-/* The switch and the buttons of the view side by side take up to 800 px: below them it has room. */
-@container model (min-width: 561px) and (max-width: 820px) {
-  #together {
-    top: 54px;
-  }
-}
 /* Beside the one button there its words may take two lines. */
-@container model (max-width: 560px) {
+@container model (max-width: 820px) {
   #together {
     max-width: calc(100% - 70px);
   }

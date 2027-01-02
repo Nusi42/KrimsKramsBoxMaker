@@ -152,13 +152,11 @@ export class Passing {
   constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
     // Each has to be asked for, or it stays off.
-    const [floats, blend, between] = [
-      "EXT_color_buffer_float",
-      "EXT_float_blend",
-      "OES_texture_float_linear",
-    ].map((name) => gl.getExtension(name) !== null);
-    this.fault = floats === true ? undefined : "This browser cannot show the light.";
-    this.fine = blend === true && between === true;
+    const floats = gl.getExtension("EXT_color_buffer_float") !== null;
+    const blend = gl.getExtension("EXT_float_blend") !== null;
+    const between = gl.getExtension("OES_texture_float_linear") !== null;
+    this.fault = floats ? undefined : "This browser cannot show the light.";
+    this.fine = blend && between;
     this.frame = gl.createFramebuffer();
   }
 
