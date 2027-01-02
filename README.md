@@ -203,7 +203,7 @@ their own. `Bolts;Nuts;Lost` puts one word on each.
   the whole drawer plan
 - **Close the page** whenever you like: your work is there on the next visit, with its
   pictures and the model you cut out. It stays in your browser.
-- **Drop or paste** a design, an STL file or a picture onto the page, and give your
+- **Open, drop or paste** a design, an STL file or a picture, and give your
   work a name; its files are called like it. Without one they say what is in them, in the
   language of the page: `bin-2x3x6`, or `Box-2x3x6` in German
 - **Fit tests**: a small print with five values of a clearance, so that lids,

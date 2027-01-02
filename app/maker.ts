@@ -25,8 +25,8 @@ export const weigh = (jobs: Job[], copies: number[], bed?: BedOfDesign) =>
   desk.ask({ do: "weigh", jobs, copies, ...(bed && { bed }) });
 
 /** A small print to find the best value of a setting. */
-export const saveTest = (design: Design, key: FitKey, format: Format) =>
-  desk.ask({ do: "fit", design, key, format });
+export const saveTest = (design: Design, key: FitKey, format: Format, name: string) =>
+  desk.ask({ do: "fit", design, key, format, name });
 
 /** A few layers of all that a drawer gets, to see whether it fits. */
 export const saveDrawerTest = (test: DrawerTest, format: Format, name: string) =>

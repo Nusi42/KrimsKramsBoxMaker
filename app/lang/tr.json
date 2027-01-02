@@ -161,6 +161,7 @@
   "Walls thinner than 0.8 mm need a printer set up for them.": "0,8 mm altındaki duvarlar için yazıcının buna göre ayarlanması gerekir.",
   "{0} cannot be read.": "{0} okunamıyor.",
   "{0} has letters that this font lacks: {1}": "{0} bu yazı tipinde olmayan harfler içeriyor: {1}",
+  "Open design, STL file or picture…": "Tasarım, STL dosyası veya resim aç…",
   "Drop a design, an STL file or a picture": "Bir tasarım, STL dosyası veya resim bırakın",
   "Only designs, STL files and pictures can be opened here.": "Burada yalnızca tasarımlar, STL dosyaları ve resimler açılabilir.",
   "There is no place for {0} here. Open a bin first.": "Burada {0} için yer yok. Önce bir kutu açın.",

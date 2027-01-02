@@ -65,6 +65,7 @@ import { explained, rowsOf } from "./rows.ts";
 import { PlanView } from "./plan.ts";
 import {
   fileName as asFile,
+  openable,
   openFile,
   openJson,
   saveFile,
@@ -72,7 +73,6 @@ import {
   tellLost,
 } from "../kit/ui/files.ts";
 import { BELOW, foldable } from "../kit/ui/fold.ts";
-import { isPicture } from "../kit/ui/pictures.ts";
 import { ITEMS, STARTS } from "./presets.ts";
 import { fromFile, PROGRAM, toFile } from "./design-file.ts";
 import { inPart } from "./filaments.ts";
@@ -237,7 +237,7 @@ const pickModel = h("button", { type: "button", id: "pick-model" }, "Choose an S
 const modelName = h("p", { class: "help" });
 pickModel.addEventListener("click", () => {
   act(async () => {
-    const file = await openFile(".stl");
+    const file = await openFile(files.accept("model"));
     if (file) await openModel(file);
   });
 });
@@ -280,7 +280,8 @@ const fitRow = (key: FitKey): HTMLElement =>
     act,
     save: async () => {
       const design = shown();
-      if (design) saveFile(await working(() => saveTest(design, key, area.format())));
+      if (design)
+        saveFile(await working(() => saveTest(design, key, area.format(), called("fit-test"))));
     },
   });
 
@@ -364,21 +365,28 @@ async function openDesign(file: File): Promise<void> {
   else state.open(opened.design, { ...ELSEWHERE, name: opened.name });
   sayLost(opened.lost);
 }
-const pickDesign = () => {
+/** What can be opened, by its button as well as by dropping or pasting it. */
+const files = openable(
+  {
+    design: { endings: [".json"] },
+    model: { endings: [".stl"] },
+    picture: { endings: "pictures" },
+  },
+  new Error("Only designs, STL files and pictures can be opened here."),
+);
+const pickFile = () => {
   act(async () => {
-    const file = await openFile(".json");
-    if (file) await openDesign(file);
+    const file = await openFile(files.accept());
+    if (file) await take(file);
   });
 };
 
 document.body.dataset.drop = t("Drop a design, an STL file or a picture");
-/** A file that was dropped or pasted: a design, or something for the open part. */
+/** Opens a file: a design, or something for the open part. */
 async function take(file: File): Promise<void> {
-  const name = file.name.toLowerCase();
-  if (name.endsWith(".json")) return openDesign(file);
-  const model = name.endsWith(".stl");
-  if (!model && !isPicture(file))
-    throw new Error("Only designs, STL files and pictures can be opened here.");
+  const kind = files.kindOf(file);
+  if (kind === "design") return openDesign(file);
+  const model = kind === "model";
   const design = shown();
   if (!design || !applies(model ? "interior" : "marks", design))
     throw new Error(`There is no place for ${file.name} here. Open a bin first.`);
@@ -462,7 +470,7 @@ const tools = headTools(
         return state.reset();
       },
     },
-    open: { tip: t("Open design file…"), run: pickDesign },
+    open: { tip: t("Open design, STL file or picture…"), run: pickFile },
     save: { tip: t("Keep the design as a file to open again"), run: saveDesign },
     language: { now: language, change: changeLanguage },
     theme: {
@@ -902,6 +910,8 @@ const FIRST: Readonly<Record<string, string>> = {
   baseplate: "Baseplate",
   cabinet: "Cabinet",
   "drawer-plan": "Drawer plan",
+  "drawer-test": "Drawer test",
+  "fit-test": "Fit test",
 };
 /** A file's name in the page's language: "Box-2x3x6" for "bin-2x3x6". */
 const called = (name: string): string => {
@@ -961,7 +971,7 @@ drawerTest.addEventListener("click", () => {
             ...(state.bed && { bed: state.bed }),
           },
           area.format(),
-          "drawer-test",
+          called("drawer-test"),
         ),
       );
       saveFile(file);

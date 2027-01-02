@@ -161,6 +161,7 @@
   "Walls thinner than 0.8 mm need a printer set up for them.": "Для стінок, тонших за 0,8 мм, принтер треба відповідно налаштувати.",
   "{0} cannot be read.": "Не вдається прочитати: {0}.",
   "{0} has letters that this font lacks: {1}": "{0} містить літери, яких немає в цьому шрифті: {1}",
+  "Open design, STL file or picture…": "Відкрити проєкт, файл STL або зображення…",
   "Drop a design, an STL file or a picture": "Перетягніть сюди проєкт, файл STL або зображення",
   "Only designs, STL files and pictures can be opened here.": "Тут відкриваються лише проєкти, файли STL і зображення.",
   "There is no place for {0} here. Open a bin first.": "Для {0} тут немає місця. Спершу відкрийте контейнер.",

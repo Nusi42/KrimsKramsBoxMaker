@@ -161,6 +161,7 @@
   "Walls thinner than 0.8 mm need a printer set up for them.": "Paredes com menos de 0,8 mm exigem uma impressora ajustada para isso.",
   "{0} cannot be read.": "Não é possível ler {0}.",
   "{0} has letters that this font lacks: {1}": "{0} tem letras que faltam nesta fonte: {1}",
+  "Open design, STL file or picture…": "Abrir projeto, arquivo STL ou imagem…",
   "Drop a design, an STL file or a picture": "Solte um projeto, um arquivo STL ou uma imagem",
   "Only designs, STL files and pictures can be opened here.": "Aqui só é possível abrir projetos, arquivos STL e imagens.",
   "There is no place for {0} here. Open a bin first.": "Não há lugar para {0} aqui. Abra uma caixa primeiro.",

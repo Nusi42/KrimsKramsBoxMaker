@@ -161,6 +161,7 @@
   "Walls thinner than 0.8 mm need a printer set up for them.": "0.8 mmより薄い壁には、それに合わせたプリンター設定が必要です。",
   "{0} cannot be read.": "{0} を読み取れません。",
   "{0} has letters that this font lacks: {1}": "{0}には、このフォントにない文字があります: {1}",
+  "Open design, STL file or picture…": "デザイン、STLファイル、画像を開く…",
   "Drop a design, an STL file or a picture": "デザイン、STLファイル、画像をここにドロップ",
   "Only designs, STL files and pictures can be opened here.": "ここで開けるのはデザイン、STLファイル、画像だけです。",
   "There is no place for {0} here. Open a bin first.": "{0} を置く場所がありません。先にビンを開いてください。",

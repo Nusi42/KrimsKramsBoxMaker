@@ -674,6 +674,35 @@ const chooseModelByDrop = (page: Page) =>
     "solid a\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 9 0 0\nvertex 0 9 0\nendloop\nendfacet\nendsolid a",
   );
 
+test("the button opens whatever can be dropped", async ({ page }) => {
+  await open(page, "#kind=bin&width=2&depth=2&heightUnits=5");
+  const button = page.getByTitle("Open design, STL file or picture…");
+  const pick = (name: string, mimeType: string, text: string) =>
+    chosenBy(page, () => button.click(), { name, mimeType, buffer: Buffer.from(text) });
+  await pick("a.svg", "image/svg+xml", TOOL);
+  await expect(page.locator(".thumb img")).toHaveCount(1);
+  await pick("x.txt", "text/plain", "x");
+  await expect(page.locator("#toast")).toContainText("Only designs, STL files and pictures");
+  const file = { program: "KrimsKramsBoxMaker", format: 1, design: { width: 3 } };
+  await pick("x.json", "application/json", JSON.stringify(file));
+  await expect(page.locator("#field-width")).toHaveValue("3");
+});
+
+test("the small prints to try are called in the page's language", async ({ page }) => {
+  await inLanguage(page, "KrimsKramsBoxMaker", "de");
+  await open(page, "#kind=bin&magnets=press");
+  await unfold(page, "Magnete und Schrauben");
+  const fit = page.getByRole("button", { name: "Passprobe speichern" });
+  expect((await savedBy(page, () => fit.click())).name).toMatch(/^Passprobe\./);
+  await page.getByRole("button", { name: "Schubladenplan" }).first().click();
+  await page.locator(".plan .socket").first().click();
+  await expect(page.locator(".plan .item")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  const drawer = page.locator("#drawer-test");
+  await expect(drawer).toBeVisible();
+  expect((await savedBy(page, () => drawer.click())).name).toMatch(/^Schubladenprobe\./);
+});
+
 test("designs, models and pictures can be dropped and pasted", async ({ page }) => {
   await open(page, "#kind=bin&width=4");
   // Some systems give a drawing no type.

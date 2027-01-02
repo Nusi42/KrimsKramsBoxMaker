@@ -75,7 +75,7 @@ export type Request =
   | ({ do: "show"; design: Design; cutter?: Triangles; bed?: BedOfDesign } & Shown)
   | { do: "save"; jobs: Job[]; format: Format; name: string; bed?: BedOfDesign }
   | { do: "weigh"; jobs: Job[]; copies: number[]; bed?: BedOfDesign }
-  | { do: "fit"; design: Design; key: FitKey; format: Format }
+  | { do: "fit"; design: Design; key: FitKey; format: Format; name: string }
   | ({ do: "drawerTest"; format: Format; name: string } & DrawerTest);
 /** What is answered to each. */
 export interface Answers {
@@ -253,7 +253,7 @@ async function answer(r: Request): Promise<Answers[Request["do"]]> {
       return weigh(r.jobs, r.copies, r.bed);
     case "fit": {
       const parts = await buildTest(await wasm, r.design, r.key);
-      return writeFile({ parts }, r.format, "fit-test");
+      return writeFile({ parts }, r.format, r.name);
     }
     case "drawerTest":
       return writeFile(await drawerTest(r), r.format, r.name);

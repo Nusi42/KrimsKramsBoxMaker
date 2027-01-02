@@ -161,6 +161,7 @@
   "Walls thinner than 0.8 mm need a printer set up for them.": "Thành mỏng hơn 0,8 mm cần máy in được thiết lập riêng.",
   "{0} cannot be read.": "Không đọc được {0}.",
   "{0} has letters that this font lacks: {1}": "{0} có những chữ mà phông này không có: {1}",
+  "Open design, STL file or picture…": "Mở thiết kế, tệp STL hoặc hình ảnh…",
   "Drop a design, an STL file or a picture": "Thả thiết kế, tệp STL hoặc hình ảnh vào đây",
   "Only designs, STL files and pictures can be opened here.": "Ở đây chỉ mở được thiết kế, tệp STL và hình ảnh.",
   "There is no place for {0} here. Open a bin first.": "Không có chỗ cho {0} ở đây. Hãy mở một khay trước.",

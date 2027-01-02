@@ -161,6 +161,7 @@
   "Walls thinner than 0.8 mm need a printer set up for them.": "Wanden dunner dan 0,8 mm vragen om een printer die daarop is ingesteld.",
   "{0} cannot be read.": "{0} kan niet worden gelezen.",
   "{0} has letters that this font lacks: {1}": "{0} bevat letters die dit lettertype niet heeft: {1}",
+  "Open design, STL file or picture…": "Ontwerp, STL-bestand of afbeelding openen…",
   "Drop a design, an STL file or a picture": "Zet een ontwerp, STL-bestand of afbeelding hier neer",
   "Only designs, STL files and pictures can be opened here.": "Hier kun je alleen ontwerpen, STL-bestanden en afbeeldingen openen.",
   "There is no place for {0} here. Open a bin first.": "Voor {0} is hier geen plaats. Open eerst een bak.",
