@@ -1,6 +1,12 @@
 # KrimsKramsBoxMaker Release History
 DISCLAIMER: These release notes are AI generated and might contain incorrect statements.
 
+## v1.5.4 — 2027-01-02
+
+- **Improved: The hint after a 3MF export now fits every slicer.** With several filaments, it says to open the file with Import, not as a project, if filaments are missing. OrcaSlicer needs this too, not only Bambu Studio.
+
+🎬 "Open the pod bay doors, HAL." — 2001: A Space Odyssey (1968)
+
 ## v1.5.3 — 2027-01-02
 
 - **New: A reminder for Bambu Studio after you export.** When you save a 3MF with several filaments, the page tells you to open it with Import, not “Load project”, which leaves it with only one filament.
