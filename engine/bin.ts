@@ -1035,6 +1035,8 @@ export function buildBin(
     bin = bin.add(more);
     free = free?.subtract(more);
   }
+  // What stands there in a filament of its own takes up room just the same.
+  if (decor.parts.length > 0) free = free?.subtract(s.union(decor.parts.map((p) => p.solid)));
   bin = s.cut(bin, holes);
   if (d.interior === "compartments" && d.elements.length > 0 && bin.decompose().length > 1)
     decor.notes.push("An element hangs in the air. Put it at a wall or make it longer.");
@@ -1079,7 +1081,8 @@ export function insideOfBin(d: Design, room: Manifold | undefined): Inside | und
   return {
     size: [x1 - x0, y1 - y0, m.roof - m.floor],
     volume: room.trimByPlane([0, 0, -1], -m.roof).volume(),
-    compartments: compartmentBlocks(gridOf(d)).length,
+    // Dividers that are lowered down to the floor divide nothing.
+    compartments: m.dividers > m.floor ? compartmentBlocks(gridOf(d)).length : 1,
   };
 }
 

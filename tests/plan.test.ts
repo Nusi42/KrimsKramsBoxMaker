@@ -648,9 +648,11 @@ test("a copy goes where the plate stays as it is, and fast on an upper layer", (
     ...bin(i % 24, Math.floor(i / 24), 1, 1, { lip: "none" }),
   }));
   const large = { ...emptyPlan, width: 1010, depth: 700, items };
-  const begun = performance.now();
+  // The time of the processor: what else the computer does meanwhile does not count.
+  const begun = process.cpuUsage();
   freePlace(large, bin(0, 0, 1, 1), 1);
-  assert.ok(performance.now() - begun < 2000);
+  const { user, system } = process.cpuUsage(begun);
+  assert.ok((user + system) / 1000 < 2000);
 });
 
 test("a bin that sticks out does not change the plate", () => {

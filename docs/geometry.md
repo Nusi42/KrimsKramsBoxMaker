@@ -265,8 +265,8 @@ so it opens by more than 90° without touching the bin.
 
 The inside is told from wall to wall and from the floor to where the lip or the
 sliding lid begins. The volume is that of the room up to the same height
-(`insideOfBin` in `engine/bin.ts`): dividers, scoops, ledges and posts are taken
-off, hollow feet count, and openings in walls and floor do not. A block has
+(`insideOfBin` in `engine/bin.ts`): dividers, scoops, ledges, posts and
+raised texts and pictures are taken off, hollow feet count, and openings in walls and floor do not. A block has
 none, nor has a riser, which has no floor. A divided bin tells how many
 compartments it has and what they hold together, in place of a size that none of
 them has.

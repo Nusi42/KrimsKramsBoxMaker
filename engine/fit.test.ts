@@ -432,12 +432,24 @@ test("the room told is what the finished bin leaves free", async () => {
     { lid: "sliding" },
     { insertSlots: 2 },
     { marks: [toMark({ kind: "text", text: "A", on: "floor", style: "raised" })] },
+    { marks: [toMark({ kind: "text", text: "A", on: "floor", style: "part", deep: 20 })] },
   ] as Partial<Design>[]) {
     const d = design(over);
     const { parts, room } = buildBin(s, d);
-    const [bin] = parts;
-    assert.ok(bin && room);
-    near(shared(room, bin.solid), 0, 1);
+    assert.ok(room);
+    // Also what is on it in another filament.
+    const fixed = parts.filter((p) => p.name === "bin" || p.inPlace);
+    assert.equal(fixed.length, d.marks.some((m) => m.style === "part") ? 2 : 1);
+    for (const { solid } of fixed) near(shared(room, solid), 0, 1);
     assert.ok((insideOfBin(d, room)?.volume ?? 0) > 1e5);
   }
+});
+
+test("dividers that do not reach above the floor divide nothing", async () => {
+  const s = await freshShapes();
+  const inside = (dividerDrop: number) => {
+    const d = design({ columns: 2, dividerDrop });
+    return insideOfBin(d, buildBin(s, d).room)?.compartments;
+  };
+  assert.deepEqual([0, 10, 200].map(inside), [2, 2, 1]);
 });
