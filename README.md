@@ -235,6 +235,9 @@ small file that later versions still read
 ([docs/design-file.md](docs/design-file.md)). It holds your pictures, but not an
 STL model you cut out.
 
+In Bambu Studio open a 3MF of several filaments with **Import**, not with “Load project”,
+which leaves it with one filament.
+
 ## Getting started
 
 Open [**the website**](https://nusi42.github.io/KrimsKramsBoxMaker/).

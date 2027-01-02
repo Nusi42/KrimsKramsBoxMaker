@@ -76,7 +76,8 @@ export type Request =
 export interface Answers {
   drawer: Preview;
   show: Preview;
-  save: ZipEntry;
+  /** `filaments`: how many the fullest file of a print bed has. */
+  save: ZipEntry & { filaments: number };
   /** For each material by itself. */
   weigh: { takes: Estimate[]; changes: number };
   fit: ZipEntry;
@@ -205,16 +206,25 @@ async function drawer(all: DrawerPart[], model: number, cutter?: Triangles): Pro
   return out;
 }
 
-async function save(jobs: Job[], format: Format, name: string, bed?: PrintBed): Promise<ZipEntry> {
+async function save(
+  jobs: Job[],
+  format: Format,
+  name: string,
+  bed?: PrintBed,
+): Promise<Answers["save"]> {
   const made: (ToSave & { name: string })[] = [];
+  let filaments = 0;
   for (const job of jobs) {
     const { parts, beds } = await make(job.design, job, false, bed);
     made.push({ name: job.name, parts, beds });
+    for (const own of Map.groupBy(parts, (p) => p.plate).values())
+      filaments = Math.max(filaments, new Set(own.map((p) => p.filament)).size);
   }
   const [only] = made;
-  return made.length === 1 && only
+  const file = await (made.length === 1 && only
     ? writeFile(only, format, only.name)
-    : writeAll(made, format, name);
+    : writeAll(made, format, name));
+  return { ...file, filaments };
 }
 
 /** What all of it takes together, each design as often as it is needed. */

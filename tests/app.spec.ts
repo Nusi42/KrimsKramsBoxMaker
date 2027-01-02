@@ -2821,6 +2821,26 @@ test("each bin of a plan is drawn in its own filament", async ({ page }) => {
   expect(await part("body")).toEqual(["#ff0000"]);
 });
 
+test("after a 3MF of several filaments was saved it is said how to open it", async ({ page }) => {
+  const marks = encodeURIComponent('[{"text":"A","style":"part"}]');
+  await open(page, `#kind=bin&width=1&depth=1&marks=${marks}`);
+  const hint = page.locator("#toast", { hasText: "Bambu Studio: use Import" });
+  const save = async (format: string) => {
+    await page.locator("#format").selectOption(format);
+    const button = page.locator("#export");
+    await Promise.all([page.waitForEvent("download"), button.click()]);
+    await expect(button).toBeEnabled();
+  };
+  await save("stl");
+  await expect(hint).toBeHidden();
+  await save("3mf");
+  await expect(hint).toBeVisible();
+  await page.goto("about:blank");
+  await open(page, "#kind=bin&width=1&depth=1");
+  await save("3mf");
+  await expect(hint).toBeHidden();
+});
+
 test("one press puts all into one filament where the changes take long", async ({ page }) => {
   const marks = encodeURIComponent(
     '[{"text":"ABC","on":"front","style":"part","size":20},{"text":"D","style":"inlay"}]',

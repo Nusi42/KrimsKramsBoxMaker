@@ -1379,8 +1379,11 @@ const area = exportArea(byTag("footer"), {
       ? jobsOf(open.length > 0 ? open : list)
       : [{ design, name: fileName(), cutter: cutter?.mesh }];
     const only = planning && jobs.length === 1 ? jobs[0]?.name : undefined;
-    saveFile(await working(() => save(jobs, format, only ?? fileName(), state.bed)));
+    const file = await working(() => save(jobs, format, only ?? fileName(), state.bed));
+    saveFile(file);
+    return file;
   },
+  say: announce,
   first: folding.button,
 });
 
