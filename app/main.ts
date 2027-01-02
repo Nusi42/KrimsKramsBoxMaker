@@ -13,8 +13,7 @@ import { estimate, materialOf } from "../kit/print/estimate.ts";
 import { changesFact, sizeText, takenText } from "../kit/ui/filament.ts";
 import { LAYER, PITCH } from "../engine/spec.ts";
 import { readStl, type Triangles } from "../kit/print/stl.ts";
-import { formatLength, parseLength } from "../kit/print/lengths.ts";
-import { roughVolume } from "./volume.ts";
+import { formatLength, parseLength, roughVolume } from "../kit/print/lengths.ts";
 import { Controls } from "./controls.ts";
 import * as page from "../kit/ui/page.ts";
 import { byId, h } from "./dom.ts";
@@ -1356,7 +1355,7 @@ function facts(): void {
       )
     : "";
   const inside = made?.inside;
-  const holds = inside && roughVolume(inside.volume, state.unit.get());
+  const holds = inside && roughVolume(inside.volume, state.unit.get()).replaceAll(" ", "\u00a0");
   const room = !inside
     ? ""
     : inside.compartments > 1
@@ -1386,7 +1385,11 @@ const folding = foldable(byTag("main"), {
 
 const area = exportArea(byTag("footer"), {
   t,
-  formats: FORMATS.map((f) => ({ value: f.value, label: f.label, tip: t(f.help) })),
+  formats: FORMATS.map((f) => ({
+    value: f.value,
+    label: f.label,
+    ...("help" in f && { tip: t(f.help) }),
+  })),
   storedAs: "KrimsKramsBoxMaker.format",
   name: {
     get: () => state.name,

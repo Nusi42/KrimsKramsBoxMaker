@@ -112,16 +112,27 @@ export function headTools(into: HTMLElement, dress: Dress, o: Tools) {
     ...o.settings,
   );
   const keys = keysBox(t, o.keys);
+  /** What opened it is gone by then: the keyboard goes on from the button of the menu. */
+  const show = (dialog: HTMLDialogElement) => {
+    dialog.addEventListener(
+      "close",
+      () => {
+        menu.focus();
+      },
+      { once: true },
+    );
+    dialog.showModal();
+  };
   const box = h(
     "div",
     { id: "menu-box", hidden: true },
     settings,
     ...o.more,
     button(t("Keyboard shortcuts"), () => {
-      keys.showModal();
+      show(keys);
     }),
     button(t("About"), () => {
-      o.about.showModal();
+      show(o.about);
     }),
   );
   const isMenuOpen = () => box.hidden === false;

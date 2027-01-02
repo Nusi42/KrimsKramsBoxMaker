@@ -2602,11 +2602,11 @@ test("a reset brings the usual filaments, and undo those of before", async ({ pa
   await page.emulateMedia({ colorScheme: "dark" });
   await open(page);
   await page.getByLabel("Colour of Filament 1").fill("#ff0000");
-  await page.locator("#field-material").selectOption("pla");
+  await page.locator('#field-material [value="pla"]').check();
   const reset = page.getByRole("button", { name: "Reset to standard settings" });
   await reset.click();
   await expect.poll(() => colours(page)).toEqual(DARK);
-  await expect(page.locator("#field-material")).toHaveValue("petg");
+  await expect(page.locator('#field-material [value="petg"]')).toBeChecked();
   // For the next design as well, and undo for that, too.
   await page.getByRole("button", { name: "Undo" }).click();
   await expect.poll(() => colours(page)).toEqual(["#ff0000", "#43484e"]);
@@ -2663,7 +2663,7 @@ test("undo takes the filaments for new designs back, too, and a reload keeps the
   // Only another material leaves that list as it is, whatever the part has that is open.
   await page.evaluate(() => (location.hash = "#kind=bin&width=3"));
   await expect(page.locator("#field-width")).toHaveValue("3");
-  await page.locator("#field-material").selectOption("pla");
+  await page.locator('#field-material [value="pla"]').check();
   await page.getByRole("button", { name: "Baseplate" }).click();
   await expect.poll(() => colours(page)).toEqual(["#43484e", "#ff0000"]);
   // The same colours chosen by hand are somebody's choice.
@@ -2689,13 +2689,13 @@ test("a material that was chosen is still there after another kind had another",
   page,
 }) => {
   await open(page);
-  const material = page.locator("#field-material");
-  await material.selectOption("pla");
+  const material = (name: string) => page.locator(`#field-material [value="${name}"]`);
+  await material("pla").check();
   await page.getByRole("button", { name: "Cabinet" }).click();
-  await expect(material).toHaveValue("pla");
-  await material.selectOption("asa");
+  await expect(material("pla")).toBeChecked();
+  await material("asa").check();
   await page.getByRole("button", { name: "Bin", exact: true }).click();
-  await expect(material).toHaveValue("pla");
+  await expect(material("pla")).toBeChecked();
 });
 
 test("a reset of an empty plan takes back the filaments for its next bin", async ({ page }) => {

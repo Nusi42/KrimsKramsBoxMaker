@@ -1,5 +1,6 @@
 // How the settings of a table lie on the page: one row for each, with its
 // explanation behind a button, or one drawing for the same thing on every side.
+import { materialHelp } from "../kit/ui/rows.ts";
 import type { Field, FieldKey } from "../engine/fields.ts";
 import type { ElementKey } from "../engine/elements.ts";
 import type { MarkKey } from "../engine/marks.ts";
@@ -96,8 +97,14 @@ function single<K extends AnyKey>(key: K, field: Field, id: string, c: Control):
   /** Of a design, a control below may rule it out. */
   const mine = id === `field-${key}` && key in HELD ? (key as FieldKey) : undefined;
   const follows = GRID_KEYS.find((k) => id === `field-${k}`);
-  const explains = help !== undefined || mine !== undefined || follows !== undefined;
-  const { button, more } = explained(field.label, help ?? "", `${id}-help`);
+  const material = id === "field-material";
+  const explains = help !== undefined || mine !== undefined || follows !== undefined || material;
+  // What every program says about it, in the page's language already.
+  const { button, more } = explained(
+    field.label,
+    material ? materialHelp(t) : (help ?? ""),
+    `${id}-help`,
+  );
   if (shown) more.hidden = false;
   const label =
     MANY.has(field.type) || c.control.matches("[role=radiogroup]")
@@ -109,7 +116,7 @@ function single<K extends AnyKey>(key: K, field: Field, id: string, c: Control):
   const element = h(
     "div",
     {
-      class: `row ${field.type}${WIDE.has(field.type) ? " wide" : ""}`,
+      class: `row ${field.type}${WIDE.has(field.type) || material ? " wide" : ""}`,
       "data-key": id.startsWith("field-") ? key : id,
     },
     h("div", { class: "name" }, label, ...(!explains || shown ? [] : [button])),

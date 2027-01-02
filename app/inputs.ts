@@ -158,7 +158,7 @@ export class Inputs {
       }
       case "choice": {
         if (field.options === ANCHORS) return this.pad(key, field, id, described);
-        if (field.options.every((o) => hasIcon(`${key}-${o.value}`)))
+        if (key === "material" || field.options.every((o) => hasIcon(`${key}-${o.value}`)))
           return this.segments(key, field, id, described);
         const own = canFollow(key) && h("option", { value: AUTOMATIC.value }, AUTOMATIC.label);
         const input = h(

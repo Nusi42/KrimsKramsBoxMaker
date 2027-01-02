@@ -21,6 +21,10 @@ const PAGE = [
   "Cabinet",
   "Plan",
   "Walls",
+  "It decides how much the print weighs. In the sun or near something hot it gets soft: PLA from about {0} °C, PETG from {1} °C, ASA from {2} °C.",
+  "For slicers: all parts, named, in millimetres",
+  "For any slicer; several parts come as a ZIP",
+  "For Blender and other 3D programs",
   "Undo",
   "Redo",
   "Language",
@@ -260,9 +264,8 @@ const PAGE = [
   // The preview and the files.
   "Preview",
   "3D view. Drag to turn, scroll to zoom, right-drag to move; arrow keys and plus and minus work too.",
-  "Show the drawer",
   "In 3D",
-  "Show the parts",
+  "View",
   "Assembled",
   "On the grid",
   "Closed",
@@ -375,7 +378,7 @@ export function allTexts(): string[] {
       if (g.instead !== undefined) all.add(g.instead);
     }
   for (const hold of Object.values(HELD)) all.add(hold.why);
-  for (const f of FORMATS) all.add(f.help);
+  for (const f of FORMATS) if ("help" in f) all.add(f.help);
   for (const { label } of [...STARTS, ...ITEMS]) all.add(label);
   return [...all];
 }

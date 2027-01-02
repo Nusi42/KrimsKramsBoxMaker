@@ -10,11 +10,12 @@ import { writeStl } from "../kit/print/stl.ts";
 import { write3mf } from "../kit/print/threemf.ts";
 import { zip, type ZipEntry } from "../kit/print/zip.ts";
 
+/** The kit says what the others are for. */
 export const FORMATS = [
-  { value: "3mf", label: "3MF", help: "For slicers: all parts, named, in millimetres" },
-  { value: "stl", label: "STL", help: "For any slicer; several parts come as a ZIP" },
+  { value: "3mf", label: "3MF" },
+  { value: "stl", label: "STL" },
   { value: "step", label: "STEP", help: "For CAD programs; round shapes are made of flat strips" },
-  { value: "obj", label: "OBJ", help: "For Blender and other 3D programs" },
+  { value: "obj", label: "OBJ" },
 ] as const;
 export type Format = (typeof FORMATS)[number]["value"];
 
