@@ -46,23 +46,34 @@ function flatLid(s: Shapes, d: Design): Manifold {
     .subtract(s.slab(inner, 1, -OVER, FOOT_HEIGHT));
 }
 
-/** Upside down: the smooth top lies on the bed and nothing hangs over. */
-const asPart = (lid: Manifold): Part => ({ name: "lid", solid: lid.rotate([180, 0, 0]) });
+/**
+ * Upside down: the smooth top lies on the bed and nothing hangs over. Shut, the lid is
+ * `up` higher than it was made.
+ */
+const asPart = (lid: Manifold, up: number): Part => ({
+  name: "lid",
+  solid: lid.rotate([180, 0, 0]),
+  home: lid.translate([0, 0, up]),
+  homeGrew: [0, 0, -1],
+});
 
-export function dropInLid(s: Shapes, d: Design): Part {
-  if (d.lid !== "stackable") return asPart(flatLid(s, d));
+export function dropInLid(s: Shapes, d: Design, m: BinSize): Part {
+  if (d.lid !== "stackable") return asPart(flatLid(s, d), m.body);
   const outer = footprint(d);
   const plate = FOOT_HEIGHT + d.lidThickness;
   const units = unitsOf(d);
   const top = s.slab(outer, BIN_RADIUS, FOOT_HEIGHT, plate + SOCKET_HEIGHT);
   const foot = s.loft(outer, BIN_RADIUS, FOOT);
-  return { name: "lid", solid: s.cut(foot.add(top), sockets(s, units.x, units.y, plate)) };
+  const solid = s.cut(foot.add(top), sockets(s, units.x, units.y, plate));
+  return { name: "lid", solid, home: solid.translate([0, 0, m.body]) };
 }
 
 /** What a lid changes on its bin, and the lid. */
 export interface Held {
   bin: Manifold;
   lid: Part;
+  /** What it adds to the bin; some of it takes up room inside. */
+  added?: Manifold;
   note?: string;
 }
 
@@ -126,7 +137,7 @@ export function clickLid(s: Shapes, d: Design, m: BinSize, bin: Manifold): Held 
       );
     }
   }
-  const lid = asPart(s.union([s.cut(flatLid(s, d), slots), ...springs]));
+  const lid = asPart(s.union([s.cut(flatLid(s, d), slots), ...springs]), m.body);
   return {
     bin,
     lid,
@@ -144,7 +155,11 @@ export function magnetLid(s: Shapes, d: Design, m: BinSize, bin: Manifold): Held
   const { x0, x1, y0, y1 } = m.outer;
   const flat = flatLid(s, d);
   if (Math.min(x1 - x0, y1 - y0) < 2 * (from + around) + 1)
-    return { bin, lid: asPart(flat), note: "The bin is too small for magnets in its corners." };
+    return {
+      bin,
+      lid: asPart(flat, m.body),
+      note: "The bin is too small for magnets in its corners.",
+    };
   const top = m.body - 0.1;
   const deep = Math.min(d.magnetDepth, top - m.floor - 1);
   const inLid = Math.min(d.magnetDepth, FOOT_HEIGHT + d.lidThickness - 0.6);
@@ -183,10 +198,12 @@ export function magnetLid(s: Shapes, d: Design, m: BinSize, bin: Manifold): Held
       lidHoles?.push(s.cylinder(cx, cy, -OVER, inLid, r));
     }
   const inside = s.slab(m.outer, BIN_RADIUS, m.floor - OVER, top);
+  const added = s.union(posts ?? []).intersect(inside);
   const foot = s.loft(m.outer, BIN_RADIUS, FOOT);
   return {
-    bin: s.cut(bin.add(s.union(posts ?? []).intersect(inside)), holes ?? []),
-    lid: asPart(s.cut(flat.add(s.union(lidPosts ?? []).intersect(foot)), lidHoles ?? [])),
+    bin: s.cut(bin.add(added), holes ?? []),
+    added,
+    lid: asPart(s.cut(flat.add(s.union(lidPosts ?? []).intersect(foot)), lidHoles ?? []), m.body),
   };
 }
 
@@ -203,7 +220,7 @@ export function hingedLid(s: Shapes, d: Design, m: BinSize, bin: Manifold): Held
   if (long < HINGE.least)
     return {
       bin,
-      lid: asPart(flat),
+      lid: asPart(flat, 0),
       note: "The bin is too narrow for a hinge.",
     };
   // Seen from the side: how far from the outside of the back wall, and how high.
@@ -251,8 +268,10 @@ export function hingedLid(s: Shapes, d: Design, m: BinSize, bin: Manifold): Held
   }
   // Open at the right end only, so that the pin cannot leave at the left.
   const hole = (radius: number) => round(from + 1, m.outer.x1 + 1, radius);
+  const added = s.union(onBin);
   return {
-    bin: s.cut(bin, offBin).add(s.union(onBin)).subtract(hole(HINGE.bin)),
-    lid: asPart(s.cut(flat, offLid).add(s.union(onLid)).subtract(hole(HINGE.lid))),
+    bin: s.cut(bin, offBin).add(added).subtract(hole(HINGE.bin)),
+    added,
+    lid: asPart(s.cut(flat, offLid).add(s.union(onLid)).subtract(hole(HINGE.lid)), 0),
   };
 }

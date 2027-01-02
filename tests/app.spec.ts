@@ -524,6 +524,27 @@ test("walls and cabinets are shown put together or laid out", async ({ page }) =
   await expect(page.getByRole("radio", { name: "Assembled" })).toBeHidden();
 });
 
+test("a bin with a lid is shown shut, and how much goes in is told", async ({ page }) => {
+  await open(page);
+  const closed = page.getByRole("radio", { name: "Closed" });
+  await expect(closed).toBeHidden();
+  await expect(facts(page)).toContainText(/Inside 81\.6 × 81\.6 × 35\smm, holds 231\sml/);
+  await open(page, "#kind=bin&lid=click");
+  const before = await facts(page).textContent();
+  await closed.check();
+  await ready(page);
+  expect(await facts(page).textContent()).toBe(before);
+  await page.reload();
+  await ready(page);
+  await expect(closed).toBeChecked();
+  // Without a lid it is shown as ever.
+  await open(page, "#kind=bin&width=3");
+  await expect(page.getByRole("radio", { name: "On the grid" })).toBeChecked();
+  await expect(closed).toBeHidden();
+  await open(page, "#kind=bin&interior=solid");
+  await expect(facts(page)).not.toContainText("holds");
+});
+
 test("the drawers of a cabinet have the settings of a bin", async ({ page }) => {
   await open(page, "#kind=cabinet&drawers=2");
   await expect(page.locator("#field-columns")).toBeHidden();

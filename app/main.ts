@@ -14,6 +14,7 @@ import { changesFact, sizeText, takenText } from "../kit/ui/filament.ts";
 import { LAYER, PITCH } from "../engine/spec.ts";
 import { readStl, type Triangles } from "../kit/print/stl.ts";
 import { formatLength, parseLength } from "../kit/print/lengths.ts";
+import { roughVolume } from "./volume.ts";
 import { Controls } from "./controls.ts";
 import * as page from "../kit/ui/page.ts";
 import { byId, h } from "./dom.ts";
@@ -1069,9 +1070,12 @@ const looks = lookButtons(
 box("model").append(looks.element);
 
 const togetherName = box("together-name");
+/** Whether it can be shown shut. */
+const hasLid = (d: Design) => d.kind === "bin" && d.lid !== "none";
 const together = [...box("together").querySelectorAll("input")];
 box("together").addEventListener("change", () => {
-  state.prefer({ assembled: together.some((i) => i.checked && i.value === "yes") });
+  const to = together.find((i) => i.checked)?.value;
+  state.prefer({ assembled: to !== "no", closed: to === "closed" });
 });
 
 /** The plan is shown in 3D, with everything in the drawer. */
@@ -1208,6 +1212,7 @@ let wanted:
   | {
       design: Design;
       assembled: boolean;
+      closed: boolean;
       cutter: Triangles | undefined;
       bed: OwnBed;
     }
@@ -1217,12 +1222,14 @@ let stale = false;
 /** Builds the design; of the changes made meanwhile only the last one counts. */
 async function refresh(design: Design): Promise<void> {
   const { assembled } = state.preferences;
+  const closed = assembled && state.preferences.closed && hasLid(design);
   const { bed } = state;
-  const next = { design, assembled, cutter: cutter?.mesh, bed };
+  const next = { design, assembled, closed, cutter: cutter?.mesh, bed };
   if (
     wanted &&
     wanted.cutter === next.cutter &&
     wanted.assembled === next.assembled &&
+    wanted.closed === next.closed &&
     JSON.stringify([wanted.bed, wanted.design]) === JSON.stringify([bed, design])
   )
     return;
@@ -1232,9 +1239,9 @@ async function refresh(design: Design): Promise<void> {
   refreshing = true;
   while (stale) {
     stale = false;
-    const { design, assembled, cutter: mesh, bed } = wanted;
+    const { design, assembled, closed, cutter: mesh, bed } = wanted;
     try {
-      const shown = await working(() => show(design, assembled, mesh, bed));
+      const shown = await working(() => show(design, { assembled, closed }, mesh, bed));
       result = shown;
       resultOf = design.kind;
       view();
@@ -1339,8 +1346,17 @@ function facts(): void {
         t,
       )
     : "";
+  const inside = made?.inside;
+  const room = inside
+    ? t(
+        `Inside ${state.lengths.sizes(inside.size)}, holds ${roughVolume(inside.volume, state.unit.get())}`,
+      )
+    : "";
   area.facts([
-    sizeText([size], made?.count ?? 1, made?.prints ?? 1, t),
+    // In one line: a third one would take room from the view.
+    [sizeText([size], made?.count ?? 1, made?.prints ?? 1, t), room]
+      .filter((text) => text !== "")
+      .join(" · "),
     weight,
     changesFact(made?.changes ?? 0, { several: state.own.several, t, toOne }),
   ]);
@@ -1497,7 +1513,13 @@ function renderAll(): void {
     });
     inset.show();
     if (work.planning) binName.textContent = binTitle(design);
-    for (const i of together) i.checked = (i.value === "yes") === preferences.assembled;
+    box("together-closed").hidden = !hasLid(design);
+    const how = !preferences.assembled
+      ? "no"
+      : preferences.closed && hasLid(design)
+        ? "closed"
+        : "yes";
+    for (const i of together) i.checked = i.value === how;
     modelName.textContent = cutter
       ? cutter.name
       : t("Its shape is cut out of the block. The file stays on this device.");

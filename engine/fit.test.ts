@@ -2,12 +2,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { holePlaces } from "./base.ts";
-import { binSize } from "./bin.ts";
+import { binSize, buildBin, insideOfBin } from "./bin.ts";
+import { build } from "./build.ts";
 import { cabinetSize } from "./cabinet.ts";
-import type { Design } from "./design.ts";
+import { toMark, type Design } from "./design.ts";
 import { centred, type Manifold } from "./shapes.ts";
 import { FOOT_HEIGHT, LIP_HEIGHT, SOCKET_HEIGHT } from "./spec.ts";
-import { design, freshShapes, make, part } from "./testing.ts";
+import { design, freshShapes, make, part, wasm } from "./testing.ts";
 
 /** What two solids share, in mm³. Touching faces share nothing. */
 const shared = (a: Manifold, b: Manifold) => a.intersect(b).volume();
@@ -398,4 +399,45 @@ test("a floor pattern stays clear of wide screw holes", async () => {
   const around = s.cylinder(x, y, 5, 5.2, 3.9);
   const solid = part(s, "bin", { ...over, floorPattern: "honeycomb", patternCell: 3 });
   near(shared(solid, around), around.volume());
+});
+
+test("what a bin holds is the room between its walls, without what stands in it", async () => {
+  const inside = async (over: Partial<Design>) => (await build(wasm, design(over))).inside;
+  const plain = await inside({ floorEdge: 0, lip: "none" });
+  assert.ok(plain);
+  const [wide, deep, high] = plain.size;
+  const d = design();
+  assert.ok(Math.abs(wide - (binSize(d).outer.x1 - binSize(d).outer.x0 - 2 * d.wall)) < 1e-6);
+  // Only its round corners are missing.
+  const box = wide * deep * high;
+  assert.ok(plain.volume < box && plain.volume > box * 0.995, `${plain.volume} of ${box}`);
+  for (const less of [{ columns: 3 }, { scoop: true }, { label: "full" as const }]) {
+    const one = await inside({ floorEdge: 0, lip: "none", ...less });
+    assert.ok(one && one.volume < plain.volume - 100, JSON.stringify(less));
+  }
+  const open = await inside({ floorEdge: 0, lip: "none", wallPattern: "honeycomb" });
+  assert.ok(open && Math.abs(open.volume - plain.volume) < 1);
+  const lite = await inside({ base: "lite" });
+  assert.ok(lite && lite.volume > lite.size[0] * lite.size[1] * lite.size[2] * 0.9);
+  for (const none of [{ interior: "solid" as const }, { base: "riser" as const }])
+    assert.equal(await inside(none), undefined);
+});
+
+test("the room told is what the finished bin leaves free", async () => {
+  const s = await freshShapes();
+  for (const over of [
+    { columns: 2, scoop: true, label: "full" },
+    { lid: "magnetic" },
+    { lid: "hinged" },
+    { lid: "sliding" },
+    { insertSlots: 2 },
+    { marks: [toMark({ kind: "text", text: "A", on: "floor", style: "raised" })] },
+  ] as Partial<Design>[]) {
+    const d = design(over);
+    const { parts, room } = buildBin(s, d);
+    const [bin] = parts;
+    assert.ok(bin && room);
+    near(shared(room, bin.solid), 0, 1);
+    assert.ok((insideOfBin(d, room)?.volume ?? 0) > 1e5);
+  }
 });

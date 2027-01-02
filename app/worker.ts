@@ -65,9 +65,15 @@ export interface DrawerTest {
   bed?: PrintBed;
 }
 
+/** How the parts are shown, see `build`. */
+export interface Shown {
+  assembled: boolean;
+  closed?: boolean;
+}
+
 export type Request =
   | { do: "drawer"; all: DrawerPart[]; cutter?: Triangles; model: number }
-  | { do: "show"; design: Design; assembled: boolean; cutter?: Triangles; bed?: PrintBed }
+  | ({ do: "show"; design: Design; cutter?: Triangles; bed?: PrintBed } & Shown)
   | { do: "save"; jobs: Job[]; format: Format; name: string; bed?: PrintBed }
   | { do: "weigh"; jobs: Job[]; copies: number[]; bed?: PrintBed }
   | { do: "fit"; design: Design; key: FitKey; format: Format }
@@ -108,22 +114,22 @@ async function picturesOf(design: Design): Promise<Map<string, Pixels>> {
   return (decoded = found);
 }
 
-const make = async (design: Design, { cutter, halved }: More, assembled = false, bed?: PrintBed) =>
+const make = async (
+  design: Design,
+  { cutter, halved }: More,
+  shown: Shown = { assembled: false },
+  bed?: PrintBed,
+) =>
   build(await wasm, design, {
-    assembled,
+    ...shown,
     pictures: await picturesOf(design),
     ...(cutter && { cutter }),
     ...(halved && { halved }),
     ...(bed && { bed }),
   });
 
-async function show(
-  design: Design,
-  assembled: boolean,
-  more: More,
-  bed?: PrintBed,
-): Promise<Preview> {
-  const built = await make(design, more, assembled, bed);
+async function show(design: Design, shown: Shown, more: More, bed?: PrintBed): Promise<Preview> {
+  const built = await make(design, more, shown, bed);
   return { ...built, seen: built.parts.map(readyForView) };
 }
 
@@ -154,7 +160,7 @@ async function drawer(all: DrawerPart[], model: number, cutter?: Triangles): Pro
     if (!one) {
       try {
         // Walls are many parts: where they stand, not next to each other.
-        one = await show(design, design.kind === "walls", { cutter, halved });
+        one = await show(design, { assembled: design.kind === "walls" }, { cutter, halved });
       } catch (e) {
         one = { ...out, parts: [], seen: [], notes: [messageOf(e)] };
       }
@@ -215,7 +221,7 @@ async function save(
   const made: (ToSave & { name: string })[] = [];
   let filaments = 0;
   for (const job of jobs) {
-    const { parts, beds } = await make(job.design, job, false, bed);
+    const { parts, beds } = await make(job.design, job, undefined, bed);
     made.push({ name: job.name, parts, beds });
     for (const own of Map.groupBy(parts, (p) => p.plate).values())
       filaments = Math.max(filaments, new Set(own.map((p) => p.filament)).size);
@@ -236,7 +242,7 @@ async function weigh(jobs: Job[], copies: number[], bed?: PrintBed): Promise<Ans
   const of = new Map<Material, { printed: number; prints: number }>();
   let changes = 0;
   for (const [i, job] of jobs.entries()) {
-    const made = await make(job.design, job, false, bed);
+    const made = await make(job.design, job, undefined, bed);
     const its = job.design.kind === "baseplate" ? material : materialOf(job.design.material);
     const { printed, prints } = of.get(its) ?? { printed: 0, prints: 0 };
     of.set(its, {
@@ -258,7 +264,7 @@ async function drawerTest({ bins, ...o }: DrawerTest): Promise<ToSave> {
 async function answer(r: Request): Promise<Answers[Request["do"]]> {
   switch (r.do) {
     case "show":
-      return show(r.design, r.assembled, r, r.bed);
+      return show(r.design, { assembled: r.assembled, closed: r.closed === true }, r, r.bed);
     case "drawer":
       return drawer(r.all, r.model, r.cutter);
     case "weigh":

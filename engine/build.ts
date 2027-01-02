@@ -11,7 +11,7 @@ import {
   plateLayout,
   plateSplits,
 } from "./baseplate.ts";
-import { binSize, buildBin, deepestIn } from "./bin.ts";
+import { binSize, buildBin, deepestIn, insideOfBin, type Inside } from "./bin.ts";
 import { buildCabinet, cabinetSize } from "./cabinet.ts";
 import type { Extras, PlacedMark, Pictures } from "./decor.ts";
 import { applies, isStacked, onRim, type Design } from "./fields.ts";
@@ -75,6 +75,8 @@ export interface Built {
   prints: number;
   /** How often a printer with one nozzle changes the filament for it. */
   changes: number;
+  /** What a bin has room for; missing where it is no box. */
+  inside?: Inside;
   /** What the design asks for and does not get, in plain words. */
   notes: string[];
   /** Where the texts and pictures lie. */
@@ -118,6 +120,7 @@ export async function build(
     pictures = new Map(),
     halved = [],
     assembled = false,
+    closed = false,
     bed,
   }: {
     cutter?: Triangles;
@@ -125,6 +128,8 @@ export async function build(
     halved?: Extras["halved"];
     /** To look at: the parts where they belong, not next to each other for printing. */
     assembled?: boolean;
+    /** To look at: a bin with its lid shut. Without a lid it is shown as ever. */
+    closed?: boolean;
     /** The user's print bed, when it is known. */
     bed?: PrintBed;
   } = {},
@@ -134,7 +139,10 @@ export async function build(
   const extras = { pictures, halved, ...(model && { cutter: model }) };
   const made = (all: readonly Part[]) => {
     const { parts, colours } = withFilaments(all, d);
-    const together = assembled ? parts.filter((p) => p.home !== undefined) : [];
+    // Bin and lid stay beside each other unless asked: a shut lid hides the inside.
+    const together = (d.kind === "bin" ? closed : assembled)
+      ? parts.filter((p) => p.home !== undefined)
+      : [];
     const laid = layOut(parts, bed);
     const shown =
       together.length > 0
@@ -147,7 +155,7 @@ export async function build(
               ...(p.homeGrew && { grew: p.homeGrew }),
             })),
           }
-        : assembled
+        : assembled || closed
           ? layOut(parts)
           : laid;
     const seen = meshes(shown.parts, d, colours);
@@ -173,9 +181,12 @@ export async function build(
     };
   };
   if (d.kind === "bin" || d.kind === "cabinet") {
-    const { parts, decor } = d.kind === "bin" ? buildBin(s, d, extras) : buildCabinet(s, d, extras);
+    const bin = d.kind === "bin" ? buildBin(s, d, extras) : undefined;
+    const { parts, decor } = bin ?? buildCabinet(s, d, extras);
+    const inside = bin && insideOfBin(d, bin.room);
     return {
       ...made(parts),
+      ...(inside && { inside }),
       notes: [...new Set([...notes(d), ...decor.notes, ...tooLarge(parts, d, bed)])],
       marks: decor.placed,
     };

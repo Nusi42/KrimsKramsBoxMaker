@@ -258,6 +258,17 @@ pin turns, and 2 in the lid, which holds it: 1.9 was too narrow in print. The li
 so it opens by more than 90° without touching the bin.
 `engine/lids.test.ts` opens and lifts them.
 
+**Closed** over the 3D view shows a lid where it lies when it is shut (`home` in
+`engine/parts.ts`). What is printed stays the same.
+
+## What a bin holds
+
+The inside is told from wall to wall and from the floor to where the lip or the
+sliding lid begins. The volume is that of the room up to the same height
+(`insideOfBin` in `engine/bin.ts`): dividers, scoops, ledges and posts are taken
+off, hollow feet count, and openings in walls and floor do not. A block has
+none, nor has a riser, which has no floor.
+
 ## Item holders
 
 The bevel at a hole's rim is never wider than half the wall between two holes,

@@ -3,12 +3,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { binSize, buildBin } from "./bin.ts";
+import { build } from "./build.ts";
 import type { Design } from "./design.ts";
 import { buildFitTest, canTest, FIT_KEYS, fitValues, type FitKey } from "./fittest.ts";
 import { PLATE, plateFor } from "./labelplate.ts";
 import type { Manifold } from "./shapes.ts";
 import { FOOT_HEIGHT } from "./spec.ts";
-import { design, freshShapes } from "./testing.ts";
+import { design, freshShapes, wasm } from "./testing.ts";
 
 const s = await freshShapes();
 /** A bin, and its lid where it lies when it is shut. */
@@ -41,6 +42,44 @@ for (const lid of ["click", "magnetic", "hinged"] as const)
       );
     }
   });
+
+for (const lid of ["flat", "stackable", "sliding", "click", "magnetic", "hinged"] as const)
+  test(`a bin is shown shut with its lid where it belongs: ${lid}`, async () => {
+    const d = design({ lid, width: 3, magnets: "glue" });
+    const { parts } = buildBin(s, d);
+    const [bin, top] = ["bin", "lid"].map((name) => parts.find((p) => p.name === name)?.home);
+    assert.ok(bin && top);
+    assert.ok(shared(bin, top) < 1e-3, "nothing of it is in the bin");
+    // Pushed down or, with the sliding one, up, it is stopped.
+    assert.ok(shared(bin, top.translate([0, 0, -0.5])) > 1);
+    if (lid === "sliding") assert.ok(shared(bin, top.translate([0, 0, 0.5])) > 1);
+
+    const closed = await build(wasm, d, { assembled: true, closed: true });
+    assert.deepEqual(
+      closed.parts.map((p) => p.name),
+      ["bin", "lid"],
+    );
+    const [low, high] = closed.parts;
+    assert.ok(low && high);
+    for (const i of [0, 1])
+      assert.ok(Math.abs((low.min[i] ?? 0) - (high.min[i] ?? 9)) < 5, "one above the other");
+    assert.ok(high.max[2] > binSize(d).body - 1.5);
+    // What is told about the print is the same however it is shown.
+    const apart = await build(wasm, d, { assembled: true });
+    assert.equal(apart.loose, true);
+    assert.deepEqual([closed.count, closed.printed], [apart.count, apart.printed]);
+  });
+
+test("without a lid nothing is shut, and the letters of a bin stay on it", async () => {
+  const plain = await build(wasm, design(), { assembled: true, closed: true });
+  assert.equal(plain.loose, true);
+  const marked = design({ lid: "flat", label: "full", labelText: "A", labelStyle: "part" });
+  const { parts } = await build(wasm, marked, { assembled: true, closed: true });
+  assert.deepEqual(
+    parts.map((p) => p.inPlace),
+    [false, true, false],
+  );
+});
 
 test("a clicked lid holds when it is lifted, and a loose one does not", () => {
   const { bin, lid } = shut({ lid: "click" });

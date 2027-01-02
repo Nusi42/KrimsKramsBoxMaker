@@ -212,6 +212,7 @@ their own. `Bolts;Nuts;Lost` puts one word on each.
   before and after a change
 - **No setting that does nothing in silence**: it is greyed out and says why, and a
   number that does not fit says what is used in its place
+- **How much goes in**: the inside of a bin in mm or inches, and its volume in ml or fl oz
 - **Weight, time and cost** before you slice, roughly, for PLA, PETG or ASA, and how
   often one nozzle has to change the filament. The price of your filament goes
   into the “…” menu
@@ -224,7 +225,8 @@ made by a machine, so corrections are welcome: they are in `app/lang/`.
 
 **On the grid**, over the 3D view, shows the parts where they belong, a baseplate in pieces
 put together. **Print bed** shows them as they will be printed, turned and packed
-onto as few beds as it takes. Each bed is a 3MF of its own. Choose your printer in the
+onto as few beds as it takes. **Closed** puts a bin's lid on, to see how it sits; cut open, it
+shows how the lid holds. Each bed is a 3MF of its own. Choose your printer in the
 “…” menu, so that its bed is the right one. If it does not change the filament by itself,
 say so there: new texts then begin in the filament of the bin, and **A print bed for
 each filament** sorts the parts by colour.

@@ -132,6 +132,8 @@ export const NO_MODEL = 0;
 export interface Preferences {
   /** Parts are shown put together or on the grid, not laid out for printing. */
   assembled: boolean;
+  /** Of these, a bin with a lid is shown shut. */
+  closed: boolean;
 }
 
 /**
@@ -207,6 +209,7 @@ function storedPreferences(): Preferences {
   if (typeof p.theme === "string" && kept(THEME) === null) keep(THEME, p.theme);
   return {
     assembled: p.assembled !== false,
+    closed: p.closed === true,
   };
 }
 

@@ -847,7 +847,8 @@ function slidingLid(s: Shapes, d: Design, m: BinSize): Part {
     { z: top - 0.8, inset: 0 },
     { z: top + OVER, inset: -0.4 },
   ]);
-  return { name: "lid", solid: lid.subtract(grip) };
+  const solid = lid.subtract(grip);
+  return { name: "lid", solid, home: solid };
 }
 
 function looseDividers(s: Shapes, d: Design, m: BinSize): Part[] {
@@ -898,7 +899,7 @@ export function buildBin(
     /** Its floor is a grid for bins: nothing can lie on it. */
     grid?: boolean;
   } = {},
-): { parts: Part[]; decor: Decor } {
+): { parts: Part[]; decor: Decor; room?: Manifold } {
   const m = binSize(d);
   const decor = emptyDecor();
   const walls = Object.fromEntries(
@@ -909,10 +910,13 @@ export function buildBin(
   const holes: Manifold[] = [];
   const extra: Part[] = [];
   const inside: Region[] = [];
+  /** What is free in the compartments. */
+  let free: Manifold | undefined;
   if (d.interior === "compartments") {
     const g = gridOf(d);
     const { room, ledges, own } = compartments(s, d, m, g, inside);
     cuts.push(room);
+    free = room;
     const swapped = d.label !== "none" && d.labelStyle === "plate";
     if (swapped) extra.push(...labelPlates(s, d, ledges, decor));
     else if (d.label !== "none") labelTexts(s, d, ledges, decor);
@@ -1011,25 +1015,54 @@ export function buildBin(
       ...[b.x0, b.x1].flatMap((x) => [b.y0, b.y1].map((y) => s.cylinder(x, y, 0, 0.4, 8))),
     );
   }
-  if (raised.length > 0) bin = bin.add(s.union(raised));
+  if (raised.length > 0) {
+    const more = s.union(raised);
+    bin = bin.add(more);
+    free = free?.subtract(more);
+  }
   bin = s.cut(bin, holes);
   if (d.interior === "compartments" && d.elements.length > 0 && bin.decompose().length > 1)
     decor.notes.push("An element hangs in the air. Put it at a wall or make it longer.");
   const held = { click: clickLid, magnetic: magnetLid, hinged: hingedLid }[d.lid as string];
   if (held) {
-    const { bin: changed, lid, note } = held(s, d, m, bin);
+    const { bin: changed, lid, added, note } = held(s, d, m, bin);
     bin = changed;
+    if (added) free = free?.subtract(added);
     extra.push(lid);
     if (note !== undefined) decor.notes.push(note);
   }
   const regions = [...decor.regions, ...inside, ...shellRegions(d, m, handle)];
+  // Only a lid makes a difference between the parts as they are and put together.
+  const shut = (p: Part): Part =>
+    d.lid === "none" ? p : { ...p, home: p.solid, ...(p.regions && { homeRegions: p.regions }) };
   const parts: Part[] = [
-    { name: "bin", solid: bin, regions },
-    ...ownParts(s, decor).map((p) => ({ ...p, regions: decor.regions })),
+    shut({ name: "bin", solid: bin, regions }),
+    ...ownParts(s, decor).map((p) => shut({ ...p, regions: decor.regions })),
   ];
   parts.push(...extra);
-  if (d.lid === "flat" || d.lid === "stackable") parts.push(dropInLid(s, d));
-  return { parts, decor };
+  if (d.lid === "flat" || d.lid === "stackable") parts.push(dropInLid(s, d, m));
+  return { parts, decor, ...(free && { room: free }) };
+}
+
+/** What a bin has room for, in mm and mm³. */
+export interface Inside {
+  size: [wide: number, deep: number, high: number];
+  volume: number;
+}
+
+/**
+ * The room in all compartments of a bin, up to the lip or the sliding lid; none for a block,
+ * or without a floor. `room` is that of `buildBin`: cheaper than to cut a bin with thousands
+ * of openings out of its outline.
+ */
+export function insideOfBin(d: Design, room: Manifold | undefined): Inside | undefined {
+  if (!room || d.base === "riser") return undefined;
+  const m = binSize(d);
+  const { x0, x1, y0, y1 } = roomOf(d);
+  return {
+    size: [x1 - x0, y1 - y0, m.roof - m.floor],
+    volume: room.trimByPlane([0, 0, -1], -m.roof).volume(),
+  };
 }
 
 /**
