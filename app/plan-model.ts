@@ -888,8 +888,14 @@ export function drawerParts(p: Plan): DrawerPart[] {
 export const fileOf = ({ count, name }: { count: number; name: string }): string =>
   `${count}x-${name}`;
 
-/** What has to be printed for the plan: equal bins once, with how many. */
-export function printList(p: Plan): (Job & { count: number; printed: boolean })[] {
+/**
+ * What has to be printed for the plan: equal bins once, with how many. `called` is what the
+ * page calls a name of a file, in its language.
+ */
+export function printList(
+  p: Plan,
+  called = (name: string): string => name,
+): (Job & { count: number; printed: boolean })[] {
   // Bins of one size can have different insides.
   const named = distinctNames();
   const key = (i: PlanItem) => JSON.stringify(i.design);
@@ -898,7 +904,7 @@ export function printList(p: Plan): (Job & { count: number; printed: boolean })[
     design: one.design,
     count,
     printed: !open.has(key(one)),
-    name: named(nameOf(one.design)),
+    name: named(called(nameOf(one.design))),
   }));
   const halved = halvedCells(p);
   const plate = {
@@ -906,7 +912,7 @@ export function printList(p: Plan): (Job & { count: number; printed: boolean })[
     ...(halved.length > 0 && { halved }),
     count: 1,
     printed: p.platePrinted,
-    name: "baseplate",
+    name: called("baseplate"),
   };
   return [plate, ...bins];
 }

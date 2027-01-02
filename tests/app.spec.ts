@@ -2169,7 +2169,7 @@ test("every text of the page can be translated", async ({ page }) => {
     await ready(page);
     const found = await untranslated(page, {
       // What files are called is the same everywhere, too.
-      same: ["KrimsKramsBoxMaker", "a.svg", /^(bin|walls|baseplate|cabinet)-\d\S*$/, "drawer-plan"],
+      same: ["KrimsKramsBoxMaker", "a.svg", /^\d[\dx.]*mm(x[\d.]+)?$/],
       except: "#plan-list, .item, .size, #printer optgroup, .used",
     });
     for (const text of found) missed.add(text);
@@ -2246,6 +2246,20 @@ test("every text of the page can be translated", async ({ page }) => {
   expect([...missed]).toEqual([]);
 });
 
+test("degrees and percent stand behind their number, which has a slider", async ({ page }) => {
+  await open(page, "#kind=bin&cutFront=true");
+  await unfold(page, "Walls and finger cutouts");
+  const width = page.locator("#field-cutWidth");
+  const row = page.locator(".row", { has: width });
+  await expect(row.locator(".unit")).toHaveText("%");
+  await row.locator("[type=range]").fill("80");
+  await expect(width).toHaveValue("80");
+  await width.fill("120");
+  await width.press("Enter");
+  await expect(row).toContainText("At most 100 %.");
+  await expect(width).toHaveValue("100");
+});
+
 test("the language can be changed, and Arabic reads from the right", async ({ page }) => {
   await open(page, "#kind=bin&width=3");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -2257,6 +2271,8 @@ test("the language can be changed, and Arabic reads from the right", async ({ pa
   // The work is still there.
   await expect(facts(page)).toContainText("125.5");
   await expect(page.locator("#export")).toHaveText("Exportieren");
+  // So is what a file is called, when it has no name yet.
+  await expect(page.locator("#name")).toHaveAttribute("placeholder", "Box-3x2x6");
   await page.getByRole("button", { name: "Boxwände", exact: true }).click();
   await expect(page.locator(".pieces")).not.toContainText(/unit|wall/);
   await page.getByRole("button", { name: /^(Menu|Menü)$/ }).click();

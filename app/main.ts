@@ -904,6 +904,20 @@ function showWeighed(list: ReturnType<typeof printList>): void {
   );
 }
 /** What is built for it; the model is cut out of the solid bins of a plan, too. */
+const FIRST: Readonly<Record<string, string>> = {
+  bin: "Bin",
+  walls: "Walls",
+  baseplate: "Baseplate",
+  cabinet: "Cabinet",
+  "drawer-plan": "Drawer plan",
+};
+/** A file's name in the page's language: "Box-2x3x6" for "bin-2x3x6". */
+const called = (name: string): string => {
+  const [, first = "", size = ""] = /^([a-z]+(?:-[a-z]+)*)(.*)$/.exec(name) ?? [];
+  const word = FIRST[first];
+  if (language === "en" || word === undefined) return name;
+  return (t(word) + size.replace("-drawers", "")).replaceAll(" ", "-");
+};
 const jobsOf = (list: ReturnType<typeof printList>): Job[] =>
   list.map(({ design, halved, ...one }) => ({
     design,
@@ -913,7 +927,7 @@ const jobsOf = (list: ReturnType<typeof printList>): Job[] =>
   }));
 const weighing = does("Weight, time and cost", () => {
   act(async () => {
-    const list = printList(state.work.plan);
+    const list = printList(state.work.plan, called);
     const of = weighedOf(list);
     weighing.disabled = true;
     try {
@@ -925,7 +939,7 @@ const weighing = does("Weight, time and cost", () => {
         ),
       );
       weighedAll = { of, all };
-      showWeighed(printList(state.work.plan));
+      showWeighed(printList(state.work.plan, called));
     } finally {
       weighing.disabled = false;
     }
@@ -940,7 +954,7 @@ const drawerTest = h("button", { type: "button", id: "drawer-test" }, "Save draw
 drawerTest.addEventListener("click", () => {
   act(async () => {
     const { plan } = state.work;
-    const [, ...bins] = printList(plan);
+    const [, ...bins] = printList(plan, called);
     drawerTest.disabled = true;
     try {
       const file = await working(() =>
@@ -1374,7 +1388,8 @@ function facts(): void {
 // ---- Saving --------------------------------------------------------------------------
 
 /** The name that is given when the user has none: it says the size. */
-const ownName = () => (state.work.planning ? "drawer-plan" : nameOf(state.work.design));
+const ownName = () =>
+  state.work.planning ? called("drawer-plan") : called(nameOf(state.work.design));
 const fileName = () => asFile(state.name, ownName());
 const folding = foldable(byTag("main"), {
   t,
@@ -1401,7 +1416,7 @@ const area = exportArea(byTag("footer"), {
   act,
   run: async (format) => {
     const { planning, plan, design } = state.work;
-    const list = planning ? printList(plan) : [];
+    const list = planning ? printList(plan, called) : [];
     // What is ticked off is not needed again, unless that is everything.
     const open = list.filter((p) => !p.printed);
     const jobs = planning
@@ -1497,7 +1512,7 @@ function renderAll(): void {
     const values = { of: { ...plate }, unit: state.unit.get() };
     plateInputs.shown = values;
     for (const row of plateRows) row.show(values, (key) => applies(key, plate));
-    const list = printList(work.plan);
+    const list = printList(work.plan, called);
     planList.replaceChildren(
       ...list.map((p, i) => {
         const tick = h("input", { type: "checkbox", id: `print-${i}` });

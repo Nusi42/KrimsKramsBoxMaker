@@ -33,7 +33,7 @@ interface NumberField extends Base {
   max: number;
   step: number;
   /** `length`: shown in millimetres or inches; otherwise a count or a ratio. */
-  unit?: "length" | "grid" | "height";
+  unit?: "length" | "grid" | "height" | "degrees" | "percent";
   /** The buttons go to the next whole number. */
   whole?: true;
   /** Values between the steps are fine too. */
@@ -802,7 +802,8 @@ export const FIELDS = table({
   },
   cutterTurn: {
     type: "number",
-    label: "Cutout: turn (degrees)",
+    unit: "degrees",
+    label: "Cutout: turn",
     kinds: BOXES,
     default: 0,
     min: -180,
@@ -812,7 +813,8 @@ export const FIELDS = table({
   },
   cutterScale: {
     type: "number",
-    label: "Cutout: size (percent)",
+    unit: "percent",
+    label: "Cutout: size",
     kinds: BOXES,
     default: 101,
     min: 1,
@@ -1122,7 +1124,8 @@ export const FIELDS = table({
   },
   cutWidth: {
     type: "number",
-    label: "Cutout width (percent)",
+    unit: "percent",
+    label: "Cutout width",
     kinds: BOXES,
     default: 60,
     min: 10,
@@ -1132,7 +1135,8 @@ export const FIELDS = table({
   },
   cutDepth: {
     type: "number",
-    label: "Cutout depth (percent)",
+    unit: "percent",
+    label: "Cutout depth",
     kinds: BOXES,
     default: 60,
     min: 5,

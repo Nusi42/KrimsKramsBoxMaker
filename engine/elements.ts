@@ -66,7 +66,8 @@ export const ELEMENT_FIELDS = table({
   turn: {
     ...PLACE,
     type: "number",
-    label: "Turned by (degrees)",
+    unit: "degrees",
+    label: "Turned by",
     default: 0,
     min: -180,
     max: 180,

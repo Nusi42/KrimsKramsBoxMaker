@@ -50,11 +50,18 @@ function stepOf(field: NumberField, unit: LengthUnit, e: KeyboardEvent): number 
   return step * (e.shiftKey ? 10 : 1);
 }
 
+/** What stands behind a number that is no length; such a number has a slider, too. */
+const SIGNS: Partial<Record<NonNullable<NumberField["unit"]>, string>> = {
+  degrees: "°",
+  percent: "%",
+};
+
 /**
  * Lengths one feels for rather than knows get a slider beside the number. It
  * goes as far as is usual, in mm; the number takes more.
  */
 const SLIDERS: Record<string, number> = {
+  cutterScale: 200,
   outsideWidth: 400,
   outsideDepth: 400,
   height: 200,
@@ -313,7 +320,9 @@ export class Inputs {
     id: string,
     described: string | undefined,
   ): Control {
-    if (field.unit === "length") {
+    const sign = field.unit && SIGNS[field.unit];
+    if (field.unit === "length" || sign !== undefined) {
+      const length = sign === undefined;
       const { element, show } = number({
         t,
         id,
@@ -322,14 +331,16 @@ export class Inputs {
         min: field.min,
         max: field.max,
         step: field.step,
-        far: SLIDERS[id.replace(/^(field|plan|my)-/, "")],
-        unit: () => this.shown.unit,
+        far: SLIDERS[id.replace(/^(field|plan|my)-/, "")] ?? (length ? undefined : field.max),
+        unit: () => sign ?? this.shown.unit,
         get: () => this.shown.of[key] as number,
         put: (value) => {
           this.put(key, value);
         },
-        text: (value) => formatLength(value, this.shown.unit),
-        read: (text) => parseLength(text, this.shown.unit),
+        ...(length && {
+          text: (value: number) => formatLength(value, this.shown.unit),
+          read: (text: string) => parseLength(text, this.shown.unit),
+        }),
         by: (e) => stepOf(field, this.shown.unit, e),
       });
       return {
