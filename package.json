@@ -1,6 +1,6 @@
 {
   "name": "krimskramsboxmaker",
-  "version": "1.5.3-dev",
+  "version": "1.5.3",
   "private": true,
   "type": "module",
   "license": "MIT",
