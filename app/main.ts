@@ -23,13 +23,12 @@ import { changeLanguage, language, t, translatePage } from "./lang.ts";
 import { save, saveDrawerTest, saveTest, show, showDrawer, weigh } from "./maker.ts";
 import { browserStore } from "../kit/work/database.ts";
 import { messageOf } from "../kit/work/message.ts";
-import { aboutBox, linkOut } from "../kit/ui/about.ts";
+import { aboutBox } from "../kit/ui/about.ts";
 import { Rows } from "../kit/ui/rows.ts";
 import { otherObject } from "../kit/ui/controls.ts";
 import { printerRows } from "../kit/ui/printer.ts";
 import { fitTestRow } from "../kit/ui/fittest.ts";
 import { headTools, lookButtons } from "../kit/ui/tools.ts";
-import { CREATOR } from "../kit/ui/creator.ts";
 import {
   drawerParts,
   fillings,
@@ -439,24 +438,17 @@ aboutBox(about, {
     src: aboutPicture,
     alt: t("Colourful bins on a baseplate, made with this program"),
   },
-  lines: [t(`Version ${VERSION}`), t(`Made by ${CREATOR}`)],
-  text: [
-    [
-      t(
-        "Designs Gridfinity bins, baseplates and drawer cabinets. Everything is computed on this device; nothing is sent anywhere.",
-      ),
-      " ",
-      linkOut(SOURCE, t("Source code and help")),
-      ".",
-    ],
-    [t("Gridfinity was invented by Zack Freedman. This program is independent of him.")],
-  ],
-  licences: [
-    { name: t("Licence (MIT)"), text: ownLicense },
-    { name: t("Manifold, the geometry library (Apache 2.0)"), text: manifoldLicense },
-    ...FONT_LICENSES.map(({ name, text }) => ({ name: t(`${name}, a font for labels`), text })),
-  ],
-  close: t("Close"),
+  t,
+  version: VERSION,
+  what: t(
+    "Designs Gridfinity bins, baseplates and drawer cabinets. Everything is computed on this device; nothing is sent anywhere.",
+  ),
+  source: SOURCE,
+  more: [[t("Gridfinity was invented by Zack Freedman. This program is independent of him.")]],
+  licence: ownLicense,
+  kernel: manifoldLicense,
+  fonts: FONT_LICENSES,
+  others: [],
 });
 const tools = headTools(
   box("tools"),
@@ -1063,6 +1055,7 @@ const looks = lookButtons(
     canvas: box("view"),
     keys: "digits",
     look: (from) => viewer?.look(from),
+    zoom: { closer: (times) => viewer?.closer(times), whole: () => viewer?.whole() },
     plain: {
       storedAs: "KrimsKramsBoxMaker.plain",
       show: (plain) => {

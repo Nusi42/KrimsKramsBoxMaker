@@ -1,5 +1,5 @@
 // What a design is made of: solids with names, laid out side by side.
-import type { Bed } from "../kit/print/printers.ts";
+import type { BedOfDesign } from "../kit/work/bed.ts";
 import * as plates from "../kit/print/plates.ts";
 import { moveRegions, turnRegions, type Region, type Vec3 } from "./regions.ts";
 import type { Manifold } from "./shapes.ts";
@@ -28,16 +28,6 @@ export interface Part {
   filament?: number;
   /** Its place in the list of all parts, once that is known. */
   number?: number;
-}
-
-/** Each part with those that lie in place on it. */
-export function grouped<T extends { inPlace?: boolean }>(parts: readonly T[]): T[][] {
-  const groups: T[][] = [];
-  for (const part of parts) {
-    if (part.inPlace) groups.at(-1)?.push(part);
-    else groups.push([part]);
-  }
-  return groups;
 }
 
 /** Equal ones once, each with how many there are. */
@@ -72,18 +62,17 @@ export interface LaidOut {
   beds: BedPlace[];
 }
 
-/** The user's print bed; with `oneFilament` each filament gets one of its own. */
-export type PrintBed = Bed & { oneFilament?: boolean };
-
 /**
  * The parts next to each other, all standing on z = 0: on as few of the user's print beds
  * as it takes, or as long as those are not known about square around 0, 0.
  */
-export function layOut(parts: readonly Part[], bed?: PrintBed): LaidOut {
-  const groups = grouped(parts).flatMap((group) => {
-    const first = group[0];
-    return first && !first.solid.isEmpty() ? [{ group, box: first.solid.boundingBox() }] : [];
-  });
+export function layOut(parts: readonly Part[], bed?: BedOfDesign): LaidOut {
+  const groups = plates
+    .withInlays(parts, (p) => p.inPlace === true)
+    .flatMap((group) => {
+      const first = group[0];
+      return first && !first.solid.isEmpty() ? [{ group, box: first.solid.boundingBox() }] : [];
+    });
   const layout = plates.layOut(
     groups.map(({ group, box: { min, max } }) => ({
       ...{ low: [min[0], min[1]], high: [max[0], max[1]] },

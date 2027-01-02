@@ -1,5 +1,6 @@
 // A design as a value: defaults, the check of anything that comes from
 // outside (a link, a file, the browser's storage), and the text of a link.
+import { isKeptPicture } from "../kit/print/picture.ts";
 import { FINISHES, SPOOL_LIMITS, type Finish } from "../kit/print/colour.ts";
 import { MARK_KEYS, markChanges, markField, type Mark } from "./marks.ts";
 import { ELEMENT_KEYS, elementChanges, elementField, type Element } from "./elements.ts";
@@ -41,7 +42,6 @@ export const MAX_FILAMENTS = 16;
 const COLOUR = /^#[0-9a-f]{6}$/;
 /** A picture is kept as the page made it: small, and never an address elsewhere. */
 const MAX_PICTURE = 3_000_000;
-const PICTURE = /^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/;
 
 /** The entries of anything that comes from outside; none when it is no object. */
 export const record = (raw: unknown): Record<string, unknown> =>
@@ -111,9 +111,7 @@ function accept(field: Field, raw: unknown): unknown {
         ? raw
         : field.default;
     case "picture":
-      return typeof raw === "string" && raw.length <= MAX_PICTURE && PICTURE.test(raw)
-        ? raw
-        : field.default;
+      return isKeptPicture(raw, MAX_PICTURE) ? raw : field.default;
     case "marks":
       return Array.isArray(raw) ? raw.slice(0, MAX_MARKS).map(toMark) : field.default;
     case "elements":

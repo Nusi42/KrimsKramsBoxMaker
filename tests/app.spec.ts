@@ -1,14 +1,16 @@
 // The built page, opened from disk like the offline file.
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { drawsAll, loseGraphics, seenIn } from "../kit/testing/graphics.ts";
 import {
   asUsual,
+  chosenBy,
   covered,
   firstVisitFaults,
   inLanguage,
   keepsNothing,
+  savedBy,
+  sizesFaults,
   tooWide,
   untranslated,
 } from "../kit/testing/page.ts";
@@ -31,22 +33,14 @@ async function open(page: Page, hash = ""): Promise<string[]> {
 
 /** Saves and gives the file's name and content. */
 async function saved(page: Page): Promise<{ name: string; bytes: Buffer }> {
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    page.getByRole("button", { name: /^Export/ }).click(),
-  ]);
-  return { name: download.suggestedFilename(), bytes: readFileSync(await download.path()) };
+  return savedBy(page, () => page.getByRole("button", { name: /^Export/ }).click());
 }
 
 /** Gives the page an STL file to cut out: a pyramid with a square foot. */
 async function chooseModel(page: Page): Promise<void> {
   const positions = new Float32Array([-10, -10, 0, 10, -10, 0, 10, 10, 0, -10, 10, 0, 0, 0, 20]);
   const index = new Uint32Array([0, 2, 1, 0, 3, 2, 0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4]);
-  const [chooser] = await Promise.all([
-    page.waitForEvent("filechooser"),
-    page.locator("#pick-model").click(),
-  ]);
-  await chooser.setFiles({
+  await chosenBy(page, () => page.locator("#pick-model").click(), {
     name: "pyramid.stl",
     mimeType: "model/stl",
     buffer: Buffer.from(writeStl("test", [{ positions, triangles: index }])),
@@ -409,18 +403,15 @@ test("every kind of part keeps its own design", async ({ page }) => {
 
 test("opening a saved bin leaves the drawer plan alone", async ({ page }) => {
   await open(page);
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    page.locator("#store").click(),
-  ]);
+  const got = await savedBy(page, () => page.locator("#store").click());
   await page.getByRole("button", { name: "Drawer plan" }).click();
   await page.locator(".plan .socket").first().click();
   await expect(page.locator(".plan .item")).toHaveCount(1);
-  const [chooser] = await Promise.all([
-    page.waitForEvent("filechooser"),
-    page.locator("#open").click(),
-  ]);
-  await chooser.setFiles(await download.path());
+  await chosenBy(page, () => page.locator("#open").click(), {
+    name: got.name,
+    mimeType: "application/json",
+    buffer: got.bytes,
+  });
   await expect(page.locator(".plan")).toBeHidden();
   await page.getByRole("button", { name: "Drawer plan" }).click();
   await expect(page.locator(".plan .item")).toHaveCount(1);
@@ -622,11 +613,11 @@ const TOOL =
   '<svg xmlns="http://www.w3.org/2000/svg" width="140mm" height="50mm" viewBox="0 0 140 50"><path d="M20 15h100v20h-100z"/></svg>';
 /** Clicks a button that asks for a picture, and gives it a bar in an SVG. */
 async function choosePicture(page: Page, button: string, svg = TOOL): Promise<void> {
-  const [chooser] = await Promise.all([
-    page.waitForEvent("filechooser"),
-    page.locator(button).click(),
-  ]);
-  await chooser.setFiles({ name: "a.svg", mimeType: "image/svg+xml", buffer: Buffer.from(svg) });
+  await chosenBy(page, () => page.locator(button).click(), {
+    name: "a.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from(svg),
+  });
 }
 
 test("a picture becomes a pocket of its true size, by its own size or by measuring", async ({
@@ -713,12 +704,9 @@ test("the work gets a name, which its files and the tab have", async ({ page }) 
   await expect(name).toHaveValue("Screws/M3");
   expect((await saved(page)).name).toBe("Screws M3.3mf");
   await expect(page).toHaveTitle("Screws/M3 – KrimsKramsBoxMaker");
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    page.keyboard.press("Control+s"),
-  ]);
-  expect(download.suggestedFilename()).toBe("Screws M3.json");
-  expect(readFileSync(await download.path(), "utf8")).toContain('"name": "Screws/M3"');
+  const got = await savedBy(page, () => page.keyboard.press("Control+s"));
+  expect(got.name).toBe("Screws M3.json");
+  expect(got.bytes.toString()).toContain('"name": "Screws/M3"');
   // Each kind of part has a name of its own, also after a reload.
   await page.getByRole("button", { name: "Baseplate" }).click();
   await expect(name).toHaveValue("");
@@ -874,47 +862,18 @@ test("a fit test is saved beside the setting it is for", async ({ page }) => {
   await open(page, "#kind=bin&magnets=press");
   await page.getByLabel("File format").selectOption("stl");
   await unfold(page, "Magnets and screws");
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
+  const got = await savedBy(page, () =>
     page.getByRole("button", { name: "Save fit test" }).click(),
-  ]);
-  expect(download.suggestedFilename()).toMatch(/fit.*\.stl$/);
-  expect(triangles(readFileSync(await download.path()))).toBeGreaterThan(500);
+  );
+  expect(got.name).toMatch(/fit.*\.stl$/);
+  expect(triangles(got.bytes)).toBeGreaterThan(500);
   await page.locator("#field-magnets").selectOption("none");
   await expect(page.getByRole("button", { name: "Save fit test" })).toHaveCount(0);
 });
 
 test("sizes that turn out of the view do not make the page larger", async ({ page }) => {
   await open(page);
-  const view = await page.locator("#view").boundingBox();
-  if (!view) throw new Error("no view");
-  const [x, y] = [view.x + view.width / 2, view.y + view.height / 2];
-  let outside = 0;
-  for (let i = 0; i < 12; i++) {
-    await page.mouse.move(x, y);
-    if (i < 4) await page.mouse.wheel(0, -300);
-    await page.mouse.down();
-    await page.mouse.move(x + 90, y + (i % 2 ? 60 : -60), { steps: 3 });
-    await page.mouse.up();
-    const seen = await page.evaluate(async () => {
-      await new Promise((done) => {
-        requestAnimationFrame(() => requestAnimationFrame(done));
-      });
-      const page = document.documentElement;
-      const sizes = [...document.querySelectorAll<HTMLElement>(".size:not([hidden])")];
-      return {
-        outside: sizes.some((s) => {
-          const { right, bottom } = s.getBoundingClientRect();
-          return right > innerWidth || bottom > innerHeight;
-        }),
-        larger: page.scrollWidth > innerWidth || page.scrollHeight > innerHeight,
-      };
-    });
-    if (seen.outside) outside++;
-    expect(seen.larger).toBe(false);
-  }
-  // Otherwise this would have shown nothing.
-  expect(outside).toBeGreaterThan(0);
+  expect(await sizesFaults(page, page.locator("#view"))).toEqual([]);
 });
 
 test("view and settings are where they were in each part of the program", async ({ page }) => {
@@ -994,11 +953,10 @@ test("an area of walls is pulled open in the drawer plan, beside a bin", async (
   await page.getByRole("button", { name: "One layer down" }).click();
   await page.locator("#solid").getByText("In 3D").click();
   await expect(page.locator("#view canvas, canvas").first()).toHaveAttribute("data-drawn", "true");
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
+  const got = await savedBy(page, () =>
     page.getByRole("button", { name: "Export drawer" }).click(),
-  ]);
-  expect(download.suggestedFilename()).toMatch(/^drawer-plan/);
+  );
+  expect(got.name).toMatch(/^drawer-plan/);
 });
 
 /** Pulls from the middle of one thing by a share of a cell of the plan. */
@@ -1194,8 +1152,8 @@ test("the drawer plan saves a quick print to try whether all of it fits", async 
   const back = page.getByRole("button", { name: "Back to the drawer" });
   if (await back.isVisible()) await back.click();
   const button = page.getByRole("button", { name: "Save drawer test" });
-  const [download] = await Promise.all([page.waitForEvent("download"), button.click()]);
-  expect(download.suggestedFilename()).toMatch(/^drawer-test\.(3mf|zip)$/);
+  const got = await savedBy(page, () => button.click());
+  expect(got.name).toMatch(/^drawer-test\.(3mf|zip)$/);
   await expect(button).toBeEnabled();
 });
 
@@ -1333,11 +1291,8 @@ test("bins are pulled open in the drawer plan, moved, edited and saved together"
 
 test("a design is kept as a file and opened again; other files are refused", async ({ page }) => {
   await open(page, "#kind=cabinet&drawers=3");
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    page.locator("#store").click(),
-  ]);
-  const path = await download.path();
+  const got = await savedBy(page, () => page.locator("#store").click());
+  const path = { name: got.name, mimeType: "application/json", buffer: got.bytes };
   await page.getByRole("button", { name: "Bin", exact: true }).click();
   const pick = async (files: Parameters<Awaited<ReturnType<typeof choose>>["setFiles"]>[0]) =>
     (await choose()).setFiles(files);
@@ -1409,11 +1364,11 @@ test("a picture is converted, and is still there after a reload", async ({ page 
   const errors = await open(page, "#kind=bin");
   await page.locator("summary", { hasText: "Texts and pictures" }).click();
   const pick = async (name: string, mimeType: string, content: string) => {
-    const [chooser] = await Promise.all([
-      page.waitForEvent("filechooser"),
-      page.getByRole("button", { name: "Add a picture…" }).click(),
-    ]);
-    await chooser.setFiles({ name, mimeType, buffer: Buffer.from(content) });
+    await chosenBy(page, () => page.getByRole("button", { name: "Add a picture…" }).click(), {
+      name,
+      mimeType,
+      buffer: Buffer.from(content),
+    });
   };
   await pick("notes.png", "image/png", "no picture");
   await expect(page.getByText("This file is no picture the browser can read.")).toBeVisible();
@@ -2010,11 +1965,8 @@ test("the drawer in 3D forgets the model when a file is opened", async ({ page }
   await page.getByRole("button", { name: "Drawer plan" }).click();
   await page.locator(".plan .socket").first().click();
   await page.locator('#field-interior [value="solid"]').check();
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    page.locator("#store").click(),
-  ]);
-  const path = await download.path();
+  const got = await savedBy(page, () => page.locator("#store").click());
+  const path = { name: got.name, mimeType: "application/json", buffer: got.bytes };
   await chooseModel(page);
   await expect(page.getByText("pyramid.stl")).toBeVisible();
   await page.locator(".plan .item").press("Escape");
@@ -2026,11 +1978,7 @@ test("the drawer in 3D forgets the model when a file is opened", async ({ page }
   };
   const cut = await picture();
   expect((await picture()).equals(cut)).toBe(true);
-  const [chooser] = await Promise.all([
-    page.waitForEvent("filechooser"),
-    page.locator("#open").click(),
-  ]);
-  await chooser.setFiles(path);
+  await chosenBy(page, () => page.locator("#open").click(), path);
   await expect.poll(async () => (await picture()).equals(cut)).toBe(false);
 });
 

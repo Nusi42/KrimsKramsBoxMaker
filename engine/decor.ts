@@ -2,10 +2,15 @@
 import type { Design } from "./fields.ts";
 import { inCells, type Mark } from "./marks.ts";
 import type { Part } from "./parts.ts";
-import type { Art } from "../kit/print/outline.ts";
-import { trace, type Pixels } from "../kit/print/picture.ts";
+import { pathOf, type Art } from "../kit/print/outline.ts";
+import {
+  tracedOnce,
+  usualPicture,
+  type PictureOptions,
+  type Pixels,
+} from "../kit/print/picture.ts";
 import { flatsOf } from "../kit/print/flats.ts";
-import { missingLetters, textArt } from "../kit/print/text.ts";
+import { lettersNote, textArt } from "../kit/print/text.ts";
 import { isChanging } from "../kit/print/spool.ts";
 import { boxAround, type Region } from "./regions.ts";
 import {
@@ -21,6 +26,11 @@ import { labelWords } from "./text.ts";
 
 /** The decoded pictures, by their `data:` address. */
 export type Pictures = ReadonlyMap<string, Pixels>;
+
+const HOW = Object.keys(usualPicture({})) as (keyof PictureOptions)[];
+/** What decides the shape a picture is turned into, and nothing else: not where it lies, say. */
+const howOf = (m: Mark) =>
+  Object.fromEntries(HOW.map((k) => [k, m[k]])) as unknown as PictureOptions;
 
 /** The filaments a picture can be split into: of one that changes, nobody knows the colour there. */
 const steadyColours = (d: Design) => d.filaments.filter((_, i) => !isChanging(d.filamentSpools[i]));
@@ -268,7 +278,6 @@ function pathsOf(
   o: Pick<Mark, "mirror" | "grow" | "outline">,
 ): PlacedMark["paths"] {
   const [mx, my] = [(art.x0 + art.x1) / 2, (art.y0 + art.y1) / 2];
-  const n = (v: number) => String(Math.round(v * 100) / 100);
   return art.layers.map(({ polygons, colour }) => {
     const loops = polygons.map((loop) => {
       const moved = loop.map(([x, y]): Vec2 => [
@@ -286,7 +295,7 @@ function pathsOf(
       shown = flat.toPolygons();
     }
     return {
-      d: shown.map((loop) => `M${loop.map(([x, y]) => `${n(x)} ${n(-y)}`).join("L")}Z`).join(""),
+      d: pathOf(shown, 2, (x, y) => [x, -y]),
       ...(colour !== undefined && { colour }),
     };
   });
@@ -307,9 +316,8 @@ const PLACES: Record<Mark["on"], string> = {
 
 /** Says which letters of a text are printed as frames, as its font has none for them. */
 export function noteMissing(out: Decor, text: string, font: Mark["font"]): void {
-  const missing = missingLetters(text, font);
-  if (missing.length > 0)
-    out.notes.push(`The text “${text}” has letters that this font lacks: ${missing.join(" ")}`);
+  const note = lettersNote(text, font);
+  if (note) out.notes.push(note[0].replace("{0}", () => note[1]).replace("{1}", () => note[2]));
 }
 
 /** All texts and pictures of a design on the surfaces it has. */
@@ -320,7 +328,6 @@ export function decorateAll(
   pictures: Pictures,
   out: Decor,
 ): void {
-  const traced = new Map<string, Art | undefined>();
   d.marks.forEach((m, index) => {
     const name = m.kind === "text" ? `The text “${m.text}”` : `Picture ${index + 1}`;
     if (m.kind === "text" ? m.text.trim() === "" : m.picture === "") return;
@@ -340,8 +347,7 @@ export function decorateAll(
       if (m.kind === "text") return textArt(word, m.font);
       const pixels = pictures.get(m.picture);
       if (!pixels) return undefined;
-      if (!traced.has(String(index))) traced.set(String(index), trace(pixels, m, steadyColours(d)));
-      return traced.get(String(index));
+      return tracedOnce(pixels, howOf(m), steadyColours(d));
     };
     let shown = 0;
     let crowded = false;

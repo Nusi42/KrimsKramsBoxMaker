@@ -1,4 +1,5 @@
 // The settings on the left, made from the table in engine/fields.ts.
+import { reveal } from "../kit/ui/reveal.ts";
 import { changes, type Design } from "../engine/design.ts";
 import type { MarkKey } from "../engine/marks.ts";
 import { fieldOf, type Field, type FieldKey, type Kind } from "../engine/fields.ts";
@@ -160,7 +161,6 @@ export class Controls {
   reveal({ key, item, piece }: Target, focus: boolean): void {
     const group = this.groupOf(key);
     if (!group || group.element.hidden) return;
-    group.element.open = true;
     if (item !== undefined) (key === "marks" ? this.marks : this.elements).choose(item);
     const inside = group.element;
     const control =
@@ -171,18 +171,9 @@ export class Controls {
           : inside.querySelector<HTMLElement>(`#field-${key}`);
     const row = control?.closest<HTMLElement>(".row:not([hidden]), .editor, .mark-list");
     const seen = (piece === undefined ? row : control) ?? inside;
-    seen.scrollIntoView({ block: "nearest" });
-    // Once more, also when it was the last one.
-    seen.classList.remove("shown");
-    seen.getBoundingClientRect();
-    seen.classList.add("shown");
     // On a phone the focus would bring up the keyboard.
-    if (!focus || !row || item !== undefined) return;
-    // Of a choice side by side it is the chosen one that takes the keys.
-    const chosen = control?.matches("[role=radiogroup]")
-      ? control.querySelector<HTMLElement>(":checked")
-      : undefined;
-    (chosen ?? control)?.focus({ preventScroll: true });
+    const takesKeys = focus && row && item === undefined;
+    reveal(seen, takesKeys && control ? { focus: control } : {});
   }
 
   /** Takes a picture, or asks for one, and opens its settings. */

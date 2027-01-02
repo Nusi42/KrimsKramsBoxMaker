@@ -1,4 +1,5 @@
 // From a design to meshes: what the page's worker and the tests call.
+import type { BedOfDesign } from "../kit/work/bed.ts";
 import { type Finish } from "../kit/print/colour.ts";
 import { byLayer, isChanging, layerColours, type Runs } from "../kit/print/spool.ts";
 import type { Bed } from "../kit/print/printers.ts";
@@ -19,9 +20,9 @@ import { PLAIN } from "./design.ts";
 import { filamentChanges, printedVolume, PURGED } from "../kit/print/estimate.ts";
 import { buildDrawerTest } from "./drawertest.ts";
 import { buildFitTest, type FitKey } from "./fittest.ts";
-import { loadKernel } from "../kit/print/kernel.ts";
+import { loadKernel, trianglesOf } from "../kit/print/kernel.ts";
 import { fitsBed } from "../kit/print/plates.ts";
-import { layOut, type BedPlace, type PrintBed, type Part } from "./parts.ts";
+import { layOut, type BedPlace, type Part } from "./parts.ts";
 import type { Region } from "./regions.ts";
 import { clampOutside } from "./rim.ts";
 import { Shapes, type Manifold } from "./shapes.ts";
@@ -131,7 +132,7 @@ export async function build(
     /** To look at: a bin with its lid shut. Without a lid it is shown as ever. */
     closed?: boolean;
     /** The user's print bed, when it is known. */
-    bed?: PrintBed;
+    bed?: BedOfDesign;
   } = {},
 ): Promise<Built> {
   const s = new Shapes(await loadKernel(wasm));
@@ -226,7 +227,7 @@ export async function buildDrawerPrint(
     bins: readonly { design: Design; name: string; count: number; pictures: Pictures }[];
     high: number;
     cutter?: Triangles;
-    bed?: PrintBed;
+    bed?: BedOfDesign;
   },
 ): Promise<Pick<Built, "parts" | "beds">> {
   const s = new Shapes(await loadKernel(wasm));
@@ -245,13 +246,6 @@ export async function buildDrawerPrint(
   });
   const laid = layOut(withFilaments(parts, o.plate).parts, o.bed);
   return { parts: meshes(laid.parts, o.plate, []), beds: laid.beds };
-}
-
-/** Corners the kernel keeps apart although they are one point, made one again. */
-function joined(triangles: Uint32Array, from: Uint32Array, to: Uint32Array): Uint32Array {
-  if (from.length === 0) return triangles;
-  const same = new Map(Array.from(from, (v, i) => [v, to[i] ?? v]));
-  return triangles.map((v) => same.get(v) ?? v);
 }
 
 /** Gives what is shown the colours its layers get where the parts are printed. */
@@ -331,12 +325,11 @@ function meshOf(part: Part & { plate?: number }): Omit<PartMesh, "filament"> {
   const status = part.solid.status();
   if (status !== "NoError")
     throw new Error(`${part.name}: the solid could not be made (${status})`);
-  const mesh = part.solid.getMesh();
+  const mesh = trianglesOf(part.solid, { joined: true });
   const { min, max } = part.solid.boundingBox();
   return {
     name: part.name,
-    positions: mesh.vertProperties,
-    triangles: joined(mesh.triVerts, mesh.mergeFromVert, mesh.mergeToVert),
+    ...mesh,
     volume: part.solid.volume(),
     inPlace: part.inPlace === true,
     min,

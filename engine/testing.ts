@@ -1,16 +1,13 @@
 // What the engine's tests share.
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { buildParts } from "./build.ts";
 import type { Extras } from "./decor.ts";
 import { defaults, type Design } from "./design.ts";
 import { loadKernel } from "../kit/print/kernel.ts";
+import { kernelFile } from "../kit/testing/solids.ts";
 import type { Part } from "./parts.ts";
 import { Shapes, type Manifold } from "./shapes.ts";
 
-export const wasm = new Uint8Array(
-  readFileSync(fileURLToPath(import.meta.resolve("manifold-3d/manifold.wasm"))),
-);
+export const wasm = kernelFile();
 
 export const freshShapes = async (): Promise<Shapes> => new Shapes(await loadKernel(wasm));
 

@@ -19,9 +19,6 @@ export interface Moves {
 
 export const at = ({ x, y, turn }: Place): string => `translate(${x} ${-y}) rotate(${-turn})`;
 
-/** The same turn between -180 and 180 degrees. */
-export const upTo180 = (turn: number): number => ((((turn + 180) % 360) + 360) % 360) - 180;
-
 /** The handle to turn a chosen piece that is `high`. */
 export function handleOf(high: number): { line: SVGElement; knob: SVGElement } {
   const reach = high / 2 + 7;

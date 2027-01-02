@@ -1,5 +1,6 @@
 // The texts and pictures in the settings: a list of them, a drawing of the
 // surface to move and turn them on, and the settings of the chosen one.
+import { halfTurn } from "../kit/print/outline.ts";
 import { boxOf, handles } from "../kit/ui/chosen.ts";
 import { Before, beforeAndNow } from "../kit/ui/drawings.ts";
 import { binSize, gridOf } from "../engine/bin.ts";
@@ -25,7 +26,7 @@ import { t } from "./lang.ts";
 import { lookRows } from "./look.ts";
 import { Inputs, type Values } from "./inputs.ts";
 import { messageOf } from "../kit/work/message.ts";
-import { at, handleOf, movable, upTo180 } from "./movable.ts";
+import { at, handleOf, movable } from "./movable.ts";
 import { MARK_LAYOUT } from "./layout.ts";
 import { choices, copyAndRemove, toTenth, within } from "./pieces.ts";
 import { measure } from "./measure.ts";
@@ -467,7 +468,7 @@ export class MarksEditor {
           put(to, name && `mark-${name}`);
         },
         turn: (by, name) => {
-          put({ turn: upTo180(m.turn + by) }, name && `mark-${name}`);
+          put({ turn: halfTurn(m.turn + by) }, name && `mark-${name}`);
         },
         click: () => {
           if (this.chosen !== p.mark) this.choose(p.mark);

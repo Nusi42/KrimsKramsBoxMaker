@@ -1,14 +1,15 @@
 // The files a design is saved as.
 import type { PartMesh } from "./build.ts";
 import { applies, type Design } from "./fields.ts";
-import { grouped, type BedPlace } from "./parts.ts";
+import { withInlays } from "../kit/print/plates.ts";
+import { type BedPlace } from "./parts.ts";
 import { PROGRAM } from "./program.ts";
 import { BODY_COLOUR, SECOND_COLOUR } from "./spec.ts";
 import { writeStep } from "./step.ts";
 import { writeObj } from "../kit/print/obj.ts";
 import { writeStl } from "../kit/print/stl.ts";
 import { write3mf } from "../kit/print/threemf.ts";
-import { zip, type ZipEntry } from "../kit/print/zip.ts";
+import { oneOrZip, zip, type ZipEntry } from "../kit/print/zip.ts";
 
 /** The kit says what the others are for. */
 export const FORMATS = [
@@ -58,7 +59,10 @@ function threemf(
       : -Math.min(...parts.map((p) => p.min[a] ?? 0)),
   ) as [number, number];
   const slots = [...new Set(parts.map((p) => p.filament))].sort((a, b) => a - b);
-  const things = grouped(parts).map((bodies) => ({ name: bodies[0]?.name ?? "", bodies }));
+  const things = withInlays(parts, (p) => p.inPlace).map((bodies) => ({
+    name: bodies[0]?.name ?? "",
+    bodies,
+  }));
   return write3mf({
     program: PROGRAM,
     title,
@@ -111,11 +115,8 @@ export async function writeFile(
   name: string,
 ): Promise<ZipEntry> {
   switch (format) {
-    case "3mf": {
-      const files = await Promise.all(plateFiles({ parts, beds }, name));
-      const [only] = files;
-      return files.length === 1 && only ? only : { name: `${name}.zip`, bytes: await zip(files) };
-    }
+    case "3mf":
+      return oneOrZip(await Promise.all(plateFiles({ parts, beds }, name)), name);
     case "step":
       return { name: `${name}.step`, bytes: writeStep(parts, name) };
     case "obj":

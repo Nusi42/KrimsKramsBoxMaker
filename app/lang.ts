@@ -11,8 +11,15 @@ const page = pageLanguage(
 );
 export const { language, changeLanguage } = page;
 
+/** What the kit says is in each of its languages alike. */
+const ofKit = import.meta.glob<Words>("../kit/words/de.json", { eager: true, import: "default" });
 const words = new Map(
-  language === PSEUDO ? allTexts().map((text) => [text, `⟦${text}⟧`]) : Object.entries(page.words),
+  language === PSEUDO
+    ? [...allTexts(), ...Object.values(ofKit).flatMap((all) => Object.keys(all))].map((text) => [
+        text,
+        `⟦${text}⟧`,
+      ])
+    : Object.entries(page.words),
 );
 
 /** Texts with values, those with the most words of their own first. */

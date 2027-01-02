@@ -89,11 +89,6 @@ svg :focus:not(:focus-visible),
   min-height: 0;
 }
 /* The setting a click into the view leads to. */
-@keyframes shown {
-  from {
-    background: color-mix(in srgb, var(--part-glow) 45%, transparent);
-  }
-}
 @keyframes piece-shown {
   from {
     fill: var(--part-glow);
@@ -103,10 +98,6 @@ svg :focus:not(:focus-visible),
 .editor .shown,
 .editor .shown .ink {
   animation: piece-shown 1.6s ease-out;
-}
-.shown {
-  border-radius: 6px;
-  animation: shown 1.6s ease-out;
 }
 #plan {
   /* The switch to the 3D view lies above it. */

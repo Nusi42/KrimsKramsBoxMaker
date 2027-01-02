@@ -1,5 +1,6 @@
 // The walls, ledges and scoops put in by hand: a list of them, a drawing to
 // move and turn them on, and the settings of the chosen one.
+import { halfTurn } from "../kit/print/outline.ts";
 import { roomOf } from "../engine/bin.ts";
 import { toElement, type Design } from "../engine/design.ts";
 import {
@@ -15,7 +16,7 @@ import { h, redraw, svg } from "./dom.ts";
 import { floorDrawing, insideOf } from "./editors.ts";
 import { does } from "./icons.ts";
 import { Inputs, type Values } from "./inputs.ts";
-import { at, handleOf, movable, upTo180 } from "./movable.ts";
+import { at, handleOf, movable } from "./movable.ts";
 import { choices, copyAndRemove, toTenth, within } from "./pieces.ts";
 import { rowsOf, type Row } from "./rows.ts";
 
@@ -193,7 +194,7 @@ export class ElementsEditor {
           },
           turn: (by, name) => {
             this.chosen = i;
-            this.update({ turn: upTo180(e.turn + by) }, name && `element-${name}`);
+            this.update({ turn: halfTurn(e.turn + by) }, name && `element-${name}`);
           },
           click: () => {
             this.choose(i);

@@ -1,4 +1,5 @@
 // Builds and writes files off the page's thread, so the page never stops.
+import type { BedOfDesign } from "../kit/work/bed.ts";
 import wasmUrl from "manifold-3d/manifold.wasm?url";
 import {
   build,
@@ -13,14 +14,12 @@ import { readyForView, type Ready } from "../kit/view/ready.ts";
 import { estimate, materialOf, type Estimate, type Material } from "../kit/print/estimate.ts";
 import type { FitKey } from "../engine/fittest.ts";
 import { writeAll, writeFile, type Format, type ToSave } from "../engine/files.ts";
-import type { Pixels } from "../kit/print/picture.ts";
-import { grouped } from "../engine/parts.ts";
-import type { PrintBed } from "../engine/parts.ts";
+import { withInlays } from "../kit/print/plates.ts";
 import type { Triangles } from "../kit/print/stl.ts";
 import type { ZipEntry } from "../kit/print/zip.ts";
 import { wasmOf } from "../kit/print/kernel.ts";
 import { serve } from "../kit/work/serve.ts";
-import { pixelsOf } from "../kit/ui/pictures.ts";
+import { pixelStore } from "../kit/ui/pictures.ts";
 import { messageOf } from "../kit/work/message.ts";
 
 export type { Estimate };
@@ -62,7 +61,7 @@ export interface DrawerTest {
   /** How far the bins reach up, in mm. */
   high: number;
   cutter?: Triangles;
-  bed?: PrintBed;
+  bed?: BedOfDesign;
 }
 
 /** How the parts are shown, see `build`. */
@@ -73,9 +72,9 @@ export interface Shown {
 
 export type Request =
   | { do: "drawer"; all: DrawerPart[]; cutter?: Triangles; model: number }
-  | ({ do: "show"; design: Design; cutter?: Triangles; bed?: PrintBed } & Shown)
-  | { do: "save"; jobs: Job[]; format: Format; name: string; bed?: PrintBed }
-  | { do: "weigh"; jobs: Job[]; copies: number[]; bed?: PrintBed }
+  | ({ do: "show"; design: Design; cutter?: Triangles; bed?: BedOfDesign } & Shown)
+  | { do: "save"; jobs: Job[]; format: Format; name: string; bed?: BedOfDesign }
+  | { do: "weigh"; jobs: Job[]; copies: number[]; bed?: BedOfDesign }
   | { do: "fit"; design: Design; key: FitKey; format: Format }
   | ({ do: "drawerTest"; format: Format; name: string } & DrawerTest);
 /** What is answered to each. */
@@ -92,33 +91,16 @@ export interface Answers {
 
 const wasm = wasmOf(wasmUrl);
 
-/** Pictures of the last design, decoded once. */
-let decoded = new Map<string, Pixels>();
-
-async function decode(address: string): Promise<Pixels | undefined> {
-  try {
-    return await pixelsOf(address);
-  } catch {
-    // The engine says which one it misses.
-    return undefined;
-  }
-}
-
-async function picturesOf(design: Design): Promise<Map<string, Pixels>> {
-  const found = new Map<string, Pixels>();
-  for (const { kind, picture } of design.marks) {
-    if (kind !== "picture" || picture === "" || found.has(picture)) continue;
-    const pixels = decoded.get(picture) ?? (await decode(picture));
-    if (pixels) found.set(picture, pixels);
-  }
-  return (decoded = found);
-}
+const pixels = pixelStore();
+/** Of a damaged picture there is nothing: the engine says which one it misses. */
+const picturesOf = ({ marks }: Design) =>
+  pixels(marks.flatMap((m) => (m.kind === "picture" && m.picture !== "" ? [m.picture] : [])));
 
 const make = async (
   design: Design,
   { cutter, halved }: More,
   shown: Shown = { assembled: false },
-  bed?: PrintBed,
+  bed?: BedOfDesign,
 ) =>
   build(await wasm, design, {
     ...shown,
@@ -128,7 +110,7 @@ const make = async (
     ...(bed && { bed }),
   });
 
-async function show(design: Design, shown: Shown, more: More, bed?: PrintBed): Promise<Preview> {
+async function show(design: Design, shown: Shown, more: More, bed?: BedOfDesign): Promise<Preview> {
   const built = await make(design, more, shown, bed);
   return { ...built, seen: built.parts.map(readyForView) };
 }
@@ -172,7 +154,7 @@ async function drawer(all: DrawerPart[], model: number, cutter?: Triangles): Pro
       if (!out.notes.includes(UNSEEN)) out.notes.push(UNSEEN);
       continue;
     }
-    const [body = []] = walls ? [one.parts] : grouped(one.parts);
+    const [body = []] = walls ? [one.parts] : withInlays(one.parts, (p) => p.inPlace);
     const [first] = body;
     if (!first) continue;
     // Walls lie around the middle of their cells already, however few of them stand.
@@ -216,7 +198,7 @@ async function save(
   jobs: Job[],
   format: Format,
   name: string,
-  bed?: PrintBed,
+  bed?: BedOfDesign,
 ): Promise<Answers["save"]> {
   const made: (ToSave & { name: string })[] = [];
   let filaments = 0;
@@ -234,7 +216,7 @@ async function save(
 }
 
 /** What all of it takes together, each design as often as it is needed. */
-async function weigh(jobs: Job[], copies: number[], bed?: PrintBed): Promise<Answers["weigh"]> {
+async function weigh(jobs: Job[], copies: number[], bed?: BedOfDesign): Promise<Answers["weigh"]> {
   // The plate comes first and has no filaments of its own: it is printed in what the bins are.
   const material = materialOf(
     (jobs.find((j) => j.design.kind !== "baseplate")?.design ?? defaults).material,
