@@ -235,8 +235,8 @@ small file that later versions still read
 ([docs/design-file.md](docs/design-file.md)). It holds your pictures, but not an
 STL model you cut out.
 
-In Bambu Studio open a 3MF of several filaments with **Import**, not with “Load project”,
-which leaves it with one filament.
+If the slicer shows only one filament for a 3MF of several, open the file with **Import**, not
+as a project. Bambu Studio is one that needs this.
 
 ## Getting started
 

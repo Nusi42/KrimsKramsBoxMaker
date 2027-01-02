@@ -329,7 +329,7 @@ const NOTES = [
   "This was too much for the browser. A smaller or coarser print may work.",
   "File name",
   "The name of the files that Save and Export write.",
-  "Bambu Studio: use Import, not “Load project”, or the filaments are lost.",
+  "Filaments missing in the slicer? Open the file with Import, not as a project.",
   "{0} is made smaller: there is no room for its true size.",
   "A label plate does not fit everywhere: it takes 37 mm of free width and a compartment 21 mm deep.",
   "A piece is larger than the print bed. Add a split line or choose another bed.",

@@ -2824,7 +2824,7 @@ test("each bin of a plan is drawn in its own filament", async ({ page }) => {
 test("after a 3MF of several filaments was saved it is said how to open it", async ({ page }) => {
   const marks = encodeURIComponent('[{"text":"A","style":"part"}]');
   await open(page, `#kind=bin&width=1&depth=1&marks=${marks}`);
-  const hint = page.locator("#toast", { hasText: "Bambu Studio: use Import" });
+  const hint = page.locator("#toast", { hasText: "Filaments missing in the slicer?" });
   const save = async (format: string) => {
     await page.locator("#format").selectOption(format);
     const button = page.locator("#export");
