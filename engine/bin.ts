@@ -1057,7 +1057,7 @@ export function buildBin(
     ...ownParts(s, decor).map((p) => shut({ ...p, regions: decor.regions })),
   ];
   parts.push(...extra);
-  if (d.lid === "flat" || d.lid === "stackable") parts.push(dropInLid(s, d, m));
+  if (d.lid === "flat" || d.lid === "stackable") parts.push(dropInLid(s, d, m, bin));
   return { parts, decor, ...(free && { room: free }) };
 }
 

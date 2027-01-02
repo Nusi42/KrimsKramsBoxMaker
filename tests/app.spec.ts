@@ -2202,6 +2202,10 @@ test("another material than one begins with counts as a change", async ({ page }
   await page.locator('#field-material [value="pla"]').check();
   await title.click();
   await expect(title).toContainText("1 changed");
+  // A link that names none changes none; the group stays closed.
+  await page.goto("about:blank");
+  await open(page, "#kind=bin&width=3");
+  await expect(title).not.toContainText("changed");
 });
 
 test("degrees and percent stand behind their number, which has a slider", async ({ page }) => {
@@ -2237,6 +2241,27 @@ test("the switch of the view and its buttons have room beside each other", async
     }
   }
   expect(wrong).toEqual([]);
+});
+
+test("what is done to the chosen bin in 3D lies on no button of the view", async ({ browser }) => {
+  const page = await browser.newPage({ hasTouch: true, isMobile: true });
+  await open(page);
+  await page
+    .getByRole("button", { name: "Plan", exact: true })
+    .or(page.getByRole("button", { name: "Drawer plan" }))
+    .first()
+    .click();
+  await page.locator(".plan .socket").first().click();
+  await page.getByRole("radio", { name: "In 3D" }).check();
+  for (const width of [360, 600, 740, 800, 930, 1024, 1160, 1280]) {
+    await page.setViewportSize({ width, height: 780 });
+    await expect(page.locator("#chosen")).toBeVisible();
+    expect(
+      await covered(page, "#solid label, #chosen button, .looks > button"),
+      `${width}`,
+    ).toEqual([]);
+  }
+  await page.close();
 });
 
 test("the language can be changed, and Arabic reads from the right", async ({ page }) => {

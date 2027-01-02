@@ -1,7 +1,7 @@
 // Where a design names filaments: what becomes of them is the kit's (kit/work/filaments.ts).
 import { usualFilaments } from "../kit/print/colour.ts";
 import { AS_OBJECT, newIn, type Filament, type Holder, type Use } from "../kit/work/filaments.ts";
-import { filamentOf, filamentsOf, PLAIN, type Design } from "../engine/design.ts";
+import { defaults, filamentOf, filamentsOf, PLAIN, type Design } from "../engine/design.ts";
 import { applies } from "../engine/fields.ts";
 import type { Mark } from "../engine/marks.ts";
 import { BODY_COLOUR } from "../engine/spec.ts";
@@ -27,18 +27,20 @@ export const usualList = (dark: boolean): readonly Filament[] =>
 
 /**
  * Whether a setting is as the page begins with, where the engine's defaults say something else;
- * undefined for all others.
+ * undefined for all others. A design that came without material and filaments changes none.
  */
 export const USUAL_MATERIAL = "petg";
 export const isUsual = (key: string, d: Design): boolean | undefined =>
-  key === "material"
-    ? d.material === USUAL_MATERIAL
-    : key === "filaments"
-      ? [true, false].some((dark) => {
-          const usual = usualList(dark).map((f) => f.colour);
-          return JSON.stringify(usual) === JSON.stringify(d.filaments);
-        })
-      : undefined;
+  d.filaments.length === 0 && d.material === defaults.material
+    ? undefined
+    : key === "material"
+      ? d.material === USUAL_MATERIAL
+      : key === "filaments"
+        ? [true, false].some((dark) => {
+            const usual = usualList(dark).map((f) => f.colour);
+            return JSON.stringify(usual) === JSON.stringify(d.filaments);
+          })
+        : undefined;
 
 const listOf = (d: Design): Filament[] =>
   d.filaments.map((colour, i) => ({

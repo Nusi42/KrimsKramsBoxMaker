@@ -81,6 +81,25 @@ test("without a lid nothing is shut, and the letters of a bin stay on it", async
   );
 });
 
+test("without a lip a loose lid sinks in until it meets the wall or what stands there", () => {
+  const sunk = (over: Partial<Design>) => {
+    const d = design({ lid: "flat", lip: "none", ...over });
+    const { parts } = buildBin(s, d);
+    const [bin, lid] = ["bin", "lid"].map((name) => parts.find((p) => p.name === name)?.home);
+    assert.ok(bin && lid);
+    assert.ok(shared(bin, lid) < 0.5, "it is not in the bin");
+    assert.ok(shared(bin, lid.translate([0, 0, -0.3])) > 0.5, "it lies on something");
+    return binSize(d).body - lid.boundingBox().min[2];
+  };
+  for (const lid of ["flat", "stackable", "click"] as const) {
+    const by = sunk({ lid });
+    assert.ok(by > 3.5 && by < 4, `${lid}: ${by}`);
+  }
+  // A thicker wall, and dividers up to the top.
+  assert.ok(sunk({ wall: 1.6 }) < 3.3);
+  assert.ok(sunk({ columns: 2 }) < 0.1);
+});
+
 test("what goes into a bin is in its place while the lid is shut", async () => {
   const inserts = { insertSlots: 2, insertCount: 3 };
   for (const over of [

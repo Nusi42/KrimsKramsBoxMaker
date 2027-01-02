@@ -115,7 +115,18 @@ const real = (n: number) => {
 };
 const triple = (v: Vec) => `(${v.map(real).join(",")})`;
 /** A name as STEP takes it: plain ASCII, quotes doubled. */
-const label = (text: string) => `'${text.replace(/[^\x20-\x7e]/g, "_").replace(/'/g, "''")}'`;
+const hex = (n: number, digits: number) => n.toString(16).toUpperCase().padStart(digits, "0");
+/** A text as STEP has it: in ASCII, all other letters by their numbers. */
+const label = (text: string) =>
+  `'${[...text]
+    .map((c) => {
+      const code = c.codePointAt(0) ?? 0;
+      if (c === "'") return "''";
+      if (c === "\\") return "\\\\";
+      if (code >= 0x20 && code <= 0x7e) return c;
+      return code <= 0xffff ? `\\X2\\${hex(code, 4)}\\X0\\` : `\\X4\\${hex(code, 8)}\\X0\\`;
+    })
+    .join("")}'`;
 
 export function writeStep(parts: readonly PartMesh[], title: string): Uint8Array<ArrayBuffer> {
   const lines: string[] = [];

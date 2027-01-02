@@ -259,17 +259,19 @@ so it opens by more than 90° without touching the bin.
 `engine/lids.test.ts` opens and lifts them.
 
 **Closed** over the 3D view shows a lid where it lies when it is shut (`home` in
-`engine/parts.ts`). What is printed stays the same.
+`engine/parts.ts`). What is printed stays the same. Without a lip the foot of a
+loose lid goes into the opening until its slope meets the wall: 3.8 deep at the
+usual 0.95, and less where dividers or ledges stand in its way.
 
 ## What a bin holds
 
 The inside is told from wall to wall and from the floor to where the lip or the
 sliding lid begins. The volume is that of the room up to the same height
 (`insideOfBin` in `engine/bin.ts`): dividers, scoops, ledges, posts and
-raised texts and pictures are taken off, hollow feet count, and openings in walls and floor do not. A block has
-none, nor has a riser, which has no floor. A divided bin tells how many
-compartments it has and what they hold together, in place of a size that none of
-them has.
+raised texts and pictures are taken off, hollow feet count, and openings in
+walls and floor do not. A block has none, nor has a riser, which has no floor. A
+divided bin tells how many compartments it has and what they hold together, in
+place of a size that none of them has.
 
 ## Item holders
 

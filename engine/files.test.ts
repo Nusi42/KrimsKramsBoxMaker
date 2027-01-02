@@ -1,4 +1,5 @@
 // The files that leave the program.
+import { writeStep } from "./step.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { inflateRawSync } from "node:zlib";
@@ -135,6 +136,15 @@ test("several parts as STL come in a ZIP, one part alone does not", async () => 
   assert.equal(many.name, "x.zip");
   assert.deepEqual([...unzip(many.bytes).keys()], ["bin.stl", "label-text.stl", "lid.stl"]);
   assert.equal((await writeFile({ parts: parts.slice(0, 1) }, "stl", "x")).name, "x.stl");
+});
+
+test("a STEP file keeps names in every script", async () => {
+  const { parts } = await build(wasm, design({ width: 1, depth: 1 }));
+  const [part] = parts;
+  assert.ok(part);
+  const text = new TextDecoder().decode(writeStep([{ ...part, name: "ビン-2 o'k \\" }], "Kiste ü"));
+  assert.ok(text.includes("'\\X2\\30D3\\X0\\\\X2\\30F3\\X0\\-2 o''k \\\\'"));
+  assert.ok(text.includes("'Kiste \\X2\\00FC\\X0\\'"));
 });
 
 test("a STEP file has whole faces, all closed", async () => {

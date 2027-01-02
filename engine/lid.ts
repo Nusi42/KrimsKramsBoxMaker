@@ -57,15 +57,44 @@ const asPart = (lid: Manifold, up: number): Part => ({
   homeGrew: [0, 0, -1],
 });
 
-export function dropInLid(s: Shapes, d: Design, m: BinSize): Part {
-  if (d.lid !== "stackable") return asPart(flatLid(s, d), m.body);
+/**
+ * How high a loose lid lies. A lip carries it at the height of the body. Without one its foot
+ * goes into the opening until its slope meets the wall, or its edge what stands in the bin.
+ */
+function restOf(d: Design, m: BinSize, bin: Manifold, lid: Manifold): number {
+  if (d.lip !== "none") return m.body;
+  // The highest place of the foot that is still as narrow as the opening.
+  let low = 0;
+  for (let i = 1; i < FOOT.length; i++) {
+    const [a, b] = [FOOT[i - 1], FOOT[i]];
+    if (!a || !b || a.inset < m.rim) break;
+    low = b.inset >= m.rim ? b.z : a.z + ((b.z - a.z) * (a.inset - m.rim)) / (a.inset - b.inset);
+  }
+  let [free, met] = [m.body, m.body - low + 0.02];
+  // Only the top of the bin: it may have thousands of openings below.
+  const top = bin.trimByPlane([0, 0, 1], met - 1);
+  const isFree = (z: number) => lid.translate([0, 0, z]).intersect(top).volume() < 0.1;
+  if (isFree(met)) return met;
+  while (free - met > 0.05) {
+    const z = (free + met) / 2;
+    if (isFree(z)) free = z;
+    else met = z;
+  }
+  return free;
+}
+
+export function dropInLid(s: Shapes, d: Design, m: BinSize, bin: Manifold): Part {
+  if (d.lid !== "stackable") {
+    const flat = flatLid(s, d);
+    return asPart(flat, restOf(d, m, bin, flat));
+  }
   const outer = footprint(d);
   const plate = FOOT_HEIGHT + d.lidThickness;
   const units = unitsOf(d);
   const top = s.slab(outer, BIN_RADIUS, FOOT_HEIGHT, plate + SOCKET_HEIGHT);
   const foot = s.loft(outer, BIN_RADIUS, FOOT);
   const solid = s.cut(foot.add(top), sockets(s, units.x, units.y, plate));
-  return { name: "lid", solid, home: solid.translate([0, 0, m.body]) };
+  return { name: "lid", solid, home: solid.translate([0, 0, restOf(d, m, bin, solid)]) };
 }
 
 /** What a lid changes on its bin, and the lid. */
@@ -137,7 +166,8 @@ export function clickLid(s: Shapes, d: Design, m: BinSize, bin: Manifold): Held 
       );
     }
   }
-  const lid = asPart(s.union([s.cut(flatLid(s, d), slots), ...springs]), m.body);
+  const solid = s.union([s.cut(flatLid(s, d), slots), ...springs]);
+  const lid = asPart(solid, restOf(d, m, bin, solid));
   return {
     bin,
     lid,
@@ -157,7 +187,7 @@ export function magnetLid(s: Shapes, d: Design, m: BinSize, bin: Manifold): Held
   if (Math.min(x1 - x0, y1 - y0) < 2 * (from + around) + 1)
     return {
       bin,
-      lid: asPart(flat, m.body),
+      lid: asPart(flat, restOf(d, m, bin, flat)),
       note: "The bin is too small for magnets in its corners.",
     };
   const top = m.body - 0.1;

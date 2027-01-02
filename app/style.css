@@ -457,8 +457,13 @@ nav .short {
 }
 /* Where the switch lies below the buttons of the view, see #together; the settings take 340 px. */
 @media (min-width: 561px) and (max-width: 760px), (min-width: 901px) and (max-width: 1160px) {
-  #stage:has(#together:not([hidden])) #inset {
+  #stage:has(#together:not([hidden])) #inset,
+  #stage:has(#solid:not([hidden])) #model:not([hidden]) ~ #inset {
     margin-top: 100px;
+  }
+  /* So does what is done to the chosen bin of a plan in 3D. */
+  #stage:has(#model:not([hidden])) #over-drawer {
+    top: 54px;
   }
 }
 /* A picture as it is cut; colours of filaments say their own. */
