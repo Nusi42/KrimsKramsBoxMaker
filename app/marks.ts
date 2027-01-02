@@ -69,7 +69,6 @@ export class MarksEditor {
   /** Open while the true size of the chosen picture is measured. */
   private readonly measuring = h("div", { hidden: true });
   private readonly measureButton = h("button", { type: "button" }, "Measure…");
-  private readonly problem = h("p", { class: "help failed", role: "alert" });
   private readonly each = h("button", { type: "button" }, "One for each compartment");
   private readonly tools: HTMLElement;
   private readonly groups: { element: HTMLElement; rows: readonly Row<MarkKey>[] }[];
@@ -85,7 +84,16 @@ export class MarksEditor {
   /** Whether the printer changes filaments by itself. */
   private readonly several: () => boolean;
 
-  constructor(change: Change, several: () => boolean, added: (from: "top" | "front") => void) {
+  /** Hears why a picture cannot be used. */
+  private readonly failed: (text: string) => void;
+
+  constructor(
+    change: Change,
+    several: () => boolean,
+    added: (from: "top" | "front") => void,
+    failed: (text: string) => void,
+  ) {
+    this.failed = failed;
     this.change = change;
     this.several = several;
     this.added = added;
@@ -182,7 +190,6 @@ export class MarksEditor {
           void this.addPicture();
         }),
       ),
-      this.problem,
       this.list,
       ...(surface ? [surface] : []),
       this.surface,
@@ -336,12 +343,11 @@ export class MarksEditor {
     use: (picture: string, trueWidth: number) => void,
     given?: File,
   ): Promise<void> {
-    this.problem.textContent = "";
     try {
       const file = given ?? (await openFile("image/*,.svg"));
       if (file) use(await readPicture(file), await trueWidth(file));
     } catch (e) {
-      this.problem.textContent = messageOf(e);
+      this.failed(messageOf(e));
     }
   }
 

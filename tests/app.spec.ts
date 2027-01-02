@@ -527,19 +527,30 @@ test("walls and cabinets are shown put together or laid out", async ({ page }) =
 test("a bin with a lid is shown shut, and how much goes in is told", async ({ page }) => {
   await open(page);
   const closed = page.getByRole("radio", { name: "Closed" });
-  await expect(closed).toBeHidden();
-  await expect(facts(page)).toContainText(/Inside 81\.6 × 81\.6 × 35\smm, holds 231\sml/);
+  await expect(closed).toBeDisabled();
+  await expect(page.locator("#together-closed")).toHaveAttribute(
+    "title",
+    "Closed: This bin has no lid.",
+  );
+  // Nobody has changed anything yet.
+  await expect(page.locator("#controls summary", { hasText: "changed" })).toHaveCount(0);
+  await expect(facts(page)).toContainText(/Inside 81\.6\s×\s81\.6\s×\s35\smm, holds 231\sml/);
   await open(page, "#kind=bin&lid=click");
-  const before = await facts(page).textContent();
+  await expect(facts(page)).toContainText("83.5 × 83.5 × 45.8 mm");
   await closed.check();
   await ready(page);
-  expect(await facts(page).textContent()).toBe(before);
+  // As high as it is measured in the view.
+  await expect(facts(page)).toContainText("83.5 × 83.5 × 48.8 mm");
+  await expect(page.locator("#model .size").last()).toHaveText("48.8 mm");
   await page.reload();
   await ready(page);
   await expect(closed).toBeChecked();
   // Without a lid it is shown as ever.
-  await open(page, "#kind=bin&width=3");
+  await open(page, "#kind=bin&width=3&columns=2");
   await expect(page.getByRole("radio", { name: "On the grid" })).toBeChecked();
+  await expect(closed).toBeDisabled();
+  await expect(facts(page)).toContainText(/Compartments: 2, together \d+\sml/);
+  await open(page, "#kind=baseplate");
   await expect(closed).toBeHidden();
   await open(page, "#kind=bin&interior=solid");
   await expect(facts(page)).not.toContainText("holds");
@@ -2423,7 +2434,7 @@ test("the view is cut open to look inside, but not on the print bed", async ({ p
 test("the outside of a cabinet is the same in the text and in the picture", async ({ page }) => {
   await open(page, "#kind=cabinet");
   const text = (await facts(page).textContent()) ?? "";
-  const numbers = (text.match(/([\d.]+) × ([\d.]+) × ([\d.]+)/) ?? []).slice(1).map(Number);
+  const numbers = (text.match(/([\d.]+)\s×\s([\d.]+)\s×\s([\d.]+)/) ?? []).slice(1).map(Number);
   expect(numbers).toHaveLength(3);
   const seen = await page.locator(".size").allTextContents();
   const shown = seen.map(parseFloat);

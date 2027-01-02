@@ -124,7 +124,7 @@ function single<K extends AnyKey>(key: K, field: Field, id: string, c: Control):
     const off = held !== undefined;
     for (const e of [c.control, ...c.control.querySelectorAll("*")])
       if ("disabled" in e) (e as HTMLInputElement).disabled = off;
-    element.classList.toggle("held", off);
+    element.classList.toggle("blocked", off);
     const text = held?.why ?? help ?? "";
     button.hidden = text === "";
     if (text === "") more.hidden = true;

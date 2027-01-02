@@ -303,6 +303,7 @@ const controls = new Controls(
     // Else the front wall would hide it.
     added: (on) => viewer?.look(on),
     say: announce,
+    failed: toast,
   },
 );
 /** What the setting in use measures, over the view. */
@@ -1070,6 +1071,7 @@ const looks = lookButtons(
 box("model").append(looks.element);
 
 const togetherName = box("together-name");
+const shut = box("together-closed");
 /** Whether it can be shown shut. */
 const hasLid = (d: Design) => d.kind === "bin" && d.lid !== "none";
 const together = [...box("together").querySelectorAll("input")];
@@ -1328,7 +1330,14 @@ function facts(): void {
         ]
       : []),
   ]);
-  const size = design ? state.lengths.sizes(outsideSize(design).filter((n) => n > 0)) : "";
+  /** Sizes that belong together stay in one line. */
+  const sizes = (all: readonly number[]) =>
+    state.lengths.sizes(all).replaceAll(" × ", "\u00a0×\u00a0");
+  // Shut, it is as high as it is measured beside it.
+  const closed = made && design?.kind === "bin" && !made.loose && made.beds.length === 0;
+  const [wide, deep, upTo = 0] = design ? outsideSize(design) : [0, 0];
+  const top = closed ? Math.max(...made.parts.map((p) => p.max[2])) : upTo;
+  const size = design ? sizes([wide, deep, top].filter((n) => n > 0)) : "";
   if (planning) {
     const areas = plan.items.filter((i) => i.design.kind === "walls").length;
     const n = plan.items.length - areas;
@@ -1347,11 +1356,12 @@ function facts(): void {
       )
     : "";
   const inside = made?.inside;
-  const room = inside
-    ? t(
-        `Inside ${state.lengths.sizes(inside.size)}, holds ${roughVolume(inside.volume, state.unit.get())}`,
-      )
-    : "";
+  const holds = inside && roughVolume(inside.volume, state.unit.get());
+  const room = !inside
+    ? ""
+    : inside.compartments > 1
+      ? t(`Compartments: ${inside.compartments}, together ${holds}`)
+      : t(`Inside ${sizes(inside.size)}, holds ${holds}`);
   area.facts([
     // In one line: a third one would take room from the view.
     [sizeText([size], made?.count ?? 1, made?.prints ?? 1, t), room]
@@ -1513,7 +1523,15 @@ function renderAll(): void {
     });
     inset.show();
     if (work.planning) binName.textContent = binTitle(design);
-    box("together-closed").hidden = !hasLid(design);
+    // What a bin can have stays in its place; the other kinds never have a lid.
+    const open = hasLid(design) ? undefined : t("This bin has no lid.");
+    shut.hidden = design.kind !== "bin";
+    shut.title = open === undefined ? "" : `${t("Closed")}: ${open}`;
+    for (const i of together)
+      if (i.value === "closed") {
+        i.disabled = open !== undefined;
+        i.ariaDescription = open ?? null;
+      }
     const how = !preferences.assembled
       ? "no"
       : preferences.closed && hasLid(design)

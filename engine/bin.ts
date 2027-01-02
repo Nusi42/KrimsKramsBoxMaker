@@ -1048,6 +1048,8 @@ export function buildBin(
 export interface Inside {
   size: [wide: number, deep: number, high: number];
   volume: number;
+  /** How many it is divided into. */
+  compartments: number;
 }
 
 /**
@@ -1062,6 +1064,7 @@ export function insideOfBin(d: Design, room: Manifold | undefined): Inside | und
   return {
     size: [x1 - x0, y1 - y0, m.roof - m.floor],
     volume: room.trimByPlane([0, 0, -1], -m.roof).volume(),
+    compartments: compartmentBlocks(gridOf(d)).length,
   };
 }
 

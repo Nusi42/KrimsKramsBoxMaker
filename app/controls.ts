@@ -16,6 +16,7 @@ import {
 import { EDGE_KEYS, edgesRow } from "./edges.ts";
 import { ElementsEditor } from "./elements.ts";
 import { Inputs, type Control } from "./inputs.ts";
+import { isUsual } from "./filaments.ts";
 import { t } from "./lang.ts";
 import { lookRows } from "./look.ts";
 import { MarksEditor } from "./marks.ts";
@@ -94,10 +95,12 @@ export class Controls {
       several,
       say,
       added,
+      failed,
     }: {
       several: () => boolean;
       say: (text: string) => void;
       added: (from: "top" | "front") => void;
+      failed: (text: string) => void;
     },
   ) {
     this.panel = panel;
@@ -109,6 +112,7 @@ export class Controls {
       },
       several,
       added,
+      failed,
     );
     this.extras = extras;
   }
@@ -136,7 +140,8 @@ export class Controls {
     if (!now) return 0;
     const all = changes(now);
     return keys.filter(
-      (k) => k in all && there(k, now, this.inPlan) && !heldBy(k, now, this.inPlan),
+      (k) =>
+        k in all && !isUsual(k, now) && there(k, now, this.inPlan) && !heldBy(k, now, this.inPlan),
     ).length;
   }
 

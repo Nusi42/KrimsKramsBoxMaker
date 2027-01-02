@@ -242,13 +242,6 @@ svg.plan {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.held .name > :first-child,
-.held input {
-  color: var(--soft);
-}
-.held input[type="checkbox"] {
-  opacity: 0.5;
-}
 .mark-list button[aria-pressed="true"] {
   border-color: var(--accent);
   color: var(--accent);

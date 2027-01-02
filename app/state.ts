@@ -18,6 +18,7 @@ import {
   filamentsIn,
   HOLDER,
   samePrint,
+  USUAL_MATERIAL,
   usualList,
   type Filaments,
 } from "./filaments.ts";
@@ -168,7 +169,7 @@ const toStore = (w: Work) => ({
   untouchedItems: w.plan.items.flatMap((i, n) => (i.untouched ? [n] : [])),
 });
 /** What is kept for new designs until somebody has set a list. */
-const NO_FILAMENTS: Filaments = { material: "petg", ...asSettings([]) };
+const NO_FILAMENTS: Filaments = { material: USUAL_MATERIAL, ...asSettings([]) };
 /** Filaments from what was kept; the material is newer than the rest. */
 function filamentsFrom(raw: Record<string, unknown>): Filaments {
   const own = filamentsIn(toDesign(raw));
